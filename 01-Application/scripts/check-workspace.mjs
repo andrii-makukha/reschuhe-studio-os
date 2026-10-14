@@ -1,0 +1,24 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { realpathSync, readFileSync, lstatSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+const root = realpathSync(fileURLToPath(new URL('../../', import.meta.url)));
+const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
+assert.equal(basename(root), 'ReSchuhe-Studio-OS');
+assert.equal(basename(dirname(root)), 'Desktop');
+assert.equal(realpathSync(git('rev-parse', '--show-toplevel')), root);
+assert.equal(lstatSync(resolve(root, '01-Application')).isSymbolicLink(), false);
+const tracked = git('ls-files').split('\n').filter(Boolean);
+assert.equal(tracked.some((name) => name.startsWith('02-Studio-Data/')), false);
+for (const ignored of ['02-Studio-Data/Database/studio.sqlite','01-Application/.env.local','01-Application/node_modules/check','01-Application/.next/check','01-Application/test-results/check']) {
+  assert.ok(git('check-ignore', '--no-index', ignored));
+}
+const candidates = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(Boolean);
+const obviousSecret = /(?:sk-proj-[A-Za-z0-9_-]{24,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/;
+for (const name of candidates) {
+  if (!/\.(?:ts|tsx|mjs|json|md|css|example)$/.test(name) || name.endsWith('package-lock.json')) continue;
+  assert.equal(obviousSecret.test(readFileSync(resolve(root,name), 'utf8')), false, `Possible secret: ${name}`);
+}
+assert.equal(git('remote'), '', 'Stage00 requires no Git remote');
+console.log(`PASS workspace path, Git boundary, ignore rules, no remote; obvious-secret patterns checked in ${candidates.length} candidate files (not a complete security audit).`);

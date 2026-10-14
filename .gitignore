@@ -1,0 +1,21 @@
+# Studio data, including SQLite, photographs, exports and logs
+/02-Studio-Data/
+node_modules/
+.next/
+coverage/
+.test-work/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+*.log
+.DS_Store
+*.pem
+*.key
