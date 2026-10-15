@@ -1,0 +1,18 @@
+npm notice run reschuhe-studio-os@0.0.0 npx
+npm notice run 'mmdc' -p ../05-Test-Reports/Diagrams/puppeteer-config.json -i ../05-Test-Reports/Diagrams/architecture-diagrams-source.md -o ../05-Test-Reports/Diagrams/architecture-diagrams.md
+Found 14 mermaid charts in Markdown input
+ ✅ ./architecture-diagrams-6.svg
+ ✅ ./architecture-diagrams-3.svg
+ ✅ ./architecture-diagrams-4.svg
+ ✅ ./architecture-diagrams-5.svg
+ ✅ ./architecture-diagrams-1.svg
+ ✅ ./architecture-diagrams-2.svg
+ ✅ ./architecture-diagrams-9.svg
+ ✅ ./architecture-diagrams-8.svg
+ ✅ ./architecture-diagrams-7.svg
+ ✅ ./architecture-diagrams-10.svg
+ ✅ ./architecture-diagrams-11.svg
+ ✅ ./architecture-diagrams-12.svg
+ ✅ ./architecture-diagrams-13.svg
+ ✅ ./architecture-diagrams-14.svg
+ ✅ ../05-Test-Reports/Diagrams/architecture-diagrams.md

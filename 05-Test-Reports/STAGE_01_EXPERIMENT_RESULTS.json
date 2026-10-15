@@ -1,0 +1,134 @@
+{
+  "date": "2026-10-15",
+  "timezone": "Europe/Berlin",
+  "scope": "Synthetic isolated mechanism experiments, not business-module acceptance",
+  "scratchRelative": "01-Application/.test-work/stage-01-4CWkRM",
+  "results": [
+    {
+      "name": "multiprocess numbering and idempotency",
+      "status": "PASS",
+      "details": {
+        "processes": 4,
+        "requests": 100,
+        "uniqueAcceptedOrders": 70,
+        "uniqueEvents": 70
+      }
+    },
+    {
+      "name": "atomic claim",
+      "status": "PASS",
+      "details": {
+        "attempts": 4,
+        "winners": 1,
+        "conflicts": 3
+      }
+    },
+    {
+      "name": "payload conflict and independent year-segment sequences",
+      "status": "PASS",
+      "details": {
+        "payloadMismatch": "rejected",
+        "otherSegment": "0001",
+        "newYear": "0001"
+      }
+    },
+    {
+      "name": "process killed during transaction",
+      "status": "PASS",
+      "details": {
+        "signal": "SIGKILL",
+        "uncommittedOrderAbsent": true,
+        "counterUnchanged": true
+      }
+    },
+    {
+      "name": "group split and partial handover conservation",
+      "status": "PASS",
+      "details": {
+        "accepted": 30,
+        "ready": 12,
+        "processing": 8,
+        "handed": 10,
+        "invalid31Rejected": true
+      }
+    },
+    {
+      "name": "historical snapshot and integer arithmetic",
+      "status": "PASS",
+      "details": {
+        "syntheticOnly": true,
+        "acceptedUnitCents": 1005,
+        "newCatalogUnitCents": 2007,
+        "grossCents": "30150",
+        "taxRateSyntheticNotBusinessProfile": true
+      }
+    },
+    {
+      "name": "advance allocation moves without second payment",
+      "status": "PASS",
+      "details": {
+        "receivedCents": 10000,
+        "orderAllocationCents": 0,
+        "invoiceAllocationCents": 10000
+      }
+    },
+    {
+      "name": "file job failure and reconciliation",
+      "status": "PASS",
+      "details": {
+        "failure": "ENOTDIR",
+        "businessRowsPreserved": true,
+        "publishedBytesBeforeReady": true,
+        "reconciledByHash": true
+      }
+    },
+    {
+      "name": "online backup with manifest and isolated restore",
+      "status": "PASS",
+      "details": {
+        "orders": 72,
+        "readyFiles": 1,
+        "integrity": "ok",
+        "foreignKeys": "ok",
+        "fileHashes": "match",
+        "encryption": "NOT TESTED"
+      }
+    },
+    {
+      "name": "corruption detection",
+      "status": "PASS",
+      "details": {
+        "tamperedHeaderDetected": true,
+        "replacedMainDatabase": false
+      }
+    },
+    {
+      "name": "native driver current runtime",
+      "status": "PASS",
+      "details": {
+        "node": "v24.19.0",
+        "arch": "arm64",
+        "napi": "10",
+        "modules": "137",
+        "sqlite": "3.53.4",
+        "binding": "prebuilds/darwin-arm64.node",
+        "nodeApi": 10,
+        "electron": "NOT TESTED"
+      }
+    },
+    {
+      "name": "main studio database unchanged",
+      "status": "PASS",
+      "details": {
+        "sha256": "bfd6a9ff5911e04c037057d5ebe299dca96e198138f2fe0d904a1e842487cad7",
+        "openedByExperiment": false
+      }
+    }
+  ],
+  "limitations": [
+    "No Electron/.app built or executed",
+    "No encrypted backup or real recovery drill",
+    "No business schema deployed",
+    "File interruption after rename simulated; SIGKILL experiment covers SQLite transaction separately"
+  ]
+}

@@ -1,0 +1,60 @@
+# Жизненный цикл заказа и частичные количества
+
+Дата:15.10.2026. **PROPOSED / OWNER REVIEW — бизнес-модуль еще не реализован.**
+
+## Оси состояния
+
+Order.lifecycle отдельно от PaymentStatus и DueStatus. В рабочем представлении: Accepted total, Cancelled quantity, InProcessing, QC, Ready, HandedOver и OnHold/Rework quantities. Итог не определяется одной последней нажатой кнопкой.
+
+| Этап | Вход и разрешенный переход |
+| --- | --- |
+| Draft | Редактируемый черновик без окончательного номера; Accept или discard draft |
+| Accepted | Есть номер, снимок условий и принятое количество; далее Scheduled/Processing либо обоснованная отмена |
+| Scheduled | Назначены сроки/очередь, не означает начала физической работы |
+| InProcessing | Есть начатые незавершенные операции; частичная обработка отражается количеством |
+| QualityControl | Для партии выполнены согласованные операции и передача на QC |
+| ReadyForPickup | Вся неотмененная невыданная часть прошла QC; выданная часть учитывается отдельно |
+| HandedOver | Все неотмененное количество выдано; платежный долг не скрывается |
+| OnHold | Операционная блокировка с причиной и return_state; есть scope order или WorkLot |
+| ReworkRequired | QC отклонил результат; новая попытка, причина и ответственный без удаления старой |
+| Cancelled | Весь объем отменен допустимым решением, номер сохраняется; частичная отмена — счетчик, не весь статус |
+
+```mermaid
+stateDiagram-v2
+  [*] --> Draft
+  Draft --> Accepted: Прием
+  Accepted --> Scheduled: Планирование
+  Accepted --> InProcessing: Начало
+  Scheduled --> InProcessing: Начало
+  InProcessing --> QualityControl: Операции завершены
+  QualityControl --> ReadyForPickup: QC пройден
+  QualityControl --> ReworkRequired: QC отклонен
+  ReworkRequired --> InProcessing: Новая попытка
+  InProcessing --> OnHold: Причина блокировки
+  OnHold --> InProcessing: Возобновление
+  ReadyForPickup --> HandedOver: Выдан весь остаток
+  Accepted --> Cancelled: Отмена всего объема
+  Scheduled --> Cancelled: Отмена всего объема
+```
+
+Диаграмма показывает основной маршрут партии. Guards для частичных количеств ниже имеют приоритет; OnHold можно применять до обработки/QC/выдачи с сохранением return_state, а не только к показанной стрелке. Отмена после начала работы требует Management и решения о выполненных услугах/возврате вещей/финансовой корректировке. HandedOver не возвращается в InProcessing: новое обращение или явно связанный rework-case с новым приемом, без переписывания выдачи.
+
+## Агрегация
+
+Для каждого OrderItem accepted_qty = сумма quantity активных листовых партий. Каждая листовая партия имеет один operational state. Cancelled партия остается в accepted_qty и отдельно в cancelled_qty. Handed_qty + outstanding_qty + cancelled_qty = accepted_qty. Партия с частичной выдачей сначала делится, чтобы выданная часть стала терминальной. Метки частичной готовности/выдачи вычисляются из количеств.
+
+Порядок summary: Draft пока не принят; Cancelled если все отменено; HandedOver если outstanding=0 и handed>0; ReadyForPickup если весь outstanding готов; иначе фактический наиболее ранний незавершенный основной этап с отдельными badges OnHold/Rework/частичная выдача. OnHold всего заказа — явная блокировка всех команд кроме разрешенных административных/документных действий. Суммарный статус не теряет данные отдельных партий.
+
+22из30 готовы: WorkLot30 split22+8;22QCpassed→Ready,8Processing. Order summary InProcessing, ready22/30. Выдача10: ready22 split10+12, HandoverLine10; ready12, processing8, handed10. Не увеличивать accepted или сумму услуг от split.
+
+## Команды и исправления
+
+Accept: рольReception+, комплектность, текущая version, транзакционный номер и snapshots. Schedule: срок Berlin/дата, причина изменения, событие; изменение срока пары не меняет все30 без явного выбора. Start/Complete/QC проверяют assignment, услуги и состояние. Handover проверяет ready, recipient и политику долга; транзакция пишет событие, линии, освобождение ActiveAssetVisit и FileJob документа. При отмене незавершенного визита ActiveAssetVisit закрывается только после зафиксированного возврата вещи/подтверждения отсутствия хранения; Cancelled не означает физически выдано.
+
+Draft хранится через явное сохранение, UI предупреждает об несохраненных изменениях. Отбрасывание Draft — не удаление принятого заказа. Любое значимое изменение после приема создает revision и reason; согласование клиента при изменении цены/объема фиксируется отдельно. Нельзя перезаписать старую дату/цену/факт работы.
+
+DueStatus: no_due/on_time/due_today/overdue по Europe/Berlin для outstanding, не по UTC-дате сотрудника. PaymentStatus: unpaid/partial/paid/overpaid/disputed на основе ledger; отдельная видимость долга после выдачи.
+
+[Цена](SERVICE_PRICING.md) · [Выдача/финансы](FINANCIAL_BOUNDARIES.md) · [Сценарии](OPERATIONAL_TEST_SCENARIOS.md).
+
+[Модель](../01-System-Architecture/DOMAIN_MODEL.md) · [Словарь полей](../01-System-Architecture/DATA_DICTIONARY.md) · [Обзор](../00-Project-Management/ARCHITECTURE_SUMMARY_RU.md).

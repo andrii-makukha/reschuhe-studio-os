@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "required architecture documents",
+      "status": "PASS",
+      "detail": 25
+    },
+    {
+      "check": "UTF8, Markdown fences and local links",
+      "status": "PASS",
+      "detail": {
+        "files": 47,
+        "links": 279
+      }
+    },
+    {
+      "check": "operational cases not falsely reported executed",
+      "status": "PASS",
+      "detail": {
+        "cases": 32,
+        "requiredFieldsEach": 10
+      }
+    },
+    {
+      "check": "final report sections",
+      "status": "PASS",
+      "detail": 27
+    },
+    {
+      "check": "data entities",
+      "status": "PASS",
+      "detail": 59
+    },
+    {
+      "check": "rendered diagrams match canonical source",
+      "status": "PASS",
+      "detail": 14
+    },
+    {
+      "check": "unchanged data SHA256",
+      "status": "PASS",
+      "detail": 3
+    },
+    {
+      "check": "unchanged foundation SHA256",
+      "status": "PASS",
+      "detail": 36
+    },
+    {
+      "check": "Git data boundary and no remote",
+      "status": "PASS",
+      "detail": true
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+[
+  {
+    "diagram": 1,
+    "source": "03-Documentation/01-System-Architecture/DATABASE_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "50a98e3a7c7580cff8741814961ef867b62b414f920e4e6e6dbc358821e78011",
+    "svg": "architecture-diagrams-1.svg"
+  },
+  {
+    "diagram": 2,
+    "source": "03-Documentation/01-System-Architecture/DEVELOPMENT_PRODUCTION_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "ac4323b526783e09e8a05b69ff52b13ba83d98d55d1e09a16bd6736a22d6878c",
+    "svg": "architecture-diagrams-2.svg"
+  },
+  {
+    "diagram": 3,
+    "source": "03-Documentation/01-System-Architecture/FILE_STORAGE_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "d1109d0d18dbed15d8adba4bb0458d8a2e1e92e19857fc4e42dd84b6eefefd78",
+    "svg": "architecture-diagrams-3.svg"
+  },
+  {
+    "diagram": 4,
+    "source": "03-Documentation/01-System-Architecture/INTEGRATION_BOUNDARIES.md",
+    "sourceDiagram": 1,
+    "sha256": "48715680ab6136ce86efd4f4f9f51014b3ebe1acbfdfd9d2adea0f180b49d19e",
+    "svg": "architecture-diagrams-4.svg"
+  },
+  {
+    "diagram": 5,
+    "source": "03-Documentation/01-System-Architecture/MACOS_DESKTOP_APPLICATION_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "008062f0cbe8c39eb09ff299148483c1732d45fe5725878e50fd543d2168a69a",
+    "svg": "architecture-diagrams-5.svg"
+  },
+  {
+    "diagram": 6,
+    "source": "03-Documentation/01-System-Architecture/SYSTEM_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "cde388fcab08678fbcd83eba94c4bf60b33e5ca4ed664ec75fe460b3259ebabb",
+    "svg": "architecture-diagrams-6.svg"
+  },
+  {
+    "diagram": 7,
+    "source": "03-Documentation/02-Business-Workflows/ASSET_MANAGEMENT.md",
+    "sourceDiagram": 1,
+    "sha256": "cb6c161242fb29cd0875be3f5e460b00edb592d63d73f4fb205af237e0bd6da6",
+    "svg": "architecture-diagrams-7.svg"
+  },
+  {
+    "diagram": 8,
+    "source": "03-Documentation/02-Business-Workflows/B2B_ORGANIZATION_WORKFLOW.md",
+    "sourceDiagram": 1,
+    "sha256": "8349ac8f3d9ab2ac8cbf8e02ccbb9ba7eab0b65963f973b2beb85ffa257df3c6",
+    "svg": "architecture-diagrams-8.svg"
+  },
+  {
+    "diagram": 9,
+    "source": "03-Documentation/02-Business-Workflows/B2C_CUSTOMER_WORKFLOW.md",
+    "sourceDiagram": 1,
+    "sha256": "9cef8267997ab5882f22ae03e58f60b207658ccb33405085f8088daf0a09b4d0",
+    "svg": "architecture-diagrams-9.svg"
+  },
+  {
+    "diagram": 10,
+    "source": "03-Documentation/02-Business-Workflows/EMPLOYEE_RESPONSIBILITY.md",
+    "sourceDiagram": 1,
+    "sha256": "c19986e3a1486d0cf2216d5e7b75542c98f7f476f967e5d1c1b6fc26694e4460",
+    "svg": "architecture-diagrams-10.svg"
+  },
+  {
+    "diagram": 11,
+    "source": "03-Documentation/02-Business-Workflows/FINANCIAL_BOUNDARIES.md",
+    "sourceDiagram": 1,
+    "sha256": "c34c4e1b4b73fdd19b8afa530ab1873b52ffe2e2f07d130f2cf5a650c158a1fd",
+    "svg": "architecture-diagrams-11.svg"
+  },
+  {
+    "diagram": 12,
+    "source": "03-Documentation/02-Business-Workflows/ORDER_LIFECYCLE.md",
+    "sourceDiagram": 1,
+    "sha256": "7558e8024838c7301c66fce4ff7501fa18cca009ad7b2feecf3184f870a0d5b5",
+    "svg": "architecture-diagrams-12.svg"
+  },
+  {
+    "diagram": 13,
+    "source": "03-Documentation/04-Security/BACKUP_RECOVERY_ARCHITECTURE.md",
+    "sourceDiagram": 1,
+    "sha256": "e889f60ce635f4b3178efc320ca7730e7ee64e5d3ff978ee91eb1b369ffeda3e",
+    "svg": "architecture-diagrams-13.svg"
+  },
+  {
+    "diagram": 14,
+    "source": "03-Documentation/04-Security/THREAT_MODEL.md",
+    "sourceDiagram": 1,
+    "sha256": "4ee03b5ea2541405b5217057e3ecdf57f036ebfa79b95373f50c86ff03719476",
+    "svg": "architecture-diagrams-14.svg"
+  }
+]
