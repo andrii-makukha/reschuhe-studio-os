@@ -50,5 +50,8 @@
     "better-sqlite3@13.0.3": true,
     "fsevents@2.3.3": true
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "minimatch": "11.0.1"
+  }
 }

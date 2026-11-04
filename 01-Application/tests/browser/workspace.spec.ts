@@ -14,7 +14,7 @@ async function openDemo(page: Page, route = "/customers") {
 }
 
 function entry(page: Page, href: string) {
-  return page.locator(`a[href="${href}"]`).first();
+  return page.locator(`a[href="${href}"], a[href^="${href}?"]`).first();
 }
 
 function storageFingerprint(directory: string): unknown[] {
@@ -257,4 +257,62 @@ test("dense DEMO table remains usable in short windows and at 200 percent text s
   await expect(page.getByRole("table")).toBeVisible();
   await page.getByRole("button", { name: russian.demoDisable, exact: true }).click();
   await expect(page.getByRole("button", { name: russian.demoEnable, exact: true })).toBeVisible();
+});
+
+
+test("customer list return context survives B2C/B2B cross-navigation and organization order history", async ({ page }) => {
+  await openDemo(page, "/organizations");
+  await entry(page, "/organizations/demo-organization-001").click();
+  await entry(page, "/orders").click();
+  await entry(page, "/orders/demo-order-002").click();
+  await page.getByRole("link", { name: german.backToCustomer }).click();
+  await expect(page.getByRole("link", { name: german.backToList })).toHaveAttribute("href", "/customers");
+  await page.getByRole("link", { name: german.backToList }).click();
+  await page.getByTestId("customer-search").fill("DEMO-ORG");
+  await page.getByTestId("customer-type-filter").selectOption("b2b");
+  await entry(page, "/organizations/demo-organization-001").click();
+  await expect(page).toHaveURL(/\/organizations\/demo-organization-001\?from=customers$/);
+  await entry(page, "/orders/demo-order-003").click();
+  await page.getByRole("link", { name: german.backToCustomer }).click();
+  await expect(page.getByRole("link", { name: german.backToList })).toHaveAttribute("href", "/customers");
+  await entry(page, "/organizations").click();
+  await entry(page, "/organizations/demo-organization-001").click();
+  await expect(page.getByRole("link", { name: german.backToList })).toHaveAttribute("href", "/organizations");
+  await page.goBack();
+  await page.goBack();
+  await expect(page.getByRole("link", { name: german.backToList })).toHaveAttribute("href", "/customers");
+  await page.getByRole("link", { name: german.backToList }).click();
+  await expect(page).toHaveURL(/\/customers$/);
+  await expect(page.getByTestId("customer-search")).toHaveValue("DEMO-ORG");
+  await expect(page.getByTestId("customer-type-filter")).toHaveValue("b2b");
+});
+
+test("navigation dialog stays readable and keyboard accessible across the desktop breakpoint", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/operations");
+  await page.getByRole("button", { name: german.openNavigation, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: german.navigationLabel, exact: true });
+  await expect(dialog).toBeVisible();
+  await page.setViewportSize({ width: 1512, height: 982 });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(6, 78, 59)");
+  const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(audit.violations).toEqual([]);
+  const orders = dialog.getByRole("link", { name: german.navOrders, exact: true });
+  await orders.focus();
+  await expect(orders).toBeFocused();
+  await orders.press("Enter");
+  await expect(page).toHaveURL(/\/orders$/);
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: german.navOrders, exact: true })).toBeFocused();
+});
+
+test("pair quantities use correct German and Russian noun forms in the workspace", async ({ page }) => {
+  await openDemo(page, "/orders");
+  const firstOrderRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: "DEMO-RS-001", exact: true }) });
+  await expect(firstOrderRow.getByRole("cell").nth(2)).toHaveText("1 Paar");
+  await page.getByRole("button", { name: german.russianLanguage, exact: true }).click();
+  await expect(firstOrderRow.getByRole("cell").nth(2)).toHaveText("1 пара");
+  const nextOrderRow = page.getByRole("row").filter({ has: page.getByRole("link", { name: "DEMO-RS-002", exact: true }) });
+  await expect(nextOrderRow.getByRole("cell").nth(2)).toHaveText("2 пары");
 });

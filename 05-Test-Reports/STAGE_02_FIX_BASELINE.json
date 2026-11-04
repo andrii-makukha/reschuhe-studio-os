@@ -1,0 +1,18 @@
+{
+  "baseCommit": "acc8657",
+  "date": "2026-11-04",
+  "data": {
+    "02-Studio-Data/.DS_Store": {
+      "sha256": "c7b3311fc61c80852eed690e3e1cea5a9ce3548201ddccd17fc6e2cea5b3eca0",
+      "mtime_ns": 1792522367280922699
+    },
+    "02-Studio-Data/Customers/.DS_Store": {
+      "sha256": "1f7ea818092fd45e1214ed74af3e2a2077257499f2278d31e4d68b76e2b3f91d",
+      "mtime_ns": 1792522367279627243
+    },
+    "02-Studio-Data/Database/reschuhe-studio.sqlite": {
+      "sha256": "bfd6a9ff5911e04c037057d5ebe299dca96e198138f2fe0d904a1e842487cad7",
+      "mtime_ns": 1792009689268666341
+    }
+  }
+}

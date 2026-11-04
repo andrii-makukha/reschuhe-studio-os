@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useLocalization } from "@/localization/localization-provider";
 import { formatNumber } from "@/localization/formatting";
@@ -12,12 +13,12 @@ import { OrdersTable } from "./order-presentations";
 
 export function CustomerList({ organizations = false }: { organizations?: boolean }) {
   const { messages, locale } = useLocalization();
-  const { getFilters, updateFilters, setCustomerListOrigin } = useWorkspace();
+  const { getFilters, updateFilters } = useWorkspace();
   const scope = organizations ? "organizations" : "customers";
   const filters = getFilters(scope);
   const rows = demoCustomers.filter(customer => (!organizations || customer.type === "b2b") && (filters.type === "all" || customer.type === filters.type) && `${customer.number} ${messages[customer.nameKey]}`.toLocaleLowerCase().includes(filters.query.toLocaleLowerCase()));
   const columns: Column<DemoCustomer>[] = [
-    { id: "name", heading: messages.customer, render: customer => <Link className="record-link" href={`/${customer.type === "b2b" ? "organizations" : "customers"}/${customer.id}`} onClick={() => { updateFilters(scope, { selectedId: customer.id }); setCustomerListOrigin(organizations ? "/organizations" : "/customers"); }}>{messages[customer.nameKey]}</Link> },
+    { id: "name", heading: messages.customer, render: customer => <Link className="record-link" href={`/${customer.type === "b2b" ? "organizations" : "customers"}/${customer.id}${customer.type === "b2b" && !organizations ? "?from=customers" : ""}`} onClick={() => updateFilters(scope, { selectedId: customer.id })}>{messages[customer.nameKey]}</Link> },
     { id: "id", heading: messages.customerNumber, render: customer => <span className="technical-id">{customer.number}</span> },
     { id: "type", heading: messages.customerType, render: customer => <Badge>{customer.type.toUpperCase()}</Badge> },
     { id: "unit", heading: messages.organizationUnit, render: customer => customer.unitKey ? messages[customer.unitKey] : "—" },
@@ -29,7 +30,10 @@ export function CustomerList({ organizations = false }: { organizations?: boolea
 }
 export function CustomerDetail({ customer }: { customer: DemoCustomer }) {
   const { messages } = useLocalization();
-  const { getDraft, updateDraft, customerListOrigin } = useWorkspace();
+  const { getDraft, updateDraft } = useWorkspace();
+  const searchParams = useSearchParams();
+  // Only an allowlisted list ID affects navigation; arbitrary redirect URLs are ignored.
+  const customerListOrigin = customer.type === "b2b" && searchParams.get("from") !== "customers" ? "/organizations" : "/customers";
   const draft = getDraft(customer.id);
   const [open, setOpen] = useState(false);
   const [checked, setChecked] = useState(false);
@@ -39,8 +43,8 @@ export function CustomerDetail({ customer }: { customer: DemoCustomer }) {
     setOpen(true);
   }
   const orders = ordersForCustomer(customer.id);
-  return <><div className="context-links"><Link href={customerListOrigin ?? (customer.type === "b2b" ? "/organizations" : "/customers")}>← {messages.backToList}</Link><Badge>{customer.type.toUpperCase()}</Badge></div><section className="panel"><div className="section-heading"><div><h2>{customer.number}</h2><p className="muted">{customer.type === "b2b" ? messages.organizationIdentityNote : messages.customerIdentityNote}</p></div><Button onClick={prepareDraft}>{messages.newOrder}</Button></div><dl className="metadata-grid">{customer.unitKey && <div><dt>{messages.organizationUnit}</dt><dd>{messages[customer.unitKey]}</dd></div>}<div><dt>{messages.contactPerson}</dt><dd>{messages.notSpecified}</dd></div><div><dt>{messages.payer}</dt><dd>{messages[customer.nameKey]}</dd></div></dl><p className="field-help">{messages.contactPending}</p></section>
-    <section className="panel panel-table"><div className="section-heading"><h2>{messages.customerHistory}</h2></div>{orders.length ? <OrdersTable orders={orders} caption={messages.customerHistory} /> : <StatePanel title={messages.emptyTitle} description={messages.emptyDescription} />}</section>
+  return <><div className="context-links"><Link href={customerListOrigin}>← {messages.backToList}</Link><Badge>{customer.type.toUpperCase()}</Badge></div><section className="panel"><div className="section-heading"><div><h2>{customer.number}</h2><p className="muted">{customer.type === "b2b" ? messages.organizationIdentityNote : messages.customerIdentityNote}</p></div><Button onClick={prepareDraft}>{messages.newOrder}</Button></div><dl className="metadata-grid">{customer.unitKey && <div><dt>{messages.organizationUnit}</dt><dd>{messages[customer.unitKey]}</dd></div>}<div><dt>{messages.contactPerson}</dt><dd>{messages.notSpecified}</dd></div><div><dt>{messages.payer}</dt><dd>{messages[customer.nameKey]}</dd></div></dl><p className="field-help">{messages.contactPending}</p></section>
+    <section className="panel panel-table"><div className="section-heading"><h2>{messages.customerHistory}</h2></div>{orders.length ? <OrdersTable orders={orders} caption={messages.customerHistory} customerListOrigin={customerListOrigin} /> : <StatePanel title={messages.emptyTitle} description={messages.emptyDescription} />}</section>
     <Dialog open={open} onClose={() => setOpen(false)} title={messages.draftTitle} closeLabel={messages.close}><div className="draft-language"><LanguageSwitcher /></div><p className="dialog-copy">{messages.draftDescription}</p><div className="inline-notice" data-testid="unsaved-draft">{messages.draftUnsaved}<span>{messages.demoResetNotice}</span></div><form noValidate onSubmit={event => { event.preventDefault(); setAttempted(true); setChecked(validQuantity); if (!validQuantity) document.getElementById("draft-quantity")?.focus(); }}>
       <div className="form-field"><label htmlFor="draft-customer">{messages.customer}</label><TextInput id="draft-customer" value={messages[customer.nameKey]} readOnly /></div>
       <div className="form-field"><label htmlFor="draft-quantity">{messages.draftQuantity}</label><TextInput id="draft-quantity" data-testid="draft-quantity" type="text" inputMode="numeric" value={draft.quantity} aria-invalid={attempted && !validQuantity || undefined} aria-describedby={attempted && !validQuantity ? "quantity-error" : undefined} onChange={event => { updateDraft(customer.id, { quantity: event.target.value }); setChecked(false); }} />{attempted && !validQuantity && <p id="quantity-error" className="field-error" role="alert">{messages.draftQuantityError}</p>}</div>

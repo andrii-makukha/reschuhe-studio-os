@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { german } from "../../src/localization/dictionaries/german";
 import { russian } from "../../src/localization/dictionaries/russian";
-import { formatCurrency, formatDate, formatNumber } from "../../src/localization/formatting";
+import { formatCurrency, formatDate, formatNumber, formatPairQuantity } from "../../src/localization/formatting";
 import { getMessages, normalizeLocale, resolveTranslation } from "../../src/localization/messages";
 
 afterEach(() => {
@@ -42,6 +42,18 @@ describe("studio formatting", () => {
     expect(formatNumber(1234.5, "ru").replace(/\s/g, " ")).toBe("1 234,5");
     expect(formatCurrency(1234.5, "de").replace(/\s/g, " ")).toBe("1.234,50 €");
     expect(formatCurrency(1234.5, "ru").replace(/\s/g, " ")).toBe("1 234,50 €");
+  });
+
+  it.each([
+    [0, "0 Paare", "0 пар"],
+    [1, "1 Paar", "1 пара"],
+    [2, "2 Paare", "2 пары"],
+    [5, "5 Paare", "5 пар"],
+    [11, "11 Paare", "11 пар"],
+    [21, "21 Paare", "21 пара"],
+  ] as const)("formats the grammatical pair quantity %i in DE and RU", (quantity, de, ru) => {
+    expect(formatPairQuantity(quantity, "de")).toBe(de);
+    expect(formatPairQuantity(quantity, "ru")).toBe(ru);
   });
 
   it("uses Berlin time across midnight in winter and summer", () => {

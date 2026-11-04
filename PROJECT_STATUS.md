@@ -35,3 +35,7 @@ Stage 00: локальное Next.js-приложение, Onest, DE/RU, раз�
 ## После завершения этапа
 
 Показать владельцу работающий интерфейс и отчет. Один локальный preview оставлен на 127.0.0.1:4317, тестовые 4318/4319 освобождены. Этап остановлен для owner review. Production readiness не следует из статуса owner review. Следующий этап требует отдельного задания. Публичный сайт, другие репозитории и Sites не изменяются; публикация и push запрещены.
+
+## Закрытие review перед STAGE 03 — 04.11.2026
+
+Четыре замечания исправлены и фундамент зафиксирован: контекст возврата, resize-навигация, DE/RU plural forms, minimatch security override. ПолныйverifyPASS:68unit/19Chromium, типы/lint/build/lifecycle; npm audit0. [Отчет](05-Test-Reports/STAGE_02_REVIEW_FIX_REPORT.md). Данные сохранены. Владелец отдельно поручил после этой точки реализовать Staff Access Foundation; этот commit содержит только закрытие STAGE02.

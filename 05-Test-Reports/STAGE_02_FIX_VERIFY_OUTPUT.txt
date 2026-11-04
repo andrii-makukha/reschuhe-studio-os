@@ -1,0 +1,90 @@
+npm notice run reschuhe-studio-os@0.0.0 verify
+npm notice run npm run typecheck && npm run lint && npm test && npm run check:workspace && npm run build && npm run test:e2e && npm run test:lifecycle
+npm notice run reschuhe-studio-os@0.0.0 typecheck
+npm notice run NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+npm notice run reschuhe-studio-os@0.0.0 lint
+npm notice run eslint . --max-warnings 0
+npm notice run reschuhe-studio-os@0.0.0 test
+npm notice run vitest run
+
+ RUN  v5.0.4 /Users/andriimakukha/Desktop/ReSchuhe-Studio-OS/01-Application
+
+
+ Test Files  6 passed (6)
+      Tests  68 passed (68)
+   Start at  11:28:45
+   Duration  621ms (import 52%, tests 31%, transform 14%, worker 2%)
+
+npm notice run reschuhe-studio-os@0.0.0 check:workspace
+npm notice run node scripts/check-workspace.mjs
+PASS workspace path, Git boundary, ignore rules, no remote; obvious-secret patterns checked in 158 candidate files (not a complete security audit).
+npm notice run reschuhe-studio-os@0.0.0 build
+npm notice run NEXT_TELEMETRY_DISABLED=1 next build
+▲ Next.js 16.4.1 (Turbopack)
+✓ Running next.config.ts took 15ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 551ms
+  Running TypeScript ...
+  Finished TypeScript in 1464ms ...
+  Collecting page data using 6 workers ...
+  Generating static pages using 6 workers (0/1) ...
+✓ Generating static pages using 6 workers (1/1) in 188ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /[workspace]
+└ ƒ /[workspace]/[record]
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
+npm notice run reschuhe-studio-os@0.0.0 test:e2e
+npm notice run playwright test
+[WebServer] npm notice run reschuhe-studio-os@0.0.0 start
+[WebServer] npm notice run node scripts/local-server.mjs start --port 4318
+[WebServer] (node:74212) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 19 tests using 1 worker
+
+(node:74213) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/browser/foundation.spec.ts:9:1 › DE → RU → DE, persistence after browser page reopening, semantic language and keyboard (549ms)
+  ✓   2 [chromium] › tests/browser/foundation.spec.ts:40:1 › works when browser storage is denied (153ms)
+  ✓   3 [chromium] › tests/browser/foundation.spec.ts:49:1 › installed interface uses loopback only with all external network requests blocked (1.1s)
+  ✓   4 [chromium] › tests/browser/foundation.spec.ts:77:1 › production binds only IPv4 loopback, returns security headers and rejects hostile Host / Origin (81ms)
+  ✓   5 [chromium] › tests/browser/foundation.spec.ts:91:1 › DE and RU responsive layout, reduced motion, contrast and basic accessibility (2.5s)
+  ✓   6 [chromium] › tests/browser/foundation.spec.ts:109:1 › language preference survives a complete browser process restart (527ms)
+  ✓   7 [chromium] › tests/browser/workspace.spec.ts:30:1 › every workspace has a direct route, a single shell and correct current navigation (637ms)
+  ✓   8 [chromium] › tests/browser/workspace.spec.ts:49:1 › DEMO is opt-in, preserves list context, and resets on reload without business persistence (411ms)
+  ✓   9 [chromium] › tests/browser/workspace.spec.ts:82:1 › customer type filter uses the same organization record and confirmed asset history keeps visits separate (341ms)
+  ✓  10 [chromium] › tests/browser/workspace.spec.ts:100:1 › drafts remain separate per customer, processing keeps the chosen order, and organization returns to its source list (955ms)
+  ✓  11 [chromium] › tests/browser/workspace.spec.ts:136:1 › draft keeps exact unfinished values across DE/RU, validates locally and returns focus (666ms)
+  ✓  12 [chromium] › tests/browser/workspace.spec.ts:162:1 › B2B context retains 30 accepted pairs, 22 ready and 8 processing without invented individual assets (419ms)
+  ✓  13 [chromium] › tests/browser/workspace.spec.ts:180:1 › empty customer history, filtered empty result and planned module remain distinct (354ms)
+  ✓  14 [chromium] › tests/browser/workspace.spec.ts:195:1 › controlled error and loading examples are explicit, resettable and preserve processing context (442ms)
+  ✓  15 [chromium] › tests/browser/workspace.spec.ts:220:1 › mobile navigation is keyboard accessible, closes with Escape and returns focus (268ms)
+  ✓  16 [chromium] › tests/browser/workspace.spec.ts:240:1 › dense DEMO table remains usable in short windows and at 200 percent text scale (3.0s)
+  ✓  17 [chromium] › tests/browser/workspace.spec.ts:263:1 › customer list return context survives B2C/B2B cross-navigation and organization order history (804ms)
+  ✓  18 [chromium] › tests/browser/workspace.spec.ts:290:1 › navigation dialog stays readable and keyboard accessible across the desktop breakpoint (456ms)
+  ✓  19 [chromium] › tests/browser/workspace.spec.ts:310:1 › pair quantities use correct German and Russian noun forms in the workspace (225ms)
+
+  19 passed (15.1s)
+npm notice run reschuhe-studio-os@0.0.0 test:lifecycle
+npm notice run node scripts/check-server-lifecycle.mjs
+PASS dev launch 1: HTTP200, rendered DE, IPv4 loopback only
+PASS dev stop 1: process exited and test port released
+PASS dev launch 2: HTTP200, rendered DE, IPv4 loopback only
+PASS dev stop 2: process exited and test port released
+PASS start launch 1: HTTP200, rendered DE, IPv4 loopback only
+PASS start stop 1: process exited and test port released
+PASS start launch 2: HTTP200, rendered DE, IPv4 loopback only
+PASS start stop 2: process exited and test port released
+PASS runtime checks preserved all studio-data file bytes and mtimes
