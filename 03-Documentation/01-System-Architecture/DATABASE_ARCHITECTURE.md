@@ -1,6 +1,6 @@
 # SQLite и транзакции
 
-> Текущий узкий контур schema2 описан в дополнении Stage04 в конце и в [руководстве клиентской базы](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Предложения Stage01 и результаты Stage03 ниже сохраняют свои даты и границы.
+> Текущий узкий контур schema3 описан в дополнении Stage05 в конце и в [руководстве клиентской базы](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Предложения Stage01 и результаты Stage03 ниже сохраняют свои даты и границы.
 
 ## Реализация Stage03 — 04.11.2026
 
@@ -85,3 +85,10 @@ Deferred subtype FK и explicit non-NULL CHECK требуют ровно одн�
 K/ORG выдаются отдельными постоянными `customer_sequences` в той же транзакции с карточкой, событием и receipt. Customer ledger/history не используют auth TTL. Replay365 дней, затем COMMAND_EXPIRED при сохраненном минимальном tombstone; полные формы/исторические DTO не сохраняются в receipt. PATCH хранит presence переданных полей: omitted сохраняется, NULL очищает.
 
 Основное обновление подтверждено [STAGE_04_UPGRADE.json](../../05-Test-Reports/STAGE_04_UPGRADE.json): schema1→2, существующий bootstrap1 и staff rows сохранены, повтор existing, integrity ok, FK0, клиентов0. Это не разрешение настоящих клиентских данных и не полный финальный verify. Полный контракт: [реализация Stage04](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).
+
+
+## Stage05 — фактическая schema3 (04.11.2026)
+
+Добавлены8таблиц Orders/Assets, всего26, без перестройки прежних18. Frozen migration1/2 SQL/checksums неизменны; migration3 checksum `f0ccaa23555319ad3958ac9f3e1d9e6aa872558e4224c2066f2f6122818a9757`. Runtime требует3; explicit backup/upgrade принимает проверенные1/2/3, ledger/objects/metadata fail closed. Migration0→1→2→3 и2→3 транзакционны, повтор existing. Main schema2→3 выполнена после двух online backup с isolated restore, все18прежних таблиц сохранены по count+digest; [evidence](../../05-Test-Reports/STAGE_05_MAIN_UPGRADE.json).
+
+`orders` фиксирует customer/kind, Draft/Registered, optimistic version и immutable registration snapshots. `order_items` хранит состав/визит, `assets` — физическую идентичность, `work_lots` — начальную операционную связь, `active_asset_visits` — PKasset invariant. `order_number_counters`, `order_commands`, `order_events` закрывают атомарность номера/receipt/audit. WorkLot quantity/unit/asset сверяется с item перед переходом; зарегистрированные order/items/lots неизменяемы. AS history читается через WorkLot. Receipt365d хранит минимальный результат, без полного PII snapshot. Полный контракт: [ORDER_AND_ASSET_IMPLEMENTATION](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md). Остальные предложенные сущности не реализованы.

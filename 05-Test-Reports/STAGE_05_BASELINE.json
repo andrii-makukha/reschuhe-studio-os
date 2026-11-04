@@ -1,0 +1,111 @@
+{
+  "capturedAt": "2026-11-04T20:40:14.481Z",
+  "head": "e6b9206",
+  "environment": {
+    "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+    "environment": "development",
+    "formatVersion": 1
+  },
+  "integrity": [
+    {
+      "quick_check": "ok"
+    }
+  ],
+  "foreignKeys": [],
+  "metadata": [
+    {
+      "singleton": 1,
+      "dataset_id": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+      "environment": "development",
+      "schema_version": 2,
+      "bootstrap_completed": 1,
+      "created_at": 1793790390414
+    }
+  ],
+  "ledger": [
+    {
+      "version": 1,
+      "checksum": "b3128e90b788f1de7ec84bc6e2152710a3a7d47caf40cd9d8e8ee1e5fea171c3",
+      "applied_at": 1793790390414
+    },
+    {
+      "version": 2,
+      "checksum": "6426effd9d79e3b212b6fe5f5327e73718efacc224038ba228ef013312fa1a0d",
+      "applied_at": 1793817556059
+    }
+  ],
+  "tables": {
+    "access_commands": {
+      "count": 2,
+      "sha256": "05b4fd5f485a197447f2bff8cbe02461827fc8752ef020409f492aa9a40e7d74"
+    },
+    "access_hash_leases": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "access_rate_buckets": {
+      "count": 1,
+      "sha256": "9a915e18854d75508f15a8e66a8d5ce2f8a188c6c6da3ca2b834b80d562b7ef4"
+    },
+    "access_security_events": {
+      "count": 5,
+      "sha256": "d5a76c9af7c47abef5d2c5ffc565ac2fd6fd9de7dc64659f61184f10d0b9c705"
+    },
+    "application_metadata": {
+      "count": 1,
+      "sha256": "28930c7c3bc713d9625db7d0b3869077c8d2bf9bd230e253bb6c8153df038309"
+    },
+    "customer_accounts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "customer_commands": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "customer_events": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "customer_sequences": {
+      "count": 2,
+      "sha256": "66a269a4f33e97ff1be484aab6871666c57fd40dde95a5e77bbe22e3c91e0267"
+    },
+    "employee_accounts": {
+      "count": 1,
+      "sha256": "cdf1dbe3ff6694b0740d6b124fc3fdc58aab7c47b10084522f610635c41e8ffa"
+    },
+    "employee_roles": {
+      "count": 2,
+      "sha256": "849e1b76e5086d0166e3fc94c33f84a04c1dc1c7d484cb6e6b140837cd0c3171"
+    },
+    "employee_sessions": {
+      "count": 2,
+      "sha256": "2ba0f8ee602dccc2a3cc1fa76995146ce5952069f4a05bf8d6f5a41017d65822"
+    },
+    "organization_contacts": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "organization_units": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "organizations": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "password_credentials": {
+      "count": 1,
+      "sha256": "00ba32a3cb8f0de91186dbbe69177f1940b56726cbbc05967f2066e564771f66"
+    },
+    "private_customers": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "schema_migrations": {
+      "count": 2,
+      "sha256": "544fea3be9001a253298b4d988cffd8c0517d7a2d2750f8c4c02487493653b24"
+    }
+  }
+}

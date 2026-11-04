@@ -575,3 +575,14 @@ PrivacyLedger хранится отдельно от заменяемого Stud
 `customer_sequences` содержит kind PK и next_value; K/ORG не сбрасываются по годам. `customer_commands` имеет PK(actor_id,command_id), operation, payload_digest, минимальный result_json, completed/expires timestamps. Replay365 дней, затем сохраненный key отказывает COMMAND_EXPIRED; автоматической очистки нет. `customer_events` — account/target/actor/command IDs, event type, UTC time, previous/entity/account versions и changed-fields, без полного прежнего клиентского содержания. Auth TTL30/90 дней на них не распространяется.
 
 Изменения optional fields используют PATCH: omitted сохраняет, explicit NULL очищает; частичный address не стирает остальные части. Aggregate account.version повышается при любой child mutation; собственная child version проверяется дополнительно. Полные правила активности, primary, поиска и повторов: [руководство](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Остальные сущности полного реестра остаются предложением, не фактической схемой.
+
+
+## Stage05 — реализованные поля заказов и вещей
+
+`orders`: UUID, неизменный account_id/kind, lifecycle Draft/Registered, nullable display_number (только Registered), version, optional contact_id/unit_id/notes, customer/contact/unit snapshot JSON, авторы и UTC milliseconds времени. HandedOver только prepared historical fixture, runtime transition отсутствует.
+
+`order_items`: UUID/order_id/position, mode new/existing/group, unit pair/piece, integer quantity, optional asset_id, explicit identity_confirmed для existing, обязательные category/description, nullable brand/model/size/color/material/identifying_marks, visit-specific condition_note/observations/due_date, version/timestamps. AS проекция в DTO nullable до регистрации/new и всегдаnull дляgroups. `assets`: UUID/account_id/kind/display_number, immutable unit/identity, текущие описательные признаки/version/authors/times. Передача между клиентами отсутствует.
+
+`work_lots`: UUID/order/item, individual/group, unit/quantity, optional asset_id и lifecycle; один initial lot на item. `active_asset_visits`: asset PK, order/worklot compoundFK, started_at. `order_number_counters`: globalasset либо order:Berlinyear:C/B. `order_commands`: actor+commandID PK, operation+payload_digest, minimal result_json, completed/expires. `order_events`: order/entity/actor, event_type, versions/time и changed-fields без полного приема. Snapshot и due — исторические данные визита; due TEXTYYYY-MM-DD/null, никогданеinstant.
+
+Контрактные пределы:100позиций,10000quantity, category80/description500/attributes200/notes2000/query160,16KiBHTTP body, page20/max50/offset10000. DEVELOPMENT DEFAULT / OWNER REVIEW. [Подробный контракт](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md).

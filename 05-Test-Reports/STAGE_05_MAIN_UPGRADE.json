@@ -1,0 +1,40 @@
+{
+  "operation": "order-workspace-upgrade",
+  "environment": "development",
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "schemaBefore": 2,
+  "schemaAfter": 3,
+  "migration": "created",
+  "backup": {
+    "path": "02-Studio-Data/Backups/studio-database-2026-11-04T20-47-36-198Z-2b018cf5-0876-4366-be2f-66697b699fdc.sqlite",
+    "manifest": "02-Studio-Data/Backups/studio-database-2026-11-04T20-47-36-198Z-2b018cf5-0876-4366-be2f-66697b699fdc.sqlite.manifest.json",
+    "sha256": "f09675afc9e6631a32873e6ccd35a5eef227e2f7875bacdd95597d7540ceb885",
+    "restoreVerified": true
+  },
+  "previousTableCounts": {
+    "application_metadata": 1,
+    "schema_migrations": 2,
+    "employee_accounts": 1,
+    "password_credentials": 1,
+    "employee_roles": 2,
+    "employee_sessions": 2,
+    "access_rate_buckets": 1,
+    "access_hash_leases": 0,
+    "access_security_events": 5,
+    "access_commands": 2,
+    "customer_accounts": 0,
+    "private_customers": 0,
+    "organizations": 0,
+    "organization_units": 0,
+    "organization_contacts": 0,
+    "customer_sequences": 2,
+    "customer_commands": 0,
+    "customer_events": 0
+  },
+  "previousRowsPreserved": true,
+  "metadataPreserved": true,
+  "previousMigrationRecordsPreserved": true,
+  "bootstrapCompleted": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

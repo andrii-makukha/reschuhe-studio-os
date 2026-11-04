@@ -1,0 +1,535 @@
+{
+  "run": "stage05-verify-02",
+  "count": 66,
+  "newOrderAssetCount": 14,
+  "files": [
+    {
+      "file": "stage-05-b2b-group-de-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 1533,
+      "bytes": 159024,
+      "sha256": "aba91872eced980e5c83319738985bdc3d1dca491311f7c64a908c8650e8470c"
+    },
+    {
+      "file": "stage-05-b2b-group-de-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 3068,
+      "bytes": 500183,
+      "sha256": "9dfcc7441f682e16b97c9035c96963a63383c522aac0563a12487f76bc2a2357"
+    },
+    {
+      "file": "stage-05-b2c-composition-ru-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 1610,
+      "bytes": 173257,
+      "sha256": "5bc75ef1b25172dc9e603c70f68b26af5e29d086c48cf218589d09b62bbd1413"
+    },
+    {
+      "file": "stage-05-b2c-composition-ru-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 3224,
+      "bytes": 533919,
+      "sha256": "3ae79ab5f78c1cdc5fe263f0d1f61d4d2e28deef56a4243aff10499d4309f9af"
+    },
+    {
+      "file": "stage-05-conflict-de-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 1444,
+      "bytes": 149776,
+      "sha256": "460600d2dbd3953f28f9638e2477994e0a94ca155afaf130dfead3bfd91b589a"
+    },
+    {
+      "file": "stage-05-conflict-de-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 2890,
+      "bytes": 469673,
+      "sha256": "06c8cd94bb65f5153ede6a0b27cb5b3a0cd4c91d75ab40b5f0215481d0a8ea03"
+    },
+    {
+      "file": "stage-05-customer-b2b-unit-de-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1898,
+      "bytes": 193295,
+      "sha256": "03860c30cfda74be1857d7f56f3056d18dfe63bf9c3611cb5221eceb2bc8e3b9"
+    },
+    {
+      "file": "stage-05-customer-b2b-unit-de-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 3796,
+      "bytes": 616082,
+      "sha256": "3eae7192696240b167fb251be1ff4348da4d7cd5bce48bb5ce2c9f4e20b00d65"
+    },
+    {
+      "file": "stage-05-customer-b2b-unit-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1898,
+      "bytes": 196475,
+      "sha256": "93e676b30f58fd40c10b0babcb4e250a6d65616c808a08be0be2e813bbf14419"
+    },
+    {
+      "file": "stage-05-customer-b2b-unit-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 3796,
+      "bytes": 615540,
+      "sha256": "69b4acc2b1299eefd2247fe1e667bab31c68a7cd84f157e05f743b2143cbfead"
+    },
+    {
+      "file": "stage-05-customer-b2c-card-de-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1111,
+      "bytes": 120870,
+      "sha256": "3ed64b7bda8417ba82e2081d21d051d6763fcff4ff55c1b58374b9a80160cfb9"
+    },
+    {
+      "file": "stage-05-customer-b2c-card-de-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 2222,
+      "bytes": 384398,
+      "sha256": "2cb7ac40d0d6e5411cbecb1973bd83db03b322528751db4ce127cac221dcfde0"
+    },
+    {
+      "file": "stage-05-customer-b2c-form-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 2095,
+      "bytes": 231954,
+      "sha256": "d1a4dbcdacf48fee094376e03e7a2eb2046cab8e878d16088b8dc24e65092cef"
+    },
+    {
+      "file": "stage-05-customer-b2c-form-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 4154,
+      "bytes": 715922,
+      "sha256": "9256782df864c2280af064355184786fa9e9cfb4831106abdac9af1268a10d2a"
+    },
+    {
+      "file": "stage-05-customer-form-text200-short-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1366,
+      "height": 4110,
+      "bytes": 573593,
+      "sha256": "f3ba0ba35f796bee29b3e58e528d81cb6b251ff55642f4cd506862674bdf3be8"
+    },
+    {
+      "file": "stage-05-customer-form-text200-short-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2732,
+      "height": 8116,
+      "bytes": 1477669,
+      "sha256": "9c23504083ac184f6b68655760920a5b502e06a17fed77bfe873860ef6fab088"
+    },
+    {
+      "file": "stage-05-customer-version-conflict-de-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1668,
+      "bytes": 161955,
+      "sha256": "4a1d70bf53ba9c539034509652aa8a188cf635347474ccf46dcae938e3b78ce1"
+    },
+    {
+      "file": "stage-05-customer-version-conflict-de-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 3336,
+      "bytes": 518172,
+      "sha256": "9ea95774c77e3fc9c4621739ecac2423c3efd8c0bf640932bb9abef81f5f5eeb"
+    },
+    {
+      "file": "stage-05-customer-version-conflict-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1668,
+      "bytes": 162257,
+      "sha256": "4b22db3b07f586b7d59b2af3efd0f5b26a001301fe1bea6f6b68170e67fdb650"
+    },
+    {
+      "file": "stage-05-customer-version-conflict-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 3336,
+      "bytes": 516184,
+      "sha256": "b697ff36ac18512caacf23089f4d495ced9a39306922166240481700d40bbdc5"
+    },
+    {
+      "file": "stage-05-existing-as-choice-de-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 2548,
+      "bytes": 260914,
+      "sha256": "d1e52257b2c7330ffcfa36df8fb03e7cb1c091799e49a3c2a0460b168997bb82"
+    },
+    {
+      "file": "stage-05-existing-as-choice-de-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 5020,
+      "bytes": 816172,
+      "sha256": "5fbd2ed34b03b9e7bffb99f3206cbd38e237e8f0b9c7ac906ea738229e35cf1c"
+    },
+    {
+      "file": "stage-05-registered-rs-as-ru-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 1722,
+      "bytes": 172790,
+      "sha256": "161f204779c68dd85e5c988d6a5485254c08e77bf2b42b897f9aa473a6bb373b"
+    },
+    {
+      "file": "stage-05-registered-rs-as-ru-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 3446,
+      "bytes": 532830,
+      "sha256": "0a25acc6053bc3c40fcfb7bae71920cef411f0512287e06417ae8d97cc756287"
+    },
+    {
+      "file": "stage-05-regression-chromium-desktop-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 982,
+      "bytes": 144972,
+      "sha256": "190934c3b334cadd8460812e6eb3957bc4351c189eb57840ada5dbe4b5b338d9"
+    },
+    {
+      "file": "stage-05-regression-chromium-desktop-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 982,
+      "bytes": 144291,
+      "sha256": "1fdc53a0bc2bbdc4f707a7af7d5f53eec38858098c047ac342dd1238fffe1cc1"
+    },
+    {
+      "file": "stage-05-regression-chromium-draft-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 954,
+      "bytes": 134190,
+      "sha256": "28dff704fe0b976d12758c240f823247720b081951e33fc3603fc49ffefbd8d0"
+    },
+    {
+      "file": "stage-05-regression-chromium-error-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 1719,
+      "bytes": 199356,
+      "sha256": "8159083b4cf09c9f86e9d4daaab3974e8526f268de7bf255bea50da509dddbd2"
+    },
+    {
+      "file": "stage-05-regression-chromium-mobile-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 390,
+      "height": 1846,
+      "bytes": 109766,
+      "sha256": "e9e127f6bcfee3f06dfadddf339520db2f6940543c21af0b33f03b2addbd8342"
+    },
+    {
+      "file": "stage-05-regression-chromium-mobile-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 390,
+      "height": 1845,
+      "bytes": 105201,
+      "sha256": "c1ac12014d40366c13e1f6e27444b53e6dff414734c6586a16cac38a11c7252e"
+    },
+    {
+      "file": "stage-05-regression-chromium-processing-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 2396,
+      "bytes": 207114,
+      "sha256": "d30da89ef29888973c4be7cbcbf088a9fdca5427cd19f97b0a45b8d60c0a00b4"
+    },
+    {
+      "file": "stage-05-regression-chromium-processing-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 1386,
+      "bytes": 181590,
+      "sha256": "2f68e6c4b2f09320f96592936bcedfe300de4c11c0ed498cb71abdff70a9d70d"
+    },
+    {
+      "file": "stage-05-regression-denied-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58790,
+      "sha256": "71afdfa7ccaaa933191929079d29a7d20e0be20d437d4612ac17c09d8e4d23d9"
+    },
+    {
+      "file": "stage-05-regression-denied-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 720,
+      "bytes": 58910,
+      "sha256": "42ca2188e93109d4fb4d6d6da11653258086f8f7dd8c48cf1666c0a42b76b0fe"
+    },
+    {
+      "file": "stage-05-regression-denied-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 185798,
+      "sha256": "32bf9a4b941876c9a6bc5326c9acc4ca1f49643d35403ada87848b9549580340"
+    },
+    {
+      "file": "stage-05-regression-denied-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 1440,
+      "bytes": 193709,
+      "sha256": "bc318af9382e3625819bb309b1099faf16177c663f512200ca6085bce6b6d1e8"
+    },
+    {
+      "file": "stage-05-regression-login-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 982,
+      "bytes": 50734,
+      "sha256": "964a9c22a79664de73096db91ecebb5a408263900475323dd35a4768844b5453"
+    },
+    {
+      "file": "stage-05-regression-login-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 982,
+      "bytes": 50680,
+      "sha256": "96ec253a8042b5ff7077a8c7da93978356d751d371d6be7bb32860ec8d321a32"
+    },
+    {
+      "file": "stage-05-regression-login-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 1964,
+      "bytes": 204130,
+      "sha256": "643ee717260292b13cbd2acc913c806ae355b5865eb7016eb85fd0d62c08a630"
+    },
+    {
+      "file": "stage-05-regression-login-text200-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1512,
+      "height": 1140,
+      "bytes": 104148,
+      "sha256": "6747b387ea856534a434a5e8f8f705c0d293b7f0a2c7fe52a410c80365e4c6e2"
+    },
+    {
+      "file": "stage-05-regression-login-text200-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 2280,
+      "bytes": 304978,
+      "sha256": "6fe9c411d4044dd3697ad6a2e0e1e2576756df34bb49d31a38e8b3217550703b"
+    },
+    {
+      "file": "stage-05-regression-login-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 1964,
+      "bytes": 207974,
+      "sha256": "9877e83475d477688143e03632feed351fa715c7b6fccef5ed97931e226067cc"
+    },
+    {
+      "file": "stage-05-regression-staff-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 6143,
+      "bytes": 769252,
+      "sha256": "784bf587600f6afaa5303945a882c3b6d5d406d491d262485ff5ff6c56c7604d"
+    },
+    {
+      "file": "stage-05-regression-staff-ru-chromium-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 5846,
+      "bytes": 704165,
+      "sha256": "6822a259a86ebd238232fdaaf2fbf4e5cc63793e8f5db9a04cee6b7f7913429b"
+    },
+    {
+      "file": "stage-05-regression-staff-ru-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 11728,
+      "bytes": 2186655,
+      "sha256": "d5ca88bf7f1d9a496ca822310bf70184fc60ed1f9ff2ab5d06b84d8947ea15b2"
+    },
+    {
+      "file": "stage-05-regression-staff-webkit-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 12316,
+      "bytes": 2409762,
+      "sha256": "d7a409412385d1575d82993e8b581c4134f31864efae690846fa7f67150574a8"
+    },
+    {
+      "file": "stage-05-regression-storage-corrupt-chromium-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 39149,
+      "sha256": "2e3ff904e72f5ca0fb38e5f79297fad7485c2e5e12ba5d556e1e865337ee907a"
+    },
+    {
+      "file": "stage-05-regression-storage-corrupt-chromium-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 39296,
+      "sha256": "49ac29cbb92191e415385419744133e941957345bdfc1e86979f57479c363fc1"
+    },
+    {
+      "file": "stage-05-regression-storage-corrupt-webkit-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 59456,
+      "sha256": "ac1fc9c53b8066b8fcbcba165b3e8c0a1acfcee00efa4d4a4c88ae4f82e64f69"
+    },
+    {
+      "file": "stage-05-regression-storage-corrupt-webkit-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 59247,
+      "sha256": "48c200c34f676bdea5653541b24e714373a96e0b48a34fb62c5ff586892d766e"
+    },
+    {
+      "file": "stage-05-regression-storage-missing-chromium-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 38469,
+      "sha256": "5764a96654dff2fd63b1c94d4515ea7398212270505f9a864dbeadcde051e922"
+    },
+    {
+      "file": "stage-05-regression-storage-missing-chromium-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 37662,
+      "sha256": "0aeac839fd761a0cac38fab4b5cbb2fa5e34dfc43266bcab61fad2058ab21bb1"
+    },
+    {
+      "file": "stage-05-regression-storage-missing-webkit-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 58836,
+      "sha256": "f1d8db5e4a85a1c48e4c136523ab40326b430aadc74ff36ec7b4b28d8c5e83a8"
+    },
+    {
+      "file": "stage-05-regression-storage-missing-webkit-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 1280,
+      "height": 900,
+      "bytes": 57818,
+      "sha256": "8fc4dd360cbcaedf43e922b6f10dfe641195642b6dc447a40672e61d3fc91bba"
+    },
+    {
+      "file": "stage-05-regression-webkit-desktop-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 1964,
+      "bytes": 434811,
+      "sha256": "05e94a0b7c335d47711ae3db5208d2bdc4019eb72f302f782bb2e48539cd5e7f"
+    },
+    {
+      "file": "stage-05-regression-webkit-desktop-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 1964,
+      "bytes": 419484,
+      "sha256": "991b602d9f1142d8fec846e4ad3e3f2ad9d7311218af2d7390d038b0c37b1498"
+    },
+    {
+      "file": "stage-05-regression-webkit-draft-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 1908,
+      "bytes": 430646,
+      "sha256": "749180256af3411aba39ce169a6a353a9f9d138b2ff0442bb0a1086304ee4ba3"
+    },
+    {
+      "file": "stage-05-regression-webkit-error-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 3400,
+      "bytes": 611747,
+      "sha256": "593f88637df61702376371af056b871552b89b4246a870b74730ae3735f09c68"
+    },
+    {
+      "file": "stage-05-regression-webkit-mobile-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 780,
+      "height": 3692,
+      "bytes": 303317,
+      "sha256": "5142cd6021fa463ad1722c3fcc8582cb6b61a596342e9053b7c91f25fa89f4b9"
+    },
+    {
+      "file": "stage-05-regression-webkit-mobile-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 780,
+      "height": 3690,
+      "bytes": 290401,
+      "sha256": "a2a3bf8f0a026873ea48f12fe294b94f86e8e748701098999d0b78fa5929c578"
+    },
+    {
+      "file": "stage-05-regression-webkit-processing-de-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 2560,
+      "height": 4792,
+      "bytes": 632407,
+      "sha256": "b8c0d9c7427474bd36d19b082240a0f6f79cb1f84ddcce794bfe72bcd2ee937e"
+    },
+    {
+      "file": "stage-05-regression-webkit-processing-ru-stage05-verify-02.png",
+      "category": "existing-foundation-regression",
+      "width": 3024,
+      "height": 2736,
+      "bytes": 574474,
+      "sha256": "b9adf240ac337ea9e0333cf2f35eaeab8981b240ed4c52612608cdf93b6ae08c"
+    },
+    {
+      "file": "stage-05-short-text200-reduced-ru-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1100,
+      "height": 2656,
+      "bytes": 305732,
+      "sha256": "7dac4000bbda26241600bf1944d614df999a113a0fa8ac16dc9734be8fafe909"
+    },
+    {
+      "file": "stage-05-short-text200-reduced-ru-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2200,
+      "height": 5314,
+      "bytes": 787737,
+      "sha256": "b513da5431e7a9aa85b43e4485db82fa822a59cf43c74d643d4ff536aa5fbdd1"
+    },
+    {
+      "file": "stage-05-unknown-de-chromium-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 1280,
+      "height": 1476,
+      "bytes": 157955,
+      "sha256": "7553719827583d8b0b093742dc096e6e6994aa29e8a69a4915063e3a977506c1"
+    },
+    {
+      "file": "stage-05-unknown-de-webkit-stage05-verify-02.png",
+      "category": "new-orders-assets",
+      "width": 2560,
+      "height": 2954,
+      "bytes": 491272,
+      "sha256": "5694c2ec39a55cfb5a143f727bf506b0058ce7a293f3ff70da59ae294b1d0e88"
+    }
+  ]
+}

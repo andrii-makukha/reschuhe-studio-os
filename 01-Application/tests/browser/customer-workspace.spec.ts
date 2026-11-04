@@ -8,7 +8,7 @@ import { customerCommand, customerFixture, matchingCustomers, storedCustomer } f
 
 const unique=(label:string)=>`TEST ${label} ${randomUUID().slice(0,8)}`;
 const field=(page:Page,name:string)=>page.getByTestId(`customer-field-${name}`);
-const shot=(name:string,project:string)=>`../05-Test-Reports/stage-04-${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
+const shot=(name:string,project:string)=>`../05-Test-Reports/stage-05-customer-${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
 async function capture(page:Page,name:string,project:string){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:shot(name,project),fullPage:true,animations:'disabled'});}
 async function newCustomer(page:Page,kind:'B2C'|'B2B'='B2C'){
   await page.goto(kind==='B2C'?'/customers':'/organizations');
@@ -26,7 +26,7 @@ test('persistent B2C flow keeps DE/RU input, commits optional fields and survive
   await expect(field(page,'displayName')).toHaveValue(name);await expect(field(page,'phone')).toHaveValue(phone);
   await capture(page,'b2c-form-ru',info.project.name);
   await save(page);await expect(page.getByTestId('customer-record')).toBeVisible();await expect(page.getByTestId('customer-number')).toHaveText(/^K-\d{6,}$/);
-  await expect(page.getByRole('heading',{level:1,name,exact:true})).toBeVisible();await expect(page.getByText(russian.customerOrdersNotConnected,{exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name,exact:true})).toBeVisible();await expect(page.getByTestId('customer-orders-empty')).toBeVisible();
   expect(new URL(page.url()).search).toBe('');expect(page.url()).not.toContain(encodeURIComponent(name));
   const number=await page.getByTestId('customer-number').innerText();await page.reload();await expect(page.getByTestId('customer-number')).toHaveText(number);await expect(page.getByTestId('customer-record')).toContainText(phone);
   await page.getByRole('button',{name:russian.germanLanguage,exact:true}).click();

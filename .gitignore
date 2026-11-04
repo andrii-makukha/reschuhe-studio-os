@@ -19,3 +19,7 @@ playwright-report/
 .DS_Store
 *.pem
 *.key
+# Stage05 diagnostic screenshots remain local; final verify screenshots are versioned.
+/05-Test-Reports/*-stage05-orders-02.png
+/05-Test-Reports/*-stage05-orders-03.png
+/05-Test-Reports/*-stage05-verify-01.png

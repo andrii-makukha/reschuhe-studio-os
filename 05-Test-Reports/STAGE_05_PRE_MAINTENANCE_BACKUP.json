@@ -1,0 +1,9 @@
+{
+  "operation": "stage05-before-stop-online-backup",
+  "backupPath": "02-Studio-Data/Backups/studio-database-2026-11-04T20-47-06-930Z-f5a0694c-489a-4143-b7dc-01bd55c8e207.sqlite",
+  "manifestPath": "02-Studio-Data/Backups/studio-database-2026-11-04T20-47-06-930Z-f5a0694c-489a-4143-b7dc-01bd55c8e207.sqlite.manifest.json",
+  "sha256": "f09675afc9e6631a32873e6ccd35a5eef227e2f7875bacdd95597d7540ceb885",
+  "schemaVersion": 2,
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "restoreVerified": true
+}

@@ -307,3 +307,24 @@
 
 
 04.11.2026, закрытие Stage04: verify-03 полностью PASS,189unit/132browser, restart/cookies/missing+corrupt и main bytes/mtime. Native source hash после gate совпал, owner1/bootstrap1/customer0 сохранены. Прежние gates/failures не удалены, условия диагностики описаны в [отчете](../../05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md). Дополнительно закрыты pre-hydration interaction gap и invalidation видимой карточки после conflict reload. Client readiness использует одинаковый false server/initial snapshot и true client snapshot по [React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering). Это presentation readiness, не источник полномочий. Итоговый статус — READY FOR OWNER REVIEW; не production-data approval.
+
+
+## STAGE05 — Orders & Asset Identity · IMPLEMENTED / OWNER REVIEW
+
+04.11.2026. Основание: PROMPT006 владельца. Разрешены synthetic persistent drafts и внутренняя регистрация; production processing/цены/выдача/файлы/SSD/.app не входят.
+
+### ADR-040 — Registered перед коммерческим Accepted
+
+- Draft остается без окончательного номера. Добавлен отдельный канонический этап Registered: RS/AS и приемный снимок существуют, но услуги/стоимость/коммерческое согласие еще не настроены. Он предшествует будущему Accepted. Оставить номерной заказ в Draft противоречило бы исходному инварианту, а назвать его Accepted создало бы ложный коммерческий смысл.
+- Asset — физическая единица, OrderItem — область визита, WorkLot — начальная операционная партия. Новые индивидуальные вещи получают AS при регистрации; группы AS не получают. Повтор требует явного совпадения физической вещи и same-customer scope. ActiveAssetVisit защищен PK(asset_id), без служебного release API.
+
+### ADR-041 — Атомарная регистрация и неизменяемый просмотр
+
+- Схема3 добавляет8таблиц без перестройки существующих18. Frozen migrations1/2 сохраняют SQL/checksums. Явный upgrade обязан выполнить online backup и isolated restore, сверить прежние строки и metadata/ledger; автоматические миграции при GET/import/build запрещены.
+- Каждая небольшая команда использует actor+commandId+нормализованный digest, expectedVersion и минимальную квитанцию. Повтор365d требует свежих полномочий; известный истекший ID не превращается в новую команду. Другой commandId у уже зарегистрированного Draft возвращает существующий результат.
+- Регистрация в одном BEGIN IMMEDIATE: свежие permissions, версии/relations, active customer/units/contact/assets, review digest, RS/AS counters, immutable snapshot, начальные WorkLot, active holds, event и receipt. Серверный год Europe/Berlin, sequence C/B по году; AS глобален. Сбой откатывает весь набор.
+- Календарные даты YYYY-MM-DD хранятся без UTC-конверсии; неизвестное null. Сводка показывает одну дату/диапазон/неполное покрытие, пары и штуки раздельно. Живые клиентские данные и зафиксированный снимок имеют отдельные представления.
+- Конкретные permissions orders read/create/update/register и assets read/select — Management/Reception. Технический Admin и ProcessingEmployee общего доступа не имеют. Пределы100позиций/10000quantity/страницы20,max50/replay365d — DEVELOPMENT DEFAULT / OWNER REVIEW.
+
+
+04.11.2026, закрытие Stage05: main schema2→3 после online backup/isolated restore, все18прежних таблиц/metadata/ledger1/2 сохранены; повтор existing. Финальный verify-02 exit0,233unit/174browser, actual restart/cookies/missing+corrupt и main bytes/mtime PASS, audit0.159source files до/после gate совпали. Три P2UI при независимом аудите исправлены и проверены в обоих браузерах: pending/unknown command retention, доступный recovery после remount и запрет скрытого RAM-ввода во время review. Код после gate не менялся. [Полный отчет](../../05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md). Один локальный preview4317, существующий владелец сохранен; реальные данные и следующий этап не разрешены этим закрытием.

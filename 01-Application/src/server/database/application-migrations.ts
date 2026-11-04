@@ -5,10 +5,11 @@ import Database from 'better-sqlite3';
 import type { DataSettings } from '../config/data-settings';
 import { AccessStorageError, assertEmptyAccessEnvironmentFiles, readAccessEnvironment, toAccessStorageError, type AccessEnvironment } from '../config/data-environment';
 import { CUSTOMER_WORKSPACE_SCHEMA_SQL } from '../customer-workspace/schema';
+import { ORDER_WORKSPACE_SCHEMA_SQL } from '../order-workspace/schema';
 import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS, openDatabase } from './database-connection';
 import { STAFF_ACCESS_MIGRATION_CHECKSUM, STAFF_ACCESS_MIGRATION_SQL } from './migration-001-staff-access';
 
-export const CURRENT_DATABASE_SCHEMA_VERSION = 2;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 3;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -29,9 +30,13 @@ ALTER TABLE application_metadata_next RENAME TO application_metadata;
 `;
 export const CUSTOMER_MIGRATION_CHECKSUM = createHash('sha256')
   .update(METADATA_VERSION_TWO_SQL).update(METADATA_VERSION_TWO_SWAP_SQL).update(CUSTOMER_WORKSPACE_SCHEMA_SQL).digest('hex');
+const METADATA_VERSION_THREE_SQL = '\nUPDATE application_metadata SET schema_version=3 WHERE singleton=1;\n';
+export const ORDER_MIGRATION_CHECKSUM = createHash('sha256')
+  .update(METADATA_VERSION_THREE_SQL).update(ORDER_WORKSPACE_SCHEMA_SQL).digest('hex');
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
+  { version: 3, sql: METADATA_VERSION_THREE_SQL + ORDER_WORKSPACE_SCHEMA_SQL, checksum: ORDER_MIGRATION_CHECKSUM },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -101,12 +106,12 @@ function assertUpgradeSource(sqlite: Database.Database, environment: AccessEnvir
     || sqlite.prepare('PRAGMA foreign_key_check').all().length !== 0) incompatible();
   return version;
 }
-function assertMetadataPreserved(before: MetadataRow, after: MetadataRow): void {
+function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target: number): void {
   if (before.singleton !== after.singleton || before.dataset_id !== after.dataset_id
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
-    || before.created_at !== after.created_at || after.schema_version !== 2) incompatible();
+    || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -131,7 +136,7 @@ function migrateTo(settings: DataSettings, target: 1 | 2, legacyTestOnly = false
       if (version === target) return 'existing';
       for (const migration of migrations) {
         if (migration.version <= version || migration.version > target) continue;
-        const before = migration.version === 2 ? metadataOf(sqlite) : undefined;
+        const before = migration.version >= 2 ? metadataOf(sqlite) : undefined;
         if (migration.version === 2) {
           // No applied V1 FK references this singleton. Refuse an unexpected dependency before DROP.
           const tables = sqlite.prepare<[], { name: string }>("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
@@ -144,16 +149,16 @@ function migrateTo(settings: DataSettings, target: 1 | 2, legacyTestOnly = false
           sqlite.exec(METADATA_VERSION_TWO_SQL);
           const copied = sqlite.prepare<[], MetadataRow>('SELECT singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at FROM application_metadata_next').all();
           if (copied.length !== 1 || !copied[0]) incompatible();
-          assertMetadataPreserved(before, copied[0]);
+          assertMetadataPreserved(before, copied[0], 2);
           sqlite.exec(METADATA_VERSION_TWO_SWAP_SQL);
-          assertMetadataPreserved(before, metadataOf(sqlite));
+          assertMetadataPreserved(before, metadataOf(sqlite), migration.version);
           sqlite.exec(CUSTOMER_WORKSPACE_SCHEMA_SQL);
         } else sqlite.exec(migration.sql);
         const now = Date.now();
         if (migration.version === 1) {
           sqlite.prepare('INSERT INTO application_metadata(singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at) VALUES(1,?,?,1,0,?)')
             .run(environment.datasetId, environment.environment, now);
-        } else if (before) assertMetadataPreserved(before, metadataOf(sqlite));
+        } else if (before) assertMetadataPreserved(before, metadataOf(sqlite), migration.version);
         sqlite.prepare('INSERT INTO schema_migrations(version,checksum,applied_at) VALUES(?,?,?)').run(migration.version, migration.checksum, now);
         sqlite.pragma(`user_version = ${migration.version}`);
         version = assertCompatibleApplicationSchema(sqlite, environment);
@@ -173,6 +178,13 @@ export function migrateApplicationDatabase(settings: DataSettings): 'created' | 
 /** Synthetic fixture support only: cannot open development, reapply V1, or downgrade a populated schema. */
 export function migrateApplicationDatabaseToVersionOneForTests(settings: DataSettings): 'created' {
   const result = migrateTo(settings, 1, true);
+  if (result !== 'created') incompatible();
+  return result;
+}
+
+/** Phase-zero test fixture only: cannot open development, reapply V2, or downgrade any schema. */
+export function migrateApplicationDatabaseToVersionTwoForTests(settings: DataSettings): 'created' {
+  const result = migrateTo(settings, 2, true);
   if (result !== 'created') incompatible();
   return result;
 }

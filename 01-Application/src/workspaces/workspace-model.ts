@@ -13,7 +13,7 @@ export type WorkspaceDefinition = Readonly<{
 /** Availability describes implementation; it does not grant employee permissions. */
 export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freeze(([
   { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupOperations", availability: "available" },
-  { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "demo" },
+  { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "available" },
   { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "demo" },
   { id: "customers", path: "/customers", titleKey: "navCustomers", groupKey: "groupCustomers", availability: "available" },
   { id: "organizations", path: "/organizations", titleKey: "navOrganizations", groupKey: "groupCustomers", availability: "available" },

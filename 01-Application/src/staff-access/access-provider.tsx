@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { useLocalization } from "@/localization/localization-provider";
 import { getStoredLocalePreference } from "@/localization/locale-preference";
 import { WorkspaceProvider, type PublicSystemStatus } from "@/workspaces/workspace-provider";
+import { OrderWorkspaceProvider } from "@/order-workspace/order-workspace-provider";
 import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
 import { AccessScreen } from "./access-screen";
 import { accessInvalidatedEvent } from "./access-events";
@@ -318,5 +319,5 @@ export function AccessWorkspaceBoundary({ status, children }: { status: PublicSy
   // invalidate() clears session on logout, account switch, expiry or failed checks,
   // unmounting the provider; a different contextId always creates a fresh one.
   if (!access.session || access.session.employee.mustChangePassword) return content;
-  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</CustomerWorkspaceProvider></WorkspaceProvider>;
+  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><OrderWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</OrderWorkspaceProvider></CustomerWorkspaceProvider></WorkspaceProvider>;
 }

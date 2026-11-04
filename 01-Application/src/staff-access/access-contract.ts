@@ -4,7 +4,8 @@ export type AccessRole = (typeof accessRoles)[number];
 export type AccessLocale = "de" | "ru";
 export type AccessWorkspace = "overview" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
 export type CustomerPermission = `${"customers" | "organizations"}:${"read" | "create" | "update" | "archive"}`;
-export type AccessPermission = `workspace:${AccessWorkspace}` | "profile:write" | "staff:read" | "staff:manage" | "security:read" | CustomerPermission;
+export type OrderPermission = `orders:${"read" | "create" | "update" | "register"}` | `assets:${"read" | "select"}`;
+export type AccessPermission = `workspace:${AccessWorkspace}` | "profile:write" | "staff:read" | "staff:manage" | "security:read" | CustomerPermission | OrderPermission;
 export interface AccessEmployee {
   readonly id: string; readonly login: string; readonly displayName: string;
   readonly locale: AccessLocale; readonly roles: readonly AccessRole[];
@@ -28,10 +29,11 @@ export interface SessionState { readonly setupRequired: boolean; readonly sessio
 
 const base: readonly AccessPermission[] = ["workspace:overview", "workspace:settings", "profile:write"];
 const workspacePermissions = (ids: readonly AccessWorkspace[]): AccessPermission[] => ids.map(id => `workspace:${id}` as const);
+const orderPermissions: readonly OrderPermission[] = ["orders:read", "orders:create", "orders:update", "orders:register", "assets:read", "assets:select"];
 const rolePermissions: Readonly<Record<AccessRole, readonly AccessPermission[]>> = {
   Admin: [...base, "staff:read", "staff:manage", "security:read"],
-  Management: [...base, "customers:read", "customers:create", "customers:update", "customers:archive", "organizations:read", "organizations:create", "organizations:update", "organizations:archive", ...workspacePermissions(["customers", "organizations", "orders", "processing", "documents", "invoices", "communication", "finance", "reports"])],
-  Reception: [...base, "customers:read", "customers:create", "customers:update", "organizations:read", "organizations:create", "organizations:update", ...workspacePermissions(["customers", "organizations", "orders", "documents", "communication"])],
+  Management: [...base, ...orderPermissions, "customers:read", "customers:create", "customers:update", "customers:archive", "organizations:read", "organizations:create", "organizations:update", "organizations:archive", ...workspacePermissions(["customers", "organizations", "orders", "processing", "documents", "invoices", "communication", "finance", "reports"])],
+  Reception: [...base, ...orderPermissions, "customers:read", "customers:create", "customers:update", "organizations:read", "organizations:create", "organizations:update", ...workspacePermissions(["customers", "organizations", "orders", "documents", "communication"])],
   ProcessingEmployee: [...base, "workspace:processing"],
 };
 export function permissionsForRoles(roles: readonly AccessRole[]): readonly AccessPermission[] {

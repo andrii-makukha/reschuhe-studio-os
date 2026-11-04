@@ -23,6 +23,7 @@ const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argume
 const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
   {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
+  {scope:'orders',files:['tests/browser/order-http.spec.ts','tests/browser/order-workspace.spec.ts']},
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
 ];
 const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));

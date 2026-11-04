@@ -1,0 +1,81 @@
+{
+  "capturedAt": "2026-11-04T21:12:59.999Z",
+  "schemaVersion": 3,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "metadata": [
+    {
+      "singleton": 1,
+      "dataset_id": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+      "environment": "development",
+      "schema_version": 3,
+      "bootstrap_completed": 1,
+      "created_at": 1793790390414
+    }
+  ],
+  "ledger": [
+    {
+      "version": 1,
+      "checksum": "b3128e90b788f1de7ec84bc6e2152710a3a7d47caf40cd9d8e8ee1e5fea171c3",
+      "applied_at": 1793790390414
+    },
+    {
+      "version": 2,
+      "checksum": "6426effd9d79e3b212b6fe5f5327e73718efacc224038ba228ef013312fa1a0d",
+      "applied_at": 1793817556059
+    },
+    {
+      "version": 3,
+      "checksum": "f0ccaa23555319ad3958ac9f3e1d9e6aa872558e4224c2066f2f6122818a9757",
+      "applied_at": 1793825256218
+    }
+  ],
+  "previous18TablesPreserved": {
+    "access_commands": true,
+    "access_hash_leases": true,
+    "access_rate_buckets": true,
+    "access_security_events": true,
+    "application_metadata": true,
+    "customer_accounts": true,
+    "customer_commands": true,
+    "customer_events": true,
+    "customer_sequences": true,
+    "employee_accounts": true,
+    "employee_roles": true,
+    "employee_sessions": true,
+    "organization_contacts": true,
+    "organization_units": true,
+    "organizations": true,
+    "password_credentials": true,
+    "private_customers": true,
+    "schema_migrations": true
+  },
+  "counts": {
+    "access_commands": 2,
+    "access_hash_leases": 0,
+    "access_rate_buckets": 1,
+    "access_security_events": 5,
+    "active_asset_visits": 0,
+    "application_metadata": 1,
+    "assets": 0,
+    "customer_accounts": 0,
+    "customer_commands": 0,
+    "customer_events": 0,
+    "customer_sequences": 2,
+    "employee_accounts": 1,
+    "employee_roles": 2,
+    "employee_sessions": 2,
+    "order_commands": 0,
+    "order_events": 0,
+    "order_items": 0,
+    "order_number_counters": 1,
+    "orders": 0,
+    "organization_contacts": 0,
+    "organization_units": 0,
+    "organizations": 0,
+    "password_credentials": 1,
+    "private_customers": 0,
+    "schema_migrations": 3,
+    "work_lots": 0
+  }
+}

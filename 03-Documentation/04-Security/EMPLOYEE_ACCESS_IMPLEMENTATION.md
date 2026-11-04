@@ -263,3 +263,10 @@ Secure-cookie roundtrip выше — отдельный уже подтверж�
 Auth housekeeping30д commands/90д events/7д expired sessions очищает только прежние технические таблицы. `customer_commands` и `customer_events` имеют отдельный контракт:365д replay, retained expired key, без автоматического удаления customer history. Не смешивать сроки с правовой retention политикой.
 
 Смена сотрудника, logout/role revoke и storage failure по-прежнему должны закрывать рабочие данные и уничтожать session-only формы. Новые browser/UI результаты не объявляются PASS наличием этого раздела; они фиксируются в итоговом отчете Stage04. [Руководство клиентского модуля](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).
+
+
+## Дополнение Stage05 — заказы и физические вещи
+
+Staff foundation и frozen migration1 не меняются. В schema3 добавлены отдельные `orders:read/create/update/register` и `assets:read/select`. Management и Reception получают эти разрешения; Admin без бизнес-роли и ProcessingEmployee — нет. Kind-specific customer read проверяется дополнительно; contacts/units/assets/history остаются внутри проверенного клиентского scope. Будущие назначенные задания обработки требуют отдельного допуска.
+
+Каждая команда, включая replay, пересекает существующий `authorizeInTransaction` на том же соединении и внутри бизнес-транзакции. Путь/меню/UUID/RS/AS не являются полномочием. Клиентский и order command replay365d не очищаются auth30d cleanup. На потерю доступа новый модуль отвечает тем же немедленным actor reset, без exit-animation. Полный контракт и проверенные границы: [Orders & Asset Identity](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md).

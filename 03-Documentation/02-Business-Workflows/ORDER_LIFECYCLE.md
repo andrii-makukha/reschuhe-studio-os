@@ -1,5 +1,7 @@
 # Жизненный цикл заказа и частичные количества
 
+> Stage05 реализует только Draft → Registered. Коммерческий Accepted и дальнейшие производственные состояния ниже — будущие этапы. [Фактический контракт](ORDER_AND_ASSET_IMPLEMENTATION.md).
+
 Дата:15.10.2026. **PROPOSED / OWNER REVIEW — бизнес-модуль еще не реализован.**
 
 ## Оси состояния
@@ -8,7 +10,8 @@ Order.lifecycle отдельно от PaymentStatus и DueStatus. В рабоч�
 
 | Этап | Вход и разрешенный переход |
 | --- | --- |
-| Draft | Редактируемый черновик без окончательного номера; Accept или discard draft |
+| Draft | Сохраненный редактируемый черновик без окончательного номера; внутренняя регистрация |
+| Registered | Внутренне зарегистрированный визит с RS/AS и неизменяемым приемным снимком; коммерческие условия еще не согласованы |
 | Accepted | Есть номер, снимок условий и принятое количество; далее Scheduled/Processing либо обоснованная отмена |
 | Scheduled | Назначены сроки/очередь, не означает начала физической работы |
 | InProcessing | Есть начатые незавершенные операции; частичная обработка отражается количеством |
@@ -22,7 +25,8 @@ Order.lifecycle отдельно от PaymentStatus и DueStatus. В рабоч�
 ```mermaid
 stateDiagram-v2
   [*] --> Draft
-  Draft --> Accepted: Прием
+  Draft --> Registered: Внутренняя регистрация
+  Registered --> Accepted: Будущий прием согласованных условий
   Accepted --> Scheduled: Планирование
   Accepted --> InProcessing: Начало
   Scheduled --> InProcessing: Начало
@@ -43,7 +47,7 @@ stateDiagram-v2
 
 Для каждого OrderItem accepted_qty = сумма quantity активных листовых партий. Каждая листовая партия имеет один operational state. Cancelled партия остается в accepted_qty и отдельно в cancelled_qty. Handed_qty + outstanding_qty + cancelled_qty = accepted_qty. Партия с частичной выдачей сначала делится, чтобы выданная часть стала терминальной. Метки частичной готовности/выдачи вычисляются из количеств.
 
-Порядок summary: Draft пока не принят; Cancelled если все отменено; HandedOver если outstanding=0 и handed>0; ReadyForPickup если весь outstanding готов; иначе фактический наиболее ранний незавершенный основной этап с отдельными badges OnHold/Rework/частичная выдача. OnHold всего заказа — явная блокировка всех команд кроме разрешенных административных/документных действий. Суммарный статус не теряет данные отдельных партий.
+Порядок summary: Draft до внутренней регистрации; Registered после регистрации без коммерческого приема; Cancelled если все отменено; HandedOver если outstanding=0 и handed>0; ReadyForPickup если весь outstanding готов; иначе фактический наиболее ранний незавершенный основной этап с отдельными badges OnHold/Rework/частичная выдача. OnHold всего заказа — явная блокировка всех команд кроме разрешенных административных/документных действий. Суммарный статус не теряет данные отдельных партий.
 
 22из30 готовы: WorkLot30 split22+8;22QCpassed→Ready,8Processing. Order summary InProcessing, ready22/30. Выдача10: ready22 split10+12, HandoverLine10; ready12, processing8, handed10. Не увеличивать accepted или сумму услуг от split.
 
@@ -58,3 +62,8 @@ DueStatus: no_due/on_time/due_today/overdue по Europe/Berlin для outstandin
 [Цена](SERVICE_PRICING.md) · [Выдача/финансы](FINANCIAL_BOUNDARIES.md) · [Сценарии](OPERATIONAL_TEST_SCENARIOS.md).
 
 [Модель](../01-System-Architecture/DOMAIN_MODEL.md) · [Словарь полей](../01-System-Architecture/DATA_DICTIONARY.md) · [Обзор](../00-Project-Management/ARCHITECTURE_SUMMARY_RU.md).
+
+
+## Stage05 — внутреняя регистрация
+
+Текущие команды реализуют только Draft → Registered. Номер RS означает внутренний визит, а не согласованные услуги, стоимость, оплату, обработку или готовность. Accepted и последующие производственные этапы остаются проектом. HandedOver поддерживается только как подготовленный исторический снимок в изолированных тестах; команды выдачи/снятия active hold отсутствуют. [Фактический контракт](ORDER_AND_ASSET_IMPLEMENTATION.md).

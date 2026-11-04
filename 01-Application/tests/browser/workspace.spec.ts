@@ -33,7 +33,7 @@ function customerFingerprint(dataRoot: string): string {
   const db = new Database(path.join(dataRoot, 'Database', 'reschuhe-studio.sqlite'), { readonly: true, fileMustExist: true });
   try {
     db.pragma('query_only = ON');
-    const tables = ['customer_accounts','private_customers','organizations','organization_contacts','organization_units','customer_sequences','customer_commands','customer_events'];
+    const tables = ['customer_accounts','private_customers','organizations','organization_contacts','organization_units','customer_sequences','customer_commands','customer_events','orders','assets','order_items','work_lots','active_asset_visits','order_number_counters','order_commands','order_events'];
     return createHash('sha256').update(JSON.stringify(tables.map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()))).digest('hex');
   } finally { db.close(); }
 }
@@ -69,7 +69,8 @@ test("DEMO is opt-in, preserves list context, and resets on reload without busin
   page.on("request", request => {
     const pathname = new URL(request.url()).pathname;
     const customerRead = request.method() === 'POST' && pathname.startsWith('/api/customer-workspace/') && reads.has(pathname.split('/').at(-1)!);
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead) writes.push(`${request.method()} ${request.url()}`);
+    const orderRead = request.method() === 'POST' && pathname.startsWith('/api/order-workspace/') && new Set(['search-orders','get-order','review-order','search-assets','get-asset','asset-history']).has(pathname.split('/').at(-1)!);
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead) writes.push(`${request.method()} ${request.url()}`);
   });
   await page.goto("/customers");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);
@@ -172,7 +173,7 @@ test("draft keeps exact unfinished values across DE/RU, validates locally and re
   await expect(dialog.getByText(russian.draftQuantityError, { exact: true })).toBeVisible();
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
-  await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-draft-ru${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-draft-ru${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await dialog.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole("button", { name: russian.newOrder, exact: true })).toBeFocused();
@@ -193,7 +194,7 @@ test("B2B context retains 30 accepted pairs, 22 ready and 8 processing without i
   await expect(page.getByRole("table")).toContainText("DEMO-WL-B6");
   await expect(page.getByRole("table")).toContainText("DEMO-WL-B7");
   await expect(page.getByRole("table")).toContainText(german.anonymousBatch);
-  await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-de${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-de${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
 });
 
 test("empty customer history, filtered empty result and planned module remain distinct", async ({ page }) => {
@@ -222,7 +223,7 @@ test("controlled error and loading examples are explicit, resettable and preserv
   await expect(error).toBeVisible();
   await expect(error.getByText(german.demoErrorDescription, { exact: true })).toBeVisible();
   await expect(workflow).toHaveValue("ready");
-  await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-error-de${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-error-de${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await error.getByRole("button", { name: german.resetExample, exact: true }).click();
   await expect(error).not.toBeVisible();
   await page.getByRole("button", { name: german.stateLoading, exact: true }).click();
@@ -268,7 +269,7 @@ test("dense DEMO table remains usable in short windows and at 200 percent text s
       expect(audit.violations).toEqual([]);
     }
   }
-  await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-ru${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-ru${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   // Text-only scaling is distinct from browser zoom; this proves 200% text reflow.
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });

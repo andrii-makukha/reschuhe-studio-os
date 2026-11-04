@@ -42,3 +42,12 @@ export function formatPairUnit(value: number, locale: Locale): string {
 export function formatPairQuantity(value: number, locale: Locale): string {
   return `${formatNumber(value, locale)} ${formatPairUnit(value, locale)}`;
 }
+
+/** Grammatical count for individually counted pieces; never combine it with pairs. */
+export function formatPieceQuantity(value: number, locale: Locale): string {
+  const selectedLocale = normalizeLocale(locale);
+  const messages = getMessages(selectedLocale);
+  const category = new Intl.PluralRules(internationalLocales[selectedLocale]).select(value);
+  const unit = category === "one" ? messages.pieceOne : category === "few" ? messages.pieceFew : category === "many" ? messages.pieceMany : messages.pieceOther;
+  return `${formatNumber(value, locale)} ${unit}`;
+}

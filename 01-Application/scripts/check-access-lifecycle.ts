@@ -13,6 +13,7 @@ import type {
   CustomerAccount, CustomerApiResponse, CustomerHistoryEvent, CustomerMutationResult,
   CustomerPage, OrganizationChildResult, OrganizationContact, OrganizationalUnit,
 } from '../src/customer-workspace/customer-contract';
+import type { OrderMutationResult, OrderDetail, OrderReview, OrderPage, AssetVisit } from '../src/order-workspace/order-contract';
 import { createAccessTestRoot } from '../tests/support/access-test-root';
 import { createStaffAccess } from '../src/server/staff-access/staff-access-service';
 
@@ -78,10 +79,10 @@ async function login() {
   assert.ok(value.length > 0, 'An HttpOnly authentication cookie must be issued');
   return value;
 }
-async function customerCommand<T>(authenticatedCookie: string, operation: string, input: Record<string, unknown>, expectedStatus = 200): Promise<T> {
+async function customerCommand<T>(authenticatedCookie: string, operation: string, input: Record<string, unknown>, expectedStatus = 200, scope = 'customer-workspace'): Promise<T> {
   const session = await currentSession(authenticatedCookie);
   assert.ok(session, 'Customer command requires a current synthetic session');
-  const response = await fetch(`${origin}/api/customer-workspace/${operation}`, {
+  const response = await fetch(`${origin}/api/${scope}/${operation}`, {
     method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: authenticatedCookie, 'X-CSRF-Token': session.csrfToken },
     body: JSON.stringify(input),
   });
@@ -101,11 +102,11 @@ async function checkUnavailableUi(reason: 'missing' | 'corrupt') {
       await expect(page.getByRole('heading', { name: german.accessUnavailableTitle, exact: true })).toBeVisible();
       await expect(page.getByTestId('app-shell')).toHaveCount(0);
       await expect(page.getByRole('main').getByText(reason === 'missing' ? german.accessStorageUnavailable : german.accessSchemaIncompatible, { exact: true })).toBeVisible();
-      await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-storage-${reason}-${name}-de${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-storage-${reason}-${name}-de${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
       await page.getByRole('button', { name: german.russianLanguage, exact: true }).click();
       await expect(page.getByRole('heading', { name: russian.accessUnavailableTitle, exact: true })).toBeVisible();
       await expect(page.getByRole('main').getByText(reason === 'missing' ? russian.accessStorageUnavailable : russian.accessSchemaIncompatible, { exact: true })).toBeVisible();
-      await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-storage-${reason}-${name}-ru${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-storage-${reason}-${name}-ru${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
       console.log(`PASS ${name}: ${reason} database shows safe DE/RU unavailable UI; workspace stays closed`);
     } finally { await browser.close(); }
   }
@@ -141,6 +142,15 @@ try {
   const edited = await customerCommand<CustomerMutationResult>(authenticatedCookie, 'update-private', {
     id: person.accountId, displayName: changedName, expectedVersion: person.version, commandId: randomUUID(),
   });
+  const orderCommand = <T,>(cookie: string, operation: string, input: Record<string, unknown>, status = 200) => customerCommand<T>(cookie, operation, input, status, 'order-workspace');
+  const savedDraft = await orderCommand<OrderMutationResult>(authenticatedCookie, 'create-draft', {commandId:randomUUID(),accountId:person.accountId,kind:'B2C'},201);
+  const savedComposition = await orderCommand<OrderMutationResult>(authenticatedCookie, 'add-item', {commandId:randomUUID(),id:savedDraft.orderId,expectedVersion:savedDraft.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST saved draft after restart',dueDate:'2027-01-03'});
+  const visit = await orderCommand<OrderMutationResult>(authenticatedCookie, 'create-draft', {commandId:randomUUID(),accountId:person.accountId,kind:'B2C'},201);
+  await orderCommand<OrderMutationResult>(authenticatedCookie, 'add-item', {commandId:randomUUID(),id:visit.orderId,expectedVersion:visit.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST registered after restart',conditionNote:'TEST original intake'});
+  const review = await orderCommand<OrderReview>(authenticatedCookie,'review-order',{id:visit.orderId});
+  const registerCommand = {commandId:randomUUID(),id:visit.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};
+  const registered = await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',registerCommand);
+  const beforeRestart = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:visit.orderId});
   await stop(); await start();
   response = await fetch(`${origin}/api/staff-access/session`, { headers: { Cookie: authenticatedCookie } }); body = await response.json();
   assert.equal(body.data.session, null);
@@ -151,6 +161,16 @@ try {
   });
   assert.equal(response.status, 401, 'A pre-restart session must not read persistent customers');
   const freshCookie = await login();
+  const afterDraft = await orderCommand<OrderDetail>(freshCookie,'get-order',{id:savedDraft.orderId});
+  assert.equal(afterDraft.version,savedComposition.version);assert.equal(afterDraft.lifecycle,'Draft');assert.equal(afterDraft.number,null);assert.equal(afterDraft.items[0]?.dueDate,'2027-01-03');assert.equal(afterDraft.items[0]?.assetId,null);
+  const afterRegistered = await orderCommand<OrderDetail>(freshCookie,'get-order',{id:visit.orderId});
+  assert.deepEqual(afterRegistered,beforeRestart);assert.equal(afterRegistered.number,registered.number);
+  const replay = await orderCommand<OrderMutationResult>(freshCookie,'register-order',registerCommand);assert.deepEqual(replay,{...registered,replayed:true});
+  const assetId=afterRegistered.items[0]!.assetId;assert.ok(assetId);
+  const visits=await orderCommand<OrderPage<AssetVisit>>(freshCookie,'asset-history',{id:assetId,accountId:person.accountId,kind:'B2C'});
+  assert.equal(visits.items.length,1);assert.equal(visits.items[0]?.orderNumber,registered.number);assert.equal(visits.items[0]?.item.conditionNote,'TEST original intake');
+  console.log('PASS actual process restart: saved draft/composition/calendar date, registered RS/AS/snapshots/history and exact replay persist; old session revoked');
+
   const savedPerson = await customerCommand<CustomerAccount>(freshCookie, 'get', { kind: 'B2C', id: person.accountId });
   const savedOrganization = await customerCommand<CustomerAccount>(freshCookie, 'get', { kind: 'B2B', id: organization.accountId });
   const savedUnit = await customerCommand<OrganizationChildResult<OrganizationalUnit>>(freshCookie, 'unit', { organizationId: organization.accountId, id: unit.entityId });

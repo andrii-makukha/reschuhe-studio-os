@@ -1,0 +1,166 @@
+{
+  "capturedAt": "2026-11-04T21:13:00.030Z",
+  "command": "RS_BROWSER_RUN=stage05-verify-02 fnm exec --using=24.19.0 npm run verify",
+  "exitCode": 0,
+  "node": "v24.19.0",
+  "unit": {
+    "files": 17,
+    "passed": 233
+  },
+  "browser": {
+    "interrupted": false,
+    "results": [
+      {
+        "project": "chromium",
+        "scope": "foundation",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:06:47.062Z",
+          "duration": 33891.355,
+          "expected": 19,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "chromium",
+        "scope": "customers",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:07:23.254Z",
+          "duration": 29318.382,
+          "expected": 25,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "chromium",
+        "scope": "orders",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:07:54.976Z",
+          "duration": 34132.80699999999,
+          "expected": 21,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "chromium",
+        "scope": "access",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:08:31.428Z",
+          "duration": 23666.698,
+          "expected": 22,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "foundation",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:08:57.411Z",
+          "duration": 40348.496,
+          "expected": 19,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "customers",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:09:40.077Z",
+          "duration": 33902.921,
+          "expected": 25,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "orders",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:10:16.303Z",
+          "duration": 38010.731,
+          "expected": 21,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "access",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T21:10:56.713Z",
+          "duration": 28388.989,
+          "expected": 22,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      }
+    ]
+  },
+  "checks": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "workspace": "PASS",
+    "build": "PASS",
+    "devStartStopMainPreservation": "PASS",
+    "loopbackSecureCookies": "PASS",
+    "actualProcessRestartWithOrdersAssets": "PASS",
+    "missingCorruptStorage": "PASS"
+  },
+  "dependencyAudit": {
+    "exitCode": 0,
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 39,
+      "dev": 253,
+      "optional": 117,
+      "peer": 33,
+      "peerOptional": 0,
+      "total": 328
+    }
+  },
+  "source": {
+    "count": 159,
+    "beforeSha256": "b27e7ce3b5bbd70c3ec21a7fb9d2d91dee64d37b3c0a8d6f8a7d9114f1753a67",
+    "afterSha256": "b27e7ce3b5bbd70c3ec21a7fb9d2d91dee64d37b3c0a8d6f8a7d9114f1753a67",
+    "unchanged": true
+  },
+  "screenshots": {
+    "count": 66,
+    "newOrderAssetCount": 14,
+    "manifest": "STAGE_05_SCREENSHOTS.json"
+  },
+  "notVerified": [
+    "manual Safari",
+    "VoiceOver",
+    "real browser zoom",
+    "another Mac",
+    "production data admission"
+  ]
+}

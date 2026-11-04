@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-11-04T21:14:05.143Z",
+  "origin": "http://127.0.0.1:4317",
+  "checks": [
+    {
+      "browser": "chromium",
+      "loginStatus": 200,
+      "hydratedLoginForm": true
+    },
+    {
+      "browser": "webkit",
+      "loginStatus": 200,
+      "hydratedLoginForm": true
+    }
+  ],
+  "sessionStatus": 200,
+  "setupRequired": false,
+  "anonymousSession": true,
+  "existingOwnerPreserved": true,
+  "execSession": 59541,
+  "wrapperPid": 17741,
+  "nextPid": 17742,
+  "loopbackOnly": true,
+  "testPortsReleased": true,
+  "codexBrowserOpen": "queued"
+}
