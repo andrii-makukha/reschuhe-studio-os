@@ -8,5 +8,7 @@ export default async function WorkspacePage({ params }: { params: Promise<{ work
   const definition = findWorkspaceByPath(`/${workspace}`);
   if (!definition) notFound();
   await requirePageAccess(`workspace:${definition.id}`);
+  if (definition.id === 'customers') await requirePageAccess('customers:read');
+  if (definition.id === 'organizations') await requirePageAccess('organizations:read');
   return <WorkspaceScreen workspaceId={definition.id} />;
 }

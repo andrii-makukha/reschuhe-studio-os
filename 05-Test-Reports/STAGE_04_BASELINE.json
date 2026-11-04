@@ -1,0 +1,16 @@
+{
+  "baseCommit": "452eed3",
+  "date": "2026-11-04",
+  "schemaVersion": 1,
+  "environment": "development",
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "bootstrapCompleted": 1,
+  "employeeCount": 1,
+  "credentialCount": 1,
+  "sessionCount": 1,
+  "securityEventCount": 2,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "databaseSha256": "b9cdba91891cf20f469f42fad6d3de8b5df7fee4964211662763f29c5c8225e3",
+  "customerFileCount": 0
+}

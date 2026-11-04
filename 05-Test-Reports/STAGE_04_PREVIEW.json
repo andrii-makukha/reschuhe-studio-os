@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-04T19:40:41.687Z",
+  "origin": "http://127.0.0.1:4317",
+  "loginUrl": "http://127.0.0.1:4317/login",
+  "sessionHttpStatus": 200,
+  "loginHttpStatus": 200,
+  "setupRequired": false,
+  "ownerBootstrapAlreadyComplete": true,
+  "anonymousRequestHasNoSession": true,
+  "ipv4LoopbackOnly": true,
+  "wrapperPid": 8869,
+  "nextServerPid": 8872,
+  "ownExecSession": 84185
+}

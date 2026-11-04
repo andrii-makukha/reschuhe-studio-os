@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { CustomerWorkspaceLink as Link } from "@/customer-workspace/customer-workspace-link";
+import { CustomerWorkspaceChrome } from "@/customer-workspace/customer-workspace-chrome";
+import { useCustomerWorkspace } from "@/customer-workspace/customer-workspace-provider";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocalization } from "@/localization/localization-provider";
@@ -11,6 +13,7 @@ import { LanguageSwitcher } from "./language-switcher";
 import { useStaffAccess } from "@/staff-access/access-provider";
 import { accessRoleLabel } from "@/staff-access/access-labels";
 import { AccessDeniedScreen } from "@/staff-access/access-screen";
+import { MotionRegion } from "@/motion/motion-region";
 
 // Fetch protected pages only on explicit navigation; speculative requests can outlive the current document.
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
@@ -29,6 +32,7 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const { messages } = useLocalization();
   const { enabled, setEnabled } = useWorkspace();
   const { session, hasPermission, logout } = useStaffAccess();
+  const customerWorkspace = useCustomerWorkspace();
   const canDemo = (["customers", "organizations", "orders", "processing"] as const).some(id => hasPermission(`workspace:${id}`));
   const pathname = usePathname();
   const previousPath = useRef(pathname);
@@ -43,9 +47,10 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const current = findWorkspaceByPath(pathname);
   return <div className="application-shell" data-testid="app-shell"><a className="skip-link" href="#main-content">{messages.skipToContent}</a>
     <aside className="sidebar"><Link prefetch={false} href="/operations" className="brand-lockup" aria-label={messages.applicationName}><span className="brand-wordmark">{messages.wordmark}</span><span className="brand-product">{messages.productName}</span></Link><Navigation /><div className="sidebar-footer"><span className="environment-dot" />{messages.localEnvironment}<small>{messages.developmentOnly}</small></div></aside>
-    <div className="application-frame"><header className="topbar"><div className="topbar-location"><Button variant="ghost" className="navigation-toggle" aria-expanded={navigationOpen} aria-haspopup="dialog" onClick={() => setNavigationOpen(true)}>{messages.openNavigation}</Button><span className="workspace-label">{messages.workspaceLabel}</span><strong>{current ? messages[current.titleKey] : messages.productName}</strong></div><div className="topbar-actions"><span className="environment-tag">{messages.developmentLabel}</span><div className="access-current-employee" data-testid="current-employee"><span>{messages.accessCurrentEmployee}</span><strong>{session?.employee.displayName}</strong><small>{session?.employee.roles.map(role => accessRoleLabel(role, messages)).join(" · ")}</small></div><LanguageSwitcher />{canDemo && <Button variant={enabled ? "secondary" : "primary"} onClick={() => setEnabled(!enabled)}>{enabled ? messages.demoDisable : messages.demoEnable}</Button>}<Button variant="ghost" onClick={() => void logout()}>{messages.accessSignOut}</Button></div></header>
+    <div className="application-frame"><header className="topbar"><div className="topbar-location"><Button variant="ghost" className="navigation-toggle" aria-expanded={navigationOpen} aria-haspopup="dialog" onClick={() => setNavigationOpen(true)}>{messages.openNavigation}</Button><span className="workspace-label">{messages.workspaceLabel}</span><strong>{current ? messages[current.titleKey] : messages.productName}</strong></div><div className="topbar-actions"><span className="environment-tag">{messages.developmentLabel}</span><div className="access-current-employee" data-testid="current-employee"><span>{messages.accessCurrentEmployee}</span><strong>{session?.employee.displayName}</strong><small>{session?.employee.roles.map(role => accessRoleLabel(role, messages)).join(" · ")}</small></div><LanguageSwitcher />{canDemo && <Button variant={enabled ? "secondary" : "primary"} onClick={() => customerWorkspace.requestNavigation(() => setEnabled(!enabled))}>{enabled ? messages.demoDisable : messages.demoEnable}</Button>}<Button variant="ghost" onClick={() => void logout()}>{messages.accessSignOut}</Button></div></header>
+      <CustomerWorkspaceChrome />
       {enabled && <div className="demo-banner" data-testid="demo-banner" role="status"><Badge tone="warning">{messages.demoLabel}</Badge><p>{messages.demoNotice}<span>{messages.demoResetNotice}</span></p></div>}
-      <main id="main-content" className="workspace-main" tabIndex={-1}>{current && !hasPermission(`workspace:${current.id}`) ? <AccessDeniedScreen /> : children}</main>
+      <main id="main-content" className="workspace-main" tabIndex={-1}><MotionRegion key={pathname}>{current && !hasPermission(`workspace:${current.id}`) ? <AccessDeniedScreen /> : children}</MotionRegion></main>
       <footer className="application-footer"><span>{messages.foundationNotice}</span><span>{messages.stage}</span></footer>
     </div>
     <Dialog open={navigationOpen} onClose={() => setNavigationOpen(false)} title={messages.navigationLabel} closeLabel={messages.closeNavigation}><Navigation onNavigate={() => setNavigationOpen(false)} /></Dialog>

@@ -1,0 +1,24 @@
+{
+  "date": "2026-11-04T19:35:04.196Z",
+  "phase": "verify-03-frozen-source",
+  "sourceFiles": 131,
+  "sha256": "561cae08bf42d91cc0395f185cd678822eef106a79cee71ad70972965c6d465a",
+  "node": "v24.19.0",
+  "dependencies": {
+    "@next/env": "16.4.1",
+    "argon2": "0.45.2",
+    "better-sqlite3": "13.0.3",
+    "drizzle-orm": "0.45.4",
+    "next": "16.4.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1"
+  },
+  "excludes": [
+    "generated next-env.d.ts",
+    ".next",
+    "test-results",
+    "data",
+    "documentation"
+  ]
+}

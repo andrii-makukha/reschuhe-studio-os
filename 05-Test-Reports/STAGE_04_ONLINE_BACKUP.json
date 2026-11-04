@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-04T18:38:10.799Z",
+  "phase": "online-before-owned-preview-stop",
+  "schemaVersion": 1,
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "restoreVerified": true,
+  "sha256": "6ed94aeee06156d6fc9d919066a146da0740916fc2ad55bf99b71e38da7a8823",
+  "backup": "02-Studio-Data/Backups/studio-database-2026-11-04T18-38-10-784Z-e0525f55-17f1-434e-9e1f-ad89ddb04ae2.sqlite",
+  "manifest": "02-Studio-Data/Backups/studio-database-2026-11-04T18-38-10-784Z-e0525f55-17f1-434e-9e1f-ad89ddb04ae2.sqlite.manifest.json"
+}

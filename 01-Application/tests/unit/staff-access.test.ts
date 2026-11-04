@@ -6,6 +6,7 @@ import type { AccessEmployee, AccessRole } from "../../src/staff-access/access-c
 import { createStaffAccess, DEVELOPMENT_ACCESS_RETENTION } from "../../src/server/staff-access/staff-access-service";
 import * as passwords from "../../src/server/staff-access/password-hashing";
 import { openAccessDatabase } from "../../src/server/database/access-database";
+import * as accessDatabase from "../../src/server/database/access-database";
 import { createAccessTestRoot } from "../support/access-test-root";
 
 type Fixture = ReturnType<typeof createAccessTestRoot>;
@@ -96,8 +97,7 @@ describe("explicit employee bootstrap and native password hashing", () => {
       });
     }
     const results=await Promise.all([child(1),child(2)]);
-    expect(results.filter(result=>result.outcome==="created")).toHaveLength(1);
-    expect(results.filter(result=>result.outcome==="ALREADY_BOOTSTRAPPED")).toHaveLength(1);
+    expect(results.map(result=>result.outcome).sort()).toEqual(["ALREADY_BOOTSTRAPPED","created"]);
     expect(count("employee_accounts")).toBe(1);
   },20_000);
 });
@@ -320,7 +320,12 @@ describe("employee hierarchy and transactional mutations", () => {
   });
   it("an audit failure rolls back the administrative change and idempotency result", async () => {
     const owner=await bootstrap();
-    db(sqlite=>sqlite.exec("CREATE TRIGGER synthetic_audit_failure BEFORE INSERT ON access_security_events BEGIN SELECT RAISE(ABORT,'synthetic unavailable'); END"));
+    const open=accessDatabase.openAccessDatabase;
+    vi.spyOn(accessDatabase,"openAccessDatabase").mockImplementation(settings=>{
+      const connection=open(settings);
+      connection.sqlite.exec("CREATE TEMP TRIGGER synthetic_audit_failure BEFORE INSERT ON main.access_security_events BEGIN SELECT RAISE(ABORT,'synthetic unavailable'); END");
+      return connection;
+    });
     await expect(service.createEmployee(owner.token,{login:"rollback_worker",displayName:"Synthetic rollback",locale:"de",roles:["Reception"],password:secret(),commandId:commandId()})).rejects.toMatchObject({code:"STORAGE_UNAVAILABLE"});
     expect(count("employee_accounts")).toBe(1);expect(count("access_commands")).toBe(0);expect(count("access_hash_leases")).toBe(0);
   });

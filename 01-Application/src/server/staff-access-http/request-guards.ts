@@ -33,7 +33,8 @@ export function assertAccessRequest(request: Request, origin: string, mutation: 
     if (value !== null && value !== expectedValue) throw new AccessRequestError(403);
   }
 }
-export async function readAccessBody(request: Request): Promise<Record<string, unknown>> {
+export async function readAccessBody(request: Request, { maxKeys = 12 }: { maxKeys?: number } = {}): Promise<Record<string, unknown>> {
+  if (!Number.isSafeInteger(maxKeys) || maxKeys < 1 || maxKeys > 32) throw new AccessRequestError(503);
   if (!/^application\/json(?:;\s*charset=utf-8)?$/i.test(request.headers.get('content-type') ?? '')) throw new AccessRequestError(415);
   const encoding = request.headers.get('content-encoding');
   if (encoding !== null && encoding !== 'identity') throw new AccessRequestError(415);
@@ -52,7 +53,7 @@ export async function readAccessBody(request: Request): Promise<Record<string, u
     const bytes = new Uint8Array(total); let offset = 0;
     for (const piece of pieces) { bytes.set(piece, offset); offset += piece.byteLength; }
     const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
-    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > 12) throw new AccessRequestError();
+    if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).length > maxKeys) throw new AccessRequestError();
     return value as Record<string, unknown>;
   } catch (error) { if (error instanceof AccessRequestError) throw error; throw new AccessRequestError(); }
   finally { reader.releaseLock(); }

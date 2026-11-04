@@ -163,7 +163,7 @@ function assertVerifiedLegacyBackups(settings: DataSettings): void {
       if (!entry.isFile() || entry.isSymbolicLink() || entry.nlink !== 1) throw new AccessStorageError('STORAGE_UNAVAILABLE');
       continue;
     }
-    if (!/^staff-access-[0-9T-Z-]+-[0-9a-f-]{36}\.sqlite(?:\.manifest\.json)?$/.test(name)) {
+    if (!/^(?:staff-access|studio-database)-[0-9T-Z-]+-[0-9a-f-]{36}\.sqlite(?:\.manifest\.json)?$/.test(name)) {
       throw new AccessStorageError('STORAGE_UNAVAILABLE');
     }
     assertPrivateAccessFile(path.join(directory, name));
@@ -194,9 +194,8 @@ function assertVerifiedLegacyBackups(settings: DataSettings): void {
   }
 }
 
-/** Strictly recognize only the empty Stage00 dataset, before attaching an identity. */
-export function assertEmptyAccessEnvironment(settings: DataSettings, kind: AccessEnvironment['environment']): void {
-  let sqlite: Database.Database | undefined;
+/** Filesystem-only portion stays stable across a concurrent explicit schema upgrade. */
+export function assertEmptyAccessEnvironmentFiles(settings: DataSettings, kind: AccessEnvironment['environment']): void {
   try {
     assertPrivateAccessStorage(settings, kind);
     const directories = new Set<string>(STORAGE_DIRECTORIES);
@@ -222,6 +221,14 @@ export function assertEmptyAccessEnvironment(settings: DataSettings, kind: Acces
       }
     }
     inspect('');
+  } catch (error) { throw toAccessStorageError(error); }
+}
+
+/** Strictly recognize only the empty Stage00 dataset, before attaching an identity. */
+export function assertEmptyAccessEnvironment(settings: DataSettings, kind: AccessEnvironment['environment']): void {
+  let sqlite: Database.Database | undefined;
+  try {
+    assertEmptyAccessEnvironmentFiles(settings, kind);
     sqlite = new Database(settings.databasePath, { readonly: true, fileMustExist: true, timeout: DATABASE_BUSY_TIMEOUT_MS });
     sqlite.pragma('query_only = ON');
     sqlite.pragma('trusted_schema = OFF');

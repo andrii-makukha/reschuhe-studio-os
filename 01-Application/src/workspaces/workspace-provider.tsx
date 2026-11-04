@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 
 export type PublicSystemStatus = { readonly application: boolean; readonly database: boolean; readonly storage: boolean };
 type Filters = { query: string; type: string; state: string; sort: string; selectedId: string };
@@ -8,6 +8,7 @@ const emptyFilters: Filters = { query: "", type: "all", state: "all", sort: "new
 type Draft = { customerId: string; notes: string; quantity: string };
 type WorkspaceState = {
   enabled: boolean;
+  isDemoEnabled: () => boolean;
   setEnabled: (enabled: boolean) => void;
   status: PublicSystemStatus;
   getFilters: (scope: string) => Filters;
@@ -19,13 +20,16 @@ const Context = createContext<WorkspaceState | null>(null);
 /** Volatile presentation state only. No persistence, network, SQL or filesystem access. */
 export function WorkspaceProvider({ status, children }: { status: PublicSystemStatus; children: ReactNode }) {
   const [enabled, setDemo] = useState(false);
+  const demoSource = useRef(false);
+  const isDemoEnabled = useCallback(() => demoSource.current, []);
   const [filters, setFilters] = useState<Record<string, Filters>>({});
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   function setEnabled(value: boolean) {
+    demoSource.current = value;
     setDemo(value);
     if (!value) { setFilters({}); setDrafts({}); }
   }
-  return <Context.Provider value={{ enabled, setEnabled, status, getFilters: scope => filters[scope] ?? emptyFilters, updateFilters: (scope, patch) => setFilters(previous => ({ ...previous, [scope]: { ...(previous[scope] ?? emptyFilters), ...patch } })), getDraft: customerId => drafts[customerId] ?? { customerId, notes: "", quantity: "1" }, updateDraft: (customerId, patch) => setDrafts(previous => ({ ...previous, [customerId]: { ...(previous[customerId] ?? { customerId, notes: "", quantity: "1" }), ...patch } })) }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ enabled, isDemoEnabled, setEnabled, status, getFilters: scope => filters[scope] ?? emptyFilters, updateFilters: (scope, patch) => setFilters(previous => ({ ...previous, [scope]: { ...(previous[scope] ?? emptyFilters), ...patch } })), getDraft: customerId => drafts[customerId] ?? { customerId, notes: "", quantity: "1" }, updateDraft: (customerId, patch) => setDrafts(previous => ({ ...previous, [customerId]: { ...(previous[customerId] ?? { customerId, notes: "", quantity: "1" }), ...patch } })) }}>{children}</Context.Provider>;
 }
 export function useWorkspace() {
   const value = useContext(Context);

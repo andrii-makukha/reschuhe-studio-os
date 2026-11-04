@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-04T19:39:59.912Z",
+  "phase": "verify-03",
+  "command": "RS_BROWSER_RUN=verify-03 fnm exec --using=24.19.0 npm run verify",
+  "exitCode": 0,
+  "sourceSha256": "561cae08bf42d91cc0395f185cd678822eef106a79cee71ad70972965c6d465a",
+  "sourceUnchangedAfterGate": true,
+  "unit": {
+    "passed": 189,
+    "files": 14
+  },
+  "browser": {
+    "passed": 132,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "results": [
+      {
+        "project": "chromium",
+        "scope": "foundation",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:35:17.415Z",
+          "duration": 33091.591,
+          "expected": 19,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "chromium",
+        "scope": "customers",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:35:52.940Z",
+          "duration": 27306.388000000003,
+          "expected": 25,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "chromium",
+        "scope": "access",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:36:22.410Z",
+          "duration": 22649.225,
+          "expected": 22,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "foundation",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:36:47.181Z",
+          "duration": 40664.106999999996,
+          "expected": 19,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "customers",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:37:30.257Z",
+          "duration": 33675.600999999995,
+          "expected": 25,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "access",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-04T19:38:06.065Z",
+          "duration": 26854.536,
+          "expected": 22,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      }
+    ]
+  },
+  "gates": [
+    "typecheck",
+    "eslint",
+    "native-unit",
+    "workspace-ignore-secret-patterns-no-remote",
+    "production-build",
+    "chromium-webkit-e2e",
+    "dev-start-stop-preserves-main-bytes",
+    "secure-loopback-cookies-both-engines",
+    "actual-server-restart-customer-children-history",
+    "missing-corrupt-db-fail-closed-DE-RU-both-engines"
+  ],
+  "mainDatabase": {
+    "schemaVersion": 2,
+    "tableCount": 18,
+    "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+    "bootstrapCompleted": 1,
+    "employeeCount": 1,
+    "customerCount": 0,
+    "staffRowsPreservedSinceUpgrade": true,
+    "metadataPreservedSinceUpgrade": true,
+    "integrity": "ok",
+    "foreignKeyViolations": 0,
+    "sqliteVersion": "3.53.4"
+  },
+  "dependencyAuditKnownAdvisories": 0,
+  "newDependencies": 0,
+  "screenshotCount": 52,
+  "privateLogSha256": "f219822111838eaf7634cc18bd3aeb3166215cadabf0cacb8217510c86bd306c",
+  "finalHygiene": {
+    "gitDiffCheck": "PASS",
+    "markdownFilesChecked": 21,
+    "missingRelativeLinks": 0,
+    "stage04JsonFilesChecked": 10,
+    "sensitiveFieldOrArgonHashFindings": 0,
+    "historicalStage03EvidenceUnchanged": true,
+    "frozenStaffSchemaAndLockfileUnchanged": true,
+    "trackedDataOrTestRoots": 0,
+    "gitRemoteCount": 0,
+    "workspaceCheck": "PASS"
+  }
+}

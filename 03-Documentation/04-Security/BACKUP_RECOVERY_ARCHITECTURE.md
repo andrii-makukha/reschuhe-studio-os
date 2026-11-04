@@ -1,5 +1,7 @@
 # Архитектура резервного копирования и восстановления
 
+> Stage04 реализует только согласованный SQLite backup с проверкой изолированного восстановления и безопасный upgrade, описанные в дополнении в конце. Полный media/encryption/.app recovery из Stage01 ниже остается предложением.
+
 STAGE 01 · 15.10.2026 · **PROPOSED — для проверки владельцем; не реализовано**. Это проект будущей функции `.app`; существующая пустая SQLite и единичный синтетический эксперимент не подтверждают производственное восстановление.
 
 ## 1. Цели и границы
@@ -75,3 +77,15 @@ OperationsDashboard/Settings показывает время последнег�
 ## Актуальность PrivacyLedger
 
 Отдельный encrypted append-журнал располагается в `~/Library/Application Support/ReSchuhe Studio OS/PrivacyLedger/` вне переключаемого StudioData. Для аварии всего диска нужна независимая защищенная копия; новый результат удаления получает completed только после подтвержденной долговременной записи в нее. Поля dataset_id, sequence, event_id, previous_digest и authenticated envelope защищают порядок/целостность в пределах модели ключей; это не абсолютная защита от администратора ОС. Backup manifest содержит privacy_ledger_watermark. До открытия восстановленной базы сравниваются актуальная sequence и watermark, применяются все последующие completed удаления, restrictions и hold. Если журнал недоступен или его актуальность неизвестна — fail closed для бизнес-доступа, recovery mode для уполномоченного; молчаливое восстановление удаленных ПД не допускается. См. RecordRetention/DeletionRun/PrivacyLedgerEntry в словаре.
+
+## Stage04 — подтвержденный SQLite backup/upgrade (04.11.2026)
+
+`backupApplicationDatabase` (совместимое имя `backupAccessDatabase`) читает проверенную известную schema1/2 через SQLite online backup, включая committed WAL. Только созданный снимок завершается в DELETE mode, проверяется integrity/FK/schema; его закрытые байты копируются в изолированный приватный restore root и сверяются по версии/hash. Временная restore-копия удаляется, исходный dataset и retained backup не перезаписываются. Manifest не содержит credentials, имен клиентов/сотрудников или полного payload; сама SQLite-копия остается чувствительной.
+
+На синтетических данных проверены upgrade с существующим сотрудником/паролем/ролями/RU/bootstrap/history, пустой bootstrap, WAL copy/restore, совместимость и отказы. Native storage gate55 PASS; это отдельные адресные проверки, не финальный полный verify.
+
+Основной набор: [online copy до остановки preview](../../05-Test-Reports/STAGE_04_ONLINE_BACKUP.json), затем остановка подтвержденного принадлежащего проекту preview, вторая согласованная копия и [явный upgrade](../../05-Test-Reports/STAGE_04_UPGRADE.json). Артефакт подтверждает сохранение staff/marker/migration1 и повтор existing; integrity ok/FK0, customer count0. Существующий bootstrap1 не переинициализирован.
+
+`customers:upgrade` — явная maintenance-команда, не daily-use prerequisite. Она не останавливает процессы и не подменяет unknown root: вызывающий проверяет принадлежность preview и обеспечивает остановку перед обслуживанием. Нельзя останавливать чужой процесс только по номеру порта, копировать live .sqlite без WAL или исправлять marker для прохождения guard.
+
+Эта копия на том же Mac — страховка миграции. Независимое шифрованное резервирование, расписание/rotation, media/files snapshot, GUI restore, PrivacyLedger и аварийное восстановление на другом устройстве из исторического предложения не реализованы этим upgrade. Restore не является разрешением оживить удаленные данные или выполнить повторный bootstrap. [Точный Stage04-контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).

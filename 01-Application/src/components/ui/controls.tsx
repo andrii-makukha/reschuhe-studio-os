@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
 
+import { cancelMotion, playMotion } from "@/motion/animate";
+
 export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
   return <button type="button" className={`button button-${variant} ${className}`} {...props} />;
 }
@@ -50,7 +52,9 @@ export function Dialog({ open, onClose, title, closeLabel, children }: { open: b
       returnFocus.current = lastInteraction.current ?? (active instanceof HTMLElement ? active : null);
       lastInteraction.current = null;
       dialog.showModal();
-    } else if (!open && dialog?.open) dialog.close();
+      playMotion(dialog, "panel");
+    } else if (!open && dialog?.open) { cancelMotion(dialog); dialog.close(); }
+    return () => { if (dialog) cancelMotion(dialog); };
   }, [open]);
   function restoreFocus() {
     if (ref.current?.open) return;

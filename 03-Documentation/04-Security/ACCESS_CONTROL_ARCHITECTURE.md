@@ -1,5 +1,7 @@
 # Архитектура доступа сотрудников
 
+> Фактическая customer-матрица Stage04 добавлена в конце. Предлагаемые desktop/финансовые полномочия Stage01 ниже не становятся реализованными из-за наличия ролевого имени.
+
 ## Реализация Stage03 — 04.11.2026
 
 Реализованы персональные сотрудники, native Argon2id, серверные sessions, Admin/Management/Reception/ProcessingEmployee, route/HTTP permissions, reauth, version/command guards и технический журнал. Фактические development defaults: пароль15–128 code points, idle15минут, absolute8часов, reauth5минут; это OWNER REVIEW. Первый Admin не предустановлен: EXPECTS LOCAL SETUP. Дальнейшие предложения о бизнес-объектах, QC, экспортах и desktop capability остаются PROPOSED.
@@ -67,3 +69,15 @@ Audit event содержит UUID, UTC timestamp, actor_employee_id либо с�
 Для каждой строки матрицы — allow/deny проверка прямого серверного запроса; дополнительно inactive session, старая роль в открытом UI, чужой item ID, price field mass assignment, CSRF/foreign Origin/missing Origin, cookie на другом loopback-порту, отсутствие capability на assets, IPC sender spoofing, внешняя навигация и restart. Reset пароля не раскрывает прежний hash и не создает необратимую потерю доступа единственного Admin. Все перечисленное в STAGE 01 — контракт, не реализованная защита.
 
 [Краткая архитектура](../00-Project-Management/ARCHITECTURE_SUMMARY_RU.md) · [модель угроз](THREAT_MODEL.md) · [защита данных](DATA_PROTECTION_ARCHITECTURE.md)
+
+## Stage04 — текущие customer permissions (04.11.2026)
+
+К каталогу Stage03 добавлены ровно восемь business permissions: `customers:read/create/update/archive` и `organizations:read/create/update/archive`. Management получает все8; Reception получает read/create/update обоих видов, без archive/restore. Admin без совмещения и ProcessingEmployee не получают общего клиентского справочника. Роли складываются; политика DEVELOPMENT DEFAULT / OWNER REVIEW. Доверенный Admin по-прежнему способен явно назначать роли: это не жесткое разделение обязанностей.
+
+Customer workspace/menu permission не заменяет business permission. Search, duplicates, history, scoped child lookup и записи проверяются сервисом; наличие чужого/несуществующего child ID в указанной организации не предоставляет доступ. Contacts/units используют соответствующие organizations permissions. Actor берется из сессии, неизвестные authority fields не принимаются.
+
+Общий `authorizeInTransaction` повторно использует прежний staff requireContext на том же SQLite connection. Он требует активную transaction; customer write берет BEGIN IMMEDIATE. Поэтому отзыв роли/сессии не обходится отдельной ранней проверкой UI. Replay проверяет актуальные права и scoped ownership до CAS/archived preconditions, сохраняя первоначальную квитанцию успешной команды.
+
+Все19 customer operations — POST, включая search, с прежними точными Host/Origin/CSRF, bounded JSON и private no-store. Query PII не помещается в URL/history. Успех возвращает только safe DTO; ошибки — коды без SQL/path/exception. Search keys, ledger payload digest, credentials и session token в customer DTO не включаются.
+
+Staff management и last-admin guard сохранены. Primary/department label не являются полномочиями получить вещи или финансовые сведения; ContactAuthorization и ограниченный customer access через назначенную обработку остаются отдельными этапами. [Точный контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).

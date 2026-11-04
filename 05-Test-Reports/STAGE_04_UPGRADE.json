@@ -1,0 +1,129 @@
+{
+  "date": "2026-11-04T18:39:16.065Z",
+  "ownedPreviewStoppedBeforeMaintenance": true,
+  "outcome": "created",
+  "before": {
+    "schema": 1,
+    "metadata": {
+      "dataset_id": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+      "environment": "development",
+      "bootstrap_completed": 1,
+      "created_at": 1793790390414
+    },
+    "staff": [
+      {
+        "table": "employee_accounts",
+        "count": 1,
+        "sha256": "bee4be4b97dccf8d5aa4aba7dea6210850bc6acfaa5ed9a3d1b50dff02d09457"
+      },
+      {
+        "table": "password_credentials",
+        "count": 1,
+        "sha256": "00ba32a3cb8f0de91186dbbe69177f1940b56726cbbc05967f2066e564771f66"
+      },
+      {
+        "table": "employee_roles",
+        "count": 2,
+        "sha256": "849e1b76e5086d0166e3fc94c33f84a04c1dc1c7d484cb6e6b140837cd0c3171"
+      },
+      {
+        "table": "employee_sessions",
+        "count": 1,
+        "sha256": "58b913b9bd4ae7e2e8a0fe69a7cf4feec970522f555f1c076b95b137fc107b2b"
+      },
+      {
+        "table": "access_rate_buckets",
+        "count": 1,
+        "sha256": "627df84e50f9ee601c5ee1c782841536c3abc3f2521f60ef0cacd020474fdb06"
+      },
+      {
+        "table": "access_hash_leases",
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "table": "access_security_events",
+        "count": 2,
+        "sha256": "5d0f863b6e4832a553561cbf1986d4d11210eeb05b2ee7690257798e830c375e"
+      },
+      {
+        "table": "access_commands",
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "migration1": {
+      "version": 1,
+      "checksum": "b3128e90b788f1de7ec84bc6e2152710a3a7d47caf40cd9d8e8ee1e5fea171c3",
+      "applied_at": 1793790390414
+    },
+    "integrity": "ok",
+    "foreignKeys": 0
+  },
+  "after": {
+    "schema": 2,
+    "metadata": {
+      "dataset_id": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+      "environment": "development",
+      "bootstrap_completed": 1,
+      "created_at": 1793790390414
+    },
+    "staff": [
+      {
+        "table": "employee_accounts",
+        "count": 1,
+        "sha256": "bee4be4b97dccf8d5aa4aba7dea6210850bc6acfaa5ed9a3d1b50dff02d09457"
+      },
+      {
+        "table": "password_credentials",
+        "count": 1,
+        "sha256": "00ba32a3cb8f0de91186dbbe69177f1940b56726cbbc05967f2066e564771f66"
+      },
+      {
+        "table": "employee_roles",
+        "count": 2,
+        "sha256": "849e1b76e5086d0166e3fc94c33f84a04c1dc1c7d484cb6e6b140837cd0c3171"
+      },
+      {
+        "table": "employee_sessions",
+        "count": 1,
+        "sha256": "58b913b9bd4ae7e2e8a0fe69a7cf4feec970522f555f1c076b95b137fc107b2b"
+      },
+      {
+        "table": "access_rate_buckets",
+        "count": 1,
+        "sha256": "627df84e50f9ee601c5ee1c782841536c3abc3f2521f60ef0cacd020474fdb06"
+      },
+      {
+        "table": "access_hash_leases",
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      {
+        "table": "access_security_events",
+        "count": 2,
+        "sha256": "5d0f863b6e4832a553561cbf1986d4d11210eeb05b2ee7690257798e830c375e"
+      },
+      {
+        "table": "access_commands",
+        "count": 0,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "migration1": {
+      "version": 1,
+      "checksum": "b3128e90b788f1de7ec84bc6e2152710a3a7d47caf40cd9d8e8ee1e5fea171c3",
+      "applied_at": 1793790390414
+    },
+    "integrity": "ok",
+    "foreignKeys": 0
+  },
+  "markerPreserved": true,
+  "staffRowsPreserved": true,
+  "firstMigrationPreserved": true,
+  "repeatMigration": "existing",
+  "customerCount": 0,
+  "restoreVerified": true,
+  "backupSha256": "6ed94aeee06156d6fc9d919066a146da0740916fc2ad55bf99b71e38da7a8823",
+  "backup": "02-Studio-Data/Backups/studio-database-2026-11-04T18-39-16-041Z-1db97599-3f56-43f3-9693-a0d2929a5187.sqlite"
+}

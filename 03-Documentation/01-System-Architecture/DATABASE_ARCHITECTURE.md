@@ -1,5 +1,7 @@
 # SQLite и транзакции
 
+> Текущий узкий контур schema2 описан в дополнении Stage04 в конце и в [руководстве клиентской базы](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Предложения Stage01 и результаты Stage03 ниже сохраняют свои даты и границы.
+
 ## Реализация Stage03 — 04.11.2026
 
 Реализован только минимальный staff-контур SQLite:10 таблиц схемы1, FK/STRICT/CHECK, checksum миграции, dataset metadata, BEGIN IMMEDIATE и guarded readonly/writable соединения. Health маркированного набора читает активный WAL без лимита16MiB. Явная подготовка выполняет online backup и изолированное integrity/FK/hash-восстановление до marker/migration. Бизнес-схема ниже остается PROPOSED; наличие миграции в коде не подтверждает ее выполнение в основном development-корне.
@@ -71,3 +73,15 @@ erDiagram
 ```
 
 Для accepted заказа обязательны позиции и рабочие партии; Draft может еще не иметь строк, поэтому на ER указано0..N. У CustomerAccount ровно один соответствующий subtype, хотя каждая отдельная связь допускает0..1. Media pending может не иметь FileVersion; ready требует ее. WorkLot без Asset допустим для анонимной партии. Ограничения условной обязательности задаются guards, подробно перечисленными в словаре.
+
+## Stage04 — фактическое расширение SQLite (04.11.2026)
+
+Добавлены восемь таблиц: `customer_accounts`, `private_customers`, `organizations`, `organization_contacts`, `organization_units`, `customer_sequences`, `customer_commands`, `customer_events`. Общая текущая схема2 содержит18 таблиц; заказов, денег, файловых задач и остальных предложенных сущностей в ней нет. Текущий адрес — nullable-колонки аккаунта; отдельная физическая Address/BillingProfile не создана.
+
+Замороженная миграция1 и ее checksum не меняются. Общая цепочка в `application-migrations.ts` выполняет0→1→2 или1→2. Для снятия прежнего CHECK(schema_version=1) заменяется только metadata-singleton внутри транзакции с проверкой dataset/environment/bootstrap/created_at. Staff-таблицы и их строки сохраняются. Runtime требует2; явные backup/upgrade могут читать проверенную1. Неизвестные версии, ledger checksum и неожиданный набор SQL-объектов вызывают отказ.
+
+Deferred subtype FK и explicit non-NULL CHECK требуют ровно одну соответствующую B2C/B2B строку на COMMIT. UUID/kind/номер/child organization неизменяемы. Composite FK ограничивают parent/unit/primary одним владельцем; триггеры защищают циклы, active primary и область события. В сервисе каждая запись идет через BEGIN IMMEDIATE и существующий auth guard на том же соединении. Каждый child write повышает aggregate version и собственную child version; CAS и replay проверяются сервером.
+
+K/ORG выдаются отдельными постоянными `customer_sequences` в той же транзакции с карточкой, событием и receipt. Customer ledger/history не используют auth TTL. Replay365 дней, затем COMMAND_EXPIRED при сохраненном минимальном tombstone; полные формы/исторические DTO не сохраняются в receipt. PATCH хранит presence переданных полей: omitted сохраняется, NULL очищает.
+
+Основное обновление подтверждено [STAGE_04_UPGRADE.json](../../05-Test-Reports/STAGE_04_UPGRADE.json): schema1→2, существующий bootstrap1 и staff rows сохранены, повтор existing, integrity ok, FK0, клиентов0. Это не разрешение настоящих клиентских данных и не полный финальный verify. Полный контракт: [реализация Stage04](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).

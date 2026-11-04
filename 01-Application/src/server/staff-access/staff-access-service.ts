@@ -194,6 +194,12 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
   }
 
   return {
+    /** Shared business guard: authorization is part of the caller's existing SQLite transaction. */
+    authorizeInTransaction: (db: Sqlite, datasetId: string, token: string, permission: AccessPermission) => safeSync(() => {
+      if (!db.inTransaction) return fail("STORAGE_UNAVAILABLE");
+      const current = requireContext(db, datasetId, token, permission);
+      return { employeeId: current.employee.id, contextId: current.session.id };
+    }),
     getSetupState: () => safeSync(() => readonlyDatabase(db => ({ bootstrapped: one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed === 1 }))),
     bootstrapAdministrator: (input: BootstrapAdministratorInput) => safe(async () => {
       const normalized = { login: loginName(input.login), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles) };

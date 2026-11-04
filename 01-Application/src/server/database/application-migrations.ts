@@ -1,0 +1,178 @@
+import 'server-only';
+
+import { createHash } from 'node:crypto';
+import Database from 'better-sqlite3';
+import type { DataSettings } from '../config/data-settings';
+import { AccessStorageError, assertEmptyAccessEnvironmentFiles, readAccessEnvironment, toAccessStorageError, type AccessEnvironment } from '../config/data-environment';
+import { CUSTOMER_WORKSPACE_SCHEMA_SQL } from '../customer-workspace/schema';
+import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS, openDatabase } from './database-connection';
+import { STAFF_ACCESS_MIGRATION_CHECKSUM, STAFF_ACCESS_MIGRATION_SQL } from './migration-001-staff-access';
+
+export const CURRENT_DATABASE_SCHEMA_VERSION = 2;
+// V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
+// Staff/customer rows are never copied, deleted, seeded or reset by this operation.
+const METADATA_VERSION_TWO_SQL = `
+CREATE TABLE application_metadata_next (
+  singleton INTEGER PRIMARY KEY NOT NULL CHECK(singleton = 1),
+  dataset_id TEXT NOT NULL,
+  environment TEXT NOT NULL CHECK(environment IN ('development','test')),
+  schema_version INTEGER NOT NULL CHECK(schema_version >= 1),
+  bootstrap_completed INTEGER NOT NULL DEFAULT 0 CHECK(bootstrap_completed IN (0,1)),
+  created_at INTEGER NOT NULL
+) STRICT;
+INSERT INTO application_metadata_next(singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at)
+  SELECT singleton,dataset_id,environment,2,bootstrap_completed,created_at FROM application_metadata;
+`;
+const METADATA_VERSION_TWO_SWAP_SQL = `
+DROP TABLE application_metadata;
+ALTER TABLE application_metadata_next RENAME TO application_metadata;
+`;
+export const CUSTOMER_MIGRATION_CHECKSUM = createHash('sha256')
+  .update(METADATA_VERSION_TWO_SQL).update(METADATA_VERSION_TWO_SWAP_SQL).update(CUSTOMER_WORKSPACE_SCHEMA_SQL).digest('hex');
+const migrations = [
+  { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
+  { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
+] as const;
+interface MetadataRow {
+  singleton: number;
+  dataset_id: string;
+  environment: string;
+  schema_version: number;
+  bootstrap_completed: number;
+  created_at: number;
+}
+interface MigrationRow { version: number; checksum: string }
+const objectsFor = (version: number) => migrations.filter(item => item.version <= version).flatMap(item =>
+  [...item.sql.matchAll(/CREATE\s+(?:(UNIQUE)\s+)?(TABLE|INDEX|TRIGGER)\s+(\w+)/g)]
+    .filter(match => match[3] !== 'application_metadata_next')
+    .map(match => ({ type: match[2]!.toLowerCase(), name: match[3]! })),
+);
+function incompatible(): never { throw new AccessStorageError('SCHEMA_INCOMPATIBLE'); }
+function versionOf(sqlite: Database.Database): number {
+  const version = sqlite.pragma('user_version', { simple: true });
+  if (typeof version !== 'number' || !Number.isSafeInteger(version)) return incompatible();
+  return version;
+}
+function metadataOf(sqlite: Database.Database): MetadataRow {
+  const rows = sqlite.prepare<[], MetadataRow>('SELECT singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at FROM application_metadata').all();
+  if (rows.length !== 1 || !rows[0]) return incompatible();
+  return rows[0];
+}
+function assertEmptyVersionZero(sqlite: Database.Database): void {
+  if (versionOf(sqlite) !== 0
+    || sqlite.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().length !== 0
+    || sqlite.pragma('quick_check(1)', { simple: true }) !== 'ok') incompatible();
+}
+
+/** Read-only compatibility for explicit legacy upgrade/backup; normal runtime additionally requires latest. */
+export function assertCompatibleApplicationSchema(sqlite: Database.Database, environment: AccessEnvironment): number {
+  try {
+    const version = versionOf(sqlite);
+    if (version < 1 || version > CURRENT_DATABASE_SCHEMA_VERSION) incompatible();
+    const metadata = metadataOf(sqlite);
+    if (metadata.singleton !== 1 || metadata.dataset_id !== environment.datasetId
+      || metadata.environment !== environment.environment || metadata.schema_version !== version
+      || (metadata.bootstrap_completed !== 0 && metadata.bootstrap_completed !== 1)) incompatible();
+    const applied = sqlite.prepare<[], MigrationRow>('SELECT version,checksum FROM schema_migrations ORDER BY version').all();
+    if (applied.length !== version || applied.some((item, index) => item.version !== index + 1
+      || item.checksum !== migrations[index]?.checksum)) incompatible();
+    const expectedObjects = objectsFor(version);
+    for (const item of expectedObjects) {
+      if (!sqlite.prepare<[string, string], { name: string }>('SELECT name FROM sqlite_schema WHERE type=? AND name=?').get(item.type, item.name)) incompatible();
+    }
+    const allowedObjects = expectedObjects.map(item => `${item.type}:${item.name}`).sort();
+    const actualObjects = sqlite.prepare<[], { type: string; name: string }>("SELECT type,name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND type IN ('table','index','trigger','view')").all()
+      .map(item => `${item.type}:${item.name}`).sort();
+    if (JSON.stringify(actualObjects) !== JSON.stringify(allowedObjects)) incompatible();
+    return version;
+  } catch (error) {
+    if (error instanceof AccessStorageError) throw error;
+    return incompatible();
+  }
+}
+export function assertCurrentApplicationSchema(sqlite: Database.Database, environment: AccessEnvironment): void {
+  if (assertCompatibleApplicationSchema(sqlite, environment) !== CURRENT_DATABASE_SCHEMA_VERSION) incompatible();
+}
+function assertUpgradeSource(sqlite: Database.Database, environment: AccessEnvironment): number {
+  const version = versionOf(sqlite);
+  if (version === 0) assertEmptyVersionZero(sqlite);
+  else assertCompatibleApplicationSchema(sqlite, environment);
+  if (sqlite.pragma('quick_check(1)', { simple: true }) !== 'ok'
+    || sqlite.prepare('PRAGMA foreign_key_check').all().length !== 0) incompatible();
+  return version;
+}
+function assertMetadataPreserved(before: MetadataRow, after: MetadataRow): void {
+  if (before.singleton !== after.singleton || before.dataset_id !== after.dataset_id
+    || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
+    || before.created_at !== after.created_at || after.schema_version !== 2) incompatible();
+}
+function migrateTo(settings: DataSettings, target: 1 | 2, legacyTestOnly = false): 'created' | 'existing' {
+  let preflight: Database.Database | undefined;
+  let connection: ReturnType<typeof openDatabase> | undefined;
+  try {
+    const environment = readAccessEnvironment(settings);
+    if (legacyTestOnly && environment.environment !== 'test') incompatible();
+    assertDatabaseFile(settings);
+    preflight = new Database(settings.databasePath, { readonly: true, fileMustExist: true, timeout: DATABASE_BUSY_TIMEOUT_MS });
+    preflight.pragma('query_only = ON');
+    preflight.pragma('foreign_keys = ON');
+    preflight.pragma('trusted_schema = OFF');
+    const reader = preflight;
+    const initialVersion = reader.transaction(() => assertUpgradeSource(reader, environment)).deferred();
+    if (initialVersion > target || (legacyTestOnly && initialVersion !== 0)) incompatible();
+    if (initialVersion === target) return 'existing';
+    if (initialVersion === 0) assertEmptyAccessEnvironmentFiles(settings, environment.environment);
+    preflight.close(); preflight = undefined;
+    connection = openDatabase(settings);
+    const sqlite = connection.sqlite;
+    return sqlite.transaction((): 'created' | 'existing' => {
+      let version = assertUpgradeSource(sqlite, environment);
+      if (version > target || (legacyTestOnly && version !== 0)) incompatible();
+      if (version === target) return 'existing';
+      for (const migration of migrations) {
+        if (migration.version <= version || migration.version > target) continue;
+        const before = migration.version === 2 ? metadataOf(sqlite) : undefined;
+        if (migration.version === 2) {
+          // No applied V1 FK references this singleton. Refuse an unexpected dependency before DROP.
+          const tables = sqlite.prepare<[], { name: string }>("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
+          for (const table of tables) {
+            const quoted = `"${table.name.replaceAll('"', '""')}"`;
+            if (sqlite.prepare<[], { table: string }>(`PRAGMA foreign_key_list(${quoted})`).all().some(item => item.table === 'application_metadata')) incompatible();
+          }
+        }
+        if (migration.version === 2 && before) {
+          sqlite.exec(METADATA_VERSION_TWO_SQL);
+          const copied = sqlite.prepare<[], MetadataRow>('SELECT singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at FROM application_metadata_next').all();
+          if (copied.length !== 1 || !copied[0]) incompatible();
+          assertMetadataPreserved(before, copied[0]);
+          sqlite.exec(METADATA_VERSION_TWO_SWAP_SQL);
+          assertMetadataPreserved(before, metadataOf(sqlite));
+          sqlite.exec(CUSTOMER_WORKSPACE_SCHEMA_SQL);
+        } else sqlite.exec(migration.sql);
+        const now = Date.now();
+        if (migration.version === 1) {
+          sqlite.prepare('INSERT INTO application_metadata(singleton,dataset_id,environment,schema_version,bootstrap_completed,created_at) VALUES(1,?,?,1,0,?)')
+            .run(environment.datasetId, environment.environment, now);
+        } else if (before) assertMetadataPreserved(before, metadataOf(sqlite));
+        sqlite.prepare('INSERT INTO schema_migrations(version,checksum,applied_at) VALUES(?,?,?)').run(migration.version, migration.checksum, now);
+        sqlite.pragma(`user_version = ${migration.version}`);
+        version = assertCompatibleApplicationSchema(sqlite, environment);
+        if (sqlite.prepare('PRAGMA foreign_key_check').all().length !== 0) incompatible();
+      }
+      if (version !== target) incompatible();
+      return 'created';
+    }).immediate();
+  } catch (error) { throw toAccessStorageError(error); }
+  finally { preflight?.close(); connection?.close(); }
+}
+
+/** Explicit latest migration only; never invoked by import, rendering, health or ordinary connection. */
+export function migrateApplicationDatabase(settings: DataSettings): 'created' | 'existing' {
+  return migrateTo(settings, CURRENT_DATABASE_SCHEMA_VERSION);
+}
+/** Synthetic fixture support only: cannot open development, reapply V1, or downgrade a populated schema. */
+export function migrateApplicationDatabaseToVersionOneForTests(settings: DataSettings): 'created' {
+  const result = migrateTo(settings, 1, true);
+  if (result !== 'created') incompatible();
+  return result;
+}

@@ -1,41 +1,43 @@
 # Состояние ReSchuhe Studio OS
 
-Обновлено:4 ноября 2026, Europe/Berlin.
+Обновлено: 4 ноября 2026, Europe/Berlin.
 
-**STAGE 03 — READY FOR OWNER REVIEW**
+**STAGE 04 — READY FOR OWNER REVIEW**
 
-Staff Access Foundation реализован по отдельному поручению владельца после закрытия четырех замечаний Stage02. Текущая цель — законченный локальный путь setup→login→server authorization→existing workspace→logout/revocation. Продуктовое и визуальное утверждение владельцем отдельно.
+Реализован Persistent Customer Workspace B2C/B2B и общая фирменная motion foundation. Фундамент и локальный вход сотрудников Stage03 сохраняются. Следующий этап не начинается.
 
 FINAL PRODUCT: Standalone macOS Application (.app)
 
-NO TERMINAL REQUIRED FOR DAILY USE — целевое требование будущей упаковки.
+NO TERMINAL REQUIRED FOR DAILY USE — требование будущей упаковки.
 
-CURRENT IMPLEMENTATION: Local Development Application / Staff Access Implemented / Desktop Packaging Not Implemented
+CURRENT IMPLEMENTATION: Local Development Application / Staff Access + Persistent Customer Workspace / Desktop Packaging Not Implemented
 
-## Что реализовано
+## Реализовано
 
-- Четыре исправления Stage02 отдельно закреплены в `61ef3b7`: контекст возврата B2C/B2B, контраст resize-navigation, DE/RU plurals, minimatch security fix. Полныйgate68unit/19Chromium/audit0: [отчет](05-Test-Reports/STAGE_02_REVIEW_FIX_REPORT.md).
-- Индивидуальные аккаунты сотрудников, скрытый локальный bootstrap владельца, Argon2id и серверные отзываемые сессии.
-- Роли Admin/Management/Reception/ProcessingEmployee, явное сочетание ролей, серверная проверка каждой страницы и операции. Admin не получает бизнес/финансы автоматически.
-- Настройки: свой профиль/язык/пароль; уполномоченный Admin создает/редактирует/деактивирует сотрудников и читает журнал безопасности. Новый временный пароль меняется до обычной работы. Последний готовый Admin защищен транзакционно.
-- Версии, идемпотентность команд, согласованный audit, CSRF/Host/Origin, ограничения попыток и native work. Смена ролей/пароля/active, logout и restart прекращают прежний доступ.
-- Очистка DEMO/черновиков при смене личности, межвкладочная синхронизация, защита от запоздалых ответов, язык сотрудника в базе и отдельное pre-login предпочтение браузера.
-- Schema1:10 технических таблиц, маркер среды/набора, явная миграция, согласованный backup с изолированным restore, readonly WAL-aware health и fail-closed storage.
+- Индивидуальные аккаунты сотрудников, Argon2id, серверные отзываемые сессии, роли Admin/Management/Reception/ProcessingEmployee, staff settings и журнал безопасности.
+- Сохраняемые B2C/B2B: поиск, создание, карточка, изменение, архив/restore; отдельные постоянные номера, контакты и подразделения организации, явный основной контакт.
+- Schema2 в прежней SQLite. Frozen migration1/checksum сохранены; отдельная migration2 с защитой subtype/ownership/FK/циклов. Номер, карточка, command receipt и audit фиксируются атомарно; версии предотвращают потерю чужих правок.
+- Поиск POST с Unicode-нормализацией отдельно от отображаемых строк; bounded pagination/sort; предупреждение о совпадениях без автоматического слияния.
+- Management: read/create/update/archive, Reception: read/create/update. Admin-only и ProcessingEmployee не получают общий справочник. Проверка выполняется сервером в той же транзакции, включая replay.
+- Actor-scoped RAM для форм и поиска, очистка при logout/switch/revoke/storage failure; неизменяемая команда при неподтвержденном результате. DEMO отдельно, выключен по умолчанию, не пишет бизнес-данные.
+- Единые фирменные motion tokens, CSS/WAAPI, отменяемые transform-only переходы, reduced motion, без удержания старого PII DOM и snapshot-анимаций.
 
-Фундамент Stage00/01 и прежний Stage02 DEMO сохранены. Неутвержденные бизнес-политики остаются PROPOSED. Реальные клиенты/заказы/финансы/почта и будущие права на отдельные записи не реализованы.
+## Существующие данные
 
-## Данные и первый администратор
+Владелец уже создан: bootstrap1, account1. Повторный bootstrap не нужен. Перед явной миграцией main schema1→2 выполнены два согласованных backup с изолированным restore; первый — при работающем Stage03 preview, второй — после проверенной остановки только нашего процесса. Digest всех восьми staff-таблиц, metadata/dataset/bootstrap, marker bytes и ledger1 сохранены. Integrity ok, FK0, customer0. Повтор migration и CLI вернул existing. Клиентов и новых сотрудников в main не создавали.
 
-Development-база явно обновлена после проверок на временных данных. До обновления сделана резервная копия и проверено изолированное восстановление. Integrityok,FK 0,10 таблиц,accounts 0,sessions 0,bootstrap 0. Исходные клиентские файлы/mtime сохранены; изменение SQLite ожидаемо из-за схемы. [Артефакт](05-Test-Reports/STAGE_03_DATA_MIGRATION_RESULT.json).
-
-**Первый администратор: EXPECTS LOCAL SETUP.** Постоянный пароль не генерировался и не записывался агентом. Владелец выполняет скрытый локальный ввод согласно [README](README.md). Повторный bootstrap ничего не перезаписывает.
+Evidence: [baseline](05-Test-Reports/STAGE_04_BASELINE.json), [online backup](05-Test-Reports/STAGE_04_ONLINE_BACKUP.json), [upgrade](05-Test-Reports/STAGE_04_UPGRADE.json). Прежние Stage03 evidence сохранены как исторические.
 
 ## Проверки
 
-**PASS:** полный `fnm exec --using=24.19.0 npm run verify`: TypeScript, ESLint,128unit, workspace/ignore/no remote, build,82 browser cases (41Chromium+41WebKit), dev/start lifecycle, Secure-cookie roundtrip и real restart/missing+corrupt DB с DE/RU UI. Dependency audit0. Отдельно WebKit workspace повторен39/39 и history pair6/6. Это не ручная приемка Safari/VoiceOver и не production readiness. Полный актуальный результат, скриншоты и ограничения: [STAGE_03_STAFF_ACCESS_REPORT](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md). Исторические результаты предыдущих этапов не подменяют этот прогон.
+**PASS:** полный verify-03, exit0:189unit/14files,132browser(66Chromium+66WebKit), typecheck/lint/workspace/build, dev/start/stop main-byte preservation, Secure-cookie roundtrip, actual server restart staff+B2C/B2B/контакты/подразделения/история, missing/corrupt DE/RU. Flaky/skipped0, audit0. Данные/сотрудники main после gate сохранены; customers0. [Полный отчет и52screenshots](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md), [обезличенный результат](05-Test-Reports/STAGE_04_VERIFICATION.json).
 
-## Ограничения и остановка этапа
+Проверенный preview: [127.0.0.1:4317/login](http://127.0.0.1:4317/login), один owned процесс. Существующий аккаунт владельца, обычный повторный вход; bootstrap не нужен. Экран открыт в in-app browser. [Факт запуска](05-Test-Reports/STAGE_04_PREVIEW.json).
 
-Допуск к настоящим клиентским данным отсутствует. Не реализованы прикладное шифрование, независимое производственное резервирование/restore, recovery доступа, desktop process capability, `.app`, SSD-протокол, несколькоMac, реальные заказы/счета/email и customer portal. Same-Mac копия — страховка миграции.15m/8 h/5m,rate/retention и бизнес-матрица требуют OWNER REVIEW для production.
+[Контрольная запись](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md) · [Клиентский контракт](03-Documentation/02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md) · [Motion foundation](03-Documentation/03-Design-System/MOTION_FOUNDATION.md).
 
-После итогового отчета остановиться для owner review. Следующий этап только по отдельному заданию. Публичный сайт, другие проекты и Sites не меняются; публикации, remote и push нет.
+## Ограничения
+
+Только синтетические development-данные. OWNER REVIEW: поля/права, поиск и пределы, replay365d/tombstone retention, глубина8, page20/max50/offset10000, session/rate/retention Stage03. Нет прикладного шифрования, независимого production backup/recovery, `.app`, SSD, multi-Mac, заказов/счетов/email/файлов/портала. Готовность модуля не дает допуска настоящих клиентов.
+
+Визуальное утверждение, ручной Safari/VoiceOver, реальный browser zoom и производственный допуск отдельно от автоматизированного WebKit и CSS text scaling. Remote/push/публикации нет.

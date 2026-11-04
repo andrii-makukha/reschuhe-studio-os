@@ -1,0 +1,92 @@
+{
+  "phase": "whole-verify-02",
+  "exitCode": 1,
+  "unitPassed": 189,
+  "browserPassed": 131,
+  "browserFailed": 1,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:29:21.639Z",
+        "duration": 28081.681999999997,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "customers",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:29:51.913Z",
+        "duration": 27943.788999999997,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:30:22.026Z",
+        "duration": 23245.922000000002,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "foundation",
+      "exitCode": 1,
+      "statistics": {
+        "startTime": "2026-11-04T19:30:47.477Z",
+        "duration": 35252.468,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "customers",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:31:24.960Z",
+        "duration": 32450.872,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:31:59.617Z",
+        "duration": 27366.638,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "findings": [
+    "All50newcustomerHTTP/UIcasespassed",
+    "OneWebKitnetwork-blockgatepageerrorforsame-originsessionfetchduringrapiddocumentreplacement; upstream43120describesmatchingcancellationmisclassification. Exactlocalcauseinferential. errors[]andexternal[]assertionsretained. Nextprobeawaitsclientnetworksettlementbeforereplacingdocument."
+  ],
+  "laterLifecycleInWholeGate": "not reached after browser failure; separate smoke lifecycle passed"
+}

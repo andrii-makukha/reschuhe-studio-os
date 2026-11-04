@@ -1,5 +1,7 @@
 # Предметная модель и инварианты
 
+> Stage04 реализует только ограниченный customer aggregate из этой предложенной модели; фактические границы перечислены в дополнении в конце. Заказы/Asset/WorkLot и их согласование остаются будущими.
+
 Дата: 2026-10-15. **STAGE 01 — PROPOSED / OWNER REVIEW.** Это проект архитектуры, не реализованная бизнес-функция.
 
 ## Контрагенты
@@ -42,3 +44,15 @@ Merge допустим внутри одной позиции только дл�
 [Словарь полей](DATA_DICTIONARY.md) · [Заказ](../02-Business-Workflows/ORDER_LIFECYCLE.md) · [Изделия](../02-Business-Workflows/ASSET_MANAGEMENT.md).
 
 [Обзор](../00-Project-Management/ARCHITECTURE_SUMMARY_RU.md) · [Решения](../00-Project-Management/DECISION_LOG.md).
+
+## Stage04 — реализованный customer aggregate (04.11.2026)
+
+Сохранена единая CustomerAccount-модель: неизменяемый UUID и B2C/B2B, отдельный постоянный K/ORG и ровно один соответствующий subtype1:1. Допустим nullable surname, обязательным остается display name. B2B получает optional legal/trading names, контакты и логические подразделения. Один текущий адрес — часть ограниченной сохраняемой проекции; Locations/BillingProfile/ContactAuthorization не созданы.
+
+Любой дочерний объект принадлежит одной Organization. Parent и unit проверяются composite FK и сервисом; циклы запрещены, глубина ограничена development default8. Любая child mutation повышает account.version, а редактирование ребенка проверяет и child version. Так stale parent/contact editor не перезаписывает согласованное новое состояние.
+
+Primary contact задается явно одним nullable pointer; archive primary очищает его, restore не назначает автоматически. Архив организации не переписывает собственные statuses детей. Unit effective activity учитывает организацию и предков; contact activity — организацию и сам контакт. Архив отдела не означает автоматическое архивирование человека; прежняя связь сохраняется, новая привязка к неактивному unit запрещена.
+
+Поисковая нормализация и duplicate candidate не определяют идентичность. Общий телефон/email/имя разрешены при осознанном создании отдельной карточки. Merge, hard-delete и перенос истории заказов отсутствуют. Переименование не меняет UUID/номер и не создает/двигает папки. Заказ не моделируется вычисленным нулем истории: его модуль еще не подключен.
+
+[Фактический контракт Stage04](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md) не утверждает предложенные выше финансовые, файловые, QC и операционные политики.

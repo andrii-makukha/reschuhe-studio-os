@@ -1,5 +1,13 @@
 # Структура приложения
 
+## Реализация Stage04 — 04.11.2026
+
+Customer UI/DTO/RAM drafts находятся в `src/customer-workspace`, прикладные SQL/validation/commands — `src/server/customer-workspace`, strict POST transport — `src/server/customer-workspace-http` и один allowlist route. Единая application-migrations цепочка сохраняет frozen001 и добавляет002, общий backup обслуживает обе версии. Второго auth/storage/data-root механизма нет. `src/motion` содержит общие presentation-only primitives; CSS tokens принадлежат продукту и не импортируют публичный сайт.
+
+CustomerWorkspaceProvider находится внутри существующей keyed staff/session boundary: один контекст личности, временные поля и неизменяемые pending commands, без browser PII persistence. React не импортирует SQLite/fs; каждый реальный read/write проходит через сервер. Прежний DEMO остается отдельным источником в памяти, без business adapters.
+
+[Клиентский контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md) · [Motion foundation](../03-Design-System/MOTION_FOUNDATION.md).
+
 ## Реализация Stage03 — 04.11.2026
 
 Добавлены общие staff DTO/permissions и React-представления в src/staff-access, прикладной staff-сервис в src/server/staff-access и HTTP/DAL guards в src/server/staff-access-http. Один allowlist API route вызывает сервис; React не импортирует SQL/fs. Storage marker/schema/backup остаются в существующих config/database границах. Новые явные CLI staff:prepare/staff:bootstrap не запускаются import/build/GET.
@@ -16,6 +24,10 @@
 | `src/app/` | Стандартные файлы App Router: страницы, layout, стили и обработчики маршрутов. |
 | `src/components/` | Интерфейс и взаимодействие с браузером. Компонентам не разрешены прямые файловые операции или SQL. |
 | `src/localization/` | Типобезопасные словари, выбор языка, provider и `Intl`-форматирование. |
+| `src/customer-workspace/` | Общие customer DTO, формы/списки/карточки и actor-scoped RAM; без SQL/fs. |
+| `src/server/customer-workspace/` | Авторизованные customer commands, validation, repository и чистая schema2 DDL. |
+| `src/server/customer-workspace-http/` | Strict POST parsing, session-CSRF и server runtime. |
+| `src/motion/` | Отменяемое фирменное движение и reduced-motion policy, без владения бизнес-состоянием. |
 | `src/staff-access/` | Общие DTO/permissions и клиентский staff UI; без драйвера БД и filesystem. |
 | `src/server/staff-access/` | Прикладные операции сотрудников, пароли, sessions, лимиты и чистая SQL-схема. |
 | `src/server/staff-access-http/` | Exact-origin/CSRF проверки, HTTP runtime и DAL страниц. |
@@ -30,7 +42,7 @@
 
 Точные существующие пути i18n и файлового слоя указаны в [локализации](../03-Design-System/LOCALIZATION_ARCHITECTURE.md) и [хранении](DATA_STORAGE_FOUNDATION.md). Не создавать еще один параллельный модуль только из-за примерного пути из документации.
 
-Клиентский компонент обращается к ограниченному серверному интерфейсу; сервер валидирует вход, вызывает прикладную операцию, затем адаптер БД или файлов. Файловый слой принимает контролируемый путь внутри корня, а не произвольный путь из HTTP-запроса. Серверные модули не импортируются в клиентский граф. На Stage03 реализованы только staff-команды; бизнес-операции клиентов/заказов/финансов отсутствуют.
+Клиентский компонент обращается к ограниченному серверному интерфейсу; сервер валидирует вход, вызывает прикладную операцию, затем адаптер БД или файлов. Файловый слой принимает контролируемый путь внутри корня, а не произвольный путь из HTTP-запроса. Серверные модули не импортируются в клиентский граф. На исторической точке Stage03 были реализованы только staff-команды. Stage04 добавляет клиентский справочник; команды заказов/финансов по-прежнему отсутствуют.
 
 ## Расширение
 

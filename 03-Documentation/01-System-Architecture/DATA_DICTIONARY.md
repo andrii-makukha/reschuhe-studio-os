@@ -1,5 +1,7 @@
 # Словарь данных и ограничения
 
+> Реестр Stage01 ниже — историческая предложенная полная модель. Фактически реализованная проекция Stage04/schema2 приведена в дополнении в конце; она не объявляет остальные сущности созданными.
+
 15.10.2026 · **PROPOSED / OWNER REVIEW**. Логическая модель для будущей реализации, не действующая схема. Таблицы в основной SQLite не создавались.
 
 ## Обозначения и общие правила
@@ -559,3 +561,17 @@ Order→CustomerAccount/payer; Organization→units/locations/contacts; Order→
 A означает неизменность содержания, а технические generation/lifecycle поля DocumentVersion и завершение ServiceTreatment разрешены по явной state machine до/после frozen/complete; это исключения, описанные в сущности, с audit. AssetOwnership исправляется новой superseding записью; effective intervals выбираются по последней подтвержденной версии. Переход владельца оформляется закрывающей версией прежнего интервала и новым интервалом одной командой, исходная запись остается.
 
 PrivacyLedger хранится отдельно от заменяемого StudioData: `~/Library/Application Support/ReSchuhe Studio OS/PrivacyLedger/`, с защищенной независимой копией у владельца/на шифрованном носителе. Backup manifest фиксирует watermark. Restore проверяет актуальную последовательность, применяет более новые завершенные удаления/ограничения/hold и не открывает сотрудникам старые данные, если актуальность ledger нельзя подтвердить. Recovery mode с ограниченным доступом администратора остается доступен для восстановления самого журнала.
+
+## Stage04 — реализованная проекция словаря (04.11.2026)
+
+`CustomerAccount` реализован как `customer_accounts`: UUIDv4, kind B2C/B2B, неизменный display_number, status active/archived, version, UTC created/updated и employee FK. Статус merged и CustomerMerge отсутствуют. Internal private_customer_id/organization_id — серверные own-ID pointers deferred1:1; в DTO они не выдаются.
+
+`private_customers` содержит обязательный display_name и nullable first_name/last_name; пользователь не обязан выдумывать фамилию. `organizations` содержит обязательное name, nullable legal_name/trading_name и primary_contact_id. Legal form, registration/vat, BillingProfile и прочая будущая юридическая модель не реализованы. Общие phone_raw/email_raw и один текущий структурированный адрес находятся в аккаунте; не заполненные поля — NULL. Address DTO не является отдельной таблицей в schema2.
+
+`organization_contacts`: organization_id, optional unit_id, display_name, optional first/last/role_label, исходные phone/email, отдельные search keys, собственный status/version и employee/time metadata. ContactAuthorization не реализована: role_label описательный. Primary хранится единственным pointer организации, не независимыми флажками. `organization_units`: организация, optional parent, name, status/version и metadata. Контакт не становится сотрудником или плательщиком.
+
+Точные клиентские типы и пределы находятся в `01-Application/src/customer-workspace/customer-contract.ts`: display/name200, first/last100, phone80, email254, role160, street/extra160, house/postal32, city120, country2. Country проверяется по формату, не юридически. Все это DEVELOPMENT DEFAULT / OWNER REVIEW. Query160, page20/max50, offset≤10000; unit depth≤8 на уровне сервиса.
+
+`customer_sequences` содержит kind PK и next_value; K/ORG не сбрасываются по годам. `customer_commands` имеет PK(actor_id,command_id), operation, payload_digest, минимальный result_json, completed/expires timestamps. Replay365 дней, затем сохраненный key отказывает COMMAND_EXPIRED; автоматической очистки нет. `customer_events` — account/target/actor/command IDs, event type, UTC time, previous/entity/account versions и changed-fields, без полного прежнего клиентского содержания. Auth TTL30/90 дней на них не распространяется.
+
+Изменения optional fields используют PATCH: omitted сохраняет, explicit NULL очищает; частичный address не стирает остальные части. Aggregate account.version повышается при любой child mutation; собственная child version проверяется дополнительно. Полные правила активности, primary, поиска и повторов: [руководство](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Остальные сущности полного реестра остаются предложением, не фактической схемой.

@@ -59,11 +59,15 @@ test('installed interface uses loopback only with all external network requests 
     return route.continue();
   });
   await page.goto('/');
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
   for (const route of ['/customers', '/organizations', '/orders', '/processing', '/invoices', '/communication', '/settings']) {
     await page.goto(route);
     await expect(page.getByRole('main')).toHaveCount(1);
+    // Complete this page's client checks before replacing its document.
+    // WebKit can classify departing-document fetch cancellation as a pageerror (#43120).
+    await page.waitForLoadState('networkidle');
   }
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
@@ -103,7 +107,7 @@ test('DE and RU responsive layout, reduced motion, contrast and basic accessibil
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       expect(audit.violations).toEqual([]);
       if (width === 390 || width === 1512) {
-        await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-${width === 390 ? 'mobile' : 'desktop'}-${locale}.png`, fullPage: true });
+        await page.screenshot({ path: `../05-Test-Reports/stage-04-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-${width === 390 ? 'mobile' : 'desktop'}-${locale}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
       }
     }
   }

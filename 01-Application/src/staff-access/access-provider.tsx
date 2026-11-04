@@ -6,7 +6,9 @@ import { flushSync } from "react-dom";
 import { useLocalization } from "@/localization/localization-provider";
 import { getStoredLocalePreference } from "@/localization/locale-preference";
 import { WorkspaceProvider, type PublicSystemStatus } from "@/workspaces/workspace-provider";
+import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
 import { AccessScreen } from "./access-screen";
+import { accessInvalidatedEvent } from "./access-events";
 import { hasAccessPermission, type AccessApiResponse, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessSession, type SessionState } from "./access-contract";
 
 export class AccessRequestError extends Error {
@@ -82,6 +84,8 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     setLocale(next?.employee.locale ?? preLoginLocale.current, { persist: next ? false : true });
   }, [setLocale]);
   const invalidate = useCallback((reason?: AccessNotice, resetLanguage = true) => {
+    // Cancel dirty-navigation warnings before any security-driven hard navigation.
+    window.dispatchEvent(new Event(accessInvalidatedEvent));
     requestEpoch.current += 1;
     refreshSequence.current += 1;
     historyRevalidationPending.current = false;
@@ -314,5 +318,5 @@ export function AccessWorkspaceBoundary({ status, children }: { status: PublicSy
   // invalidate() clears session on logout, account switch, expiry or failed checks,
   // unmounting the provider; a different contextId always creates a fresh one.
   if (!access.session || access.session.employee.mustChangePassword) return content;
-  return <WorkspaceProvider key={access.session.contextId} status={status}>{content}</WorkspaceProvider>;
+  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</CustomerWorkspaceProvider></WorkspaceProvider>;
 }

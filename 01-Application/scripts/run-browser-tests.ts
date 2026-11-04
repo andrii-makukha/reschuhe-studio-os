@@ -6,6 +6,9 @@ import { createAccessTestRoot } from '../tests/support/access-test-root';
 import { createStaffAccess } from '../src/server/staff-access/staff-access-service';
 import type { AccessRole } from '../src/staff-access/access-contract';
 
+const run=process.env.RS_BROWSER_RUN??'';
+if(run&&!/^[a-z0-9-]{1,60}$/.test(run))throw new Error('Invalid browser evidence run tag');
+const suffix=run?`-${run}`:'';
 const forwarded:string[]=[],requested:string[]=[];
 const args=process.argv.slice(2);
 for(let index=0;index<args.length;index++){
@@ -19,6 +22,7 @@ if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Er
 const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
+  {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
 ];
 const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));
@@ -52,7 +56,7 @@ try{
         cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
-      const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}.json`);
+      const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);
       let statistics:unknown=null;
       try{statistics=JSON.parse(fs.readFileSync(reportPath,'utf8')).stats;}catch{/* An incomplete runner still reports its failure. */}
       results.push({project,scope,exitCode:code,statistics});
@@ -64,5 +68,5 @@ try{
   process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);
   if(interrupted)process.exitCode=1;
   fs.mkdirSync('test-results',{recursive:true});
-  fs.writeFileSync('test-results/browser-run-summary.json',JSON.stringify({interrupted,results},null,2)+'\n');
+  fs.writeFileSync(`test-results/browser-run-summary${suffix}.json`,JSON.stringify({interrupted,results},null,2)+'\n');
 }

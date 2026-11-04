@@ -12,7 +12,7 @@ import {
 } from '../config/data-environment';
 import { assertNoSymbolicLinks, resolveStoragePath } from '../storage/storage-paths';
 import { DATABASE_BUSY_TIMEOUT_MS } from './database-connection';
-import { assertCompatibleAccessSchema } from './access-migrations';
+import { assertCompatibleApplicationSchema } from './application-migrations';
 
 export interface AccessBackupResult {
   readonly backupPath: string;
@@ -61,7 +61,7 @@ function verifySnapshot(filename: string, environment: AccessEnvironment | undef
       throw new AccessStorageError('STORAGE_UNAVAILABLE');
     }
     const version = sqlite.pragma('user_version', { simple: true });
-    if (environment && version !== 0) assertCompatibleAccessSchema(sqlite, environment);
+    if (environment && version !== 0) assertCompatibleApplicationSchema(sqlite, environment);
     if (typeof version !== 'number' || ((!environment || version === 0) && (version !== 0
       || sqlite.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().length !== 0))) {
       throw new AccessStorageError('SCHEMA_INCOMPATIBLE');
@@ -85,14 +85,14 @@ export async function backupAccessDatabase(settings: DataSettings): Promise<Acce
     if (environment) {
       if (source.pragma('user_version', { simple: true }) === 0) {
         assertEmptyAccessEnvironment(settings, environment.environment);
-      } else assertCompatibleAccessSchema(source, environment);
+      } else assertCompatibleApplicationSchema(source, environment);
     }
     if (source.pragma('quick_check(1)', { simple: true }) !== 'ok'
       || source.prepare('PRAGMA foreign_key_check').all().length !== 0) throw new AccessStorageError('STORAGE_UNAVAILABLE');
     const backupDirectory = resolveStoragePath(settings, 'Backups');
     ensurePrivateDirectory(backupDirectory);
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const basename = `staff-access-${timestamp}-${randomUUID()}.sqlite`;
+    const basename = `studio-database-${timestamp}-${randomUUID()}.sqlite`;
     const backupPath = path.join(backupDirectory, basename);
     // Reserve a private, exclusive file before SQLite opens the destination.
     const descriptor = fs.openSync(backupPath, 'wx', 0o600);
@@ -104,7 +104,7 @@ export async function backupAccessDatabase(settings: DataSettings): Promise<Acce
     const sha256 = await hashFile(backupPath);
     const testParent = path.join(path.dirname(settings.applicationRoot), '.test-work');
     ensurePrivateDirectory(testParent);
-    restoreRoot = fs.mkdtempSync(path.join(testParent, 'access-restore-'));
+    restoreRoot = fs.mkdtempSync(path.join(testParent, `access-restore-${environment?.datasetId ?? 'legacy'}-`));
     assertPrivateAccessDirectory(restoreRoot);
     const restoredPath = path.join(restoreRoot, 'restored.sqlite');
     fs.copyFileSync(backupPath, restoredPath, fs.constants.COPYFILE_EXCL);
@@ -136,3 +136,6 @@ export async function backupAccessDatabase(settings: DataSettings): Promise<Acce
     if (restoreRoot) fs.rmSync(restoreRoot, { recursive: true, force: true });
   }
 }
+
+/** Application-wide backup; the legacy name remains for existing explicit CLI callers. */
+export const backupApplicationDatabase = backupAccessDatabase;

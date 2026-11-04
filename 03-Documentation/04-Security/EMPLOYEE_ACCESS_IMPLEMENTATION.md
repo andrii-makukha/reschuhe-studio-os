@@ -1,5 +1,7 @@
 # Доступ сотрудников — реализация Stage03
 
+> **Актуализация Stage04 (04.11.2026):** историческое EXPECTS LOCAL SETUP ниже относится к моменту Stage03. При проверенном обновлении schema1→2 уже существовали одна учетная запись и bootstrap_completed=1; они сохранены. Повторный bootstrap для клиентской базы не нужен. Текущий customer/auth контракт добавлен в конце.
+
 4 ноября 2026 · ReSchuhe Studio OS · локальная среда разработки.
 
 **Статус: код Staff Access Foundation реализован; итоговая приемка этапа фиксируется отдельно. EXPECTS LOCAL SETUP — первый администратор требует локального скрытого ввода владельца.** Наличие этого документа не означает, что в development уже создан сотрудник, назначен пароль или разрешены настоящие клиентские данные.
@@ -249,3 +251,15 @@ RBAC и права файлов не защищают от полного дос
 Secure-cookie roundtrip выше — отдельный уже подтвержденный узкий эксперимент. Он не заменяет полные браузерные сценарии. Проверка WebKit не называется ручной проверкой Safari; текст200% и browser zoom учитываются отдельно. Итоговые количества, команды, screenshots и ограничения должны ссылаться на фактический отчет этапа. До его завершения настоящее руководство не заявляет полную приемку или production readiness.
 
 [Текущий статус](../../PROJECT_STATUS.md) · [архитектура доступа](ACCESS_CONTROL_ARCHITECTURE.md) · [модель угроз](THREAT_MODEL.md) · [SQLite](../01-System-Architecture/DATABASE_ARCHITECTURE.md) · [окружения](../01-System-Architecture/DEVELOPMENT_PRODUCTION_ARCHITECTURE.md) · [требования к реальным данным](PRODUCTION_DATA_STORAGE_REQUIREMENTS.md).
+
+## Stage04 — сохраненный вход и расширенные business permissions (04.11.2026)
+
+Основное обновление [STAGE_04_UPGRADE.json](../../05-Test-Reports/STAGE_04_UPGRADE.json) подтверждает schema1→2, сохранение marker/dataset/bootstrap1, migration1 и всех8 staff-таблиц. До и после существовала одна employee account, одна credential и две role rows; значения пароля/ролей/locale не пересоздавались. Пароль владельца не запрашивался агентом и новый bootstrap не выполнялся. Более ранний EXPECTS LOCAL SETUP — исторический факт Stage03, не текущее указание сбросить существующий вход.
+
+Миграция1 заморожена; normal runtime теперь требует общую schema2, в том числе staff preflight/health. Проверенная schema1 допускается только явным upgrade/backup. Argon2/session/cookie/logout/restart правила Stage03 сохраняются. Customer сервис использует общий authorizeInTransaction с проверкой inTransaction и текущего requireContext; новая система входа не создана.
+
+К ролям добавлены customers и organizations read/create/update/archive: Management — все; Reception — без archive; Admin-only и Processing — без customer directory. Это отдельные business permissions, не автоматическое следствие workspace visibility. Staff settings, технический audit и last-ready-admin guard не передаются Management автоматически.
+
+Auth housekeeping30д commands/90д events/7д expired sessions очищает только прежние технические таблицы. `customer_commands` и `customer_events` имеют отдельный контракт:365д replay, retained expired key, без автоматического удаления customer history. Не смешивать сроки с правовой retention политикой.
+
+Смена сотрудника, logout/role revoke и storage failure по-прежнему должны закрывать рабочие данные и уничтожать session-only формы. Новые browser/UI результаты не объявляются PASS наличием этого раздела; они фиксируются в итоговом отчете Stage04. [Руководство клиентского модуля](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).

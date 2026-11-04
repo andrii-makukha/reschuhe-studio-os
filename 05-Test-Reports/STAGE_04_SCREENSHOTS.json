@@ -1,0 +1,371 @@
+{
+  "phase": "verify-03",
+  "syntheticDataOnly": true,
+  "count": 52,
+  "files": [
+    {
+      "filename": "stage-04-b2b-unit-de-chromium-verify-03.png",
+      "bytes": 184073,
+      "sha256": "a817145ae2dc67d8ff32eeef11d52218cdd08b1496398140a451009b0cb9d75f",
+      "width": 1280,
+      "height": 1871
+    },
+    {
+      "filename": "stage-04-b2b-unit-de-webkit-verify-03.png",
+      "bytes": 593728,
+      "sha256": "e52407c0ace0b7526d036029bbad377b2d035071b2fde6a41141493be692611d",
+      "width": 2560,
+      "height": 3742
+    },
+    {
+      "filename": "stage-04-b2b-unit-ru-chromium-verify-03.png",
+      "bytes": 187285,
+      "sha256": "7fd7adaa3c3847fc896e01b1ab37be74496793f70deebc6340d360d2f7b1a716",
+      "width": 1280,
+      "height": 1871
+    },
+    {
+      "filename": "stage-04-b2b-unit-ru-webkit-verify-03.png",
+      "bytes": 595355,
+      "sha256": "c128f35ecbf4d8feaef6c60ba4055e86ef0d9f73ff6dcf8944a29a7959a2a8b9",
+      "width": 2560,
+      "height": 3742
+    },
+    {
+      "filename": "stage-04-b2c-card-de-chromium-verify-03.png",
+      "bytes": 112323,
+      "sha256": "816b40c300382f618845ded1b69f8a78db9f1ee34bb8a545fe0043c33d966668",
+      "width": 1280,
+      "height": 1084
+    },
+    {
+      "filename": "stage-04-b2c-card-de-webkit-verify-03.png",
+      "bytes": 361989,
+      "sha256": "353f6193e276ec37c2006dea016c241dd99c812dcc67905c519d92b0664c136a",
+      "width": 2560,
+      "height": 2168
+    },
+    {
+      "filename": "stage-04-b2c-form-ru-chromium-verify-03.png",
+      "bytes": 230785,
+      "sha256": "0049ed929bcaf8fcce75bbdb7e264920d03d60dd1acef2746630d7b19c6516e4",
+      "width": 1280,
+      "height": 2095
+    },
+    {
+      "filename": "stage-04-b2c-form-ru-webkit-verify-03.png",
+      "bytes": 721691,
+      "sha256": "8839d93bab407cc6b0a76b9ba21116f5cbd7e32458787dfe4097a3b4d44aea4d",
+      "width": 2560,
+      "height": 4154
+    },
+    {
+      "filename": "stage-04-form-text200-short-ru-chromium-verify-03.png",
+      "bytes": 564825,
+      "sha256": "62481ce6d096fa49964a79eed6a0a9ac38585a2da99b451861f7b77f0db55ce9",
+      "width": 1366,
+      "height": 4110
+    },
+    {
+      "filename": "stage-04-form-text200-short-ru-webkit-verify-03.png",
+      "bytes": 1467070,
+      "sha256": "219dfaeb8da4ac4ba7fbda4593ab1b87d2a3b1a1b705a1939b40da62983e8165",
+      "width": 2732,
+      "height": 7980
+    },
+    {
+      "filename": "stage-04-regression-chromium-desktop-de-verify-03.png",
+      "bytes": 144955,
+      "sha256": "9719ddd4804bf9c231e8540a1e3e61a4817785dda12bf7971c9ce4c1b7c874c1",
+      "width": 1512,
+      "height": 982
+    },
+    {
+      "filename": "stage-04-regression-chromium-desktop-ru-verify-03.png",
+      "bytes": 144230,
+      "sha256": "a0bf9dc4fc6df072b529134d2fde5b1cfc4e42b697ce1504772334f3eff9b0d7",
+      "width": 1512,
+      "height": 982
+    },
+    {
+      "filename": "stage-04-regression-chromium-draft-ru-verify-03.png",
+      "bytes": 134128,
+      "sha256": "f16b2876f917f74c5ed0eaf1d7db940a1db654861e8151d9224ef32db24f0f69",
+      "width": 1280,
+      "height": 954
+    },
+    {
+      "filename": "stage-04-regression-chromium-error-de-verify-03.png",
+      "bytes": 199351,
+      "sha256": "e0da82991f1c3cedd799088bb4df0fe2289e6b1d99b52741355ff55027ac706a",
+      "width": 1280,
+      "height": 1719
+    },
+    {
+      "filename": "stage-04-regression-chromium-mobile-de-verify-03.png",
+      "bytes": 109826,
+      "sha256": "f7a80772fde940b7700caf6c101cb45f897eb2d2d373edba98451f6efd49f281",
+      "width": 390,
+      "height": 1846
+    },
+    {
+      "filename": "stage-04-regression-chromium-mobile-ru-verify-03.png",
+      "bytes": 105272,
+      "sha256": "f384fe1bbb144938a15cfe83b91797435746fcaca392e1ed074d7bade626c3f2",
+      "width": 390,
+      "height": 1845
+    },
+    {
+      "filename": "stage-04-regression-chromium-processing-de-verify-03.png",
+      "bytes": 207115,
+      "sha256": "9c9d9e3e6e67de7a9b1be420b1e86cae70a44a44e10c8e158ac707c5d5b49c03",
+      "width": 1280,
+      "height": 2396
+    },
+    {
+      "filename": "stage-04-regression-chromium-processing-ru-verify-03.png",
+      "bytes": 181538,
+      "sha256": "7c21b380cd23df428cf29db636874e1ff722178415b0deccc03db2916c1c06e5",
+      "width": 1512,
+      "height": 1386
+    },
+    {
+      "filename": "stage-04-regression-denied-chromium-verify-03.png",
+      "bytes": 58746,
+      "sha256": "27af3949a4be78f0b7896efa84a6d8186eb4a61fcefb40b4df937cf1b06ba6f1",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "filename": "stage-04-regression-denied-ru-chromium-verify-03.png",
+      "bytes": 58857,
+      "sha256": "e587dfc20393af951f42327960b37ca9e7c86406338c2f0cb00f726b1f5049df",
+      "width": 1280,
+      "height": 720
+    },
+    {
+      "filename": "stage-04-regression-denied-ru-webkit-verify-03.png",
+      "bytes": 186749,
+      "sha256": "bc4ea1054904d4b9f3608adb5db657bd7cdfc20e3acaf20097f29fcb6ec18294",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "filename": "stage-04-regression-denied-webkit-verify-03.png",
+      "bytes": 192036,
+      "sha256": "80dcaf673fada1c9b1f40b60ecaab067bd63cb1932bc30279480649d3a3e2628",
+      "width": 2560,
+      "height": 1440
+    },
+    {
+      "filename": "stage-04-regression-login-chromium-verify-03.png",
+      "bytes": 50734,
+      "sha256": "964a9c22a79664de73096db91ecebb5a408263900475323dd35a4768844b5453",
+      "width": 1512,
+      "height": 982
+    },
+    {
+      "filename": "stage-04-regression-login-ru-chromium-verify-03.png",
+      "bytes": 57620,
+      "sha256": "5e1e34b8e36b0a884f15a9bcd1b6af4a22fdaf29b21c9f6339aa85cfa41c841a",
+      "width": 1512,
+      "height": 982
+    },
+    {
+      "filename": "stage-04-regression-login-ru-webkit-verify-03.png",
+      "bytes": 204130,
+      "sha256": "643ee717260292b13cbd2acc913c806ae355b5865eb7016eb85fd0d62c08a630",
+      "width": 3024,
+      "height": 1964
+    },
+    {
+      "filename": "stage-04-regression-login-text200-chromium-verify-03.png",
+      "bytes": 104148,
+      "sha256": "6747b387ea856534a434a5e8f8f705c0d293b7f0a2c7fe52a410c80365e4c6e2",
+      "width": 1512,
+      "height": 1140
+    },
+    {
+      "filename": "stage-04-regression-login-text200-webkit-verify-03.png",
+      "bytes": 304978,
+      "sha256": "6fe9c411d4044dd3697ad6a2e0e1e2576756df34bb49d31a38e8b3217550703b",
+      "width": 3024,
+      "height": 2280
+    },
+    {
+      "filename": "stage-04-regression-login-webkit-verify-03.png",
+      "bytes": 207974,
+      "sha256": "9877e83475d477688143e03632feed351fa715c7b6fccef5ed97931e226067cc",
+      "width": 3024,
+      "height": 1964
+    },
+    {
+      "filename": "stage-04-regression-staff-chromium-verify-03.png",
+      "bytes": 770755,
+      "sha256": "df2b3f246d04b5b2890d30510d3a0a45c9dc0637106c2f89d581f8abb6b7df91",
+      "width": 1280,
+      "height": 6143
+    },
+    {
+      "filename": "stage-04-regression-staff-ru-chromium-verify-03.png",
+      "bytes": 707844,
+      "sha256": "0c4fa27d884f181630829d076c3d648203617fbcac94f221c962fec0eb412f19",
+      "width": 1280,
+      "height": 5846
+    },
+    {
+      "filename": "stage-04-regression-staff-ru-webkit-verify-03.png",
+      "bytes": 2218251,
+      "sha256": "cfa95ba3c4774a46cd8e37ecb38868dde59cdbf3ffe7ecf786e2cbe50c43d1cf",
+      "width": 2560,
+      "height": 11728
+    },
+    {
+      "filename": "stage-04-regression-staff-webkit-verify-03.png",
+      "bytes": 2453528,
+      "sha256": "f77f129309ef1a6b8910a7739554a0de039d84d8089881e80df5037db3fa5edd",
+      "width": 2560,
+      "height": 12316
+    },
+    {
+      "filename": "stage-04-regression-storage-corrupt-chromium-de-verify-03.png",
+      "bytes": 39149,
+      "sha256": "2e3ff904e72f5ca0fb38e5f79297fad7485c2e5e12ba5d556e1e865337ee907a",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-corrupt-chromium-ru-verify-03.png",
+      "bytes": 39296,
+      "sha256": "49ac29cbb92191e415385419744133e941957345bdfc1e86979f57479c363fc1",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-corrupt-webkit-de-verify-03.png",
+      "bytes": 59456,
+      "sha256": "ac1fc9c53b8066b8fcbcba165b3e8c0a1acfcee00efa4d4a4c88ae4f82e64f69",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-corrupt-webkit-ru-verify-03.png",
+      "bytes": 59247,
+      "sha256": "48c200c34f676bdea5653541b24e714373a96e0b48a34fb62c5ff586892d766e",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-missing-chromium-de-verify-03.png",
+      "bytes": 38469,
+      "sha256": "5764a96654dff2fd63b1c94d4515ea7398212270505f9a864dbeadcde051e922",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-missing-chromium-ru-verify-03.png",
+      "bytes": 37662,
+      "sha256": "0aeac839fd761a0cac38fab4b5cbb2fa5e34dfc43266bcab61fad2058ab21bb1",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-missing-webkit-de-verify-03.png",
+      "bytes": 58836,
+      "sha256": "f1d8db5e4a85a1c48e4c136523ab40326b430aadc74ff36ec7b4b28d8c5e83a8",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-storage-missing-webkit-ru-verify-03.png",
+      "bytes": 57818,
+      "sha256": "8fc4dd360cbcaedf43e922b6f10dfe641195642b6dc447a40672e61d3fc91bba",
+      "width": 1280,
+      "height": 900
+    },
+    {
+      "filename": "stage-04-regression-webkit-desktop-de-verify-03.png",
+      "bytes": 433081,
+      "sha256": "afe0ab84fc760e0edbf0448cdfd8767edd0e8d94ef7ca1ac839006a4ffa129ce",
+      "width": 3024,
+      "height": 1964
+    },
+    {
+      "filename": "stage-04-regression-webkit-desktop-ru-verify-03.png",
+      "bytes": 420311,
+      "sha256": "e106c43f2d67e1bea73eb51010d811ce05d86738c6450c62634460ff6f837adf",
+      "width": 3024,
+      "height": 1964
+    },
+    {
+      "filename": "stage-04-regression-webkit-draft-ru-verify-03.png",
+      "bytes": 431595,
+      "sha256": "8da8069aa383f0eddc172f569244b45ed29ff01ef0198d1bd676f37185feaf28",
+      "width": 2560,
+      "height": 1908
+    },
+    {
+      "filename": "stage-04-regression-webkit-error-de-verify-03.png",
+      "bytes": 610098,
+      "sha256": "2f5cd3410d0a2f037e7aaee8d6ffbf5b10d2441e34931272031ce1df52f5094e",
+      "width": 2560,
+      "height": 3400
+    },
+    {
+      "filename": "stage-04-regression-webkit-mobile-de-verify-03.png",
+      "bytes": 302475,
+      "sha256": "c3766c6671ca3eeea8fe02c884b78220c53b3593f2fb8a93fb2b5d8522452a40",
+      "width": 780,
+      "height": 3692
+    },
+    {
+      "filename": "stage-04-regression-webkit-mobile-ru-verify-03.png",
+      "bytes": 290266,
+      "sha256": "022a455fab6069ed1b3c72026be46805e26deab24414c60a55dff97853bcb173",
+      "width": 780,
+      "height": 3690
+    },
+    {
+      "filename": "stage-04-regression-webkit-processing-de-verify-03.png",
+      "bytes": 630807,
+      "sha256": "ae0b23699f6f73e20a3ac84977af07ac9cb9604d75b08f15679075bf0e9ab6a2",
+      "width": 2560,
+      "height": 4792
+    },
+    {
+      "filename": "stage-04-regression-webkit-processing-ru-verify-03.png",
+      "bytes": 575404,
+      "sha256": "f01cb78aa7b37ddeef565a28ee0ef63143a980c6be27a41d1934df750d491688",
+      "width": 3024,
+      "height": 2736
+    },
+    {
+      "filename": "stage-04-version-conflict-de-chromium-verify-03.png",
+      "bytes": 152183,
+      "sha256": "b28b35b2b607798b46fcc76294ca83fc0c80e86db81bc7d1b3c1b051875fb1f8",
+      "width": 1280,
+      "height": 1641
+    },
+    {
+      "filename": "stage-04-version-conflict-de-webkit-verify-03.png",
+      "bytes": 494950,
+      "sha256": "178e0b9613247381cd1182a297077a888a80bd9433af4386c300006be358ec78",
+      "width": 2560,
+      "height": 3282
+    },
+    {
+      "filename": "stage-04-version-conflict-ru-chromium-verify-03.png",
+      "bytes": 153055,
+      "sha256": "3f3dd8ba83d3b3906b073ae50d37ec0a4df3f68e218053e7edda6c65fdd5ff8e",
+      "width": 1280,
+      "height": 1641
+    },
+    {
+      "filename": "stage-04-version-conflict-ru-webkit-verify-03.png",
+      "bytes": 494882,
+      "sha256": "1b9ff9ebd64046c20a4e29b47e8c5e2ac19a25e962ade17c653458fad76c195f",
+      "width": 2560,
+      "height": 3282
+    }
+  ]
+}

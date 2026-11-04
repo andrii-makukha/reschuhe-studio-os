@@ -1,0 +1,92 @@
+{
+  "phase": "whole-verify-01",
+  "exitCode": 1,
+  "unitPassed": 189,
+  "browserPassed": 127,
+  "browserFailed": 3,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:17:10.603Z",
+        "duration": 27963.593999999997,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "customers",
+      "exitCode": 1,
+      "statistics": {
+        "startTime": "2026-11-04T19:17:40.832Z",
+        "duration": 55071.192,
+        "expected": 23,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:18:38.194Z",
+        "duration": 23109.899999999998,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:19:03.571Z",
+        "duration": 35931.767,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "customers",
+      "exitCode": 1,
+      "statistics": {
+        "startTime": "2026-11-04T19:19:41.691Z",
+        "duration": 64930.546,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 2,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-04T19:20:48.838Z",
+        "duration": 26979.564000000002,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "findings": [
+    "new child conflict test expected replace-fields label instead of actual refresh-parent label in both engines",
+    "WebKit fast search plus sort lost query; investigation in progress"
+  ],
+  "laterLifecycleInWholeGate": "not reached after browser failure; separate smoke lifecycle passed"
+}

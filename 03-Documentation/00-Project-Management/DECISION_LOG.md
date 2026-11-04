@@ -275,3 +275,35 @@
 - Не утверждены для production: окончательная матрица бизнес-данных/назначений, session/rate/retention policy, recovery, audit export, encrypted storage/independentbackup, trusted process launcher и .app.
 
 Фактическая реализация и источники: [руководство](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Проверки и остаточные ограничения: [отчет Stage03](../../05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md).
+
+
+## STAGE04 — Persistent Customer Workspace + Motion Foundation · IMPLEMENTED / OWNER REVIEW
+
+04.11.2026. Основание: PROMPT005 и отдельное требование владельца о фирменной общей анимационной основе. Полный модуль клиентов разрешен на синтетическом development-наборе; заказы/финансы/.app не разрешены этим этапом.
+
+### ADR-037 — Одна миграционная цепочка и сохранение существующего владельца
+
+- Решение: frozen migration1 вынесена без изменения SQL/checksum, latest schema2 добавляет8customer tables. Единственный metadata singleton с прежним CHECK(schema_version=1) контролируемо перестраивается внутри транзакции, с проверкой всех сохраняемых полей до замены. Staff rows не пересоздаются.
+- Требования SQLite применяются явно: FK на каждом соединении, составные ownership FK, deferred обратные subtype FK, единственный subtype, immutable UUID/kind/number и cycle triggers. Schema compatibility/ledger fail closed; GET/build/import ничего не мигрируют.
+- Main update: online SQLite backup/restore до остановки owned preview, второй backup/restore после остановки; затем explicit upgrade. Существующий owner1/bootstrap1/пароль/роли/locale/история/dataset сохранены по digest всех8staff tables. Повтор existing; main customers0. Эти факты заменяют устаревшее EXPECTS LOCAL SETUP как текущий статус, не переписывая исторический отчет Stage03.
+- Ограничение: retained same-Mac backup страхует миграцию, не заменяет независимый production recovery. Источники: [SQLite backup](https://www.sqlite.org/backup.html), [foreign keys](https://www.sqlite.org/foreignkeys.html), [transactions](https://www.sqlite.org/lang_transaction.html).
+
+### ADR-038 — Проверяемая команда клиента, версии и минимальные полномочия
+
+- Решение: единый customer-service использует auth guard на том же соединении и в той же транзакции.8permissions для B2C/B2B read/create/update/archive; Management все, Reception безarchive, технический Admin и ProcessingEmployee без общего справочника. Role union явный; Admin, способный менять роли, остается доверенным оператором.
+- UUID отдельно от постоянных K-/ORG-номеров; отдельные counters, минимум6цифр без годового сброса. Аккаунт+subtype+receipt+event атомарны. Любая child mutation увеличивает aggregate version; child updates/archive требуют обе версии.
+- Commands scoped actor+ID, UUIDv4, operation+normalized payload digest; прежний receipt возвращается после актуальной авторизации/ownership, без повторной проверки уже успешно примененной старой version. Другой payload конфликтует.365d безопасный replay, затем COMMAND_EXPIRED; техническая auth30d cleanup не удаляет business commands. В receipt/history нет полного PII payload snapshot; tombstone retention до отдельного утверждения не сокращается автоматически.
+- Update — PATCH: пропущенное поле сохраняется, explicit null очищает; адрес объединяется по присутствующим полям. Дубли показывают кандидатов по имени/контактам; отдельное создание только осознанное, без merge/global uniqueness.
+- Поиск серверный, Unicode normalization для индексов отдельно от исходного текста, POST body/no URL/no browser persistence, limit20/max50/offset10000. Child IDs и parent/unit всегда ограничены организацией, глубина8. Primary contact назначается явно; archive не удаляет связи и отдельные child statuses.
+- OWNER REVIEW: все перечисленные продуктовые пределы/права/retention — инженерные defaults. Источники: [OWASP authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [SQLite expressions](https://www.sqlite.org/lang_expr.html).
+
+### ADR-039 — Фирменное движение и простой рабочий маршрут
+
+- Решение: существующие Onest/палитра/controls + три слоя motion tokens и native CSS/Web Animations API. Общие feedback/enter/exit/workspace intent, короткие transform-only движения и спокойная фирменная направляющая. Новых motion/framework dependencies не добавлено: для этих эффектов native API достаточен.
+- Reduced motion отменяет активное движение и дает статическое состояние. Новый переход отменяет предыдущий; application state, focus, close и commit не ждут animationend. Текст/фон остаются непрозрачными; success только после подтвержденного server commit.
+- Закрытые PII не анимируются на выходе и не удерживаются в старых DOM/snapshots. View Transition/exit-presence не применяются к данным или auth boundaries. Это ограничение конкретной модели приватности, не утверждение о небезопасности библиотек вообще.
+- Основной маршрут: найти→при необходимости создать→сохранить→карточка→правка. Формы inline в main сохраняют доступ к единому DE/RU, навигации и выходу. Dirty link navigation подтверждается; Browser Back сохраняет текущий actor-scoped RAM draft и предлагает возврат без перехвата внутренних history API Next. Reload может потерять ввод. Security reset не задерживается предупреждением.
+- Источники: [Web Animations API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Animations_API), [Animation.cancel](https://developer.mozilla.org/en-US/docs/Web/API/Animation/cancel), [View Transition lifecycle](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using). Конкретные правила: [MOTION_FOUNDATION](../03-Design-System/MOTION_FOUNDATION.md).
+
+
+04.11.2026, закрытие Stage04: verify-03 полностью PASS,189unit/132browser, restart/cookies/missing+corrupt и main bytes/mtime. Native source hash после gate совпал, owner1/bootstrap1/customer0 сохранены. Прежние gates/failures не удалены, условия диагностики описаны в [отчете](../../05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md). Дополнительно закрыты pre-hydration interaction gap и invalidation видимой карточки после conflict reload. Client readiness использует одинаковый false server/initial snapshot и true client snapshot по [React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore#adding-support-for-server-rendering). Это presentation readiness, не источник полномочий. Итоговый статус — READY FOR OWNER REVIEW; не production-data approval.

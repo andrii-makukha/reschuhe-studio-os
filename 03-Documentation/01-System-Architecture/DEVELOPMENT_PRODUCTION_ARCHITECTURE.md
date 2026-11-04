@@ -1,5 +1,11 @@
 # Разработка и установленное приложение
 
+## Реализация Stage04 — 04.11.2026
+
+Тот же development dataset явно обновлен1→2 после online backup/restore и остановки только проверенного preview. Существующий owner/bootstrap/учетные данные/история сохранены; повторный bootstrap не нужен. Клиентские fixtures создаются только в изолированных test roots, не в основном наборе. Обновление и повтор: `customers:upgrade`; обычный запуск без миграции/seed. Desktop/production root и независимое recovery по-прежнему не реализованы.
+
+[Клиентский контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md) · [доказательство обновления](../../05-Test-Reports/STAGE_04_UPGRADE.json).
+
 ## Реализация Stage03 — 04.11.2026
 
 Staff Access принимает только точный соседний development-корень02-Studio-Data и изолированные test-потомки project/.test-work с приватным маркером и совпадающей DB metadata. NODE_ENV не выбирает dataset. Production/неизвестные пути отклоняются до записи; обычный запуск не создает отсутствующую базу. Это реализованный локальный guard, а не SSD migration, production-перенос или desktop process capability.
@@ -13,7 +19,7 @@ FINAL PRODUCT: Standalone macOS Application (.app)
 
 NO TERMINAL REQUIRED FOR DAILY USE
 
-CURRENT IMPLEMENTATION: Local Stage03 Staff Access Code Implemented / Expects Local Setup / Desktop Packaging Not Implemented
+CURRENT IMPLEMENTATION: Local Stage04 Staff Access + Persistent Customer Workspace / Schema2 / Existing Owner Configured / Desktop Packaging Not Implemented
 
 | Область | Разработка сейчас | Будущая установленная система |
 | --- | --- | --- |

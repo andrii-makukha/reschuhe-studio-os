@@ -4,9 +4,10 @@ import { getDataSettings } from '../../src/server/config/data-settings';
 import { assertPrivateAccessDirectory, initializeAccessEnvironment } from '../../src/server/config/data-environment';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
 import { migrateStaffAccess } from '../../src/server/database/access-migrations';
+import { migrateApplicationDatabaseToVersionOneForTests } from '../../src/server/database/application-migrations';
 
 /** Synthetic fixtures are physically separated from the default development dataset. */
-export function createAccessTestRoot(options: { migrate?: boolean } = {}) {
+export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 } = {}) {
   const applicationRoot = fs.realpathSync.native(process.cwd());
   const testParent = path.join(path.dirname(applicationRoot), '.test-work');
   try { fs.mkdirSync(testParent, { mode: 0o700 }); }
@@ -19,7 +20,10 @@ export function createAccessTestRoot(options: { migrate?: boolean } = {}) {
   try {
     initializeStorage(settings);
     initializeAccessEnvironment(settings, 'test');
-    if (options.migrate !== false) migrateStaffAccess(settings);
+    if (options.migrate !== false) {
+      if (options.schemaVersion === 1) migrateApplicationDatabaseToVersionOneForTests(settings);
+      else migrateStaffAccess(settings);
+    }
     return { settings, root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };
   } catch (error) { fs.rmSync(root, { recursive: true, force: true }); throw error; }
 }

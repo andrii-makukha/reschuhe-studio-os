@@ -1,8 +1,18 @@
 # Реализация интерфейсного фундамента Studio OS
 
+## Реализация Stage04 — 04.11.2026
+
+Сохраняемые `/customers` и `/organizations` работают по умолчанию на synthetic development-базе; прежний DEMO включается отдельно. Реальные UUID не получают демонстрационные заказы. Inline формы B2C/B2B/контактов/подразделений оставляют доступ к единому DE/RU, навигации и выходу. История изменений и неподключенный модуль заказов имеют разный смысл; фиктивные нулевые заказы не показываются.
+
+CustomerWorkspaceProvider привязан к существующему session contextId, хранит ввод только в RAM, защищает immutable command retry и поздние callbacks после discard. Dirty-ссылки используют документированный Next onNavigate; Back сохраняет RAM и предлагает возврат, reload может потерять ввод. Security reset не ждет подтверждения или завершения движения. Страницы проходят server DAL, данные — guarded POST API.
+
+Общая motion foundation использует брендовые tokens и native CSS/WAAPI. Transition заменяется/отменяется, reduced motion статичен, читаемый текст/поверхности не растворяются. Нет exit retention PII или snapshot переходов. [Правила движения](MOTION_FOUNDATION.md), [клиентский контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md), [Stage04 evidence](../../05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md).
+
+Разделы Stage02/03 ниже — исторические границы соответствующих этапов, не текущий запрет клиентских команд. Владелец уже настроен; повторный setup не требуется.
+
 ## Реализация Stage03 — 04.11.2026
 
-Существующий Stage02-каркас дополнен реальным staff-входом, текущим сотрудником, ограниченным меню, DAL-отказом страниц, собственным профилем и staff settings. Auth/API находятся в отдельном server-only модуле; DEMO остается синтетическим и не пишет заказы. WorkspaceProvider keyed по session contextId, чтобы другой вход не наследовал DEMO/черновики. Описания отсутствия auth ниже относятся к историческому объему Stage02; фактический Stage03-контракт и pending local setup приведены отдельно.
+Существующий Stage02-каркас дополнен реальным staff-входом, текущим сотрудником, ограниченным меню, DAL-отказом страниц, собственным профилем и staff settings. Auth/API находятся в отдельном server-only модуле; DEMO остается синтетическим и не пишет заказы. WorkspaceProvider keyed по session contextId, чтобы другой вход не наследовал DEMO/черновики. Описания отсутствия auth ниже относятся к историческому объему Stage02; исторический Stage03-контракт приведен отдельно; текущий owner configured зафиксирован в Stage04 evidence.
 
 [Полное руководство по доступу сотрудников](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Итоговые проверки и факт настройки рабочего набора фиксируются отдельно; этот раздел не объявляет production readiness.
 
