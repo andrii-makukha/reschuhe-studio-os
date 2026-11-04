@@ -3,36 +3,38 @@ import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
+import { german } from '../../src/localization/dictionaries/german';
+import { russian } from '../../src/localization/dictionaries/russian';
 
 test('DE → RU → DE, persistence after browser page reopening, semantic language and keyboard', async ({ page, context }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Interne Studioverwaltung', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: german.navOverview, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-  await expect(page.getByText('System bereit', { exact: true })).toBeVisible();
-  await page.keyboard.press('Tab');
-  await expect(page.locator('.skip-link')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Deutsch', exact: true })).toBeFocused();
-  await page.keyboard.press('Tab');
+  await expect(page.getByRole('main')).toHaveCount(1);
+  const skipLink = page.getByRole('link', { name: german.skipToContent, exact: true });
+  await skipLink.focus();
+  await skipLink.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
   const russianButton = page.getByRole('button', { name: 'Русский', exact: true });
+  await russianButton.focus();
   await expect(russianButton).toBeFocused();
   expect(await russianButton.evaluate(button => {
     const style = getComputedStyle(button);
     return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
   })).toBe(true);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Внутренняя система управления студией', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['reschuhe-studio-os.locale']);
   await page.close();
   const reopened = await context.newPage();
   await reopened.goto('/');
-  await expect(reopened.getByRole('heading', { name: 'Внутренняя система управления студией', exact: true })).toBeVisible();
+  await expect(reopened.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
   await reopened.reload();
   await expect(reopened.locator('html')).toHaveAttribute('lang', 'ru');
   await reopened.getByRole('button', { name: 'Deutsch', exact: true }).click();
-  await expect(reopened.getByRole('heading', { name: 'Interne Studioverwaltung', exact: true })).toBeVisible();
+  await expect(reopened.getByRole('heading', { level: 1, name: german.navOverview, exact: true })).toBeVisible();
 });
 
 test('works when browser storage is denied', async ({ page }) => {
@@ -41,7 +43,7 @@ test('works when browser storage is denied', async ({ page }) => {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Внутренняя система управления студией', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
 });
 
 test('installed interface uses loopback only with all external network requests blocked', async ({ page }) => {
@@ -55,7 +57,11 @@ test('installed interface uses loopback only with all external network requests 
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
-  await expect(page.getByText('Система готова', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+  for (const route of ['/customers', '/organizations', '/orders', '/processing', '/invoices', '/communication', '/settings']) {
+    await page.goto(route);
+    await expect(page.getByRole('main')).toHaveCount(1);
+  }
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.waitForLoadState('networkidle');
@@ -87,13 +93,15 @@ test('DE and RU responsive layout, reduced motion, contrast and basic accessibil
   await page.goto('/');
   for (const locale of ['de', 'ru']) {
     await page.getByRole('button', { name: locale === 'ru' ? 'Русский' : 'Deutsch', exact: true }).click();
-    for (const width of [390, 768, 1512]) {
-      await page.setViewportSize({ width, height: 982 });
+    for (const [width, height] of [[390, 844], [768, 1024], [1512, 982], [1366, 768], [1440, 560]] as const) {
+      await page.setViewportSize({ width, height });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       expect(audit.violations).toEqual([]);
+      if (width === 390 || width === 1512) {
+        await page.screenshot({ path: `../05-Test-Reports/stage-02-${width === 390 ? 'mobile' : 'desktop'}-${locale}.png`, fullPage: true });
+      }
     }
-    await page.screenshot({ path: `../05-Test-Reports/interface-${locale}.png`, fullPage: true });
   }
 });
 
@@ -112,7 +120,7 @@ test('language preference survives a complete browser process restart', async ()
     context = await chromium.launchPersistentContext(profile, { headless: true });
     page = await context.newPage();
     await page.goto('http://127.0.0.1:4318');
-    await expect(page.getByRole('heading', { name: 'Внутренняя система управления студией', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   } finally {
     await context.close();

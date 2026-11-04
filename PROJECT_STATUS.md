@@ -1,31 +1,37 @@
 # Состояние ReSchuhe Studio OS
 
-Обновлено: 15 октября 2026, Europe/Berlin.
+Обновлено: 4 ноября 2026, Europe/Berlin.
 
-**STAGE 01 — READY FOR OWNER REVIEW**
+**STAGE 02 — READY FOR OWNER REVIEW**
 
-STAGE 01: Core Product & Operational Architecture.
+Operational UI Foundation & Application Shell. Отдельный запуск этапа разрешен владельцем после разбора PROMPT 003 и согласованных уточнений. Реализация и проверки этапа завершены; художественное и продуктовое утверждение владельцем отдельно.
 
 FINAL PRODUCT: Standalone macOS Application (.app)
 
 NO TERMINAL REQUIRED FOR DAILY USE
 
-CURRENT IMPLEMENTATION: Architecture Planned / Desktop Packaging Not Implemented
+CURRENT IMPLEMENTATION: Local Development Application / Stage 02 UI Implemented / Owner Review / Desktop Packaging Not Implemented
 
-## Что готово
+## Текущий объем
 
-Фундамент STAGE 00 сохранен. Подготовлены25 новых документов,59 сущностей логической модели,17 ADR-предложений,32 будущих операционных сценария и14 локально отрисованных Mermaid-схем. Проработаны B2C/B2B, повторные заказы/Asset, группы/частичная выдача, сотрудники/конкуренция, цены/финансовая граница E-Kasse, файлы/документы, права/угрозы, backup/restore, DE/RU/UX, .app/lifecycle/updates и отдельные production-данные. Все новые инженерные решения PROPOSED и ожидают владельца.
+Реализованы постоянный AppShell, 11 навигационных точек, рабочие пространства Customer/Organization/Order/Processing, типобезопасные DE/RU, компоненты и явно включаемый read-only DEMO в памяти. Синтетические сценарии проверяют повторный B2C и B2B 30 = 5 индивидуальных + 25 групповых, готовность 22/30 и возврат к контексту списка. Счета и коммуникация включены в продуктовый scope, но остаются planned без настоящих документов/номеров и отправки.
 
-Начать чтение: [ARCHITECTURE_SUMMARY_RU](03-Documentation/00-Project-Management/ARCHITECTURE_SUMMARY_RU.md). Доказательства и ограничения: [STAGE_01_ARCHITECTURE_REPORT](05-Test-Reports/STAGE_01_ARCHITECTURE_REPORT.md).
+Контракт: [STUDIO_OS_UI_IMPLEMENTATION](03-Documentation/03-Design-System/STUDIO_OS_UI_IMPLEMENTATION.md). Новые направления: [INVOICING_AND_COMMUNICATION_SCOPE](03-Documentation/02-Business-Workflows/INVOICING_AND_COMMUNICATION_SCOPE.md).
 
-## Фактические проверки
+## Сохраненный фундамент
 
-`npm run verify` под Node 24.19.0 — PASS: типы, ESLint,57 unit, build,6 Chromium scenarios, два запуска/остановки dev и prod, workspace/ignore/no remote. `npm audit` —0 известных уязвимостей.12 изолированных экспериментов — PASS. Mermaid CLI12.0.0 —14/14 схем отрисованы. Основная SQLite и исходники/lockfile имеют прежние контрольные суммы.
+Stage 00: локальное Next.js-приложение, Onest, DE/RU, раздельное хранение данных, loopback-only и защитные проверки. Stage 01: архитектура клиентов, заказов/партий/изделий, ответственности, документов, E-Kasse, прав, резервирования и будущего `.app`. Неутвержденные бизнес-правила и архитектурные предложения сохраняют статус PROPOSED.
+
+Исторические проверки Stage 01 от 15.10.2026: типы, ESLint, 57 unit, build, 6 Chromium scenarios, lifecycle, workspace/ignore/no remote — PASS; 12 синтетических экспериментов — PASS. Это результаты того этапа, а не текущий повторный запуск. [Исторический отчет](05-Test-Reports/STAGE_01_ARCHITECTURE_REPORT.md).
+
+## Проверки Stage 02
+
+**PASS:** `npm run verify` под Node 24.19.0: TypeScript, ESLint, 62 unit, workspace/ignore/no remote, build, 16 Chromium-сценариев, два запуска/остановки dev и start. Все байты/mtime данных сохранены в lifecycle-проверке; контрольные суммы 3 исходных файлов данных и lockfile совпадают. 8 PNG-снимков и ручной осмотр in-app browser. Проверены DE/RU, short windows, reduced motion, клавиатура и 200% масштаб текста. Browser zoom, Safari/WebKit, VoiceOver и полный WCAG-аудит — NOT VERIFIED. Доказательства: [STAGE_02_UI_FOUNDATION_REPORT](05-Test-Reports/STAGE_02_UI_FOUNDATION_REPORT.md).
 
 ## Ограничения
 
-.app, упаковка/подпись/обновления, авторизация, бизнес-схема, backup и производственные меры безопасности не реализованы.32 бизнес-сценария не исполнялись: это план приемки. Реальные данные клиентов запрещены. Налоговый профиль/шаблоны/retention требуют проверки специалистом. Desktop sync и реальный производственный режим Mac не подтверждены; FileVault не заменяет эти проверки.
+Нет авторизации сотрудников, бизнес-схемы/команд заказов, реальных счетов, отправки/приема писем, производственного backup/restore, упаковки/подписи `.app` и допуска к настоящим клиентским данным. DEMO не сохраняется в основной SQLite. Налоговый профиль, шаблоны, E-Rechnung/retention и privacy требуют профильной проверки перед реализацией. SSD migration, несколько Mac и публичный портал не входят в Stage 02.
 
-## Следующее действие
+## После завершения этапа
 
-Проверка владельцем архитектуры, ролей, групп/маркировки, ценовых/документных правил, .app strategy и backup/данных. Только затем отдельный следующий промпт. STAGE 02 не начат; текущий этап остановлен. Другие ReSchuhe проекты, Sites и публичные системы не изменялись, remote/push отсутствуют.
+Показать владельцу работающий интерфейс и отчет. Один локальный preview оставлен на 127.0.0.1:4317, тестовые 4318/4319 освобождены. Этап остановлен для owner review. Production readiness не следует из статуса owner review. Следующий этап требует отдельного задания. Публичный сайт, другие репозитории и Sites не изменяются; публикация и push запрещены.

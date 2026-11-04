@@ -1,0 +1,35 @@
+import type { TranslationKey } from "@/localization/dictionaries/german";
+
+export type WorkspaceId = "overview" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
+export type WorkspaceAvailability = "available" | "demo" | "planned";
+export type WorkspaceDefinition = Readonly<{
+  id: WorkspaceId;
+  path: string;
+  titleKey: TranslationKey;
+  groupKey: TranslationKey;
+  availability: WorkspaceAvailability;
+}>;
+
+/** Availability describes implementation; it does not grant employee permissions. */
+export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freeze(([
+  { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupOperations", availability: "available" },
+  { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "demo" },
+  { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "demo" },
+  { id: "customers", path: "/customers", titleKey: "navCustomers", groupKey: "groupCustomers", availability: "demo" },
+  { id: "organizations", path: "/organizations", titleKey: "navOrganizations", groupKey: "groupCustomers", availability: "demo" },
+  { id: "documents", path: "/documents", titleKey: "navDocuments", groupKey: "groupAdministration", availability: "planned" },
+  { id: "invoices", path: "/invoices", titleKey: "navInvoices", groupKey: "groupAdministration", availability: "planned" },
+  { id: "communication", path: "/communication", titleKey: "navCommunication", groupKey: "groupAdministration", availability: "planned" },
+  { id: "finance", path: "/finance", titleKey: "navFinance", groupKey: "groupAdministration", availability: "planned" },
+  { id: "reports", path: "/reports", titleKey: "navReports", groupKey: "groupAdministration", availability: "planned" },
+  { id: "settings", path: "/settings", titleKey: "navSettings", groupKey: "groupAdministration", availability: "available" },
+] satisfies WorkspaceDefinition[]).map((definition) => Object.freeze(definition)));
+
+export function findWorkspace(id: string): WorkspaceDefinition | undefined {
+  return workspaceDefinitions.find((definition) => definition.id === id);
+}
+
+export function findWorkspaceByPath(pathname: string): WorkspaceDefinition | undefined {
+  const segment = pathname.split("/")[1];
+  return workspaceDefinitions.find((definition) => definition.path === `/${segment}`);
+}

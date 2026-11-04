@@ -1,0 +1,7 @@
+npm notice run reschuhe-studio-os@0.0.0 start
+npm notice run node scripts/local-server.mjs start
+▲ Next.js 16.4.1
+- Local:         http://127.0.0.1:4317
+- Network:       http://127.0.0.1:4317
+✓ Ready in 67ms
+✓ Running next.config.ts took 16ms

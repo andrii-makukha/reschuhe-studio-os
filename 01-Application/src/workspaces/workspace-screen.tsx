@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { useLocalization } from "@/localization/localization-provider";
+import { TechnicalStatus } from "@/components/foundation-screen";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import { Button, Checkbox, FormField, PageHeader, Select, StatePanel, TextInput } from "@/components/ui/controls";
+import { formatNumber } from "@/localization/formatting";
+import type { TranslationKey } from "@/localization/dictionaries/german";
+import { CustomerDetail, CustomerList } from "./customer-workspace";
+import { customerById, demoOrders, orderById, workLotsForOrder } from "./demo-source";
+import { OrderDetail, OrderQuantities, OrdersTable, WorkLotsTable, exampleBatchOrder } from "./order-presentations";
+import { findWorkspace, workspaceDefinitions, type WorkspaceId } from "./workspace-model";
+import { useWorkspace } from "./workspace-provider";
+
+function Overview() {
+  const { messages } = useLocalization();
+  const { enabled, setEnabled } = useWorkspace();
+  return <><PageHeader eyebrow={messages.applicationName} title={messages.navOverview} description={messages.overviewDescription} />
+    <div className="overview-grid"><section className="welcome-panel"><p className="eyebrow">{messages.stage} · {messages.developmentLabel}</p><h2>{messages.overviewTitle}</h2><p>{messages.overviewNextDescription}</p><div className="welcome-action">{enabled ? <Link href="/customers" className="button button-primary">{messages.overviewNextStep} →</Link> : <Button onClick={() => setEnabled(true)}>{messages.overviewNextStep} →</Button>}</div><p className="welcome-note">{messages.noBusinessWrites}</p></section><TechnicalStatus /></div>
+    {enabled && <section className="panel"><div className="section-heading"><div><p className="eyebrow">{messages.overviewExampleOnly}</p><h2>{exampleBatchOrder.number}</h2></div><Link href={`/orders/${exampleBatchOrder.id}`}>{messages.viewOrder} →</Link></div><OrderQuantities order={exampleBatchOrder} /></section>}
+    <div className="section-heading standalone-heading"><h2>{messages.overviewWorkspaces}</h2><span className="muted">{messages.developmentLabel}</span></div><div className="workspace-cards">{workspaceDefinitions.filter(item => ["orders", "customers", "processing"].includes(item.id)).map((item, index) => <Link className="workspace-card" href={item.path} key={item.id}><span className="card-index">{String(index + 1).padStart(2, "0")}</span><h3>{messages[item.titleKey]}</h3><span>{messages.openWorkspace} <span aria-hidden="true">↗</span></span></Link>)}</div>
+  </>;
+}
+function OrdersList() {
+  const { messages, locale } = useLocalization();
+  const { getFilters, updateFilters } = useWorkspace();
+  const filters = getFilters("orders");
+  const rows = demoOrders.filter(order => (filters.state === "all" || order.status === filters.state) && `${order.number} ${customerById(order.customerId) ? messages[customerById(order.customerId)!.nameKey] : ""}`.toLocaleLowerCase().includes(filters.query.toLocaleLowerCase())).sort((a, b) => filters.sort === "oldest" ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+  return <section className="panel panel-table"><div className="table-toolbar"><FormField label={messages.searchLabel}>{id => <TextInput id={id} type="search" data-testid="orders-search" placeholder={messages.searchPlaceholder} value={filters.query} onChange={event => updateFilters("orders", { query: event.target.value })} />}</FormField><FormField label={messages.workflow}>{id => <Select id={id} data-testid="order-state-filter" value={filters.state} onChange={event => updateFilters("orders", { state: event.target.value })}><option value="all">{messages.filterAll}</option><option value="processing">{messages.stateProcessing}</option><option value="ready">{messages.stateReady}</option><option value="issued">{messages.stateIssued}</option></Select>}</FormField><FormField label={messages.sortLabel}>{id => <Select id={id} value={filters.sort} onChange={event => updateFilters("orders", { sort: event.target.value })}><option value="newest">{messages.sortNewest}</option><option value="oldest">{messages.sortOldest}</option></Select>}</FormField><span className="result-count" role="status">{messages.resultCount}: {formatNumber(rows.length, locale)}</span></div>{rows.length ? <OrdersTable orders={rows} /> : <div data-testid="filtered-empty"><StatePanel title={messages.noResultsTitle} description={messages.noResultsDescription} action={<Button variant="secondary" onClick={() => updateFilters("orders", { query: "", state: "all" })}>{messages.clearFilters}</Button>} /></div>}</section>;
+}
+function Processing() {
+  const { messages } = useLocalization();
+  const { getFilters, updateFilters } = useWorkspace();
+  const filters = getFilters("processing");
+  const [example, setExample] = useState<"normal" | "error" | "loading">("normal");
+  const order = orderById(filters.type) ?? exampleBatchOrder;
+  const lots = workLotsForOrder(order.id).filter(lot => filters.state === "all" || filters.state === lot.state);
+  return <><section className="panel"><div className="section-heading"><div><p className="eyebrow">{messages.overviewExampleOnly}</p><h2>{order.number}</h2></div><Link href={`/orders/${order.id}`}>{messages.viewOrder} →</Link></div><OrderQuantities order={order} /></section><section className="panel panel-table"><div className="table-toolbar"><FormField label={messages.order}>{id => <Select id={id} value={order.id} onChange={event => updateFilters("processing", { type: event.target.value })}>{demoOrders.map(option => <option value={option.id} key={option.id}>{option.number}</option>)}</Select>}</FormField><FormField label={messages.workflow}>{id => <Select id={id} value={filters.state} onChange={event => updateFilters("processing", { state: event.target.value })}><option value="all">{messages.filterAll}</option><option value="ready">{messages.stateReady}</option><option value="processing">{messages.stateProcessing}</option><option value="issued">{messages.stateIssued}</option></Select>}</FormField></div>{lots.length ? <WorkLotsTable lots={lots} /> : <div data-testid="filtered-empty"><StatePanel title={messages.noResultsTitle} description={messages.noResultsDescription} action={<Button variant="secondary" onClick={() => updateFilters("processing", { state: "all" })}>{messages.clearFilters}</Button>} /></div>}<p className="panel-note">{messages.quantityInvariant}</p></section>
+    <details className="state-examples"><summary>{messages.demoStateLabel}</summary><div className="example-controls"><Button variant="secondary" onClick={() => setExample("error")}>{messages.showErrorExample}</Button><Button variant="secondary" onClick={() => setExample("loading")}>{messages.stateLoading}</Button>{example !== "normal" && <Button variant="ghost" onClick={() => setExample("normal")}>{messages.resetExample}</Button>}</div>{example === "error" && <StatePanel kind="error" title={messages.demoErrorTitle} description={messages.demoErrorDescription} action={<Button variant="secondary" onClick={() => setExample("normal")}>{messages.resetExample}</Button>} />}{example === "loading" && <StatePanel kind="loading" title={messages.stateLoading} description={messages.loadingDescription} />}</details>
+  </>;
+}
+export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: WorkspaceId; recordId?: string }) {
+  const { messages } = useLocalization();
+  const { enabled, setEnabled } = useWorkspace();
+  const definition = findWorkspace(workspaceId)!;
+  if (workspaceId === "overview") return <Overview />;
+  const descriptions: Record<Exclude<WorkspaceId, "overview">, TranslationKey> = { customers: "customersDescription", organizations: "organizationsDescription", orders: "ordersDescription", processing: "processingDescription", documents: "documentsDescription", invoices: "invoicesDescription", communication: "communicationDescription", finance: "financeDescription", reports: "reportsDescription", settings: "settingsDescription" };
+  const customer = enabled && recordId ? customerById(recordId) : undefined;
+  const order = enabled && recordId ? orderById(recordId) : undefined;
+  const heading = customer ? messages[customer.nameKey] : order ? order.number : messages[definition.titleKey];
+  return <><PageHeader title={heading} eyebrow={recordId ? messages[definition.titleKey] : undefined} description={messages[descriptions[workspaceId]]} />
+    {workspaceId === "settings" ? <><section className="panel"><h2>{messages.localizationSetting}</h2><div className="settings-controls"><LanguageSwitcher /><Checkbox label={messages.demoLabel} checked={enabled} onChange={event => setEnabled(event.target.checked)} /></div><p className="field-help">{messages.demoResetNotice}</p></section><TechnicalStatus /><section className="panel"><h2>{messages.developmentLabel}</h2><p className="muted">{messages.futurePortalBoundary}</p><p className="field-help">{messages.noBusinessWrites}</p></section></> : definition.availability === "planned" ? <><StatePanel kind="planned" title={messages.plannedTitle} description={messages.plannedDescription} /><section className="panel"><h2>{messages[definition.titleKey]}</h2><p className="muted">{workspaceId === "invoices" ? messages.invoiceScope : workspaceId === "communication" ? messages.communicationScope : messages[descriptions[workspaceId]]}</p><p className="field-help">{messages.noBusinessWrites}</p></section></> : !enabled ? <StatePanel title={messages.demoOffTitle} description={recordId ? messages.demoUnavailable : messages.demoOffDescription} action={<Button variant="secondary" onClick={() => setEnabled(true)}>{messages.openWorkspace}</Button>} /> : customer ? <CustomerDetail key={customer.id} customer={customer} /> : order ? <OrderDetail key={order.id} order={order} /> : workspaceId === "customers" || workspaceId === "organizations" ? <CustomerList organizations={workspaceId === "organizations"} /> : workspaceId === "orders" ? <OrdersList /> : <Processing />}
+  </>;
+}

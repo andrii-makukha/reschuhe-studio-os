@@ -1,0 +1,27 @@
+{
+  "date": "2026-11-04",
+  "dataFilesUnchanged": 3,
+  "lockfileUnchanged": true,
+  "newDependencies": 0,
+  "staticBuildAssets": {
+    ".js": {
+      "files": 14,
+      "bytes": 636333,
+      "gzipBytes": 195286
+    },
+    ".css": {
+      "files": 1,
+      "bytes": 23875,
+      "gzipBytes": 5726
+    }
+  },
+  "assetScope": "All .next/static assets, not a per-page network measurement",
+  "hardware": "Apple M2 Pro / 16 GiB",
+  "browserCases": 16,
+  "unitCases": 62,
+  "browserEngines": [
+    "Chromium"
+  ],
+  "browserZoom200": "NOT VERIFIED",
+  "textScale200": "PASS"
+}

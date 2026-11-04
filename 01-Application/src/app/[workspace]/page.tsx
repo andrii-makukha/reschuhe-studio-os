@@ -1,0 +1,10 @@
+import { notFound } from "next/navigation";
+import { findWorkspaceByPath } from "@/workspaces/workspace-model";
+import { WorkspaceScreen } from "@/workspaces/workspace-screen";
+
+export default async function WorkspacePage({ params }: { params: Promise<{ workspace: string }> }) {
+  const { workspace } = await params;
+  const definition = findWorkspaceByPath(`/${workspace}`);
+  if (!definition) notFound();
+  return <WorkspaceScreen workspaceId={definition.id} />;
+}
