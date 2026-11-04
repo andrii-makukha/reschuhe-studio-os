@@ -9,11 +9,15 @@ import assert from 'node:assert/strict';
 const applicationRoot = fileURLToPath(new URL('../', import.meta.url));
 const dataRoot = resolve(applicationRoot, '../02-Studio-Data');
 const port = 4319;
+const sqlitePath = resolve(dataRoot, 'Database/reschuhe-studio.sqlite');
 function fingerprint(directory) {
   return readdirSync(directory, { withFileTypes: true }).sort((a,b) => a.name.localeCompare(b.name)).flatMap(entry => {
     const name = resolve(directory, entry.name);
+    // SQLite may update WAL reader coordination even on a query_only connection.
+    // SHM and an empty WAL contain no committed data; protect all persistent files and nonempty WAL.
     if (entry.isDirectory()) return fingerprint(name);
     assert.equal(entry.isSymbolicLink(), false);
+    if (name === `${sqlitePath}-shm` || (name === `${sqlitePath}-wal` && statSync(name).size === 0)) return [];
     return [{ name, hash: createHash('sha256').update(readFileSync(name)).digest('hex'), mtime: statSync(name).mtimeMs }];
   });
 }
@@ -56,4 +60,4 @@ for (const mode of ['dev', 'start']) {
   }
 }
 assert.deepEqual(fingerprint(dataRoot), before, 'Rendering or server lifecycle changed studio data');
-console.log('PASS runtime checks preserved all studio-data file bytes and mtimes');
+console.log('PASS runtime checks preserved persistent studio-data bytes/mtimes and nonempty WAL; transient SHM/empty WAL excluded');

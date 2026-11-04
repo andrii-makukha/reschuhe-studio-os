@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "accountCount": 0,
+  "sessionCount": 0,
+  "securityEventCount": 0,
+  "bootstrapCompleted": 0,
+  "environment": "development",
+  "databaseSha256": "46d5dd32fa5dffcf08806ae0c2cc984686bbd044c87cd96c09848eb17950e763",
+  "databaseUnchangedSinceMigration": true,
+  "originalNonDatabaseFilesPreserved": true,
+  "customerBusinessFileCount": 0,
+  "verifiedAfterFullVerify": true
+}

@@ -81,6 +81,23 @@ describe("language preference", () => {
     expect(reopened.getLocaleSnapshot()).toBe("ru");
   });
 
+  it("keeps a confirmed employee language out of the pre-login locale cache", async () => {
+    const values = new Map<string, string>();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => values.set(key, value) },
+      dispatchEvent: vi.fn(),
+    });
+    const preference = await import("../../src/localization/locale-preference");
+    preference.setPreferredLocale("ru");
+    preference.setPreferredLocale("de", { persist: false });
+    expect(preference.getLocaleSnapshot()).toBe("de");
+    expect(preference.getStoredLocalePreference()).toBe("ru");
+    expect(values).toEqual(new Map([["reschuhe-studio-os.locale", "ru"]]));
+    vi.resetModules();
+    const reopened = await import("../../src/localization/locale-preference");
+    expect(reopened.getLocaleSnapshot()).toBe("ru");
+  });
+
   it("keeps language switching usable if browser storage is denied", async () => {
     vi.stubGlobal("window", {
       localStorage: { getItem: () => { throw new Error("Denied"); }, setItem: () => { throw new Error("Denied"); } },

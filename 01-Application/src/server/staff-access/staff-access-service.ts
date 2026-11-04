@@ -1,0 +1,381 @@
+import "server-only";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import type Database from "better-sqlite3";
+import { accessRoles, permissionsForRoles, type AccessEmployee, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessRole, type AccessSession, type SecurityEventView } from "@/staff-access/access-contract";
+import type { DataSettings } from "../config/data-settings";
+import { openAccessDatabase, openReadonlyAccessDatabase } from "../database/access-database";
+import { AccessError } from "./access-error";
+import { hashPassword, isPasswordInput, validateNewPassword, verifyPassword } from "./password-hashing";
+import { DUMMY_PASSWORD_HASH } from "./dummy-password-hash";
+
+type Sqlite = Database.Database;
+type Value = string | number | null;
+interface EmployeeRow { id: string; login: string; display_name: string; locale: AccessLocale; active: number; version: number; auth_version: number; must_change: number; password_hash: string; credential_version: number }
+interface SessionRow { id: string; token_hash: string; employee_id: string; dataset_id: string; runtime_instance_id: string; auth_version: number; issued_at: number; last_activity_at: number; absolute_expires_at: number; idle_expires_at: number; reauthenticated_at: number; revoked_at: number | null }
+interface CommandRow { payload_digest: string; secret_verifier: string | null; response_json: string }
+interface SessionContext { employee: EmployeeRow; session: SessionRow; roles: AccessRole[]; permissions: readonly AccessPermission[] }
+export interface AccessPolicy {
+  idleMs: number; absoluteMs: number; recentAuthenticationMs: number;
+  accountWindowMs: number; accountAttempts: number; globalWindowMs: number; globalAttempts: number;
+}
+export const DEVELOPMENT_ACCESS_POLICY: Readonly<AccessPolicy> = Object.freeze({
+  idleMs: 15 * 60_000, absoluteMs: 8 * 60 * 60_000, recentAuthenticationMs: 5 * 60_000,
+  accountWindowMs: 5 * 60_000, accountAttempts: 8, globalWindowMs: 60_000, globalAttempts: 60,
+});
+export const DEVELOPMENT_ACCESS_RETENTION = Object.freeze({
+  securityEventsMs: 90 * 24 * 60 * 60_000, commandsMs: 30 * 24 * 60 * 60_000, expiredSessionsMs: 7 * 24 * 60 * 60_000,
+});
+export interface StaffAccessOptions { now?: () => number; runtimeInstanceId: string; policy?: Partial<AccessPolicy> }
+export interface BootstrapAdministratorInput { login: string; displayName: string; locale: AccessLocale; password: string; roles: readonly AccessRole[] }
+export interface CreateEmployeeInput extends BootstrapAdministratorInput { commandId: string }
+export interface UpdateEmployeeInput { id: string; displayName: string; locale: AccessLocale; roles: readonly AccessRole[]; active: boolean; expectedVersion: number; commandId: string }
+export interface UpdateOwnProfileInput { displayName: string; locale: AccessLocale; expectedVersion: number; commandId: string }
+export interface ChangePasswordInput { currentPassword: string; newPassword: string; commandId: string }
+
+const employeeSql = `SELECT a.*, c.password_hash, c.version AS credential_version, c.must_change
+  FROM employee_accounts a JOIN password_credentials c ON c.employee_id=a.id`;
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+const identifierPattern = /^[A-Za-z0-9_-]{8,128}$/;
+const hasControlCharacters = (value: string) => Array.from(value).some(character => { const point = character.codePointAt(0)!; return point < 32 || point === 127; });
+const digest = (text: string) => createHash("sha256").update(text).digest("hex");
+const csrfFor = (token: string) => createHmac("sha256", token).update("ReSchuhe Studio OS CSRF v1").digest("base64url");
+function one<T>(db: Sqlite, sql: string, ...values: Value[]): T | undefined { return db.prepare<Value[], T>(sql).get(...values); }
+function many<T>(db: Sqlite, sql: string, ...values: Value[]): T[] { return db.prepare<Value[], T>(sql).all(...values); }
+function execute(db: Sqlite, sql: string, ...values: Value[]) { return db.prepare(sql).run(...values); }
+function fail(code: AccessErrorCode): never { throw new AccessError(code); }
+function commandId(value: unknown): string { return typeof value === "string" && identifierPattern.test(value) ? value : fail("INVALID_INPUT"); }
+function loginName(value: unknown): string {
+  if (typeof value !== "string") return fail("INVALID_INPUT");
+  const normalized = value.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9._-]{2,63}$/.test(normalized) ? normalized : fail("INVALID_INPUT");
+}
+function displayName(value: unknown): string {
+  if (typeof value !== "string" || hasControlCharacters(value)) return fail("INVALID_INPUT");
+  const result = value.trim();
+  return result && Array.from(result).length <= 120 ? result : fail("INVALID_INPUT");
+}
+function locale(value: unknown): AccessLocale { return value === "de" || value === "ru" ? value : fail("INVALID_INPUT"); }
+function roles(value: unknown): AccessRole[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > accessRoles.length
+    || value.some(role => !accessRoles.includes(role)) || new Set(value).size !== value.length) return fail("INVALID_INPUT");
+  return [...value].sort();
+}
+function expectedVersion(value: unknown): number { return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : fail("INVALID_INPUT"); }
+function employeeRoles(db: Sqlite, employeeId: string): AccessRole[] { return many<{ role: AccessRole }>(db, "SELECT role FROM employee_roles WHERE employee_id=? ORDER BY role", employeeId).map(row => row.role); }
+function employeeById(db: Sqlite, id: string): EmployeeRow | undefined { return one<EmployeeRow>(db, `${employeeSql} WHERE a.id=?`, id); }
+function employeeView(db: Sqlite, employee: EmployeeRow): AccessEmployee {
+  return { id: employee.id, login: employee.login, displayName: employee.display_name, locale: employee.locale,
+    roles: employeeRoles(db, employee.id), active: employee.active === 1, version: employee.version, mustChangePassword: employee.must_change === 1 };
+}
+function mapError(error: unknown): AccessError {
+  if (error instanceof AccessError) return error;
+  if (typeof error === "object" && error !== null && "code" in error) {
+    if (error.code === "SETUP_REQUIRED" || error.code === "SCHEMA_INCOMPATIBLE") return new AccessError(error.code);
+  }
+  return new AccessError("STORAGE_UNAVAILABLE");
+}
+
+/** Local employee access. Every protected method validates the current server session itself. */
+export function createStaffAccess(settings: DataSettings, options: StaffAccessOptions) {
+  if (!options.runtimeInstanceId || options.runtimeInstanceId.length > 128) fail("INVALID_INPUT");
+  const clock = options.now ?? Date.now;
+  const policy: AccessPolicy = { ...DEVELOPMENT_ACCESS_POLICY, ...options.policy };
+  if (Object.values(policy).some(value => !Number.isSafeInteger(value) || value <= 0)
+    || policy.idleMs > policy.absoluteMs) fail("INVALID_INPUT");
+  function now(): number { const value = clock(); return Number.isSafeInteger(value) && value >= 0 ? value : fail("STORAGE_UNAVAILABLE"); }
+  function database<T>(action: (db: Sqlite, datasetId: string) => T): T {
+    const connection = openAccessDatabase(settings);
+    try { return action(connection.sqlite, connection.environment.datasetId); } finally { connection.close(); }
+  }
+  function readonlyDatabase<T>(action: (db: Sqlite, datasetId: string) => T): T {
+    const connection = openReadonlyAccessDatabase(settings);
+    try { return action(connection.sqlite, connection.environment.datasetId); } finally { connection.close(); }
+  }
+  function safeSync<T>(action: () => T): T { try { return action(); } catch (error) { throw mapError(error); } }
+  async function safe<T>(action: () => T | Promise<T>): Promise<T> { try { return await action(); } catch (error) { throw mapError(error); } }
+  function audit(db: Sqlite, event: string, actorId: string | null, targetId: string | null, reason = "CONFIRMED") {
+    execute(db, "INSERT INTO access_security_events(id,occurred_at,event,actor_id,target_id,reason) VALUES(?,?,?,?,?,?)", randomUUID(), now(), event, actorId, targetId, reason);
+  }
+  function context(db: Sqlite, datasetId: string, token: string): SessionContext | null {
+    if (!tokenPattern.test(token)) return null;
+    const session = one<SessionRow>(db, "SELECT * FROM employee_sessions WHERE token_hash=?", digest(token));
+    const time = now();
+    if (!session || session.revoked_at !== null || session.dataset_id !== datasetId
+      || session.runtime_instance_id !== options.runtimeInstanceId || time < session.issued_at
+      || time >= session.absolute_expires_at || time >= session.idle_expires_at) return null;
+    const employee = employeeById(db, session.employee_id);
+    if (!employee || employee.active !== 1 || employee.auth_version !== session.auth_version) return null;
+    const currentRoles = employeeRoles(db, employee.id);
+    return { employee, session, roles: currentRoles, permissions: permissionsForRoles(currentRoles) };
+  }
+  function requireContext(db: Sqlite, datasetId: string, token: string, permission?: AccessPermission, allowMustChange = false, recent = false): SessionContext {
+    const current = context(db, datasetId, token);
+    if (!current) return fail("UNAUTHENTICATED");
+    if (!allowMustChange && current.employee.must_change === 1) return fail("PASSWORD_CHANGE_REQUIRED");
+    if (permission && !current.permissions.includes(permission)) return fail("FORBIDDEN");
+    if (recent && now() - current.session.reauthenticated_at > policy.recentAuthenticationMs) return fail("REAUTHENTICATION_REQUIRED");
+    return current;
+  }
+  function sessionView(db: Sqlite, token: string, current: SessionContext): AccessSession {
+    return { employee: employeeView(db, current.employee), permissions: current.employee.must_change === 1 ? ["profile:write"] : current.permissions, contextId: current.session.id,
+      expiresAt: current.session.absolute_expires_at, idleExpiresAt: current.session.idle_expires_at, csrfToken: csrfFor(token) };
+  }
+  function roleWrite(db: Sqlite, employeeId: string, grantedRoles: readonly AccessRole[]) {
+    execute(db, "DELETE FROM employee_roles WHERE employee_id=?", employeeId);
+    for (const role of grantedRoles) execute(db, "INSERT INTO employee_roles(employee_id,role) VALUES(?,?)", employeeId, role);
+  }
+  function createAccount(db: Sqlite, input: { login: string; displayName: string; locale: AccessLocale; roles: readonly AccessRole[] }, hash: string, mustChange: boolean): EmployeeRow {
+    if (one(db, "SELECT id FROM employee_accounts WHERE login=?", input.login)) return fail("CONFLICT");
+    const id = randomUUID(), time = now();
+    execute(db, "INSERT INTO employee_accounts(id,login,display_name,locale,active,version,auth_version,created_at,updated_at) VALUES(?,?,?,?,1,1,1,?,?)", id, input.login, input.displayName, input.locale, time, time);
+    execute(db, "INSERT INTO password_credentials(employee_id,password_hash,version,must_change,changed_at) VALUES(?,?,1,?,?)", id, hash, mustChange ? 1 : 0, time);
+    roleWrite(db, id, input.roles);
+    return employeeById(db, id) ?? fail("STORAGE_UNAVAILABLE");
+  }
+  function revokeEmployeeSessions(db: Sqlite, employeeId: string) {
+    execute(db, "UPDATE employee_sessions SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", now(), employeeId);
+  }
+  function storedCommand(db: Sqlite, actorId: string, operation: string, id: string, fingerprint: string): CommandRow | undefined {
+    const previous = one<CommandRow>(db, "SELECT payload_digest,secret_verifier,response_json FROM access_commands WHERE actor_id=? AND operation=? AND command_id=?", actorId, operation, id);
+    if (previous && previous.payload_digest !== fingerprint) return fail("CONFLICT");
+    return previous;
+  }
+  function saveCommand(db: Sqlite, actorId: string, operation: string, id: string, fingerprint: string, response: unknown, verifier: string | null = null) {
+    execute(db, "INSERT INTO access_commands(actor_id,operation,command_id,payload_digest,secret_verifier,response_json,created_at) VALUES(?,?,?,?,?,?,?)", actorId, operation, id, fingerprint, verifier, JSON.stringify(response), now());
+  }
+  function consumeBucket(db: Sqlite, id: string, windowMs: number, max: number): boolean {
+    const time = now();
+    const previous = one<{ window_started_at: number; attempts: number }>(db, "SELECT window_started_at,attempts FROM access_rate_buckets WHERE id=?", id);
+    if (previous && time >= previous.window_started_at && time - previous.window_started_at < windowMs) {
+      if (previous.attempts >= max) return false;
+      execute(db, "UPDATE access_rate_buckets SET attempts=attempts+1,updated_at=? WHERE id=?", time, id);
+    } else {
+      execute(db, "INSERT INTO access_rate_buckets(id,window_started_at,attempts,updated_at) VALUES(?,?,1,?) ON CONFLICT(id) DO UPDATE SET window_started_at=excluded.window_started_at,attempts=1,updated_at=excluded.updated_at", id, time, time);
+    }
+    return true;
+  }
+  function admitAttempt(operation: string, accountKey: string) {
+    const admitted = database(db => db.transaction(() => {
+      execute(db, "DELETE FROM access_rate_buckets WHERE updated_at<?", now() - Math.max(policy.accountWindowMs, policy.globalWindowMs, 60_000) * 2);
+      // An exhausted global budget must not allocate rows for arbitrarily rotating account names.
+      const global = one<{ window_started_at: number; attempts: number }>(db, "SELECT window_started_at,attempts FROM access_rate_buckets WHERE id='global:credentials'");
+      if (global && now() >= global.window_started_at && now() - global.window_started_at < policy.globalWindowMs && global.attempts >= policy.globalAttempts) return false;
+      // Per-account denial happens before global consumption: one mistyped account cannot consume it indefinitely.
+      if (!consumeBucket(db, `account:${operation}:${digest(accountKey)}`, policy.accountWindowMs, policy.accountAttempts)) return false;
+      return consumeBucket(db, "global:credentials", policy.globalWindowMs, policy.globalAttempts);
+    }).immediate());
+    if (!admitted) fail("RATE_LIMITED");
+  }
+  function housekeeping(db: Sqlite) {
+    const time = now();
+    execute(db, "DELETE FROM access_security_events WHERE occurred_at<?", time - DEVELOPMENT_ACCESS_RETENTION.securityEventsMs);
+    execute(db, "DELETE FROM access_commands WHERE created_at<?", time - DEVELOPMENT_ACCESS_RETENTION.commandsMs);
+    execute(db, "DELETE FROM employee_sessions WHERE absolute_expires_at<? OR (revoked_at IS NOT NULL AND revoked_at<?)", time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs, time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs);
+  }
+  async function nativeWork<T>(action: () => Promise<T>): Promise<T> {
+    const leaseId = randomUUID();
+    const acquired = database(db => db.transaction(() => {
+      housekeeping(db);
+      execute(db, "DELETE FROM access_hash_leases WHERE expires_at<=?", now());
+      if ((one<{ count: number }>(db, "SELECT COUNT(*) AS count FROM access_hash_leases")?.count ?? 0) >= 2) return false;
+      execute(db, "INSERT INTO access_hash_leases(id,runtime_instance_id,started_at,expires_at) VALUES(?,?,?,?)", leaseId, options.runtimeInstanceId, now(), now() + 30_000);
+      return true;
+    }).immediate());
+    if (!acquired) return fail("RATE_LIMITED");
+    try { return await action(); } finally { database(db => execute(db, "DELETE FROM access_hash_leases WHERE id=?", leaseId)); }
+  }
+  function failureAudit() {
+    database(db => db.transaction(() => {
+      if (consumeBucket(db, "audit:credential-failure", 60_000, 1)) audit(db, "LoginFailed", null, null, "INVALID_CREDENTIALS");
+    }).immediate());
+  }
+  async function verifyExistingCommand(command: CommandRow, password?: string) {
+    if (command.secret_verifier && (password === undefined || !await nativeWork(() => verifyPassword(command.secret_verifier!, password)))) fail("CONFLICT");
+  }
+
+  return {
+    getSetupState: () => safeSync(() => readonlyDatabase(db => ({ bootstrapped: one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed === 1 }))),
+    bootstrapAdministrator: (input: BootstrapAdministratorInput) => safe(async () => {
+      const normalized = { login: loginName(input.login), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles) };
+      if (!normalized.roles.includes("Admin")) fail("INVALID_INPUT");
+      validateNewPassword(input.password);
+      database(db => { if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 0 || one(db, "SELECT id FROM employee_accounts LIMIT 1")) fail("ALREADY_BOOTSTRAPPED"); });
+      const hash = await nativeWork(() => hashPassword(input.password));
+      return database(db => db.transaction(() => {
+        if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 0 || one(db, "SELECT id FROM employee_accounts LIMIT 1")) return fail("ALREADY_BOOTSTRAPPED");
+        const created = createAccount(db, normalized, hash, false);
+        execute(db, "UPDATE application_metadata SET bootstrap_completed=1 WHERE singleton=1 AND bootstrap_completed=0");
+        audit(db, "AdministratorBootstrapped", created.id, created.id);
+        return employeeView(db, created);
+      }).immediate());
+    }),
+    login: (input: { login: string; password: string }) => safe(async () => {
+      const normalized = loginName(input.login);
+      if (!isPasswordInput(input.password)) return fail("INVALID_INPUT");
+      database(db => { if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1) fail("SETUP_REQUIRED"); });
+      admitAttempt("login", normalized);
+      const candidate = readonlyDatabase(db => one<EmployeeRow>(db, `${employeeSql} WHERE a.login=?`, normalized));
+      const valid = await nativeWork(() => verifyPassword(candidate?.password_hash ?? DUMMY_PASSWORD_HASH, input.password));
+      const result = database((db, datasetId) => db.transaction(() => {
+        const current = candidate ? employeeById(db, candidate.id) : undefined;
+        if (!valid || !current || !candidate || current.active !== 1 || current.auth_version !== candidate.auth_version || current.credential_version !== candidate.credential_version) return null;
+        const token = randomBytes(32).toString("base64url"), time = now(), id = randomUUID();
+        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)", id, digest(token), current.id, datasetId, options.runtimeInstanceId, current.auth_version, time, time, time + policy.absoluteMs, time + policy.idleMs, time);
+        execute(db, "DELETE FROM access_rate_buckets WHERE id=?", `account:login:${digest(normalized)}`);
+        audit(db, "LoginSucceeded", current.id, current.id);
+        const currentContext = context(db, datasetId, token) ?? fail("STORAGE_UNAVAILABLE");
+        return { token, session: sessionView(db, token, currentContext) };
+      }).immediate());
+      if (!result) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
+      return result;
+    }),
+    getSession: (token: string, { touch = false }: { touch?: boolean } = {}) => safeSync(() => (touch ? database : readonlyDatabase)((db, datasetId) => {
+      const action = () => {
+        const current = context(db, datasetId, token);
+        if (!current) return null;
+        if (touch && now() - current.session.last_activity_at >= 60_000) {
+          current.session.last_activity_at = now();
+          current.session.idle_expires_at = Math.min(current.session.absolute_expires_at, now() + policy.idleMs);
+          execute(db, "UPDATE employee_sessions SET last_activity_at=?,idle_expires_at=? WHERE id=?", current.session.last_activity_at, current.session.idle_expires_at, current.session.id);
+        }
+        return sessionView(db, token, current);
+      };
+      return touch ? db.transaction(action).immediate() : db.transaction(action).deferred();
+    })),
+    logout: (token: string) => safe(() => database((db, datasetId) => db.transaction(() => {
+      const current = context(db, datasetId, token);
+      if (!current) return;
+      execute(db, "UPDATE employee_sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL", now(), current.session.id);
+      audit(db, "LogoutCompleted", current.employee.id, current.employee.id);
+    }).immediate())),
+    reauthenticate: (token: string, currentPassword: string) => safe(async () => {
+      if (!isPasswordInput(currentPassword)) return fail("INVALID_INPUT");
+      const before = readonlyDatabase((db, datasetId) => db.transaction(() => requireContext(db, datasetId, token)).deferred());
+      admitAttempt("reauthenticate", before.employee.id);
+      const valid = await nativeWork(() => verifyPassword(before.employee.password_hash, currentPassword));
+      if (!valid) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
+      return database((db, datasetId) => db.transaction(() => {
+        const current = requireContext(db, datasetId, token);
+        if (current.employee.credential_version !== before.employee.credential_version) return fail("CONFLICT");
+        execute(db, "UPDATE employee_sessions SET reauthenticated_at=?,last_activity_at=?,idle_expires_at=? WHERE id=?", now(), now(), Math.min(current.session.absolute_expires_at, now() + policy.idleMs), current.session.id);
+        audit(db, "IdentityReconfirmed", current.employee.id, current.employee.id);
+        return sessionView(db, token, requireContext(db, datasetId, token));
+      }).immediate());
+    }),
+    changeOwnPassword: (token: string, input: ChangePasswordInput) => safe(async () => {
+      const id = commandId(input.commandId);
+      if (!isPasswordInput(input.currentPassword)) return fail("INVALID_INPUT");
+      validateNewPassword(input.newPassword);
+      if (input.currentPassword === input.newPassword) return fail("INVALID_INPUT");
+      const before = readonlyDatabase((db, datasetId) => db.transaction(() => requireContext(db, datasetId, token, "profile:write", true)).deferred());
+      const fingerprint = digest(JSON.stringify({ employeeId: before.employee.id }));
+      const previous = readonlyDatabase(db => storedCommand(db, before.employee.id, "password", id, fingerprint));
+      if (previous) {
+        await verifyExistingCommand(previous, input.newPassword);
+        readonlyDatabase((db, datasetId) => db.transaction(() => requireContext(db, datasetId, token, "profile:write", true)).deferred());
+        return;
+      }
+      admitAttempt("password", before.employee.id);
+      const valid = await nativeWork(() => verifyPassword(before.employee.password_hash, input.currentPassword));
+      if (!valid) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
+      const hash = await nativeWork(() => hashPassword(input.newPassword));
+      database((db, datasetId) => db.transaction(() => {
+        const current = requireContext(db, datasetId, token, "profile:write", true);
+        if (current.employee.credential_version !== before.employee.credential_version) return fail("CONFLICT");
+        if (storedCommand(db, current.employee.id, "password", id, fingerprint)) return fail("CONFLICT");
+        execute(db, "UPDATE password_credentials SET password_hash=?,version=version+1,must_change=0,changed_at=? WHERE employee_id=? AND version=?", hash, now(), current.employee.id, current.employee.credential_version);
+        execute(db, "UPDATE employee_accounts SET auth_version=auth_version+1,version=version+1,updated_at=? WHERE id=?", now(), current.employee.id);
+        revokeEmployeeSessions(db, current.employee.id);
+        saveCommand(db, current.employee.id, "password", id, fingerprint, null, hash);
+        audit(db, "PasswordChanged", current.employee.id, current.employee.id, "ALL_SESSIONS_REVOKED");
+      }).immediate());
+    }),
+    updateOwnProfile: (token: string, input: UpdateOwnProfileInput) => safe(() => {
+      const normalized = { displayName: displayName(input.displayName), locale: locale(input.locale), expectedVersion: expectedVersion(input.expectedVersion) };
+      const id = commandId(input.commandId), fingerprint = digest(JSON.stringify(normalized));
+      return database((db, datasetId) => db.transaction(() => {
+        const current = requireContext(db, datasetId, token, "profile:write", true);
+        const previous = storedCommand(db, current.employee.id, "profile", id, fingerprint);
+        if (!previous) {
+          if (current.employee.version !== normalized.expectedVersion) return fail("CONFLICT");
+          execute(db, "UPDATE employee_accounts SET display_name=?,locale=?,version=version+1,updated_at=? WHERE id=? AND version=?", normalized.displayName, normalized.locale, now(), current.employee.id, normalized.expectedVersion);
+          saveCommand(db, current.employee.id, "profile", id, fingerprint, null);
+          audit(db, "ProfileChanged", current.employee.id, current.employee.id, "CONFIRMED_PROFILE_VERSION");
+        }
+        return sessionView(db, token, requireContext(db, datasetId, token, "profile:write", true));
+      }).immediate());
+    }),
+    listEmployees: (token: string) => safe(() => readonlyDatabase((db, datasetId) => db.transaction(() => {
+      requireContext(db, datasetId, token, "staff:read");
+      return many<EmployeeRow>(db, `${employeeSql} ORDER BY a.login`).map(row => employeeView(db, row));
+    }).deferred())),
+    createEmployee: (token: string, input: CreateEmployeeInput) => safe(async () => {
+      const normalized = { login: loginName(input.login), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles) };
+      const id = commandId(input.commandId), fingerprint = digest(JSON.stringify(normalized));
+      validateNewPassword(input.password);
+      const before = readonlyDatabase((db, datasetId) => db.transaction(() => requireContext(db, datasetId, token, "staff:manage", false, true)).deferred());
+      const previous = readonlyDatabase(db => storedCommand(db, before.employee.id, "create", id, fingerprint));
+      if (previous) {
+        await verifyExistingCommand(previous, input.password);
+        return readonlyDatabase((db, datasetId) => db.transaction(() => {
+          requireContext(db, datasetId, token, "staff:manage", false, true);
+          return JSON.parse(previous.response_json) as AccessEmployee;
+        }).deferred());
+      }
+      const hash = await nativeWork(() => hashPassword(input.password));
+      const result = database((db, datasetId) => db.transaction(() => {
+        const current = requireContext(db, datasetId, token, "staff:manage", false, true);
+        const repeated = storedCommand(db, current.employee.id, "create", id, fingerprint);
+        if (repeated) return { kind: "repeat" as const, command: repeated };
+        const created = createAccount(db, normalized, hash, true);
+        const view = employeeView(db, created);
+        saveCommand(db, current.employee.id, "create", id, fingerprint, view, hash);
+        audit(db, "EmployeeCreated", current.employee.id, created.id, "TEMPORARY_PASSWORD_REQUIRES_CHANGE");
+        return { kind: "created" as const, view };
+      }).immediate());
+      if (result.kind === "repeat") {
+        await verifyExistingCommand(result.command, input.password);
+        return readonlyDatabase((db, datasetId) => db.transaction(() => {
+          requireContext(db, datasetId, token, "staff:manage", false, true);
+          return JSON.parse(result.command.response_json) as AccessEmployee;
+        }).deferred());
+      }
+      return result.view;
+    }),
+    updateEmployee: (token: string, input: UpdateEmployeeInput) => safe(() => {
+      const normalized = { id: commandId(input.id), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles), active: input.active, expectedVersion: expectedVersion(input.expectedVersion) };
+      if (typeof normalized.active !== "boolean") return fail("INVALID_INPUT");
+      const id = commandId(input.commandId), fingerprint = digest(JSON.stringify(normalized));
+      return database((db, datasetId) => db.transaction(() => {
+        const current = requireContext(db, datasetId, token, "staff:manage", false, true);
+        const previous = storedCommand(db, current.employee.id, "update", id, fingerprint);
+        if (previous) return JSON.parse(previous.response_json) as AccessEmployee;
+        const target = employeeById(db, normalized.id);
+        if (!target || target.version !== normalized.expectedVersion) return fail("CONFLICT");
+        const previousRoles = employeeRoles(db, target.id);
+        const accessChanged = target.active !== Number(normalized.active) || JSON.stringify(previousRoles) !== JSON.stringify(normalized.roles);
+        if (target.active === 1 && target.must_change === 0 && previousRoles.includes("Admin") && (!normalized.active || !normalized.roles.includes("Admin"))) {
+          const remaining = one<{ count: number }>(db, `SELECT COUNT(DISTINCT a.id) AS count FROM employee_accounts a JOIN employee_roles r ON r.employee_id=a.id JOIN password_credentials c ON c.employee_id=a.id WHERE a.active=1 AND c.must_change=0 AND r.role='Admin' AND a.id<>?`, target.id)?.count ?? 0;
+          if (remaining === 0) return fail("LAST_ADMINISTRATOR");
+        }
+        execute(db, "UPDATE employee_accounts SET display_name=?,locale=?,active=?,version=version+1,auth_version=auth_version+?,updated_at=? WHERE id=? AND version=?", normalized.displayName, normalized.locale, Number(normalized.active), accessChanged ? 1 : 0, now(), target.id, normalized.expectedVersion);
+        roleWrite(db, target.id, normalized.roles);
+        if (accessChanged) revokeEmployeeSessions(db, target.id);
+        const updated = employeeById(db, target.id) ?? fail("STORAGE_UNAVAILABLE"), view = employeeView(db, updated);
+        saveCommand(db, current.employee.id, "update", id, fingerprint, view);
+        audit(db, "EmployeeChanged", current.employee.id, target.id, `${accessChanged ? "ACCESS_CHANGED" : "PROFILE_CHANGED"}_VERSION_${updated.version}`);
+        return view;
+      }).immediate());
+    }),
+    listSecurityEvents: (token: string, { limit = 50 }: { limit?: number } = {}) => safe(() => {
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return fail("INVALID_INPUT");
+      return readonlyDatabase((db, datasetId) => db.transaction(() => {
+        requireContext(db, datasetId, token, "security:read");
+        return many<{ id: string; occurred_at: number; event: string; actor_id: string | null; target_id: string | null; reason: string }>(db, "SELECT id,occurred_at,event,actor_id,target_id,reason FROM access_security_events ORDER BY occurred_at DESC,id DESC LIMIT ?", limit)
+          .map(row => ({ id: row.id, occurredAt: row.occurred_at, event: row.event, actorId: row.actor_id, targetId: row.target_id, reason: row.reason } satisfies SecurityEventView));
+      }).deferred());
+    }),
+  };
+}
+
+export type StaffAccessService = ReturnType<typeof createStaffAccess>;

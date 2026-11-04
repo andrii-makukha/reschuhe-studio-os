@@ -7,7 +7,7 @@ import { getLocaleSnapshot, getServerLocaleSnapshot, setPreferredLocale, subscri
 type Localization = {
   locale: Locale;
   messages: ReturnType<typeof getMessages>;
-  setLocale: (locale: Locale) => void;
+  setLocale: (locale: Locale, options?: { persist?: boolean }) => void;
 };
 
 const LocalizationContext = createContext<Localization | null>(null);

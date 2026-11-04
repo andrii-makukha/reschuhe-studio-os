@@ -1,0 +1,202 @@
+npm notice run reschuhe-studio-os@0.0.0 verify
+npm notice run npm run typecheck && npm run lint && npm test && npm run check:workspace && npm run build && npm run test:e2e && npm run test:lifecycle && npm run test:cookies && npm run test:access-lifecycle
+npm notice run reschuhe-studio-os@0.0.0 typecheck
+npm notice run NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit
+Generating route types...
+✓ Types generated successfully
+npm notice run reschuhe-studio-os@0.0.0 lint
+npm notice run eslint . --max-warnings 0
+npm notice run reschuhe-studio-os@0.0.0 test
+npm notice run vitest run
+
+ RUN  v5.0.4 /Users/andriimakukha/Desktop/ReSchuhe-Studio-OS/01-Application
+
+
+ Test Files  9 passed (9)
+      Tests  128 passed (128)
+   Start at  12:51:45
+   Duration  17.75s (tests 96%, import 3%)
+
+npm notice run reschuhe-studio-os@0.0.0 check:workspace
+npm notice run node scripts/check-workspace.mjs
+PASS workspace path, Git boundary, ignore rules, no remote; obvious-secret patterns checked in 243 candidate files (not a complete security audit).
+npm notice run reschuhe-studio-os@0.0.0 build
+npm notice run NEXT_TELEMETRY_DISABLED=1 next build
+▲ Next.js 16.4.1 (Turbopack)
+✓ Running next.config.ts took 15ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 374ms
+  Running TypeScript ...
+  Finished TypeScript in 1083ms ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/1) ...
+✓ Generating static pages using 9 workers (1/1) in 188ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /[workspace]
+├ ƒ /[workspace]/[record]
+├ ƒ /access-denied
+├ ƒ /api/staff-access/[operation]
+└ ƒ /login
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+
+npm notice run reschuhe-studio-os@0.0.0 test:e2e
+npm notice run node --conditions=react-server --import tsx scripts/run-browser-tests.ts
+[WebServer] npm notice run reschuhe-studio-os@0.0.0 start
+[WebServer] npm notice run node scripts/local-server.mjs start --port 4318
+[WebServer] (node:92937) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 19 tests using 1 worker
+
+(node:92938) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/browser/foundation.spec.ts:12:1 › DE → RU → DE, persistence after browser page reopening, semantic language and keyboard (774ms)
+  ✓   2 [chromium] › tests/browser/foundation.spec.ts:43:1 › works when browser storage is denied (360ms)
+  ✓   3 [chromium] › tests/browser/foundation.spec.ts:52:1 › installed interface uses loopback only with all external network requests blocked (1.3s)
+  ✓   4 [chromium] › tests/browser/foundation.spec.ts:80:1 › production binds only IPv4 loopback, returns security headers and rejects hostile Host / Origin (323ms)
+  ✓   5 [chromium] › tests/browser/foundation.spec.ts:95:1 › DE and RU responsive layout, reduced motion, contrast and basic accessibility (2.6s)
+  ✓   6 [chromium] › tests/browser/foundation.spec.ts:113:1 › language preference survives a complete browser process restart (894ms)
+  ✓   7 [chromium] › tests/browser/workspace.spec.ts:33:1 › every workspace has a direct route, a single shell and correct current navigation (741ms)
+  ✓   8 [chromium] › tests/browser/workspace.spec.ts:52:1 › DEMO is opt-in, preserves list context, and resets on reload without business persistence (544ms)
+  ✓   9 [chromium] › tests/browser/workspace.spec.ts:86:1 › customer type filter uses the same organization record and confirmed asset history keeps visits separate (480ms)
+  ✓  10 [chromium] › tests/browser/workspace.spec.ts:104:1 › drafts remain separate per customer, processing keeps the chosen order, and organization returns to its source list (1.1s)
+  ✓  11 [chromium] › tests/browser/workspace.spec.ts:140:1 › draft keeps exact unfinished values across DE/RU, validates locally and returns focus (793ms)
+  ✓  12 [chromium] › tests/browser/workspace.spec.ts:166:1 › B2B context retains 30 accepted pairs, 22 ready and 8 processing without invented individual assets (575ms)
+  ✓  13 [chromium] › tests/browser/workspace.spec.ts:184:1 › empty customer history, filtered empty result and planned module remain distinct (471ms)
+  ✓  14 [chromium] › tests/browser/workspace.spec.ts:199:1 › controlled error and loading examples are explicit, resettable and preserve processing context (581ms)
+  ✓  15 [chromium] › tests/browser/workspace.spec.ts:224:1 › mobile navigation is keyboard accessible, closes with Escape and returns focus (409ms)
+  ✓  16 [chromium] › tests/browser/workspace.spec.ts:244:1 › dense DEMO table remains usable in short windows and at 200 percent text scale (2.9s)
+  ✓  17 [chromium] › tests/browser/workspace.spec.ts:267:1 › customer list return context survives B2C/B2B cross-navigation and organization order history (971ms)
+  ✓  18 [chromium] › tests/browser/workspace.spec.ts:294:1 › navigation dialog stays readable and keyboard accessible across the desktop breakpoint (594ms)
+  ✓  19 [chromium] › tests/browser/workspace.spec.ts:314:1 › pair quantities use correct German and Russian noun forms in the workspace (381ms)
+
+  19 passed (17.9s)
+[WebServer] npm notice run reschuhe-studio-os@0.0.0 start
+[WebServer] npm notice run node scripts/local-server.mjs start --port 4318
+[WebServer] (node:93032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 22 tests using 1 worker
+
+(node:93033) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/browser/access-cookie-race.spec.ts:9:1 › an invalid-session GET does not mutate the authentication cookie (73ms)
+  ✓   2 [chromium] › tests/browser/access-cookie-race.spec.ts:21:1 › a delayed real invalid-session GET cannot erase a newer browser login cookie (270ms)
+  ✓   3 [chromium] › tests/browser/access-http.spec.ts:14:1 › anonymous requests cannot read employees or bypass protected pages, registration or setup (131ms)
+  ✓   4 [chromium] › tests/browser/access-http.spec.ts:29:1 › actual HTTP rejects missing/null/foreign Origin, forged CSRF, authority fields and oversized bodies (257ms)
+  ✓   5 [chromium] › tests/browser/access-http.spec.ts:47:1 › login uses a cookie-bound CSRF challenge and the session stays in HttpOnly loopback cookies (368ms)
+  ✓   6 [chromium] › tests/browser/access-http.spec.ts:65:1 › each role is enforced for API methods and direct record routes (1.2s)
+  ✓   7 [chromium] › tests/browser/access-http.spec.ts:83:1 › server commands prevent stale concurrent updates and replay creates only one temporary account (575ms)
+  ✓   8 [chromium] › tests/browser/staff-access.spec.ts:39:1 › anonymous DE/RU login preserves guest language, accepts paste, masks secrets and reports generic failure (1.2s)
+  ✓   9 [chromium] › tests/browser/staff-access.spec.ts:85:1 › temporary employee must change password, mismatch relocalizes and logout clears the prior username (1.7s)
+  ✓  10 [chromium] › tests/browser/staff-access.spec.ts:118:1 › administrator creates, edits role checkboxes and deactivates an employee through settings (2.6s)
+  ✓  11 [chromium] › tests/browser/staff-access.spec.ts:166:3 › admin navigation and direct page access follow server permissions (321ms)
+  ✓  12 [chromium] › tests/browser/staff-access.spec.ts:166:3 › management navigation and direct page access follow server permissions (300ms)
+  ✓  13 [chromium] › tests/browser/staff-access.spec.ts:166:3 › reception navigation and direct page access follow server permissions (301ms)
+  ✓  14 [chromium] › tests/browser/staff-access.spec.ts:166:3 › processing navigation and direct page access follow server permissions (813ms)
+  ✓  15 [chromium] › tests/browser/staff-access.spec.ts:193:1 › cross-tab logout and another account discard previous DEMO drafts including browser history (1.0s)
+  ✓  16 [chromium] › tests/browser/staff-access.spec.ts:230:1 › confirmed employee locale survives reload and login without overwriting the guest preference (700ms)
+  ✓  17 [chromium] › tests/browser/staff-access.spec.ts:251:1 › reauthentication continues one UI create with its original commandId and one committed employee (794ms)
+  ✓  18 [chromium] › tests/browser/staff-access.spec.ts:285:1 › delayed same-session activity cannot revert a confirmed employee locale (418ms)
+  ✓  19 [chromium] › tests/browser/staff-access.spec.ts:321:1 › a delayed genuine 401 from the previous session cannot clear a newly signed-in account (631ms)
+  ✓  20 [chromium] › tests/browser/staff-access.spec.ts:369:1 › an abandoned cross-tab identity transition stays closed and offers explicit recovery (375ms)
+  ✓  21 [chromium] › tests/browser/staff-access.spec.ts:390:1 › history revalidation retains volatile workspace only after confirming the same server context (366ms)
+  ✓  22 [chromium] › tests/browser/staff-access.spec.ts:424:1 › history revalidation discards the workspace when the server revokes its session (687ms)
+
+  22 passed (16.1s)
+[WebServer] npm notice run reschuhe-studio-os@0.0.0 start
+[WebServer] npm notice run node scripts/local-server.mjs start --port 4318
+[WebServer] (node:93098) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 19 tests using 1 worker
+
+(node:93099) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [webkit] › tests/browser/foundation.spec.ts:12:1 › DE → RU → DE, persistence after browser page reopening, semantic language and keyboard (1.3s)
+  ✓   2 [webkit] › tests/browser/foundation.spec.ts:43:1 › works when browser storage is denied (517ms)
+  ✓   3 [webkit] › tests/browser/foundation.spec.ts:52:1 › installed interface uses loopback only with all external network requests blocked (1.5s)
+  ✓   4 [webkit] › tests/browser/foundation.spec.ts:80:1 › production binds only IPv4 loopback, returns security headers and rejects hostile Host / Origin (474ms)
+  ✓   5 [webkit] › tests/browser/foundation.spec.ts:95:1 › DE and RU responsive layout, reduced motion, contrast and basic accessibility (3.9s)
+  ✓   6 [webkit] › tests/browser/foundation.spec.ts:113:1 › language preference survives a complete browser process restart (1.3s)
+  ✓   7 [webkit] › tests/browser/workspace.spec.ts:33:1 › every workspace has a direct route, a single shell and correct current navigation (1.1s)
+  ✓   8 [webkit] › tests/browser/workspace.spec.ts:52:1 › DEMO is opt-in, preserves list context, and resets on reload without business persistence (717ms)
+  ✓   9 [webkit] › tests/browser/workspace.spec.ts:86:1 › customer type filter uses the same organization record and confirmed asset history keeps visits separate (688ms)
+  ✓  10 [webkit] › tests/browser/workspace.spec.ts:104:1 › drafts remain separate per customer, processing keeps the chosen order, and organization returns to its source list (1.4s)
+  ✓  11 [webkit] › tests/browser/workspace.spec.ts:140:1 › draft keeps exact unfinished values across DE/RU, validates locally and returns focus (1.1s)
+  ✓  12 [webkit] › tests/browser/workspace.spec.ts:166:1 › B2B context retains 30 accepted pairs, 22 ready and 8 processing without invented individual assets (780ms)
+  ✓  13 [webkit] › tests/browser/workspace.spec.ts:184:1 › empty customer history, filtered empty result and planned module remain distinct (649ms)
+  ✓  14 [webkit] › tests/browser/workspace.spec.ts:199:1 › controlled error and loading examples are explicit, resettable and preserve processing context (717ms)
+  ✓  15 [webkit] › tests/browser/workspace.spec.ts:224:1 › mobile navigation is keyboard accessible, closes with Escape and returns focus (510ms)
+  ✓  16 [webkit] › tests/browser/workspace.spec.ts:244:1 › dense DEMO table remains usable in short windows and at 200 percent text scale (4.3s)
+  ✓  17 [webkit] › tests/browser/workspace.spec.ts:267:1 › customer list return context survives B2C/B2B cross-navigation and organization order history (1.1s)
+  ✓  18 [webkit] › tests/browser/workspace.spec.ts:294:1 › navigation dialog stays readable and keyboard accessible across the desktop breakpoint (815ms)
+  ✓  19 [webkit] › tests/browser/workspace.spec.ts:314:1 › pair quantities use correct German and Russian noun forms in the workspace (515ms)
+
+  19 passed (24.5s)
+[WebServer] npm notice run reschuhe-studio-os@0.0.0 start
+[WebServer] npm notice run node scripts/local-server.mjs start --port 4318
+[WebServer] (node:93219) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 22 tests using 1 worker
+
+(node:93220) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [webkit] › tests/browser/access-cookie-race.spec.ts:9:1 › an invalid-session GET does not mutate the authentication cookie (323ms)
+  ✓   2 [webkit] › tests/browser/access-cookie-race.spec.ts:21:1 › a delayed real invalid-session GET cannot erase a newer browser login cookie (484ms)
+  ✓   3 [webkit] › tests/browser/access-http.spec.ts:14:1 › anonymous requests cannot read employees or bypass protected pages, registration or setup (277ms)
+  ✓   4 [webkit] › tests/browser/access-http.spec.ts:29:1 › actual HTTP rejects missing/null/foreign Origin, forged CSRF, authority fields and oversized bodies (432ms)
+  ✓   5 [webkit] › tests/browser/access-http.spec.ts:47:1 › login uses a cookie-bound CSRF challenge and the session stays in HttpOnly loopback cookies (667ms)
+  ✓   6 [webkit] › tests/browser/access-http.spec.ts:65:1 › each role is enforced for API methods and direct record routes (1.4s)
+  ✓   7 [webkit] › tests/browser/access-http.spec.ts:83:1 › server commands prevent stale concurrent updates and replay creates only one temporary account (755ms)
+  ✓   8 [webkit] › tests/browser/staff-access.spec.ts:39:1 › anonymous DE/RU login preserves guest language, accepts paste, masks secrets and reports generic failure (1.5s)
+  ✓   9 [webkit] › tests/browser/staff-access.spec.ts:85:1 › temporary employee must change password, mismatch relocalizes and logout clears the prior username (1.8s)
+  ✓  10 [webkit] › tests/browser/staff-access.spec.ts:118:1 › administrator creates, edits role checkboxes and deactivates an employee through settings (3.3s)
+  ✓  11 [webkit] › tests/browser/staff-access.spec.ts:166:3 › admin navigation and direct page access follow server permissions (500ms)
+  ✓  12 [webkit] › tests/browser/staff-access.spec.ts:166:3 › management navigation and direct page access follow server permissions (467ms)
+  ✓  13 [webkit] › tests/browser/staff-access.spec.ts:166:3 › reception navigation and direct page access follow server permissions (464ms)
+  ✓  14 [webkit] › tests/browser/staff-access.spec.ts:166:3 › processing navigation and direct page access follow server permissions (1.2s)
+  ✓  15 [webkit] › tests/browser/staff-access.spec.ts:193:1 › cross-tab logout and another account discard previous DEMO drafts including browser history (1.3s)
+  ✓  16 [webkit] › tests/browser/staff-access.spec.ts:230:1 › confirmed employee locale survives reload and login without overwriting the guest preference (902ms)
+  ✓  17 [webkit] › tests/browser/staff-access.spec.ts:251:1 › reauthentication continues one UI create with its original commandId and one committed employee (978ms)
+  ✓  18 [webkit] › tests/browser/staff-access.spec.ts:285:1 › delayed same-session activity cannot revert a confirmed employee locale (601ms)
+  ✓  19 [webkit] › tests/browser/staff-access.spec.ts:321:1 › a delayed genuine 401 from the previous session cannot clear a newly signed-in account (761ms)
+  ✓  20 [webkit] › tests/browser/staff-access.spec.ts:369:1 › an abandoned cross-tab identity transition stays closed and offers explicit recovery (509ms)
+  ✓  21 [webkit] › tests/browser/staff-access.spec.ts:390:1 › history revalidation retains volatile workspace only after confirming the same server context (492ms)
+  ✓  22 [webkit] › tests/browser/staff-access.spec.ts:424:1 › history revalidation discards the workspace when the server revokes its session (807ms)
+
+  22 passed (21.4s)
+npm notice run reschuhe-studio-os@0.0.0 test:lifecycle
+npm notice run node scripts/check-server-lifecycle.mjs
+PASS dev launch 1: HTTP200, rendered DE, IPv4 loopback only
+PASS dev stop 1: process exited and test port released
+PASS dev launch 2: HTTP200, rendered DE, IPv4 loopback only
+PASS dev stop 2: process exited and test port released
+PASS start launch 1: HTTP200, rendered DE, IPv4 loopback only
+PASS start stop 1: process exited and test port released
+PASS start launch 2: HTTP200, rendered DE, IPv4 loopback only
+PASS start stop 2: process exited and test port released
+PASS runtime checks preserved persistent studio-data bytes/mtimes and nonempty WAL; transient SHM/empty WAL excluded
+npm notice run reschuhe-studio-os@0.0.0 test:cookies
+npm notice run node scripts/check-loopback-cookies.mjs
+PASS chromium: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie
+PASS webkit: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie
+npm notice run reschuhe-studio-os@0.0.0 test:access-lifecycle
+npm notice run node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts
+PASS explicit-only setup: migrated test dataset has no administrator and no implicit GET/bootstrap
+PASS actual server restart revokes old session, preserves accounts and employee RU locale, requires fresh login
+PASS chromium: missing database shows safe DE/RU unavailable UI; workspace stays closed
+PASS webkit: missing database shows safe DE/RU unavailable UI; workspace stays closed
+PASS chromium: corrupt database shows safe DE/RU unavailable UI; workspace stays closed
+PASS webkit: corrupt database shows safe DE/RU unavailable UI; workspace stays closed
+PASS missing and corrupt database fail closed through actual HTTP without creating or repairing a database

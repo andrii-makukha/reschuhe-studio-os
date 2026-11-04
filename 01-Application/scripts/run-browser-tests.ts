@@ -1,0 +1,68 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { createAccessTestRoot } from '../tests/support/access-test-root';
+import { createStaffAccess } from '../src/server/staff-access/staff-access-service';
+import type { AccessRole } from '../src/staff-access/access-contract';
+
+const forwarded:string[]=[],requested:string[]=[];
+const args=process.argv.slice(2);
+for(let index=0;index<args.length;index++){
+  const argument=args[index]!;
+  if(argument==='--project')requested.push(args[++index]??'');
+  else if(argument.startsWith('--project='))requested.push(argument.slice('--project='.length));
+  else forwarded.push(argument);
+}
+const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
+if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
+const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
+const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
+  {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
+  {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
+];
+const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));
+const results:Record<string,unknown>[]=[];
+let child:ReturnType<typeof spawn>|undefined,interrupted=false;
+const stop=()=>{interrupted=true;child?.kill('SIGTERM');};
+process.once('SIGINT',stop);process.once('SIGTERM',stop);
+try{
+  for(const {project,scope,files} of runs){
+    if(interrupted)break;
+    // Each browser/suite owns a physical dataset. Real global rate limits remain unchanged; unrelated suites do not consume each other's budget.
+    const fixture=createAccessTestRoot();
+    try{
+      const service=createStaffAccess(fixture.settings,{runtimeInstanceId:randomUUID()});
+      const credentials:Record<string,{login:string;password:string;id:string}>={};
+      const secret=()=>randomBytes(32).toString('base64url'),password=secret();
+      const owner=await service.bootstrapAdministrator({login:'test-owner',displayName:'TEST Owner',locale:'de',roles:['Admin','Management'],password});
+      credentials.owner={login:owner.login,password,id:owner.id};
+      const administrator=await service.login(credentials.owner);
+      const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
+      for(const [name,roles]of accounts){
+        const temporary=secret(),finalPassword=secret();
+        const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
+        const first=await service.login({login:employee.login,password:temporary});
+        await service.changeOwnPassword(first.token,{currentPassword:temporary,newPassword:finalPassword,commandId:randomUUID()});
+        credentials[name]={login:employee.login,password:finalPassword,id:employee.id};
+      }
+      const secretsFile=path.join(fixture.root,'browser-fixtures.json');
+      fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
+      child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...forwarded],{
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope},
+      });
+      const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
+      const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}.json`);
+      let statistics:unknown=null;
+      try{statistics=JSON.parse(fs.readFileSync(reportPath,'utf8')).stats;}catch{/* An incomplete runner still reports its failure. */}
+      results.push({project,scope,exitCode:code,statistics});
+      if(code!==0)process.exitCode=1;
+      child=undefined;
+    }finally{fixture.cleanup();}
+  }
+}finally{
+  process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);
+  if(interrupted)process.exitCode=1;
+  fs.mkdirSync('test-results',{recursive:true});
+  fs.writeFileSync('test-results/browser-run-summary.json',JSON.stringify({interrupted,results},null,2)+'\n');
+}

@@ -12,14 +12,19 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "node --conditions=react-server --import tsx scripts/run-browser-tests.ts",
     "storage:init": "node --conditions=react-server --import tsx scripts/initialize-storage.ts",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run check:workspace && npm run build && npm run test:e2e && npm run test:lifecycle",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:workspace && npm run build && npm run test:e2e && npm run test:lifecycle && npm run test:cookies && npm run test:access-lifecycle",
     "check:workspace": "node scripts/check-workspace.mjs",
-    "test:lifecycle": "node scripts/check-server-lifecycle.mjs"
+    "test:lifecycle": "node scripts/check-server-lifecycle.mjs",
+    "staff:prepare": "node --conditions=react-server --import tsx scripts/prepare-staff-access.ts",
+    "staff:bootstrap": "node --conditions=react-server --import tsx scripts/bootstrap-staff-administrator.ts",
+    "test:cookies": "node scripts/check-loopback-cookies.mjs",
+    "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts"
   },
   "dependencies": {
     "@next/env": "16.4.1",
+    "argon2": "0.45.2",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.4",
     "next": "16.4.1",

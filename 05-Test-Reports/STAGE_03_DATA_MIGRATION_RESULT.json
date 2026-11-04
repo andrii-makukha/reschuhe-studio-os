@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "tables": [
+    "access_commands",
+    "access_hash_leases",
+    "access_rate_buckets",
+    "access_security_events",
+    "application_metadata",
+    "employee_accounts",
+    "employee_roles",
+    "employee_sessions",
+    "password_credentials",
+    "schema_migrations"
+  ],
+  "accountCount": 0,
+  "sessionCount": 0,
+  "bootstrapCompleted": 0,
+  "environment": "development",
+  "customerFilesPreserved": true,
+  "backups": [
+    {
+      "manifest": "02-Studio-Data/Backups/staff-access-2026-11-04T11-06-30-390Z-12fdbafa-1555-43d4-b568-d1cad922a773.sqlite.manifest.json",
+      "schemaVersion": 0,
+      "restoreVerified": true,
+      "sha256": "00c0abb6fe1b977c62d73fc0594b2e1616051f01159a502a9de083eb2dab10f0"
+    }
+  ],
+  "originalNonDatabaseFilesPreserved": true,
+  "customerFileCount": 1,
+  "databaseBeforeSha256": "bfd6a9ff5911e04c037057d5ebe299dca96e198138f2fe0d904a1e842487cad7",
+  "databaseAfterSha256": "46d5dd32fa5dffcf08806ae0c2cc984686bbd044c87cd96c09848eb17950e763",
+  "expectedChangedFiles": [
+    "02-Studio-Data/Database/reschuhe-studio.sqlite"
+  ],
+  "expectedNewFiles": [
+    "02-Studio-Data/.studio-environment.json",
+    "02-Studio-Data/Backups/staff-access-2026-11-04T11-06-30-390Z-12fdbafa-1555-43d4-b568-d1cad922a773.sqlite",
+    "02-Studio-Data/Backups/staff-access-2026-11-04T11-06-30-390Z-12fdbafa-1555-43d4-b568-d1cad922a773.sqlite.manifest.json",
+    "02-Studio-Data/Database/reschuhe-studio.sqlite-shm",
+    "02-Studio-Data/Database/reschuhe-studio.sqlite-wal"
+  ]
+}

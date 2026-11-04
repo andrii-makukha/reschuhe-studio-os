@@ -1,12 +1,19 @@
 # Разработка и установленное приложение
 
+## Реализация Stage03 — 04.11.2026
+
+Staff Access принимает только точный соседний development-корень02-Studio-Data и изолированные test-потомки project/.test-work с приватным маркером и совпадающей DB metadata. NODE_ENV не выбирает dataset. Production/неизвестные пути отклоняются до записи; обычный запуск не создает отсутствующую базу. Это реализованный локальный guard, а не SSD migration, production-перенос или desktop process capability.
+
+[Полное руководство по доступу сотрудников](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Итоговые проверки и факт настройки рабочего набора фиксируются отдельно; этот раздел не объявляет production readiness.
+
+
 Дата: 2026-10-15. **STAGE 01 — PROPOSED / OWNER REVIEW.** Это проект архитектуры, не реализованная бизнес-функция.
 
 FINAL PRODUCT: Standalone macOS Application (.app)
 
 NO TERMINAL REQUIRED FOR DAILY USE
 
-CURRENT IMPLEMENTATION: Architecture Planned / Desktop Packaging Not Implemented
+CURRENT IMPLEMENTATION: Local Stage03 Staff Access Code Implemented / Expects Local Setup / Desktop Packaging Not Implemented
 
 | Область | Разработка сейчас | Будущая установленная система |
 | --- | --- | --- |

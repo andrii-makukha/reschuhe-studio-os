@@ -1,5 +1,12 @@
 # Реализация интерфейсного фундамента Studio OS
 
+## Реализация Stage03 — 04.11.2026
+
+Существующий Stage02-каркас дополнен реальным staff-входом, текущим сотрудником, ограниченным меню, DAL-отказом страниц, собственным профилем и staff settings. Auth/API находятся в отдельном server-only модуле; DEMO остается синтетическим и не пишет заказы. WorkspaceProvider keyed по session contextId, чтобы другой вход не наследовал DEMO/черновики. Описания отсутствия auth ниже относятся к историческому объему Stage02; фактический Stage03-контракт и pending local setup приведены отдельно.
+
+[Полное руководство по доступу сотрудников](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Итоговые проверки и факт настройки рабочего набора фиксируются отдельно; этот раздел не объявляет production readiness.
+
+
 4 ноября 2026 · STAGE 02 — Operational UI Foundation & Application Shell.
 
 **Статус этапа: READY FOR OWNER REVIEW.** Реализация и выполненные проверки зафиксированы в [отчёте Stage 02](../../05-Test-Reports/STAGE_02_UI_FOUNDATION_REPORT.md). Этот документ не является подтверждением production readiness.

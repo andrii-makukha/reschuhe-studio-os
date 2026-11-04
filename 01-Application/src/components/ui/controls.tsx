@@ -25,13 +25,40 @@ export function StatePanel({ title, description, action, kind = "empty" }: { tit
 }
 export function Dialog({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const lastInteraction = useRef<HTMLElement | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
   const titleId = useId();
   useEffect(() => {
+    // Pointer activation does not focus buttons in WebKit. Remember the actual trigger
+    // before React opens the modal, rather than relying only on activeElement.
+    const rememberTrigger = (event: Event) => {
+      if (ref.current?.open || !(event.target instanceof Element)) return;
+      const target = event.target.closest("button, a[href], input, select, textarea, [tabindex]");
+      lastInteraction.current = target instanceof HTMLElement ? target : null;
+    };
+    document.addEventListener("pointerdown", rememberTrigger, true);
+    document.addEventListener("keydown", rememberTrigger, true);
+    return () => {
+      document.removeEventListener("pointerdown", rememberTrigger, true);
+      document.removeEventListener("keydown", rememberTrigger, true);
+    };
+  }, []);
+  useEffect(() => {
     const dialog = ref.current;
-    if (open && dialog && !dialog.open) dialog.showModal();
-    else if (!open && dialog?.open) dialog.close();
+    if (open && dialog && !dialog.open) {
+      const active = document.activeElement;
+      returnFocus.current = lastInteraction.current ?? (active instanceof HTMLElement ? active : null);
+      lastInteraction.current = null;
+      dialog.showModal();
+    } else if (!open && dialog?.open) dialog.close();
   }, [open]);
-  return <dialog className="dialog" ref={ref} aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); onClose(); }}><div className="dialog-heading"><h2 id={titleId}>{title}</h2><Button variant="ghost" onClick={onClose}>{closeLabel}</Button></div>{children}</dialog>;
+  function restoreFocus() {
+    if (ref.current?.open) return;
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    if (target?.isConnected && !target.matches(":disabled") && !target.closest("dialog:not([open])") && target.getClientRects().length) target.focus({ preventScroll: true });
+  }
+  return <dialog className="dialog" ref={ref} aria-labelledby={titleId} onClose={restoreFocus} onCancel={(event) => { event.preventDefault(); onClose(); }}><div className="dialog-heading"><h2 id={titleId}>{title}</h2><Button variant="ghost" onClick={onClose}>{closeLabel}</Button></div>{children}</dialog>;
 }
 export type Column<T> = { id: string; heading: string; numeric?: boolean; render: (row: T) => ReactNode };
 export function DataTable<T extends { id: string }>({ caption, columns, rows, selectedId }: { caption: string; columns: readonly Column<T>[]; rows: readonly T[]; selectedId?: string }) {

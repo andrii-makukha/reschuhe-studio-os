@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
+import type { AccessSession } from "@/staff-access/access-contract";
+import { SESSION_COOKIE } from "@/server/staff-access-http/request-guards";
+import { staffAccessRuntime } from "@/server/staff-access-http/access-runtime";
 import { LocalizationProvider } from "@/localization/localization-provider";
 import { getMessages } from "@/localization/messages";
 import { ApplicationShell } from "@/components/application-shell";
-import { WorkspaceProvider } from "@/workspaces/workspace-provider";
+import { AccessProvider, AccessWorkspaceBoundary } from "@/staff-access/access-provider";
 import { getSystemStatus } from "@/server/system/system-status";
 import "./globals.css";
 
@@ -24,11 +28,16 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  let initialSession: AccessSession | null = null;
+  try {
+    const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    initialSession = token ? staffAccessRuntime().service.getSession(token) : null;
+  } catch { /* Public setup/unavailable state is rechecked by AccessProvider; no fallback identity. */ }
   return (
     <html lang="de">
       <body className={onest.variable}>
-        <LocalizationProvider><WorkspaceProvider status={getSystemStatus()}><ApplicationShell>{children}</ApplicationShell></WorkspaceProvider></LocalizationProvider>
+        <LocalizationProvider><AccessProvider initialSession={initialSession}><AccessWorkspaceBoundary status={getSystemStatus()}><ApplicationShell>{children}</ApplicationShell></AccessWorkspaceBoundary></AccessProvider></LocalizationProvider>
       </body>
     </html>
   );

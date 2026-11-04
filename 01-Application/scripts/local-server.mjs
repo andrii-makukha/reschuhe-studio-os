@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -18,7 +19,7 @@ await new Promise((resolveReady, reject) => {
   probe.listen(port, '127.0.0.1', () => probe.close(resolveReady));
 }).catch((error) => { console.error(`Local port unavailable (${error.code ?? 'ERROR'}). Choose --port; no other process was stopped.`); process.exit(1); });
 const child = spawn(process.execPath, [resolve(applicationRoot, 'node_modules/next/dist/bin/next'), mode, '--hostname', '127.0.0.1', '--port', String(port)], {
-  cwd: applicationRoot, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+  cwd: applicationRoot, stdio: 'inherit', env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1', RS_RUNTIME_INSTANCE: randomUUID(), RS_LOCAL_ORIGIN: `http://127.0.0.1:${port}` },
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
 child.once('error', (error) => { console.error(error.message); process.exit(1); });

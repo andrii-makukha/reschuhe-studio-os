@@ -90,7 +90,8 @@ button:disabled { cursor: not-allowed; color: var(--rs-os-color-muted); backgrou
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
 .eyebrow { margin-bottom: 8px; font-size: 0.6875rem; font-weight: 560; color: var(--rs-os-color-muted); letter-spacing: 0.1em; text-transform: uppercase; }
 .page-description { margin-top: 10px; max-width: 65ch; color: var(--rs-os-color-muted); }
-.button { display: inline-flex; min-height: var(--rs-os-control-height); justify-content: center; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--rs-os-radius-control); font-weight: 560; font-size: 0.8125rem; line-height: 1.4; text-align: center; text-decoration: none; }
+/* Keep text and surface colors in sync when a button changes variant; their crossfade loses contrast. */
+.button { transition: border-color var(--rs-os-motion-feedback); display: inline-flex; min-height: var(--rs-os-control-height); justify-content: center; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: var(--rs-os-radius-control); font-weight: 560; font-size: 0.8125rem; line-height: 1.4; text-align: center; text-decoration: none; }
 .button-primary { color: white; background: var(--rs-os-color-primary); }
 .button-primary:hover:not(:disabled) { background: var(--rs-os-color-primary-hover); }
 .button-primary:active:not(:disabled) { background: var(--rs-os-color-primary-active); }
@@ -245,3 +246,55 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
   .dialog-heading { align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Staff access reuses the operational controls, palette and local typeface. */
+.access-page { min-height: 100dvh; background: var(--rs-os-color-background); }
+.access-topbar { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 20px 32px; background: var(--rs-os-color-ink); }
+.access-brand { padding: 0; }
+.access-topbar .language-selector button { color: #edf3f1; }
+.access-topbar .language-selector button[aria-pressed="true"] { color: var(--rs-os-color-ink); background: var(--rs-os-color-champagne); }
+.access-topbar .language-selector button:hover { color: var(--rs-os-color-ink); }
+.access-topbar :focus-visible { outline-color: var(--rs-os-color-champagne); }
+.access-topbar .language-feedback { color: var(--rs-os-color-champagne); }
+.access-topbar .language-selector button:disabled { color: var(--rs-os-color-muted); }
+.access-main { width: min(640px, 100%); margin-inline: auto; padding: 48px 24px 32px; }
+.access-card { padding: 32px; }
+.access-card > h1 { margin-bottom: 20px; }
+.access-card > .muted { margin-bottom: 24px; }
+.access-card > .button { margin-top: 16px; }
+.access-footnote { font-size: 0.75rem; color: var(--rs-os-color-muted); text-align: center; }
+.access-form { display: grid; gap: 12px; margin-top: 24px; }
+.access-form .form-field { margin-bottom: 8px; }
+.access-form > .button { justify-self: start; }
+.access-password { display: flex; gap: 8px; align-items: stretch; }
+.access-password .input { flex: 1; }
+.access-password .button { flex: 0 0 auto; }
+.access-profile-form { margin-top: 24px; max-width: 560px; }
+.access-profile-language { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; }
+.access-profile-language > .field-help { width: 100%; }
+.access-inline-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.access-role-fields { padding: 16px; border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-control); min-width: 0; }
+.access-role-fields legend { padding-inline: 6px; font-weight: 560; }
+.access-role-fields > .field-help { margin-bottom: 12px; }
+.access-role-choice + .access-role-choice { margin-top: 12px; }
+.access-role-choice > p { padding-left: 32px; }
+.access-role-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.access-current-employee { max-width: 24ch; min-width: 0; overflow-wrap: anywhere; }
+.access-current-employee > span, .access-current-employee > small { display: block; font-size: 0.6875rem; color: var(--rs-os-color-muted); }
+.access-current-employee > strong { display: block; font-weight: 600; font-size: 0.8125rem; }
+.topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+.language-control { display: flex; flex-direction: column; min-width: 0; }
+.language-feedback { max-width: 30ch; font-size: 0.75rem; }
+.access-notice { margin-top: 20px; }
+.access-table-message { padding: 20px 24px; }
+.access-audit-list { list-style: none; padding: 0; margin: 24px 0 0; }
+.access-audit-list li { display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(0, 24ch); gap: 16px; padding-block: 16px; border-top: 1px solid var(--rs-os-color-border); font-size: 0.75rem; overflow-wrap: anywhere; }
+.access-audit-list code, .access-audit-list small { display: block; color: var(--rs-os-color-muted); }
+@media (max-width: 600px) {
+  .access-topbar { padding: 20px; gap: 16px; }
+  .access-main { padding: 32px 16px; }
+  .access-card { padding: 24px 20px; }
+  .access-audit-list li { grid-template-columns: 1fr; gap: 8px; }
+  .topbar-actions { justify-content: space-between; }
+  .access-current-employee { flex: 1 1 100%; max-width: none; }
+}

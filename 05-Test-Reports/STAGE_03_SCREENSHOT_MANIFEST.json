@@ -1,0 +1,158 @@
+{
+  "date": "2026-11-04",
+  "syntheticAccountsOnly": true,
+  "screenshots": {
+    "05-Test-Reports/stage-03-denied-chromium.png": {
+      "sha256": "bbc54ea47bccba74aaa307506503e3a4e4da7f588532c2f48c825a613027626f",
+      "bytes": 58805
+    },
+    "05-Test-Reports/stage-03-denied-ru-chromium.png": {
+      "sha256": "1801b822a350c8d26dd66b6204c99327731a178bbe1828399786c3d7e7626bec",
+      "bytes": 59651
+    },
+    "05-Test-Reports/stage-03-denied-ru-webkit.png": {
+      "sha256": "7784092bca0e09c53c6464972abb65a66ebcc553f30e848b3deb9130602ccab4",
+      "bytes": 188441
+    },
+    "05-Test-Reports/stage-03-denied-webkit.png": {
+      "sha256": "9e4759bd215720b5d5c9a4d406916fd97fa3a7a08a20da425a22631251959f39",
+      "bytes": 192196
+    },
+    "05-Test-Reports/stage-03-login-chromium.png": {
+      "sha256": "8cb859a20f0bc0f93a230b25e266f9039064a06bf261a17d50bd04feb0b22490",
+      "bytes": 50732
+    },
+    "05-Test-Reports/stage-03-login-ru-chromium.png": {
+      "sha256": "5133c38cd9305b065ecc593c693176a4d7cba912c25a5b4e42a9e26f2b26b4f2",
+      "bytes": 50659
+    },
+    "05-Test-Reports/stage-03-login-ru-webkit.png": {
+      "sha256": "25248231bdfb749c23cb13c509fb5e2bb0ccd54f3e5422544b08779a36b6c6ef",
+      "bytes": 204224
+    },
+    "05-Test-Reports/stage-03-login-text200-chromium.png": {
+      "sha256": "24d233853f80f1d01ce88c9621182315e0e9cfc223a1745e27279971ee96beb1",
+      "bytes": 104143
+    },
+    "05-Test-Reports/stage-03-login-text200-webkit.png": {
+      "sha256": "6fe9c411d4044dd3697ad6a2e0e1e2576756df34bb49d31a38e8b3217550703b",
+      "bytes": 304978
+    },
+    "05-Test-Reports/stage-03-login-webkit.png": {
+      "sha256": "9877e83475d477688143e03632feed351fa715c7b6fccef5ed97931e226067cc",
+      "bytes": 207974
+    },
+    "05-Test-Reports/stage-03-regression-chromium-desktop-de.png": {
+      "sha256": "aefd32a1a669d8e479504a5680e7f3206120e0313dc77d199018365f43b008a6",
+      "bytes": 135801
+    },
+    "05-Test-Reports/stage-03-regression-chromium-desktop-ru.png": {
+      "sha256": "560e9a2bd32d8da8982d966fb7928789eae56556df670a5218ebb20ab5f60e4f",
+      "bytes": 135955
+    },
+    "05-Test-Reports/stage-03-regression-chromium-draft-ru.png": {
+      "sha256": "121b2ee3e00d688906964334f8535eac8263f06cc151d3b5d0eb56b85c6f399e",
+      "bytes": 135081
+    },
+    "05-Test-Reports/stage-03-regression-chromium-error-de.png": {
+      "sha256": "5d30ea22cf350ff04adceea1aaa5dbf6f882a953cf3e6efcba7f1b3918a250df",
+      "bytes": 199124
+    },
+    "05-Test-Reports/stage-03-regression-chromium-mobile-de.png": {
+      "sha256": "0f0f5233b2d45735f7b4ece46a44ea68e75f1c246342d1a58e80eac5319f9b06",
+      "bytes": 102399
+    },
+    "05-Test-Reports/stage-03-regression-chromium-mobile-ru.png": {
+      "sha256": "9c4c8368659ad46da5dcd7fd70e9b41f83633dc53966313092eedddade2b3c42",
+      "bytes": 99899
+    },
+    "05-Test-Reports/stage-03-regression-chromium-processing-de.png": {
+      "sha256": "05e64874e43556c893a103a059cfb8f71e91bc083289b6b32013f7b80e03ba49",
+      "bytes": 184486
+    },
+    "05-Test-Reports/stage-03-regression-chromium-processing-ru.png": {
+      "sha256": "f520381e0eef2af4ea222d46bf10cd3afc66c962858588e67e11737862e72997",
+      "bytes": 182092
+    },
+    "05-Test-Reports/stage-03-regression-webkit-desktop-de.png": {
+      "sha256": "b3d414c9663015c19a1939f19c7c68ad3c092b56d8ba1db97a0b4adc6c0531b9",
+      "bytes": 413299
+    },
+    "05-Test-Reports/stage-03-regression-webkit-desktop-ru.png": {
+      "sha256": "e90ce4894abc4acaf080310045a2a5af99346fa1d4d477927ad8885ce8637826",
+      "bytes": 403990
+    },
+    "05-Test-Reports/stage-03-regression-webkit-draft-ru.png": {
+      "sha256": "4757f12fe7e164acdee7f452758457c1a871ff85b4830888e03fce6fd22b639e",
+      "bytes": 407834
+    },
+    "05-Test-Reports/stage-03-regression-webkit-error-de.png": {
+      "sha256": "d55ab96e0ea2be07cb3e1909f43521b9db50b6396c86af0fe554fe55ea174fc9",
+      "bytes": 610312
+    },
+    "05-Test-Reports/stage-03-regression-webkit-mobile-de.png": {
+      "sha256": "4174ed016dc5a933cd335f2ef7f610a139648442bcd090dd5e5cb7051e25ed29",
+      "bytes": 283396
+    },
+    "05-Test-Reports/stage-03-regression-webkit-mobile-ru.png": {
+      "sha256": "2da184c356980608c60cdd41798aae0c099d1864164d131463ec936e39ddc5d2",
+      "bytes": 277171
+    },
+    "05-Test-Reports/stage-03-regression-webkit-processing-de.png": {
+      "sha256": "297dec55049487f3ae9b1ebde6ce4d0f5c5c75346d116d129994c12b0c1652ad",
+      "bytes": 631478
+    },
+    "05-Test-Reports/stage-03-regression-webkit-processing-ru.png": {
+      "sha256": "0f9a0adb3078f19ee3bbd3680fa7d5bbfb05450a5fd1d2870f3bffc770b0ce56",
+      "bytes": 577018
+    },
+    "05-Test-Reports/stage-03-staff-chromium.png": {
+      "sha256": "4049cda4faf833fd78d9795e4a66e1bf8ce26e71949a312c7323599e00114283",
+      "bytes": 761197
+    },
+    "05-Test-Reports/stage-03-staff-ru-chromium.png": {
+      "sha256": "dfbdaaacb4892c1ef7f36f4ccc6ca9353f7ac0f3a66f68eca51dcb618fe345f8",
+      "bytes": 705982
+    },
+    "05-Test-Reports/stage-03-staff-ru-webkit.png": {
+      "sha256": "ddcaf0464338fc6022ab8f71b4f6efecf72a41f12db76d0df81100278427de07",
+      "bytes": 2205147
+    },
+    "05-Test-Reports/stage-03-staff-webkit.png": {
+      "sha256": "045951c8184ba94c62b55313b216d85f172e89582eeca76fedff48940d13a74e",
+      "bytes": 2423752
+    },
+    "05-Test-Reports/stage-03-storage-corrupt-chromium-de.png": {
+      "sha256": "2e3ff904e72f5ca0fb38e5f79297fad7485c2e5e12ba5d556e1e865337ee907a",
+      "bytes": 39149
+    },
+    "05-Test-Reports/stage-03-storage-corrupt-chromium-ru.png": {
+      "sha256": "49ac29cbb92191e415385419744133e941957345bdfc1e86979f57479c363fc1",
+      "bytes": 39296
+    },
+    "05-Test-Reports/stage-03-storage-corrupt-webkit-de.png": {
+      "sha256": "ac1fc9c53b8066b8fcbcba165b3e8c0a1acfcee00efa4d4a4c88ae4f82e64f69",
+      "bytes": 59456
+    },
+    "05-Test-Reports/stage-03-storage-corrupt-webkit-ru.png": {
+      "sha256": "48c200c34f676bdea5653541b24e714373a96e0b48a34fb62c5ff586892d766e",
+      "bytes": 59247
+    },
+    "05-Test-Reports/stage-03-storage-missing-chromium-de.png": {
+      "sha256": "5764a96654dff2fd63b1c94d4515ea7398212270505f9a864dbeadcde051e922",
+      "bytes": 38469
+    },
+    "05-Test-Reports/stage-03-storage-missing-chromium-ru.png": {
+      "sha256": "0aeac839fd761a0cac38fab4b5cbb2fa5e34dfc43266bcab61fad2058ab21bb1",
+      "bytes": 37662
+    },
+    "05-Test-Reports/stage-03-storage-missing-webkit-de.png": {
+      "sha256": "f1d8db5e4a85a1c48e4c136523ab40326b430aadc74ff36ec7b4b28d8c5e83a8",
+      "bytes": 58836
+    },
+    "05-Test-Reports/stage-03-storage-missing-webkit-ru.png": {
+      "sha256": "8fc4dd360cbcaedf43e922b6f10dfe641195642b6dc447a40672e61d3fc91bba",
+      "bytes": 57818
+    }
+  }
+}

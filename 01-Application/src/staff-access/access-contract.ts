@@ -1,0 +1,41 @@
+/** Shared presentation contract only: no database, token or password implementation. */
+export const accessRoles = ["Admin", "Management", "Reception", "ProcessingEmployee"] as const;
+export type AccessRole = (typeof accessRoles)[number];
+export type AccessLocale = "de" | "ru";
+export type AccessWorkspace = "overview" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
+export type AccessPermission = `workspace:${AccessWorkspace}` | "profile:write" | "staff:read" | "staff:manage" | "security:read";
+export interface AccessEmployee {
+  readonly id: string; readonly login: string; readonly displayName: string;
+  readonly locale: AccessLocale; readonly roles: readonly AccessRole[];
+  readonly active: boolean; readonly version: number; readonly mustChangePassword: boolean;
+}
+export interface AccessSession {
+  readonly employee: AccessEmployee; readonly permissions: readonly AccessPermission[];
+  /** Non-credential presentation epoch; different for every login, including the same employee. */
+  readonly contextId: string;
+  readonly expiresAt: number; readonly idleExpiresAt: number;
+  /** CSRF request token only. Authentication token stays in an HttpOnly cookie. */
+  readonly csrfToken: string;
+}
+export interface SecurityEventView {
+  readonly id: string; readonly occurredAt: number; readonly event: string;
+  readonly actorId: string | null; readonly targetId: string | null; readonly reason: string;
+}
+export type AccessErrorCode = "INVALID_INPUT" | "INVALID_CREDENTIALS" | "RATE_LIMITED" | "UNAUTHENTICATED" | "FORBIDDEN" | "REAUTHENTICATION_REQUIRED" | "PASSWORD_CHANGE_REQUIRED" | "CONFLICT" | "LAST_ADMINISTRATOR" | "ALREADY_BOOTSTRAPPED" | "SETUP_REQUIRED" | "STORAGE_UNAVAILABLE" | "SCHEMA_INCOMPATIBLE";
+export type AccessApiResponse<T> = { ok: true; data: T } | { ok: false; error: AccessErrorCode | "INVALID_REQUEST" };
+export interface SessionState { readonly setupRequired: boolean; readonly session: AccessSession | null; readonly loginCsrfToken: string; }
+
+const base: readonly AccessPermission[] = ["workspace:overview", "workspace:settings", "profile:write"];
+const workspacePermissions = (ids: readonly AccessWorkspace[]): AccessPermission[] => ids.map(id => `workspace:${id}` as const);
+const rolePermissions: Readonly<Record<AccessRole, readonly AccessPermission[]>> = {
+  Admin: [...base, "staff:read", "staff:manage", "security:read"],
+  Management: [...base, ...workspacePermissions(["customers", "organizations", "orders", "processing", "documents", "invoices", "communication", "finance", "reports"])],
+  Reception: [...base, ...workspacePermissions(["customers", "organizations", "orders", "documents", "communication"])],
+  ProcessingEmployee: [...base, "workspace:processing"],
+};
+export function permissionsForRoles(roles: readonly AccessRole[]): readonly AccessPermission[] {
+  return [...new Set(roles.flatMap(role => rolePermissions[role]))];
+}
+export function hasAccessPermission(session: AccessSession | null, permission: AccessPermission): boolean {
+  return session?.permissions.includes(permission) === true;
+}

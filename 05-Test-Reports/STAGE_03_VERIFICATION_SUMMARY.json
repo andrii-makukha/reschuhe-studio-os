@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-04",
+  "fullVerify": "PASS",
+  "node": "24.19.0",
+  "unitPassed": 128,
+  "browsers": {
+    "chromium": {
+      "passed": 41,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        "foundation",
+        "access"
+      ]
+    },
+    "webkit": {
+      "passed": 41,
+      "failed": 0,
+      "skipped": 0,
+      "suites": [
+        "foundation",
+        "access"
+      ]
+    }
+  },
+  "browserTotalPassed": 82,
+  "browserTraces": "disabled",
+  "storageStateSaved": false,
+  "firstAdministrator": "EXPECTS LOCAL SETUP",
+  "dependencyAuditVulnerabilities": 0,
+  "finalEvidenceRecapture": {
+    "accessLifecycle": "PASS",
+    "typecheck": "PASS",
+    "screenshotAnimations": "disabled"
+  }
+}

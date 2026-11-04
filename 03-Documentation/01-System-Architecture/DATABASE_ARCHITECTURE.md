@@ -1,5 +1,12 @@
 # SQLite и транзакции
 
+## Реализация Stage03 — 04.11.2026
+
+Реализован только минимальный staff-контур SQLite:10 таблиц схемы1, FK/STRICT/CHECK, checksum миграции, dataset metadata, BEGIN IMMEDIATE и guarded readonly/writable соединения. Health маркированного набора читает активный WAL без лимита16MiB. Явная подготовка выполняет online backup и изолированное integrity/FK/hash-восстановление до marker/migration. Бизнес-схема ниже остается PROPOSED; наличие миграции в коде не подтверждает ее выполнение в основном development-корне.
+
+[Полное руководство по доступу сотрудников](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Итоговые проверки и факт настройки рабочего набора фиксируются отдельно; этот раздел не объявляет production readiness.
+
+
 Дата: 2026-10-15. **STAGE 01 — PROPOSED / OWNER REVIEW.** Это проект архитектуры, не реализованная бизнес-функция.
 
 ## Слой хранения

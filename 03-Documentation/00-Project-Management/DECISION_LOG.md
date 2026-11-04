@@ -55,7 +55,7 @@
 - Альтернативы: Каждая пара обязательна как Asset; общий счетчик; OrderItem + WorkLot.
 - Выбранное предложение: Коммерческая позиция и однородные активные рабочие партии.
 - Основание: Разделение физической работы не создает новых коммерческих позиций.
-- Преимущества: Смешанные5+25, готовность22/30, частичная выдача.
+- Преимущества: Смешанные 5+25, готовность 22/30, частичная выдача.
 - Ограничения: Split/merge и наследование обработки требуют строгих правил.
 - Риски: Двойной учет retired родителей и детей.
 - Последствия: Atomic lineage, проверка leaf sum, merge только при совместимом scope.
@@ -152,7 +152,7 @@
 
 - Проблема: Доступный порт и строка Ready не доказывают доверенный backend.
 - Альтернативы: Неавторизованный фиксированный порт; PORT0; supervised loopback.
-- Выбранное предложение: Private IPC bootstrap, явный127.0.0.1, bounded bind retry и capability.
+- Выбранное предложение: Private IPC bootstrap, явный 127.0.0.1, bounded bind retry и capability.
 - Основание: Не отправлять секрет чужому listener; не доверять stdout readiness.
 - Преимущества: Изоляция renderer, employee auth, CSRF и sender guards.
 - Ограничения: Lifecycle adapter standalone требует отдельного исследования.
@@ -246,3 +246,32 @@
 - Ограничения: DEMO остается volatile, auth и реальные бизнес-команды на этой точке еще не реализованы.
 - Риски: override major требует проверки после будущего изменения инструментов; query не должен становиться авторизацией.
 - Последствия: отдельный локальный commit фундамента,68unit/19browser и полныйverifyPASS; только после него начинается STAGE03, отдельно разрешенный владельцем.
+
+## STAGE03 — Staff Access Foundation · IMPLEMENTED / OWNER REVIEW
+
+04.11.2026. Владелец явно поручил после отдельной фиксации четырех исправлений Stage02 реализовать индивидуальные аккаунты и иерархию сотрудников. Это разрешение не утверждает производственные и бизнес-политики Stage01.
+
+### ADR-034 — Единый серверный модуль доступа и явная граница окружения
+
+- Решение: UI→Route Handler→staff-access-service→guarded SQLite. Общий типизированный контракт DTO/permissions не импортирует серверные секреты. Каждая защищенная страница и операция проверяет действующую сессию и полномочия независимо от меню/layout.
+- Schema1:8 auth-таблиц+application_metadata/schema_migrations. Явные version/checksum/transactions,FK,WAL,FULL,busy5s. Только явная backup→изолированное восстановление→marker→migration, никакого seed/build/GET/bootstrap при рендере. Test/development разделены физически и маркером; неизвестные/production roots закрыты.
+- Альтернатива: все 59 сущностей и бизнес-backend сейчас; отвергнута как лишняя/неразрешенная. Домен клиентов, заказов, финансов и .app остается будущим.
+- Последствие: отдельный фасад сервиса пригоден для будущего доверенного установщика `.app`; текущая CLI не становится ежедневным UX.
+
+### ADR-035 — Argon2id, непрозрачные серверные сессии и CSRF
+
+- Зависимость: argon2@0.45.2, MIT, поддерживаемая native-реализация; Node24.19/macOS arm64 фактически проверены. Argon2id64MiB,t3,p1,16-byte salt,32-byte hash;15–128 Unicode-символов без trim/normalization, очевидно слабые варианты запрещены. Измерение на этом Mac: hash86–103ms,verify87–98ms (несколько серий, [последний замер](../../05-Test-Reports/STAGE_03_PASSWORD_BENCHMARK.json)).
+- Стандартные Node randomBytes/HMAC/SHA256 используются для случайных 32-byte токенов, session digest и CSRF, не для быстрого хеша паролей. Самодельный алгоритм шифрования не вводится.
+- Cookie: HttpOnly/Secure/Strict/Path=/, host-only; фактический Secure roundtrip HTTP127 проверен Chromium+WebKit. За LAN/HTTPS/.app это правило автоматически не переносится. CSRF/login-cookie challenge, точный Host/Origin,16KiB actual body limit и safe redirect закрывают browser-контур. NextRequest нормализует внутренний URL127→localhost; rawHost остается строго 127:port.
+- Сессия связана с dataset/employee/auth-version/runtime epoch. Logout/password/roles/deactivation/restart отзывают доступ. DEVELOPMENT DEFAULT / OWNER REVIEW: idle15min,absolute8h,recent-auth5min,8account-attempts/5min,global60/min,2durablehashleases. Пустые/неактивные логины используют сопоставимую slow-verification ветку; polling не продлевает idle.
+- Техническая очистка при credential-операциях:90d audit,30d command replay,7d expired/revoked sessions; не production retention. GET ничего не чистит. MacOS-владелец не считается противником, от которого эта схема защищает диск.
+
+### ADR-036 — Индивидуальные аккаунты и минимальные полномочия
+
+- Admin управляет сотрудниками и журналом; Management видит бизнес-разделы; Reception — приемка/клиенты/заказы/документы/коммуникация; ProcessingEmployee — обработка. Обзор/свой профиль общие. Роли можно явно сочетать, технический Admin не получает финансы автоматически.
+- Bootstrap только локальный hidden-input CLI, первая запись+завершение атомарны, повтор не перезаписывает; первый владелец EXPECTS LOCAL SETUP. Нет заводского пароля/публичной регистрации/recovery-backdoor.
+- Временный пароль нового сотрудника меняется до обычной работы. Staff-mutations требуют recent auth и версии; commandId не дублирует запись/аудит; last-ready-Admin guard транзакционен. Изменение роли/активности отзывает все сессии, ID/история сохраняются.
+- UI-контекст привязан к session contextId; смена личности очищает volatileDEMO/drafts и перепроверяет серверный payload. Старые GET не удаляют cookie нового входа. Собственный язык сохраняется серверной командой, в браузере только pre-login предпочтение языка.
+- Не утверждены для production: окончательная матрица бизнес-данных/назначений, session/rate/retention policy, recovery, audit export, encrypted storage/independentbackup, trusted process launcher и .app.
+
+Фактическая реализация и источники: [руководство](../04-Security/EMPLOYEE_ACCESS_IMPLEMENTATION.md). Проверки и остаточные ограничения: [отчет Stage03](../../05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md).

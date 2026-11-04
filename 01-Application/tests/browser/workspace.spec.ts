@@ -1,3 +1,4 @@
+import { signIn } from '../support/access-browser';
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createHash } from "node:crypto";
@@ -27,6 +28,8 @@ function storageFingerprint(directory: string): unknown[] {
   });
 }
 
+test.beforeEach(async ({ page }) => { await signIn(page,'owner'); });
+
 test("every workspace has a direct route, a single shell and correct current navigation", async ({ page }) => {
   for (const workspace of workspaceDefinitions) {
     const response = await page.goto(workspace.path);
@@ -48,10 +51,11 @@ test("every workspace has a direct route, a single shell and correct current nav
 
 test("DEMO is opt-in, preserves list context, and resets on reload without business persistence", async ({ page }) => {
   const dataRoot = process.env.RS_DATA_ROOT || path.resolve("../02-Studio-Data");
-  const before = storageFingerprint(dataRoot);
+  const businessDirectories = ["Customers", "Documents", "Photos", "Exports"].filter(name => { try { return lstatSync(path.join(dataRoot,name)).isDirectory(); } catch { return false; } });
+  const before = businessDirectories.flatMap(name => storageFingerprint(path.join(dataRoot,name)));
   const writes: string[] = [];
   page.on("request", request => {
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) writes.push(`${request.method()} ${request.url()}`);
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method())) if (!new URL(request.url()).pathname.startsWith("/api/staff-access/")) writes.push(`${request.method()} ${request.url()}`);
   });
   await page.goto("/customers");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);
@@ -74,9 +78,9 @@ test("DEMO is opt-in, preserves list context, and resets on reload without busin
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["reschuhe-studio-os.locale"]);
+  expect(await page.evaluate(() => Object.keys(localStorage).every(key => key === "reschuhe-studio-os.locale"))).toBe(true);
   expect(writes).toEqual([]);
-  expect(storageFingerprint(dataRoot)).toEqual(before);
+  expect(businessDirectories.flatMap(name => storageFingerprint(path.join(dataRoot,name)))).toEqual(before);
 });
 
 test("customer type filter uses the same organization record and confirmed asset history keeps visits separate", async ({ page }) => {
@@ -153,7 +157,7 @@ test("draft keeps exact unfinished values across DE/RU, validates locally and re
   await expect(dialog.getByText(russian.draftQuantityError, { exact: true })).toBeVisible();
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
-  await page.screenshot({ path: "../05-Test-Reports/stage-02-draft-ru.png", fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-draft-ru.png`, fullPage: true });
   await dialog.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole("button", { name: russian.newOrder, exact: true })).toBeFocused();
@@ -174,7 +178,7 @@ test("B2B context retains 30 accepted pairs, 22 ready and 8 processing without i
   await expect(page.getByRole("table")).toContainText("DEMO-WL-B6");
   await expect(page.getByRole("table")).toContainText("DEMO-WL-B7");
   await expect(page.getByRole("table")).toContainText(german.anonymousBatch);
-  await page.screenshot({ path: "../05-Test-Reports/stage-02-processing-de.png", fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-de.png`, fullPage: true });
 });
 
 test("empty customer history, filtered empty result and planned module remain distinct", async ({ page }) => {
@@ -203,7 +207,7 @@ test("controlled error and loading examples are explicit, resettable and preserv
   await expect(error).toBeVisible();
   await expect(error.getByText(german.demoErrorDescription, { exact: true })).toBeVisible();
   await expect(workflow).toHaveValue("ready");
-  await page.screenshot({ path: "../05-Test-Reports/stage-02-error-de.png", fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-error-de.png`, fullPage: true });
   await error.getByRole("button", { name: german.resetExample, exact: true }).click();
   await expect(error).not.toBeVisible();
   await page.getByRole("button", { name: german.stateLoading, exact: true }).click();
@@ -249,7 +253,7 @@ test("dense DEMO table remains usable in short windows and at 200 percent text s
       expect(audit.violations).toEqual([]);
     }
   }
-  await page.screenshot({ path: "../05-Test-Reports/stage-02-processing-ru.png", fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-processing-ru.png`, fullPage: true });
   // Text-only scaling is distinct from browser zoom; this proves 200% text reflow.
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });

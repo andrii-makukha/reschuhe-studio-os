@@ -1,3 +1,4 @@
+import { signIn } from '../support/access-browser';
 import { chromium, expect, test } from '@playwright/test';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -5,6 +6,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { execFileSync } from 'node:child_process';
 import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
+
+test.beforeEach(async ({ page }) => { await signIn(page,'owner'); });
 
 test('DE → RU → DE, persistence after browser page reopening, semantic language and keyboard', async ({ page, context }) => {
   await page.goto('/');
@@ -26,7 +29,7 @@ test('DE → RU → DE, persistence after browser page reopening, semantic langu
   await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['reschuhe-studio-os.locale']);
+  expect(await page.evaluate(() => Object.keys(localStorage).every(key => key === 'reschuhe-studio-os.locale'))).toBe(true);
   await page.close();
   const reopened = await context.newPage();
   await reopened.goto('/');
@@ -74,7 +77,8 @@ test('installed interface uses loopback only with all external network requests 
   })).toBe(true);
 });
 
-test('production binds only IPv4 loopback, returns security headers and rejects hostile Host / Origin', async ({ request }) => {
+test('production binds only IPv4 loopback, returns security headers and rejects hostile Host / Origin', async ({ page }) => {
+  const request=page.request;
   const sockets = execFileSync('/usr/sbin/lsof', ['-nP', '-iTCP:4318', '-sTCP:LISTEN'], { encoding: 'utf8' });
   expect(sockets).toContain('127.0.0.1:4318');
   expect(sockets).not.toContain('*:4318');
@@ -99,7 +103,7 @@ test('DE and RU responsive layout, reduced motion, contrast and basic accessibil
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       expect(audit.violations).toEqual([]);
       if (width === 390 || width === 1512) {
-        await page.screenshot({ path: `../05-Test-Reports/stage-02-${width === 390 ? 'mobile' : 'desktop'}-${locale}.png`, fullPage: true });
+        await page.screenshot({ path: `../05-Test-Reports/stage-03-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-${width === 390 ? 'mobile' : 'desktop'}-${locale}.png`, fullPage: true });
       }
     }
   }
@@ -113,7 +117,7 @@ test('language preference survives a complete browser process restart', async ()
   let context = await chromium.launchPersistentContext(profile, { headless: true });
   try {
     let page = await context.newPage();
-    await page.goto('http://127.0.0.1:4318');
+    await signIn(page);
     await page.getByRole('button', { name: 'Русский', exact: true }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await context.close();

@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import Database from 'better-sqlite3';
 import type { DataSettings } from '../config/data-settings';
 import { assertDatabaseFile } from './database-connection';
+import { hasAccessEnvironmentMarker } from '../config/data-environment';
+import { openReadonlyAccessDatabase } from './access-database';
 
-// Stage 00 contains no business tables. Bound memory use until a shared connection
-// manager can provide health from the live connection in a later stage.
+// Unmarked Stage00 files retain their bounded, non-mutating legacy check.
+// Marked staff datasets use a live guarded SQLite reader, including committed WAL.
 export const DATABASE_HEALTH_MAX_BYTES = 16 * 1024 * 1024;
 
 function hasPendingJournal(databasePath: string): boolean {
@@ -31,6 +33,13 @@ export function checkDatabaseHealth(settings: DataSettings): boolean {
   let sqlite: Database.Database | undefined;
   let descriptor: number | undefined;
   try {
+    if (hasAccessEnvironmentMarker(settings)) {
+      const connection = openReadonlyAccessDatabase(settings);
+      try {
+        return connection.sqlite.pragma('quick_check(1)', { simple: true }) === 'ok'
+          && connection.sqlite.prepare('PRAGMA foreign_key_check').all().length === 0;
+      } finally { connection.close(); }
+    }
     assertDatabaseFile(settings);
     if (hasPendingJournal(settings.databasePath)) return false;
     descriptor = fs.openSync(settings.databasePath, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
