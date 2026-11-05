@@ -23,7 +23,7 @@ export function dueDate(value: unknown): string | null {
  if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(year,month,0)).getUTCDate()) return fail('INVALID_INPUT');
  return value;
 }
-export function lifecycle(value: unknown): 'all' | OrderLifecycle { return value === undefined ? 'all' : value === 'all' || value === 'Draft' || value === 'Registered' || value === 'HandedOver' ? value : fail('INVALID_INPUT'); }
+export function lifecycle(value: unknown): 'all' | OrderLifecycle { return value === undefined ? 'all' : value === 'all' || value === 'Draft' || value === 'Registered' || value === 'Accepted' || value === 'HandedOver' ? value : fail('INVALID_INPUT'); }
 export function item(input: Record<string,unknown>) {
  const mode = input.mode === 'new' || input.mode === 'existing' || input.mode === 'group' ? input.mode : fail('INVALID_INPUT');
  const unit = input.unit === 'pair' || input.unit === 'piece' ? input.unit : fail('INVALID_INPUT');

@@ -1,50 +1,50 @@
 # Состояние ReSchuhe Studio OS
 
-Обновлено: 4 ноября 2026, Europe/Berlin.
+Обновлено:5ноября2026, Europe/Berlin.
 
-**STAGE 05 — READY FOR OWNER REVIEW**
+**STAGE 06 — READY FOR OWNER REVIEW**
 
-Постоянные заказы и идентичность вещей реализованы на существующем Staff Access, Customer Workspace и motion-фундаменте. Полный verify-02 прошел на окончательном коде; исходники после gate не изменились. Следующий этап не начинается.
+Каталог, сохраняемые коммерческие условия и первый Accepted реализованы на существующих Staff Access, Customer Workspace, Orders/Assets и motion. Окончательный статус и проверяемые результаты — в [отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Полный verify-02 окончательного кода завершен с exit0:289unit/native и230browser checks; source193файла до/после совпал. Следующий этап не начинается.
 
 FINAL PRODUCT: Standalone macOS Application (.app)
 
 NO TERMINAL REQUIRED FOR DAILY USE — требование будущей упаковки.
 
-CURRENT IMPLEMENTATION: Local Development Application / Staff Access + Persistent Customers + Orders & Asset Identity / Desktop Packaging Not Implemented
+CURRENT IMPLEMENTATION: Local Development Application / Staff Access + Persistent Customers + Orders & Assets + Services & Commercial Acceptance / Desktop Packaging Not Implemented
 
 ## Реализовано
 
-- Индивидуальные аккаунты сотрудников, Argon2id, отзываемые серверные сессии, роли и управление сотрудниками. Конкретные order/asset permissions для Management и Reception; Admin без бизнес-роли и ProcessingEmployee общего доступа не получили.
-- Сохраняемые B2C/B2B, поиск/создание/правка/архив, постоянные K/ORG, контакты/подразделения и отдельный явный основной контакт.
-- Сохраненный Draft без RS → состав → server review → внутренняя регистрация Registered → RS/AS → повторное открытие/поиск/история вещи. Registered не означает коммерческого согласования, оплаты, обработки или готовности.
-- AS только у индивидуальной физической единицы; группа без AS. Asset/OrderItem/WorkLot различаются. Повтор same-customer с явной проверкой физической вещи; один активный визит на AS защищен PK, скрытой команды release нет.
-- Однотранзакционная регистрация с Berlin-year C/B RS, глобальным AS, неизменяемым приемным снимком, WorkLot, active holds, обязательными audit/receipt. Версии и server digest требуют нового review после изменений.
-- Минимальные actor-scoped receipts с exact replay365d и защитой известных истекших keys. Неизвестный результат отображается честно; original ID/body и доступный retry сохраняются при обычной навигации. Saved DB Draft переживает restart, несохраненный RAM-ввод — нет.
-- DE/RU сохраняет ввод/данные; pair/piece и календарные сроки не смешиваются. Private RAM очищается при logout/switch/revoke/storage error, поздние ответы отбрасываются. DEMO отдельно и не пишет бизнес-данные.
-- Onest/брендовые токены/native controls и motion CSS/WAAPI, reduced motion; приватный DOM удаляется без ожидания анимации. Новых зависимостей нет.
+- Индивидуальные аккаунты/Argon2id/отзываемые sessions, роли и staff management; сохраняемые B2C/B2B/K/ORG/контакты/подразделения. Владелец и его прежние данные доступа сохранены.
+- Draft→Registered: неизменный intake/RS/индивидуальные AS/начальные WorkLot/active holds. Группа не получает AS; физическая идентичность выбирается явно. Release API отсутствует.
+- Минимальный редактируемый каталог в существующих настройках: DE/RU, направления ухода, применимость, append-only service/price/tax revisions, explicit EUR NET/GROSS source. Без автоматического main seed/реального прайса/налогового профиля.
+- Отдельный коммерческий draft для Registered; маленькие versioned команды. Полный scope исходного OrderItem, quantity из приема, без дублей услуги и зависимости от числа WorkLot leaves. Missing сохраняется как incomplete, не0; stale требует явного refresh/new review.
+- Integer cents/BigInt/overflow guards, `line-half-up-v1`, явный NET/GROSS и ratebps. Суммы line/tax group/order точны по принятой инженерной политике. Бухгалтерская/налоговая применимость не утверждена.
+- Management управляет каталогом/конфигурацией, назначает manual/free с reason. Reception читает manual/free защищенно без edit/remove/refresh, может готовить обычные строки и review/Accepted. Admin-only/ProcessingEmployee общего pricing доступа не имеют.
+- Server review→явный agreement fact сотрудника→один immutable Accepted в коротком BEGIN IMMEDIATE со fresh guard/versions/digest/coverage/math, snapshot/order/event/receipt. Нет подписи клиента в приложении. Intake/RS/AS/сроки/active holds сохраняются, WorkLot processing не начинается.
+- Exact actor+commandId+fingerprint replay365d; свежие права включая исходный override. Известный expiredkey не становится новым. Старый register replay не понижает текущий Accepted. Unknown сохраняет exact ID/body при обычной навигации/Back/DE/RU.
+- Несохраненный ввод только RAM, сохраненный проект SQLite. Непрозрачный отказ чтения/проверки access session скрывает private DOM до validated same-context session. Непрозрачный отказ записи/некорректная квитанция остается unknown с видимым exact retry и сохраненным commandId/body, без немедленной общей блокировки. Security reset очищает все соседние business providers. Offline logout завершается отзывом исходной server session, context-bound intent между вкладками без CSRF/PII.
+- Прежние Onest/токены/native controls/WAAPI, reduced motion и DE/RU; цифры/текст устойчивы. DEMO изолирован и не пишет. Новых зависимостей нет.
 
-## Существующие данные
+## Основная база — schema4
 
-Владелец сохранен: account1/bootstrap1, прежние пароль/роли/история. Повторный bootstrap не нужен. Main schema2→3 обновлена явно после online backup с isolated restore до остановки owned preview и еще одного backup/restore после остановки. Count+digest всех18прежних таблиц, metadata identity/bootstrap и migrations1/2 сохранены. Повтор CLI existing. Main не заполнялся клиентами, заказами, AS или историческими визитами.
+Main проверен как development, dataset `8bf70d40-643d-454e-bc7e-6374b67a7205`. Явный3→4 upgrade выполнен после baseline, online WAL backup/isolated restore и повторной резервной копии CLI. Count+digest всех26прежних таблиц, metadata identity/bootstrap и ledger1–3 сохранены; integrityok/FK0. Повтор4→4existing,35таблиц. Frozen1–3 неизменны; checksum4 `c7156e9f1b19112e40ba9aab3fcfc6a84ff8f3efb4ac4b76d7a874499ddd8350`.
 
-[Baseline](05-Test-Reports/STAGE_05_BASELINE.json) · [Online backup](05-Test-Reports/STAGE_05_PRE_MAINTENANCE_BACKUP.json) · [Upgrade](05-Test-Reports/STAGE_05_MAIN_UPGRADE.json) · [Повтор](05-Test-Reports/STAGE_05_MAIN_UPGRADE_REPEAT.json).
+Девять новых pricing tables main пусты. Owner1/bootstrap1 сохранены, пароль/роли/история не пересозданы; новых клиентов/заказов/сотрудников/тарифов/ставок автоматически не создавали. GET/import/build/render не мигрируют/seed, missing/corrupt не заменяются пустой БД. Same-Mac backup не заменяет независимый recovery.
 
-Schema3 содержит26 таблиц, migration1/2 SQL/checksums неизменны. Health/backup/guards понимают актуальную версию; GET/import/build не мигрируют, не seed и не заменяют поврежденную базу.
+[Baseline](05-Test-Reports/STAGE_06_BASELINE.json) · [Backup](05-Test-Reports/STAGE_06_PRE_MAINTENANCE_BACKUP.json) · [Upgrade](05-Test-Reports/STAGE_06_MAIN_UPGRADE.json) · [Повтор](05-Test-Reports/STAGE_06_MAIN_UPGRADE_REPEAT.json). Сверка после полного gate и после preview сохранила все прежние строки; [final main](05-Test-Reports/STAGE_06_MAIN_FINAL.json), [after preview](05-Test-Reports/STAGE_06_MAIN_AFTER_PREVIEW.json).
 
-## Проверки
+## Проверки и вход
 
-**PASS:** полный `stage05-verify-02`, exit0:233 unit /17 files,174 browser (87 Chromium + 87 WebKit),0 flaky/skipped. Typecheck/lint/workspace/build, dev/start/stop с сохранением основной базы, Secure-cookie roundtrip, настоящий restart с Draft/Registered/RS/AS/history, missing/corrupt DE/RU — PASS. Актуальный npm audit:0 известных уязвимостей, lockfile не менялся.159 source files до/после совпадают: `b27e7ce3b5bbd70c3ec21a7fb9d2d91dee64d37b3c0a8d6f8a7d9114f1753a67`.
+Stage06: полный verify-02 PASS —289unit/native в21файле;115Chromium+115WebKit,0skipped/flaky/unexpected. Typecheck/lint/workspace/build, dev/start/stop/main preservation, cookies, actual restart commercial Draft/Accepted/RSAS/history и missing/corrupt storage PASS.193source SHA a751de9cb6cd194b2d7248f37472ebab747762fc40e36290e84feeb3139e41da совпал. Audit0 известных advisories. Точные PASS/FAIL/NOT VERIFIED, source proof и screenshots — только в [финальном отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Ручной Safari/VoiceOver/настоящий browser zoom/другой Mac отдельно не проверены; автоматический WebKit и text scaling их не заменяют.
 
-[Обезличенный результат](05-Test-Reports/STAGE_05_VERIFICATION.json) · [Финальная основная база](05-Test-Reports/STAGE_05_MAIN_FINAL.json) · [Реестр 66 снимков: 14 новых + 52 регрессии](05-Test-Reports/STAGE_05_SCREENSHOTS.json).
+Исторический Stage05 остается **READY FOR OWNER REVIEW**,233unit/174browser, source proof159файлов; [его неизменяемый отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md) не является проверкой Stage06. Статус READY не означает APPROVED BY OWNER.
 
-[Полный отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md) различает actual UI/HTTP/process и подготовленный historical HandedOver fixture. Ручной Safari/VoiceOver/настоящий browser zoom отдельно не проверены. Визуальная приемка владельцем остается отдельной.
+Вход существующего владельца: [127.0.0.1:4317/login](http://127.0.0.1:4317/login), один owned preview запущен и проверен: wrapper65487/Next65488, session91192, test ports4318–4320свободны. [Preview evidence](05-Test-Reports/STAGE_06_PREVIEW.json), обычная hydrated login форма в Chromium/WebKit, setupRequiredfalse. Панель Codex queued. Bootstrap повторять и пароль владельца спрашивать не нужно. TEST-путь: [README](README.md), архитектурный контракт: [SERVICES_PRICING_IMPLEMENTATION](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
 
-Один проверенный preview: [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Обычный вход прежнего владельца, bootstrap не нужен. Полностью загруженная форма проверена в Chromium/WebKit, setupRequired=false; пароль не вводился. [Доказательство](05-Test-Reports/STAGE_05_PREVIEW.json). Открытие панели Codex поставлено в очередь; сервер доступен сейчас.
+## Ограничения и OWNER REVIEW
 
-[Контрольная запись](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md) · [Заказы и вещи](03-Documentation/02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md) · [Motion foundation](03-Documentation/03-Design-System/MOTION_FOUNDATION.md).
+Только synthetic development. До эксплуатации проверить реальные тарифы/налоговый профиль, agreement evidence/полномочия, concrete permissions, arithmetic/E-Kasse/future invoice compatibility, пределы100items/10000qty/500lines/pages20,max50,offset10000/replay365d/session/rate/retention и визуальный результат. Прикладного шифрования и независимого production backup/recovery нет. Независимого security audit/налоговой сертификации и допуска реальных клиентов нет.
 
-## Ограничения
+Обработка/назначение/QC/split/merge/выдача/release AS, исправление intake/Accepted/второе согласование/отмена, скидки/оплаты/счета/PDF/фото/файлы/почта/QR/портал/SSD/.app/LAN/cloud не реализованы. Публичный сайт и другие проекты не меняются. Remote/push/публикации нет; после локального коммита и итогового отчета — остановка.
 
-Только синтетические development-данные. OWNER REVIEW: конкретные права/поля,100позиций/10000quantity, pages20/max50/offset10000, replay365d и session/rate/retention. Нет прикладного шифрования и независимого production backup/recovery. Обработка/назначение/QC/split/merge/выдача, услуги/цены/налоги/платежи/счета/PDF/фото/почта/портал, SSD/.app/networkserver — следующие отдельные этапы. Готовность модуля не дает допуска настоящих клиентов. Проверки на другом Mac не проводились.
-
-Remote, push и публикации нет. После локального коммита и финального отчета — остановка.
+[Контрольная запись](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md) · [Единый журнал решений](03-Documentation/00-Project-Management/DECISION_LOG.md).

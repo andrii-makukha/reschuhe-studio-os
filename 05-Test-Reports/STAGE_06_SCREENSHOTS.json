@@ -1,0 +1,669 @@
+{
+  "capturedAt": "2026-11-05T20:49:57.577141+00:00",
+  "run": "stage06-verify-02",
+  "count": 82,
+  "groups": {
+    "services-pricing": 14,
+    "regression": 66,
+    "preview": 2
+  },
+  "visualReview": "All14 new services/pricing images and2 actual main login images viewed. Regression images are automated evidence, not a claim of individual manual inspection. Text200 is CSS text scaling, not browser zoom.",
+  "files": [
+    {
+      "file": "stage-06-accepted-ru-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 2800,
+      "sha256": "9a1207de3ef96c5299edff0c3c8e1c095b4b7da6a9a7d36ebd414602bf0e28da",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-accepted-ru-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 5604,
+      "sha256": "453d1b1fe504b0033a9648b4e510e9d6a067451c5609ba7a70fda6d3c4897db3",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-b2b-group-de-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 2281,
+      "sha256": "b16814f6545e99b3398769098b82b23929ffc7664b044dc8d63d69602599bc65",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-b2b-group-de-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 4564,
+      "sha256": "4aa1498aefbf3abe79ba5201cc99b05bbee25553178c3c0eeec724a092b50d01",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-b2c-calculation-de-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 2812,
+      "sha256": "c8131faa7cad99d05718c8219544ca98417059cd583d38a62197d66f3980b369",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-b2c-calculation-de-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 5628,
+      "sha256": "201b3d7d7afd2dc80e271bfac0d45141cd86333a89108f7ac3931253406c7acf",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-catalog-de-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 1290,
+      "sha256": "7401a958ead7913806bfa98291384566b5320d09f25ed97e4fa7e8d03f488d76",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-catalog-de-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 2580,
+      "sha256": "4ae20f8963edc20e921ddfed8047141a7bc3d3010fd2020de30877403f31e813",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-customer-b2b-unit-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1898,
+      "sha256": "cb1d6013025922eb3cc844a7b4af0dc581edf8f9dd56b1b711271cac92c60562",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2b-unit-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3796,
+      "sha256": "aed905a40594a480a6b89b3c2695ecda1962d07c109b2fba17460c5dbbabfe08",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2b-unit-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1898,
+      "sha256": "4a936b008dc12f034bd282b401cb94f1a40074abdae4ae791d7dc456b7ad1914",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2b-unit-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3796,
+      "sha256": "dd4190be810ae64c38ea3480cfca6cd22b1e30c5e2b2dd412a08029face7e0bb",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2c-card-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1111,
+      "sha256": "fd050208f109ca6795cc4437115ec61d2fb838e3d9fc9391fee97bcfdf40bdc9",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2c-card-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 2222,
+      "sha256": "8fee0e807688d40e66f962c1be7d5102ed9c96a506c7c1f69c8ccabb7015e9a3",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2c-form-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 2095,
+      "sha256": "257d6ed4697567d453aaa82083824e823db87cd5e879ecde33d0b24cac1f7d13",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-b2c-form-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 4154,
+      "sha256": "b4d7bfbd1645ae9e83775421174e358a959fb163d91c064596f5d16514f00a99",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-form-text200-short-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1366,
+      "height": 4076,
+      "sha256": "419fe6964909a41dcc81472e6d748c0f2c3cba403eb66b44539c21a8e1b77476",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-form-text200-short-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2732,
+      "height": 8184,
+      "sha256": "1bc3448516e8be02f2d615da1026e6090b5898bc47e03f6e5fc2b750f1610a98",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-version-conflict-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1668,
+      "sha256": "f3d8b1470d88b0a0c8e678388cd0ecf1a2154e788704196b59c70935619e85e6",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-version-conflict-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3336,
+      "sha256": "165b52c89589cf47fbe3ee190c3dfb2cd45421975c655df04e628d515a8d17db",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-version-conflict-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1668,
+      "sha256": "67e7034c7981c2ebb43fa5cbf254283d076bab1192bb351247cc38a919c6a40a",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-customer-version-conflict-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3336,
+      "sha256": "ccaa5f549b8f6a7524e9d998180f93f98dfb4969ed662cf0a19396dc995e7524",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-b2b-group-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1533,
+      "sha256": "2267b972784be7512a03182e2fd3e061926d7ab15aec2a7d4f49ad9a761c4357",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-b2b-group-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3068,
+      "sha256": "81e7ba51322cc9274610547665b3438aeb03c3402cc50cce3f0dc0e421bdf91f",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-b2c-composition-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1610,
+      "sha256": "2024b371e9b2346a41f95fd562668ae36a10be603c8ba9a589abe68cb0a8be78",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-b2c-composition-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3224,
+      "sha256": "7d93c78d486f765f520b6f3dadfd0e912c386a0d4de04dcdd5c7709ce46b6c5b",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-conflict-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1444,
+      "sha256": "c4a1bb4580c5276f284e63cb8063dcdf9a577a48357b7760eaed2d062a39e0e3",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-conflict-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 2890,
+      "sha256": "e86d5e2eab0d19df947dfedc60dcac0858ab3a923183bbdf84c8ec34aa511a5a",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-existing-as-choice-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 2548,
+      "sha256": "dfa5d7c3c3cd66e0daf64af3842a1ff303ec637b7454381e913e878e738ff573",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-existing-as-choice-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 5020,
+      "sha256": "83ee2355b4948d186276cc129e4223472b7899e087ebbabb71dffeee5b3d0c85",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-registered-rs-as-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1980,
+      "sha256": "3ad7f6f258cc9de9f999c9281dedce2bd2ca2ebffd8afd24df89e55417da4b85",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-registered-rs-as-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3964,
+      "sha256": "5df7d4390be13fc7e0c61c641e0cc9986a8ef33c0521eb009cfeed368640f543",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-short-text200-reduced-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1100,
+      "height": 2710,
+      "sha256": "c42091d01a1389846f31ea081f1eeaeef3672b80ace065cb743531d32d46c5d0",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-short-text200-reduced-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2200,
+      "height": 5422,
+      "sha256": "419a64e8690ae549ca1493691c593978d94a9b9eeb7427460fdc5a79d01bfe9d",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-unknown-de-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1476,
+      "sha256": "53ca8c9d678be6fb07634cea77c9887f10f99079f50f7d4fd2a8923257698441",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-order-unknown-de-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 2954,
+      "sha256": "a97093fd3fa5c8dfee08198bf3ea28e97898a622219ffad9c27cee52ad6cc384",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-desktop-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 982,
+      "sha256": "d4972681da64f419112798392a9be08ee680593bb5c8219b2f68dc6be2fbc0d7",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-desktop-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 982,
+      "sha256": "e32c11aca07bb0c94397ee33a4cbf9623b8f6494e9433b6df1b7e481d7bdf322",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-draft-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 954,
+      "sha256": "f336c4d6855a64202d64696bd7d72c203cf1d50b56f91af8da5232bda240f91e",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-error-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 1719,
+      "sha256": "f5c1e8e99020071be85146bfb1a5387155acb90e9afbe0e748ac30b84d858fb9",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-mobile-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 390,
+      "height": 1864,
+      "sha256": "c2e6c87864a320b28d973f554ea8c2f802f539eb1d12b1b1aee98b4df449a2fd",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-mobile-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 390,
+      "height": 1863,
+      "sha256": "d751f421aede3b3177dc9988f1859de077e68d3555bb968d6f57bc82c05b04ac",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-processing-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 2396,
+      "sha256": "5154ddcbc045329dd765d82e019bc0fce933efc46563a3a2f5749414893ae04a",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-chromium-processing-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 1386,
+      "sha256": "ef09808430033819a7f18befe36c898d33a7f0052f9d5ac4751804c9a77271c5",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-denied-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 720,
+      "sha256": "3f633b4df8882092634cecd991f8bb42e434143924d7db84207064ae777e65ea",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-denied-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 720,
+      "sha256": "4c72a89d5de9700de13c9e63928d3ab4b402006028e35103240e6956012e321b",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-denied-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 1440,
+      "sha256": "9286ffcc7a3ffa294215c187b442b2cd142498eb1fa713a7e0af57a8f22f8417",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-denied-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 1440,
+      "sha256": "20a95cf5b0ea679b6afab8d512617f9c22602940ba01d020faaa48b8a1009e57",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 982,
+      "sha256": "964a9c22a79664de73096db91ecebb5a408263900475323dd35a4768844b5453",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 982,
+      "sha256": "5e1e34b8e36b0a884f15a9bcd1b6af4a22fdaf29b21c9f6339aa85cfa41c841a",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "643ee717260292b13cbd2acc913c806ae355b5865eb7016eb85fd0d62c08a630",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-text200-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1512,
+      "height": 1140,
+      "sha256": "6747b387ea856534a434a5e8f8f705c0d293b7f0a2c7fe52a410c80365e4c6e2",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-text200-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 2280,
+      "sha256": "6fe9c411d4044dd3697ad6a2e0e1e2576756df34bb49d31a38e8b3217550703b",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-login-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "9877e83475d477688143e03632feed351fa715c7b6fccef5ed97931e226067cc",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-staff-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 6317,
+      "sha256": "6c254f8162cea30f58e04745b9dc96d7ce3c9d9d2eb32e1cdab82118e7bc8233",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-staff-ru-chromium-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 6021,
+      "sha256": "1a4aa29a288bed49aae2924989bef9a7f22f8460d349ca6d7ecff2eba7eb022b",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-staff-ru-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 12078,
+      "sha256": "d3c36ce6edc89a4658c32cb4ffb9575f6f907bd838ae9ad7cf81d4050662a457",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-staff-webkit-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 12664,
+      "sha256": "627f5854f35ee13fea73e54715e29db4b9d67bad20f42281b38c50f5435e326e",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-corrupt-chromium-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "2e3ff904e72f5ca0fb38e5f79297fad7485c2e5e12ba5d556e1e865337ee907a",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-corrupt-chromium-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "49ac29cbb92191e415385419744133e941957345bdfc1e86979f57479c363fc1",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-corrupt-webkit-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "ac1fc9c53b8066b8fcbcba165b3e8c0a1acfcee00efa4d4a4c88ae4f82e64f69",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-corrupt-webkit-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "48c200c34f676bdea5653541b24e714373a96e0b48a34fb62c5ff586892d766e",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-missing-chromium-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "5764a96654dff2fd63b1c94d4515ea7398212270505f9a864dbeadcde051e922",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-missing-chromium-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "0aeac839fd761a0cac38fab4b5cbb2fa5e34dfc43266bcab61fad2058ab21bb1",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-missing-webkit-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "f1d8db5e4a85a1c48e4c136523ab40326b430aadc74ff36ec7b4b28d8c5e83a8",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-storage-missing-webkit-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 1280,
+      "height": 900,
+      "sha256": "8fc4dd360cbcaedf43e922b6f10dfe641195642b6dc447a40672e61d3fc91bba",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-desktop-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "b4910ce92fa1bb50c7841faf449f3c9d0ef950126a0e1068449c2083f12b1c91",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-desktop-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 1964,
+      "sha256": "4c4f407e72809c0d5ea1770646c9eef03de0a3bf9a0a6c2a78fbc9de21c5ebac",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-draft-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 1908,
+      "sha256": "b4c731571f558ba90b16f26e954ff29843c90f20bec2d0190327804b6795ec94",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-error-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 3400,
+      "sha256": "b6a7e5bff8dfbe01101809c838be5e049b4eb289768b6a65f39de493cec932ea",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-mobile-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 780,
+      "height": 3728,
+      "sha256": "395c56cb1efdb3ed3e531068d0215ba50a29dddb9b7340213e75e0fc58b5ad5b",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-mobile-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 780,
+      "height": 3726,
+      "sha256": "b0bab1825f6f70ca6ce2cd0322fd3e97bdbe6aa2d8f8e08044e15b279c8b6fc7",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-processing-de-stage06-verify-02.png",
+      "group": "regression",
+      "width": 2560,
+      "height": 4792,
+      "sha256": "89f9b63a6eab8d345c1760a3e3af1610fc08078d9ff1312769b7f784937de815",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-regression-webkit-processing-ru-stage06-verify-02.png",
+      "group": "regression",
+      "width": 3024,
+      "height": 2736,
+      "sha256": "4217a90ab8dd606d10941fa25d8001643fa0a588e52b821717f92287a18832a3",
+      "visuallyInspected": false
+    },
+    {
+      "file": "stage-06-short-text200-reduced-ru-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1100,
+      "height": 4321,
+      "sha256": "71915fe82fa5dde1b2ee3e7abc8bd25c77b42ceeb4b775588e94e86a2b219aab",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-short-text200-reduced-ru-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2200,
+      "height": 8646,
+      "sha256": "950fba6d8d7265eaa5dfa167c5df535096e311a7c51718401c6c5d200d54240d",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-stale-conflict-de-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 2965,
+      "sha256": "eff41ad297dc89506e715b939cc2675355911a7e4ad3985fdeedb76331d4b55b",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-stale-conflict-de-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 5896,
+      "sha256": "ffa2ef082564137e7d0f133890050e2191194dd8001675bb461a63b747c277a4",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-unknown-de-chromium-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 1280,
+      "height": 2930,
+      "sha256": "546e0273b33869b1b8b8dbc5ebb35ebf1937f54f58c28bb94a41b0c8a201afcd",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-unknown-de-webkit-stage06-verify-02.png",
+      "group": "services-pricing",
+      "width": 2560,
+      "height": 5824,
+      "sha256": "667f234c261db46127e342e67ceb31750a0f929dfc492d4f640d8750e7659e8b",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-preview-login-chromium.png",
+      "group": "preview",
+      "width": 1280,
+      "height": 800,
+      "sha256": "43315f3ebb498a27a4cc00d16ca3f0120af261dad2719bf06e10ca7790799b2e",
+      "visuallyInspected": true
+    },
+    {
+      "file": "stage-06-preview-login-webkit.png",
+      "group": "preview",
+      "width": 1280,
+      "height": 800,
+      "sha256": "9b94597179c37fe452761b3f7cb97a9c5bea863eda32083aa1d9fae3e281520e",
+      "visuallyInspected": true
+    }
+  ]
+}

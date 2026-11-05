@@ -1,0 +1,189 @@
+{
+  "capturedAt": "2026-11-05T20:48:21.045Z",
+  "mode": "readonly actual-main post-gate verification",
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "environment": "development",
+  "schemaVersion": 4,
+  "tableCount": 35,
+  "previousRowsPreserved": true,
+  "metadataPreservedExceptExpectedSchemaVersion": true,
+  "previousLedgerPreserved": true,
+  "bootstrapCompleted": true,
+  "ownerCount": 1,
+  "credentialCount": 1,
+  "roleCount": 2,
+  "customers": 0,
+  "orders": 0,
+  "assets": 0,
+  "previousTables": {
+    "access_commands": {
+      "count": 4,
+      "preservedCount": 4,
+      "sha256": "9fbaf6c6832c765c4a22652fe91f48b719d7fecce14f94170ff7ccab7099c989",
+      "previousRowsPreserved": true
+    },
+    "access_hash_leases": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "access_rate_buckets": {
+      "count": 1,
+      "preservedCount": 1,
+      "sha256": "02a5ce573269281a12a20da6664b88ed38cff2d05ac98f8c705f3b71b54e52e4",
+      "previousRowsPreserved": true
+    },
+    "access_security_events": {
+      "count": 8,
+      "preservedCount": 8,
+      "sha256": "8a76374c0dd09c1e9b3bfcf8b9d4ea7aa266c8c2254365b0a5e0b79d40c7346f",
+      "previousRowsPreserved": true
+    },
+    "active_asset_visits": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "application_metadata": {
+      "count": 1,
+      "preservedCount": 1,
+      "sha256": "71cc9cd3ef9a8832a93bd0b3de55a0c30c2c6710df8de8547cc0e722499b1516",
+      "previousRowsPreserved": true
+    },
+    "assets": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "customer_accounts": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "customer_commands": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "customer_events": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "customer_sequences": {
+      "count": 2,
+      "preservedCount": 2,
+      "sha256": "66a269a4f33e97ff1be484aab6871666c57fd40dde95a5e77bbe22e3c91e0267",
+      "previousRowsPreserved": true
+    },
+    "employee_accounts": {
+      "count": 1,
+      "preservedCount": 1,
+      "sha256": "a928e31eaa86d24d25bc9c641863ae59d47f5e201b78b657686ef94fa5bebb9d",
+      "previousRowsPreserved": true
+    },
+    "employee_roles": {
+      "count": 2,
+      "preservedCount": 2,
+      "sha256": "849e1b76e5086d0166e3fc94c33f84a04c1dc1c7d484cb6e6b140837cd0c3171",
+      "previousRowsPreserved": true
+    },
+    "employee_sessions": {
+      "count": 3,
+      "preservedCount": 3,
+      "sha256": "d65fbe28544ccd9edf7cc20e680586cfa5519b855ca9c4580ab6ab0b0205fbd1",
+      "previousRowsPreserved": true
+    },
+    "order_commands": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "order_events": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "order_items": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "order_number_counters": {
+      "count": 1,
+      "preservedCount": 1,
+      "sha256": "f3829aff3faf7f4ca4495ef4712fdaa97217ea2f385c77af2cd6cf1c17d0f432",
+      "previousRowsPreserved": true
+    },
+    "orders": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "organization_contacts": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "organization_units": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "organizations": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "password_credentials": {
+      "count": 1,
+      "preservedCount": 1,
+      "sha256": "00ba32a3cb8f0de91186dbbe69177f1940b56726cbbc05967f2066e564771f66",
+      "previousRowsPreserved": true
+    },
+    "private_customers": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    },
+    "schema_migrations": {
+      "count": 4,
+      "preservedCount": 3,
+      "sha256": "1623f6e2671c23df28cead00db0fb3778cb801075fcd4fd07f8292f349aa7011",
+      "previousRowsPreserved": true
+    },
+    "work_lots": {
+      "count": 0,
+      "preservedCount": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "previousRowsPreserved": true
+    }
+  },
+  "newTables": {
+    "commercial_acceptances": 0,
+    "commercial_drafts": 0,
+    "commercial_lines": 0,
+    "pricing_commands": 0,
+    "pricing_events": 0,
+    "service_catalog": 0,
+    "service_catalog_revisions": 0,
+    "service_price_versions": 0,
+    "tax_configuration_versions": 0
+  },
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

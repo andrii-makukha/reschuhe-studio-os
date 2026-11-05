@@ -81,3 +81,13 @@ Customer workspace/menu permission не заменяет business permission. Se
 Все19 customer operations — POST, включая search, с прежними точными Host/Origin/CSRF, bounded JSON и private no-store. Query PII не помещается в URL/history. Успех возвращает только safe DTO; ошибки — коды без SQL/path/exception. Search keys, ledger payload digest, credentials и session token в customer DTO не включаются.
 
 Staff management и last-admin guard сохранены. Primary/department label не являются полномочиями получить вещи или финансовые сведения; ContactAuthorization и ограниченный customer access через назначенную обработку остаются отдельными этапами. [Точный контракт](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).
+
+## Stage06 — конкретные коммерческие permissions (05.11.2026)
+
+Management: `catalog:read/manage`, `pricing:read/write/override/accept`. Reception: `catalog:read`, `pricing:read/write/accept`, без catalog history/manage/override. Admin-only и ProcessingEmployee не читают общие цены/каталог/проекты; роль может быть явно совмещена. Управление staff остается прежним. Это DEVELOPMENT DEFAULT / OWNER REVIEW.
+
+Reception не может редактировать, удалить или refresh назначенную Management manual/free строку; читает ее защищенно, может добавить другие каталожные услуги, review и принять неизмененные полные/актуальные условия. Прямой HTTP/service обход, foreign nestedIDs, поиск/history и replay требуют свежих concrete permissions на том же соединении. Pricing receipt хранит исходное required_permission, поэтому поздняя смена источника/удаление строки не ослабляют replay override.
+
+18POSToperations используют существующий exactHost/Origin/CSRF/no-store/16KiB/allowlists, UUID/bounds и SQL parameters. Публичного endpoint нет. Actor-context RAM и private DOM сбрасываются сразу при logout/revoke/switch/expiry/подтвержденном storage/schema/permission failure. Непрозрачный отказ при чтении бизнес-данных или проверке access session скрывает DOM до validated same-context session, сохраняя RAM. Непрозрачный отказ записи/некорректная квитанция оставляет unknown с видимым exact retry и неизменным commandId/body, сам по себе не блокируя весь интерфейс. Offline logout отзывает исходную server session после восстановления; matching вкладки обмениваются только context-bound intent без CSRF/PII, другой actor не затрагивается.
+
+Ни Accepted, ни факт сотрудника не являются customer signature/проверкой полномочий/юридическим заключением. [Полная текущая матрица и границы](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md); доказательства финального gate — отдельно.

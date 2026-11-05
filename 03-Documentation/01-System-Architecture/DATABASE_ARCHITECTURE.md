@@ -1,6 +1,6 @@
 # SQLite и транзакции
 
-> Текущий узкий контур schema3 описан в дополнении Stage05 в конце и в [руководстве клиентской базы](../02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md). Предложения Stage01 и результаты Stage03 ниже сохраняют свои даты и границы.
+> Текущая schema4:35таблиц, дополнение Stage06 в конце и [руководство услуг/условий](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md). Предложения Stage01 и датированные результаты Stage03–05 ниже сохраняют исторические границы.
 
 ## Реализация Stage03 — 04.11.2026
 
@@ -92,3 +92,15 @@ K/ORG выдаются отдельными постоянными `customer_seq
 Добавлены8таблиц Orders/Assets, всего26, без перестройки прежних18. Frozen migration1/2 SQL/checksums неизменны; migration3 checksum `f0ccaa23555319ad3958ac9f3e1d9e6aa872558e4224c2066f2f6122818a9757`. Runtime требует3; explicit backup/upgrade принимает проверенные1/2/3, ledger/objects/metadata fail closed. Migration0→1→2→3 и2→3 транзакционны, повтор existing. Main schema2→3 выполнена после двух online backup с isolated restore, все18прежних таблиц сохранены по count+digest; [evidence](../../05-Test-Reports/STAGE_05_MAIN_UPGRADE.json).
 
 `orders` фиксирует customer/kind, Draft/Registered, optimistic version и immutable registration snapshots. `order_items` хранит состав/визит, `assets` — физическую идентичность, `work_lots` — начальную операционную связь, `active_asset_visits` — PKasset invariant. `order_number_counters`, `order_commands`, `order_events` закрывают атомарность номера/receipt/audit. WorkLot quantity/unit/asset сверяется с item перед переходом; зарегистрированные order/items/lots неизменяемы. AS history читается через WorkLot. Receipt365d хранит минимальный результат, без полного PII snapshot. Полный контракт: [ORDER_AND_ASSET_IMPLEMENTATION](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md). Остальные предложенные сущности не реализованы.
+
+## Stage06 — фактическая schema4 (05.11.2026)
+
+Migration4 добавляет9таблиц: `service_catalog`, `service_catalog_revisions`, `tax_configuration_versions`, `service_price_versions`, `commercial_drafts`, `commercial_lines`, `commercial_acceptances`, `pricing_commands`, `pricing_events`; всего35. Frozen1–3 неизменны. Checksum4: `c7156e9f1b19112e40ba9aab3fcfc6a84ff8f3efb4ac4b76d7a874499ddd8350`. Runtime требует4; GET/import/build/render не мигрируют/seed. Неизвестная/поврежденная/production схема не заменяется пустой.
+
+Для расширения CHECK orders выполнен контролируемый rebuild: maintenance-owned connection, FK OFF до BEGIN IMMEDIATE; orders_next/copy/drop-old/rename-new; восстановление indexes/triggers/dependencies; foreign_key_check доCOMMIT; FK ON вfinally. Постоянного отключения целостности, writable_schema или old-table→temp rename нет. Это последовательность [SQLite ALTER TABLE, other schema changes](https://www.sqlite.org/lang_altertable.html#otheralter). Состав/counters/номера/credentials/holds/history сохраняются; Draft/Registered автоматически не становятся Accepted.
+
+Source revisions append-only, current-флаги переключаются транзакционно с CAS и partial UNIQUE. Composite FK ограничивают draft/order/item/service/price. UNIQUE service+item вdraft и UNIQUE acceptance order/draft защищают один scope и первый Accepted. Immutable guards не разрешают править принятое содержание, а Registered→Accepted требует сохранения intake и действительного commercial snapshot. WorkLot и active hold коммерческим переходом не освобождаются.
+
+Main3→4 выполнен после baseline, согласованных online WAL backups и isolated restore; count+digest всех26прежних таблиц, metadata identity/bootstrap/ledger1–3 сохранены, integrityok/FK0. Повтор4→4existing. Новые9таблиц main пусты, owner/password/roles не пересоздавались. [Upgrade evidence](../../05-Test-Reports/STAGE_06_MAIN_UPGRADE.json); окончательная проверка main/gate — в [отчете Stage06](../../05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Same-Mac backup не заменяет независимый recovery.
+
+Атомарный Accepted использует свежий staffguard внутри того же BEGIN IMMEDIATE, версии/review digest/актуальность/coverage/math, immutable snapshot+order+event+receipt. Команда actor+ID+fingerprint сохраняет365d replay и исходное required_permission; receipts минимальны, authcleanup к ним не применяется. Integer cents safe-range и BigInt intermediates задаются общим калькулятором, не REAL. [Полный контракт](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).

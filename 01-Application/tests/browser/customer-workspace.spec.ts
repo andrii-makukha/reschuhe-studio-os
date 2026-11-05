@@ -8,7 +8,7 @@ import { customerCommand, customerFixture, matchingCustomers, storedCustomer } f
 
 const unique=(label:string)=>`TEST ${label} ${randomUUID().slice(0,8)}`;
 const field=(page:Page,name:string)=>page.getByTestId(`customer-field-${name}`);
-const shot=(name:string,project:string)=>`../05-Test-Reports/stage-05-customer-${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
+const shot=(name:string,project:string)=>`../05-Test-Reports/stage-06-customer-${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
 async function capture(page:Page,name:string,project:string){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:shot(name,project),fullPage:true,animations:'disabled'});}
 async function newCustomer(page:Page,kind:'B2C'|'B2B'='B2C'){
   await page.goto(kind==='B2C'?'/customers':'/organizations');

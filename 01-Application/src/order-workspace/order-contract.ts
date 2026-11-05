@@ -9,7 +9,7 @@ export const ORDER_MAX_PAGE_LIMIT = 50;
 export const ORDER_MAX_OFFSET = 10_000;
 export const ORDER_COMMAND_REPLAY_MS = 365 * 24 * 60 * 60_000;
 export const ORDER_FIELD_LIMITS = Object.freeze({ category: 80, description: 500, attribute: 200, notes: 2_000, query: 160 });
-export type OrderLifecycle = 'Draft' | 'Registered' | 'HandedOver';
+export type OrderLifecycle = 'Draft' | 'Registered' | 'Accepted' | 'HandedOver';
 export type OrderItemMode = 'new' | 'existing' | 'group';
 export type OrderUnit = 'pair' | 'piece';
 export interface OrderPaginationInput { readonly limit?: number; readonly offset?: number }

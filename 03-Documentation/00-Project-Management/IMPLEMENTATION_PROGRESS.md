@@ -1,5 +1,7 @@
 # Контрольная запись реализации
 
+Актуально05.11.2026: **STAGE 06 — READY FOR OWNER REVIEW**. Ниже сохранены датированные контрольные записи предыдущих этапов.
+
 04.11.2026. **STAGE04 — READY FOR OWNER REVIEW.**
 
 - Base452eed3, исходное дерево было чистым. StaffAccessStage03 и четыре Stage02fixes сохранены.
@@ -21,3 +23,23 @@
 - Исторические Stage03/04 evidence не перезаписаны. Stage05HTTP01 и orders02 отказы классифицированы; orders03 42/42PASS. Fullverify01 функциональноPASS; после единственного изменения capture scroll-to-top выполнен полныйverify02PASS. Финальный screenshot manifest66PNG:14orders/assets+52regression, еще2actualmainlogin снимка отдельно. Диагностические ранние shots/logs сохранены локально ignored.
 - Один owned preview127.0.0.1:4317/login, execsession59541,wrapper17741/Next17742; test ports4318–4320 свободны. Hydrated login Chromium/WebKitPASS,setupRequiredfalse. Владелец входит прежними данными, пароль не вводился. Открытие панелиCodex queued.
 - Контракт: ORDER_AND_ASSET_IMPLEMENTATION.md; отчет/evidence: STAGE_05_ORDER_ASSET_REPORT.md / STAGE_05_VERIFICATION.json / STAGE_05_MAIN_FINAL.json / STAGE_05_PREVIEW.json. Архитектура/словарь/права/решения/README/status обновлены. После локального коммита — остановка; push/публикация/следующийэтап не выполняются. Только synthetic development, не production-data approval.
+
+
+## Stage06 — точка продолжения 05.11.2026
+
+В работе PROMPT007. Baseline HEAD b361e24, дерево до начала чистое. Фактическая schema3/26таблиц, integrityok/FK0, owner1/bootstrap1/customer0/orders0/assets0. После Stage05 изменилась access history: sessions3/commands4/securityevents8; сохраняются фактические строки, а не исторические counts. Новый STAGE_06_BASELINE.json содержит metadata/ledger и counts+digest всех26таблиц без PII/credentials. Старые preview4317–4320 на момент проверки не работают; ambient4320 не является доказательством запущенного процесса. Main baseline снят до изменений; затем после280unitPASS выполнен явный upgrade3→4 с двумяonlinebackup/isolatedrestore. Все26прежнихтаблиц/metadata/ledger1–3/bootstrap сохранены; повторexisting. Каталог/цены/taxmain0, никакогоseed. Первыйbuild/HTTP/UIgates в работе.
+
+Параллельно: pure money/contract + catalog/commercial server module; schema4controlledordersrebuild/guards/nativepreservation/CLI; DE/RU UI/catalog/settings/orderpricing/actorRAM. Root делает guarded HTTP/routes/actualprocess+browserQA, документацию, mainmaintenance и финальныйverify/localcommit. Минимальный plan9новыхтаблиц согласуется агентами. Registered→Accepted не меняет intake/номера/holds; snapshot фиксирует записанный сотрудником факт, не клиентскую подпись. Только synthetic tests; Stage05 READY не переименован в APPROVED. Это checkpoint, не завершение этапа.
+
+
+## Stage06 — закрытие05.11.2026
+
+**STAGE 06 — READY FOR OWNER REVIEW.** Baseb361e24; каталог, точная арифметика EUR/line-half-up-v1, saved commercial Draft/review/первый immutable Accepted с записью сотрудником реализованы. Прием/RS/AS/даты/active holds не меняются; это не customer signature/payment/invoice/processing/handover.
+
+- Main3→4 после baseline/online WAL backup/isolated restore и повторного backup CLI; все26прежних таблиц/owner/password/roles/history/metadata/ledger1–3 сохранены, repeat4→4existing. Final35tables/owner1/roles2/credential1/bootstrap1, customer/orders/assets0,9pricing tablesпусты, integrityok/FK0. Повторно сверено после preview. Frozen1–4; никакого main seed/rebootstrap/password reset.
+- Полный caffeinate RS_BROWSER_RUN=stage06-verify-02 fnm exec --using=24.19.0 npm run verify:exit0,289unit/native/21files,230browser/115each,0skipped/flaky/unexpected. Typecheck/lint/workspace/build/main byte-mtime lifecycle/cookies/actual restart Draft+Accepted+RSAS/history/missing+corrupt PASS. Audit0.193source SHA a751de9cb6cd194b2d7248f37472ebab747762fc40e36290e84feeb3139e41da до/после одинаков. Код после gate не менялся.
+- HTTP01:20/20bothbrowsers. UI01/02 недостатки тестового setup и реальный B2Borigin исправлены; уточнен тест autoGuest после peer-first logout, затем navlogout03:4/4PASS и fullverify02PASS. Native coverage дополнено directincomplete/badagreement и service/archivebetweenreview/accept. Был ранний npm launch из неверного cwd (verify01exit254 доtests), он не засчитывается. Логи/диагностические screenshots сохранены локально ignored; Stage03–05evidence неизменны.
+- Выход без связи очищает RAM во всех matchingtabs и завершает отзыв исходной сессии; late/differentactor не возвращает данные. Read/sessiontransport suspend отличается от writeunknown exactretry. Подтвержденный storagefault очищает соседниеcustomer/order/pricing stores. Management/Reception/technicalAdmin/Processing hierarchy проверена server/HTTP/UI.
+-82финальныхPNG:14новыхservicespricing+66регрессионных+2actualmainlogin.14новых+2login визуально просмотрены; text200 декоративныйwordmarkclip отмечен OWNERREVIEW, настоящийzoom/Safari/VoiceOver не проверены. Screenshotmanifest/source/main/verification/preview JSON в05-Test-Reports.
+- One owned preview127.0.0.1:4317/login, wrapper65487/Next65488, execsession91192; testports4318–4320free. HydratedloginChromium/WebKitPASS, setupRequiredfalse, поляпусты, парольне вводился. ПанельCodexqueued. Существующий владелец входит прежними данными.
+- Обновлены guide SERVICES_PRICING_IMPLEMENTATION.md, единый DECISION_LOG/архитектура/словарь/права/motion/README/status. Отчет STAGE_06_SERVICES_PRICING_REPORT.md со всеми18группами требований и границами nativefault evidence. Gitignore/secret/workspace hygiene перед localcommit; push/remote/публикации нет. После итогового отчета остановиться, Stage07/реальные данные/.app/SSD/finance/files не начинать.

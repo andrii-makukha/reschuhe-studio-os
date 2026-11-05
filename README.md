@@ -1,14 +1,14 @@
 # ReSchuhe Studio OS
 
-Внутренняя система ReSchuhe: индивидуальный вход сотрудников, права доступа, сохраняемые клиенты/организации и заказы с постоянной идентичностью вещей. Stage05 добавляет сохраненные черновики и внутреннюю регистрацию RS/AS на существующем клиентском и motion-фундаменте.
+Внутренняя система ReSchuhe: индивидуальный вход сотрудников, права, сохраняемые клиенты/организации, заказы с постоянной идентичностью вещей и коммерческими условиями. Stage06 добавляет минимальный каталог, точную стоимость и первый неизменяемый Accepted с записью сотрудником факта согласования на существующем фундаменте.
 
-**STAGE 05 — READY FOR OWNER REVIEW.** Полный verify-02:233 unit и 174 browser (87 Chromium + 87 WebKit), restart/cookies/storage failures — PASS. [Контракт заказов и вещей](03-Documentation/02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md). [Отчет Stage05](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md). Исторические результаты [Stage04](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md) и [Stage03](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md) сохранены. Контрольная запись: [IMPLEMENTATION_PROGRESS](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md).
+**STAGE 06 — READY FOR OWNER REVIEW.** Полный verify-02:289unit/native и230browser checks (115Chromium+115WebKit), все gates PASS. Данные/вход сохранены, один preview подтвержден. Результаты: [отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). [Услуги и коммерческие условия](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md). Исторический Stage05 закрыт как READY FOR OWNER REVIEW с233unit/174browser; [его отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md), [Stage04](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md) и [Stage03](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md) сохраняются. Контрольная запись: [IMPLEMENTATION_PROGRESS](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md).
 
 Целевой продукт — standalone macOS `.app` без Terminal для ежедневной работы. Сейчас это локальное приложение разработки, без desktop packaging. Вводить можно только синтетические тестовые данные.
 
 ## Вход в существующее хранилище
 
-**Владелец уже настроен. Повторять bootstrap не нужно.** 4 ноября development-база обновлена с schema2 до schema3 после online backup и проверенного изолированного восстановления. Все прежние18таблиц, аккаунт, пароль, роли, история, dataset ID, bootstrap и migrations1/2 сохранены. Клиенты/заказы/новые сотрудники в основной базе автоматически не создавались. [Доказательство](05-Test-Reports/STAGE_05_MAIN_UPGRADE.json).
+**Владелец уже настроен. Повторять bootstrap не нужно.** 5 ноября development-база явно обновлена schema3→4 после online backup с WAL и проверенного isolated restore. Все26прежних таблиц, аккаунт, пароль, роли, история, dataset ID, bootstrap и ledger1–3 сохранены. Повтор existing;35таблиц, новые9pricing tables пусты. Каталог, ставки, клиенты/заказы и новые сотрудники автоматически не создавались. [Доказательство](05-Test-Reports/STAGE_06_MAIN_UPGRADE.json).
 Откройте [вход сотрудников](http://127.0.0.1:4317/login) на этом Mac и войдите с прежними данными. После перезапуска сервера необходим новый вход. Если наш preview уже работает, второй процесс запускать не нужно.
 
 Если приложение остановлено:
@@ -40,7 +40,19 @@ Terminal остается открытым; для остановки своег
 4. Найдите заказ по RS или AS в **Заказах / Aufträge**, откройте вещь и ее визиты. Для следующего визита выберите прежний AS и явно подтвердите физическую вещь. Пока прежний визит активен, повторная регистрация блокируется; функция выдачи пока не реализована.
 5. Если ответ потерян, используйте повтор исходного запроса. При обычном переходе незавершенная команда сохраняется; возврат предлагает проверку того же действия. После перезапуска найдите сохраненный заказ и проверьте результат.
 
-Management и Reception могут читать/сохранять/регистрировать заказы и выбирать связанные AS. Admin без бизнес-роли и ProcessingEmployee этого доступа не имеют. Зарегистрированный прием неизменяем. Обработка/QC/выдача, услуги/цены, счета, оплаты, email, файлы и портал — следующие отдельные этапы.
+Management и Reception могут читать/сохранять/регистрировать заказы и выбирать связанные AS. Admin без бизнес-роли и ProcessingEmployee этого доступа не имеют. Зарегистрированный прием неизменяем. Следующий коммерческий шаг описан ниже; обработка/QC/выдача, счета, оплаты, email, файлы и портал — отдельные будущие этапы.
+
+## Проверка TEST-услуг и условий заказа
+
+1. Войдите с прежним аккаунтом с ролью Management. В **Настройки → Услуги и цены / Leistungen und Preise** явно создайте синтетическую расчетную конфигурацию с кодом **TEST**, основанием и выбранной ставкой. Не вводите реальные коммерческие/налоговые данные.
+2. Создайте TEST-услугу с обоими названиями DE/RU и существующей единицей pair/piece. Опубликуйте положительную TEST-цену: B2C/B2B, NET/GROSS, сумма, выбранная конфигурация и источник. Услуга без цены допустима, но бесплатной не становится.
+3. Откройте существующий Registered TEST-заказ. В **Услуги и стоимость / Leistungen & Preise** создайте сохраняемый проект, добавьте к каждой исходной позиции нужные услуги. Количество берется из неизменяемого приема; группа покрывается целиком.
+4. Сохраните строки и проверьте net/tax/gross. Management может отдельно назначить manual/free цену с основанием. Reception читает такую строку как защищенную: не изменяет, не удаляет и не обновляет ее, но может добавить другие обычные услуги и выполнить review/Accepted без подмены Management-условий.
+5. Откройте серверную проверку, укажите способ, другую сторону и основание согласования, отдельно подтвердите внесенный факт. Поля/checkbox изначально пустые. Только это действие создает первый **Accepted**. Обновите страницу: RS/AS, intake и принятые условия сохраняются.
+
+Accepted означает **согласование зафиксировано сотрудником**. Подписи клиента в приложении, оплаты, счета, обработки или выдачи это не подтверждает. Активный AS остается занят. Неполный проект сохраняется, но неизвестная цена/ставка блокирует Accepted; stale требует явного обновления и нового review. После Accepted редактирования/разблокировки/второй revision здесь нет.
+
+Потерянный ответ записи проверяйте повтором **того же действия**, не новым ID: результат остается неизвестным, исходный запрос и ввод сохраняются, кнопка точного повтора доступна. Если связь прервалась при чтении данных или проверке сеанса, приватный интерфейс скрывается до подтверждения прежней сессии. Выход/отзыв/другой сотрудник очищает RAM. Сохраненный проект остается в SQLite. [Подробные правила, арифметика и пределы](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
 
 ## Сотрудники и полномочия
 
@@ -49,8 +61,8 @@ Management и Reception могут читать/сохранять/регист�
 | Роль | Доступ этого этапа |
 | --- | --- |
 | Admin | Обзор, свой профиль/настройки, сотрудники, журнал безопасности |
-| Management | Все рабочие разделы; создание/чтение/редактирование/архив и восстановление B2C/B2B, контактов и подразделений; заказы/AS |
-| Reception | Создание/чтение/редактирование клиентов и организаций без архива; сохранение/регистрация заказов и связанные AS |
+| Management | Бизнес-разделы, B2C/B2B и заказы/AS; каталог/цены/расчетная конфигурация, commercial draft, manual/free с основанием, review/Accepted |
+| Reception | Клиенты/организации без архива; заказы/AS; чтение каталога, обычные коммерческие строки, review/Accepted; без catalog/manage/override |
 | ProcessingEmployee | Обзор, обработка, свой профиль |
 
 Роли можно сочетать. Management не получает управление аккаунтами автоматически. Последнего действующего администратора нельзя деактивировать или лишить административной роли. Изменение сотрудников требует недавнего подтверждения личности; при необходимости приложение запросит текущий пароль.
@@ -84,7 +96,8 @@ SQLite и файлы не зашифрованы приложением. Защ�
 | `npm run test:cookies` | Фактическая передача защищенных cookies на loopback в Chromium/WebKit |
 | `npm run test:access-lifecycle` | Реальный restart staff+клиенты+сохраненные заказы/AS/история, язык, missing/corrupt DB на синтетическом наборе |
 | `npm run test:lifecycle` | Dev/start lifecycle и неизменность основного набора данных |
-| `npm run orders:upgrade` | Явное development-only обновление orders schema после backup/restore; обычному входу не требуется |
+| `npm run services:upgrade` | Явный development-only backup/restore→schema4; обычному входу не требуется, main уже обновлен |
+| `npm run orders:upgrade` | Прежняя явная maintenance-команда общей цепочки; обычному входу не требуется |
 | `npm run staff:bootstrap` | Только для первого владельца нового пустого набора; в этом проекте уже выполнен, повтор не нужен |
 | `npm run staff:prepare` | Подготовка нового development-набора: backup→restore verification→marker→latest migration |
 | `npm run customers:upgrade` | Явный backup/restore→upgrade существующего marked development-набора; сохраняет staff, повтор безопасен |
@@ -107,7 +120,7 @@ ReSchuhe-Studio-OS/
 ```
 
 - [Архитектурная структура](03-Documentation/01-System-Architecture/APPLICATION_STRUCTURE.md), [модель данных](03-Documentation/01-System-Architecture/DATABASE_ARCHITECTURE.md), [правила доступа](03-Documentation/04-Security/ACCESS_CONTROL_ARCHITECTURE.md).
-- [Клиентский модуль](03-Documentation/02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md), [движения интерфейса](03-Documentation/03-Design-System/MOTION_FOUNDATION.md).
+- [Клиентский модуль](03-Documentation/02-Business-Workflows/CUSTOMER_MANAGEMENT_IMPLEMENTATION.md), [услуги и стоимость](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md), [движения интерфейса](03-Documentation/03-Design-System/MOTION_FOUNDATION.md).
 - [UI и DEMO](03-Documentation/03-Design-System/STUDIO_OS_UI_IMPLEMENTATION.md), [счета и коммуникация](03-Documentation/02-Business-Workflows/INVOICING_AND_COMMUNICATION_SCOPE.md).
 - [Единый журнал решений](03-Documentation/00-Project-Management/DECISION_LOG.md), [требования к реальным данным](03-Documentation/04-Security/PRODUCTION_DATA_STORAGE_REQUIREMENTS.md), [архитектура Stage01](03-Documentation/00-Project-Management/ARCHITECTURE_SUMMARY_RU.md).
 

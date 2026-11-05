@@ -107,7 +107,7 @@ test('DE and RU responsive layout, reduced motion, contrast and basic accessibil
       const audit = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       expect(audit.violations).toEqual([]);
       if (width === 390 || width === 1512) {
-        await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-${width === 390 ? 'mobile' : 'desktop'}-${locale}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+        await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-${process.env.RS_BROWSER_PROJECT ?? "browser"}-${width === 390 ? 'mobile' : 'desktop'}-${locale}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
       }
     }
   }

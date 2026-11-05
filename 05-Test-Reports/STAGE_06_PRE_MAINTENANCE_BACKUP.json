@@ -1,0 +1,11 @@
+{
+  "capturedAt": "2026-11-05T20:02:40.975Z",
+  "operation": "stage06-online-backup-before-maintenance",
+  "ownedPreviewRunning": false,
+  "backupPath": "02-Studio-Data/Backups/studio-database-2026-11-05T20-02-40-958Z-62bb558d-8bd1-42c6-a14b-f266eeb09287.sqlite",
+  "manifestPath": "02-Studio-Data/Backups/studio-database-2026-11-05T20-02-40-958Z-62bb558d-8bd1-42c6-a14b-f266eeb09287.sqlite.manifest.json",
+  "sha256": "7be941524934b74b525d5081dbf9a937f77746bbee1bfa1c8b310ba6561c52dd",
+  "schemaVersion": 3,
+  "datasetId": "8bf70d40-643d-454e-bc7e-6374b67a7205",
+  "restoreVerified": true
+}

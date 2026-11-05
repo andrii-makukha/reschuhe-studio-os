@@ -586,3 +586,19 @@ PrivacyLedger хранится отдельно от заменяемого Stud
 `work_lots`: UUID/order/item, individual/group, unit/quantity, optional asset_id и lifecycle; один initial lot на item. `active_asset_visits`: asset PK, order/worklot compoundFK, started_at. `order_number_counters`: globalasset либо order:Berlinyear:C/B. `order_commands`: actor+commandID PK, operation+payload_digest, minimal result_json, completed/expires. `order_events`: order/entity/actor, event_type, versions/time и changed-fields без полного приема. Snapshot и due — исторические данные визита; due TEXTYYYY-MM-DD/null, никогданеinstant.
 
 Контрактные пределы:100позиций,10000quantity, category80/description500/attributes200/notes2000/query160,16KiBHTTP body, page20/max50/offset10000. DEVELOPMENT DEFAULT / OWNER REVIEW. [Подробный контракт](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md).
+
+## Stage06 — фактические коммерческие поля (05.11.2026)
+
+Текущий `orders.lifecycle` допускает Draft/Registered/Accepted; historical HandedOver fixture не означает команды выдачи. Accepted повышает version, сохраняет RS/intake/customer/contact/unit snapshots/registered_at. Новый pointer не добавляется в orders: единственный accepted snapshot связан через `commercial_acceptances.order_id` UNIQUE.
+
+`service_catalog`: UUID/code/current version/creator/time, с deferred FK на `service_catalog_revisions(service_id,version)`. Редакции содержат name_de/name_ru, nullable descriptions, direction из5направлений ухода, units_json pair/piece, categories_json существующих intake categories, active/archived и actor/time. Текст/применимость прошлой редакции неизменяемы.
+
+`tax_configuration_versions`: UUID/code/version/is_current/label/mode(vat|unsupported)/nullable rate_bps/reason/active/actor/time. VAT требует rate_bps0..10000. `service_price_versions`: UUID/service_id/kind/unit/version/is_current/amount_cents>0/basis NET|GROSS/currency EUR/tax_configuration_id/source_note/active/actor/time. Семьи taxcode и service+kind+unit имеют не более одной current revision.
+
+`commercial_drafts`: UUID/order_id UNIQUE/version/creator/updater/times. `commercial_lines`: UUID/draft_id/order_id/order_item_id/service_id/service_version/source(catalog|manual|free)/nullable price_version_id/unit_price_cents/basis/tax_configuration_id/reason/authors/times. Quantity/unit не дублируются в SQL-строке: сервис выводит их из исходного order_items. UNIQUE(draft_id,order_item_id,service_id). Catalog может быть без цены как явно incomplete; free=0 и reason, manual>0 с reason; Reception не меняет manual/free.
+
+`commercial_acceptances`: UUID/order_id UNIQUE/draft_id UNIQUE/draft_version/order_version/snapshot_json/recorded_at/by/agreement_method/party/basis. Snapshot schemaVersion1 содержит customer{id,kind,number,displayName}, items{id,orderId,category,description,unit,quantity,assetId,assetNumber,dueDate}, accepted lines DE/RU/source revisions/full scope/cents/basis/rate/net/tax/gross/assignment actor, calculation EUR/line-half-up-v1/tax groups и agreement{method,party,basis,confirmed,recordedAt,recordedBy}. Сторона согласования не равна actor; полный PII-профиль клиента не копируется.
+
+`pricing_commands`: PK(actor_id,command_id), operation, required_permission, normalized payload_digest, минимальный result_json, completed/expires. Receipt содержит IDs/versions/replayed/alreadyAccepted, без party/body/snapshot;365d replay не продлевается и не чистится staffcleanup. `pricing_events`: UUID/nullable order/entity/actor/type/previous_version/version/time/changed_fields_json, без полного payload.
+
+Пределы:500lines/order, code40/name160/description1000/reason1000/party200/query160/categories20; EUR cents≤Number.MAX_SAFE_INTEGER, BigInt intermediates, ratebps≤10000; inherited100items/qty10000/16KiB/pages20,max50,offset10000. ENGINEERING DEFAULT / OWNER REVIEW. [Полный контракт/арифметика/схема](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).

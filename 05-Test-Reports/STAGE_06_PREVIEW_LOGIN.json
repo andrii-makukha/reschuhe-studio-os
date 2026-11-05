@@ -1,0 +1,29 @@
+{
+  "capturedAt": "2026-11-05T20:47:49.688Z",
+  "results": [
+    {
+      "browser": "chromium",
+      "url": "http://127.0.0.1:4317/login",
+      "httpStatus": 200,
+      "hydratedLoginVisible": true,
+      "loginFieldsEmpty": true,
+      "privateShellAbsent": true,
+      "setupRequired": false,
+      "anonymous": true,
+      "passwordEntered": false,
+      "screenshot": "stage-06-preview-login-chromium.png"
+    },
+    {
+      "browser": "webkit",
+      "url": "http://127.0.0.1:4317/login",
+      "httpStatus": 200,
+      "hydratedLoginVisible": true,
+      "loginFieldsEmpty": true,
+      "privateShellAbsent": true,
+      "setupRequired": false,
+      "anonymous": true,
+      "passwordEntered": false,
+      "screenshot": "stage-06-preview-login-webkit.png"
+    }
+  ]
+}

@@ -9,8 +9,8 @@ export function orderReceipt(value: unknown, command: PendingOrderCommand): Orde
   || typeof receipt.orderId !== 'string' || !uuid.test(receipt.orderId) || (command.operation !== 'create-draft' && receipt.orderId !== command.body.id)
   || typeof receipt.version !== 'number' || !Number.isSafeInteger(receipt.version) || receipt.version < 1 || typeof receipt.replayed !== 'boolean' || typeof receipt.alreadyRegistered !== 'boolean'
   || (receipt.itemId !== null && (typeof receipt.itemId !== 'string' || !uuid.test(receipt.itemId)))
-  || (command.operation === 'register-order' ? receipt.lifecycle !== 'Registered' || typeof receipt.number !== 'string' || !/^RS-\d{4,}-[CB]-\d{4,}$/.test(receipt.number) : receipt.lifecycle !== 'Draft' || receipt.number !== null)
+  || (command.operation === 'register-order' ? !((receipt.lifecycle === 'Registered') || (receipt.lifecycle === 'Accepted' && receipt.alreadyRegistered === true)) || typeof receipt.number !== 'string' || !/^RS-\d{4,}-[CB]-\d{4,}$/.test(receipt.number) : receipt.lifecycle !== 'Draft' || receipt.number !== null)
   || (['add-item', 'update-item', 'remove-item'].includes(command.operation) ? receipt.itemId === null : receipt.itemId !== null)
   || ((command.operation === 'update-item' || command.operation === 'remove-item') && receipt.itemId !== command.body.itemId)) return null;
- return { commandId: receipt.commandId, operation: command.operation, orderId: receipt.orderId, version: receipt.version, number: receipt.number as string | null, lifecycle: command.operation === 'register-order' ? 'Registered' : 'Draft', itemId: receipt.itemId as string | null, replayed: receipt.replayed, alreadyRegistered: receipt.alreadyRegistered };
+ return { commandId: receipt.commandId, operation: command.operation, orderId: receipt.orderId, version: receipt.version, number: receipt.number as string | null, lifecycle: command.operation === 'register-order' ? receipt.lifecycle as 'Registered' | 'Accepted' : 'Draft', itemId: receipt.itemId as string | null, replayed: receipt.replayed, alreadyRegistered: receipt.alreadyRegistered };
 }

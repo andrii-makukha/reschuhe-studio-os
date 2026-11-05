@@ -22,14 +22,14 @@ export function snapshotDigest(snapshot: unknown): string {
   return createHash('sha256').update(JSON.stringify(snapshot)).digest('hex');
 }
 /** Populate every schema-two table in an explicitly isolated test dataset. */
-export async function seedVersionTwoStorage(settings: DataSettings) {
+async function seedPreviousStorage(settings: DataSettings, expectedVersion: 2 | 3) {
   const environment = readAccessEnvironment(settings);
   if (environment.environment !== 'test') throw new Error('TEST_DATASET_REQUIRED');
   const password = randomBytes(32).toString('base64url'), passwordHash = await hashPassword(password);
   const actorId = randomUUID(), sessionId = randomUUID(), runtimeId = randomUUID(), now = Date.now();
   const connection = openDatabase(settings), sqlite = connection.sqlite;
   try {
-    if (assertCompatibleApplicationSchema(sqlite, environment) !== 2) throw new Error('VERSION_TWO_REQUIRED');
+    if (assertCompatibleApplicationSchema(sqlite, environment) !== expectedVersion) throw new Error('EXPECTED_LEGACY_VERSION_REQUIRED');
     return sqlite.transaction(() => {
       sqlite.prepare("INSERT INTO employee_accounts(id,login,display_name,locale,active,version,auth_version,created_at,updated_at) VALUES(?,?,?,'ru',1,5,7,?,?)")
         .run(actorId, `test-${randomUUID().slice(0, 12)}`, 'TEST preserved owner', now - 1000, now);
@@ -74,4 +74,14 @@ export async function seedVersionTwoStorage(settings: DataSettings) {
       return { actorId, password, passwordHash, customerId, organizationId, foreignOrganizationId, archivedCustomerId, archivedOrganizationId, unitId, contactId, sessionId, runtimeId };
     }).immediate();
   } finally { connection.close(); }
+}
+
+
+export async function seedVersionTwoStorage(settings: DataSettings) {
+  return seedPreviousStorage(settings, 2);
+}
+
+/** Shared populated staff/customer fixture with unchanged V2 semantics, inside frozen V3 only. */
+export async function seedVersionThreeStaffAndCustomers(settings: DataSettings) {
+  return seedPreviousStorage(settings, 3);
 }

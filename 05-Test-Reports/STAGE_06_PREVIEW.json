@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-11-05T20:49:57.577141+00:00",
+  "url": "http://127.0.0.1:4317/login",
+  "mode": "production local preview",
+  "ownedApplicationRoot": "/Users/andriimakukha/Desktop/ReSchuhe-Studio-OS/01-Application",
+  "wrapperPid": 65487,
+  "nextPid": 65488,
+  "execSession": 91192,
+  "nextVersion": "16.4.1",
+  "listener": "127.0.0.1:4317",
+  "ownedPreviewCount": 1,
+  "testPorts4318To4320Released": true,
+  "loginEvidence": "STAGE_06_PREVIEW_LOGIN.json",
+  "preservationAfterPreview": "STAGE_06_MAIN_AFTER_PREVIEW.json",
+  "setupRequired": false,
+  "passwordEntered": false,
+  "bootstrapRun": false,
+  "codexPanelOpen": "queued"
+}

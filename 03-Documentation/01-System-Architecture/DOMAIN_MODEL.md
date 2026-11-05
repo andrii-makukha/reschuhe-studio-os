@@ -1,6 +1,6 @@
 # Предметная модель и инварианты
 
-> Stage05 добавляет ограниченные Order Draft/Registered, Asset и начальный WorkLot. Коммерческое согласование и производственные переходы остаются будущими; фактические границы перечислены в дополнениях в конце.
+> Stage05 реализует Order Draft/Registered, Asset и начальный WorkLot; Stage06 добавляет минимальный версионируемый каталог, CommercialDraft и первый коммерческий Accepted. Производственные переходы и полная финансовая модель остаются будущими. Текущие границы — в дополнениях Stage04–06 в конце.
 
 Дата: 2026-10-15. **STAGE 01 — PROPOSED / OWNER REVIEW.** Это проект архитектуры, не реализованная бизнес-функция.
 
@@ -65,3 +65,13 @@ Order Draft — сохраненный черновик нового визит�
 Asset — конкретная индивидуальная пара/штука с постоянным AS и operational link к тому же клиенту, без утверждения юридического владения. Новый AS появляется только в регистрации. Повторная физическая вещь выбирается явно с подтверждением сотрудника; сходство модели не определяет идентичность. Групповая позиция quantity30 не получает AS. Начальный WorkLot соответствует одной позиции и ее количеству; индивидуальный lot quantity1 связывает Asset с визитом. ActiveAssetVisit допускает ровно один активный визит на Asset. Draft-ссылка не резервирует вещь.
 
 Снимок регистрации фиксирует клиента, выбранные контакт/подразделение и приемные данные. Текущий справочник остается живым, переименование не переписывает прошлые визиты. Condition/observations/due date относятся к визиту, а не к постоянному Asset. Все будущие split/QC/processing/handover/ownership/finance сохраняют статус PROPOSED. [Фактический контракт Stage05](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md).
+
+## Stage06 — коммерческие условия исходного приема (05.11.2026)
+
+ServiceCatalog сохраняет стабильную identity/code и append-only редакции текста/применимости. PriceRevision определяется service+kind+unit и имеет явную basis NET/GROSS, EUR cents, выбранную версию TaxConfiguration и source note. Версия параметров расчета не утверждает налоговую применимость. AgreementVersion организаций, скидки и расписания прайсов не реализованы.
+
+CommercialDraft существует отдельно для Registered order и меняется через versioned small commands. CommercialLine покрывает полный frozen OrderItem; quantity/server unit берутся из приема, не из WorkLot leaves. Дубли service+item исключены; каждая позиция должна иметь полноценную услугу. Дополнительная услуга не добавляет принятую пару. Каталожные источники pinned, stale требует явного refresh/new review. Manual/free назначает только Management с reason/actor; Reception читает защищенно, без edit/remove/refresh этой строки.
+
+CommercialAcceptance — один первый immutable snapshot на order/draft, с minimal frozen customer/items, услугами DE/RU/versions, sources, basis/rate/cents, line-half-up-v1 и явно записанным сотрудником agreement fact. Registered→Accepted не меняет intake/RS/AS/сроки/active holds и не означает production/payment/invoice/handover. Customer signature/доказанные полномочия/юридическая действительность приложением не устанавливаются. Новая revision или cancellation после Accepted пока отсутствует.
+
+Арифметика integer cents + BigInt intermediates, per-line half-up; missing price/tax не равны0. Подробные поля, limits, правила повторов и exact guards — в [фактическом контракте Stage06](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).

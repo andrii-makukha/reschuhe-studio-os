@@ -13,6 +13,7 @@ import type {
   CustomerAccount, CustomerApiResponse, CustomerHistoryEvent, CustomerMutationResult,
   CustomerPage, OrganizationChildResult, OrganizationContact, OrganizationalUnit,
 } from '../src/customer-workspace/customer-contract';
+import type { OrderPricing, PricingMutationResult, PricingReview } from '../src/service-pricing/pricing-contract';
 import type { OrderMutationResult, OrderDetail, OrderReview, OrderPage, AssetVisit } from '../src/order-workspace/order-contract';
 import { createAccessTestRoot } from '../tests/support/access-test-root';
 import { createStaffAccess } from '../src/server/staff-access/staff-access-service';
@@ -102,11 +103,11 @@ async function checkUnavailableUi(reason: 'missing' | 'corrupt') {
       await expect(page.getByRole('heading', { name: german.accessUnavailableTitle, exact: true })).toBeVisible();
       await expect(page.getByTestId('app-shell')).toHaveCount(0);
       await expect(page.getByRole('main').getByText(reason === 'missing' ? german.accessStorageUnavailable : german.accessSchemaIncompatible, { exact: true })).toBeVisible();
-      await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-storage-${reason}-${name}-de${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-storage-${reason}-${name}-de${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
       await page.getByRole('button', { name: german.russianLanguage, exact: true }).click();
       await expect(page.getByRole('heading', { name: russian.accessUnavailableTitle, exact: true })).toBeVisible();
       await expect(page.getByRole('main').getByText(reason === 'missing' ? russian.accessStorageUnavailable : russian.accessSchemaIncompatible, { exact: true })).toBeVisible();
-      await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-storage-${reason}-${name}-ru${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
+      await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-storage-${reason}-${name}-ru${evidenceSuffix}.png`, fullPage: true, animations: 'disabled' });
       console.log(`PASS ${name}: ${reason} database shows safe DE/RU unavailable UI; workspace stays closed`);
     } finally { await browser.close(); }
   }
@@ -150,6 +151,26 @@ try {
   const review = await orderCommand<OrderReview>(authenticatedCookie,'review-order',{id:visit.orderId});
   const registerCommand = {commandId:randomUUID(),id:visit.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};
   const registered = await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',registerCommand);
+  const pricingCommand = <T,>(cookie: string, operation: string, input: Record<string, unknown>, status = 200) => customerCommand<T>(cookie, operation, input, status, 'service-pricing');
+  const intakeBeforePricing = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:visit.orderId});
+  const testService = await pricingCommand<PricingMutationResult>(authenticatedCookie,'create-service',{commandId:randomUUID(),code:'TEST_RESTART_SERVICE',nameDe:'TEST restart care',nameRu:'TEST уход после перезапуска',direction:'care',units:['pair'],categories:[],status:'active'},201);
+  const testTax = await pricingCommand<PricingMutationResult>(authenticatedCookie,'save-tax-configuration',{commandId:randomUUID(),code:'TEST_RESTART_TAX',expectedVersion:0,label:'TEST calculation',mode:'vat',rate:'19',reason:'TEST synthetic engineering fixture only',active:true});
+  const testPrice = await pricingCommand<PricingMutationResult>(authenticatedCookie,'publish-price',{commandId:randomUUID(),serviceId:testService.entityId,expectedVersion:0,kind:'B2C',unit:'pair',amount:'19,99',basis:'GROSS',taxConfigurationId:testTax.entityId,sourceNote:'TEST synthetic price',active:true});
+  const terms = await pricingCommand<PricingMutationResult>(authenticatedCookie,'create-commercial-draft',{commandId:randomUUID(),orderId:visit.orderId,expectedOrderVersion:intakeBeforePricing.version},201);
+  await pricingCommand<PricingMutationResult>(authenticatedCookie,'add-line',{commandId:randomUUID(),orderId:visit.orderId,expectedVersion:terms.version,orderItemId:intakeBeforePricing.items[0]!.id,serviceId:testService.entityId,priceVersionId:testPrice.entityId});
+  const termsReview = await pricingCommand<PricingReview>(authenticatedCookie,'review-pricing',{orderId:visit.orderId});
+  const acceptCommand = {commandId:randomUUID(),orderId:visit.orderId,expectedVersion:termsReview.draftVersion,expectedOrderVersion:termsReview.orderVersion,reviewDigest:termsReview.reviewDigest,agreementMethod:'phone',agreementParty:'TEST external customer',agreementBasis:'TEST statement entered by employee',agreementConfirmed:true};
+  const acceptedTerms = await pricingCommand<PricingMutationResult>(authenticatedCookie,'accept-pricing',acceptCommand);
+  const acceptedBeforeRestart = await pricingCommand<OrderPricing>(authenticatedCookie,'get-pricing',{orderId:visit.orderId});
+  assert.equal(acceptedBeforeRestart.order.lifecycle,'Accepted');assert.deepEqual(acceptedBeforeRestart.order.items,intakeBeforePricing.items);assert.equal(acceptedBeforeRestart.calculation?.grossCents,1999);
+  const anotherDraft = await orderCommand<OrderMutationResult>(authenticatedCookie,'create-draft',{commandId:randomUUID(),accountId:person.accountId,kind:'B2C'},201);
+  await orderCommand<OrderMutationResult>(authenticatedCookie,'add-item',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherDraft.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST saved commercial draft'});
+  const anotherReview = await orderCommand<OrderReview>(authenticatedCookie,'review-order',{id:anotherDraft.orderId});
+  await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherReview.versions.order,expectedCustomerVersion:anotherReview.versions.customer,reviewDigest:anotherReview.reviewDigest});
+  const otherOrder = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:anotherDraft.orderId});
+  const savedTerms = await pricingCommand<PricingMutationResult>(authenticatedCookie,'create-commercial-draft',{commandId:randomUUID(),orderId:otherOrder.id,expectedOrderVersion:otherOrder.version},201);
+  await pricingCommand<PricingMutationResult>(authenticatedCookie,'add-line',{commandId:randomUUID(),orderId:otherOrder.id,expectedVersion:savedTerms.version,orderItemId:otherOrder.items[0]!.id,serviceId:testService.entityId,priceVersionId:testPrice.entityId});
+  const draftTermsBeforeRestart = await pricingCommand<OrderPricing>(authenticatedCookie,'get-pricing',{orderId:otherOrder.id});
   const beforeRestart = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:visit.orderId});
   await stop(); await start();
   response = await fetch(`${origin}/api/staff-access/session`, { headers: { Cookie: authenticatedCookie } }); body = await response.json();
@@ -161,6 +182,13 @@ try {
   });
   assert.equal(response.status, 401, 'A pre-restart session must not read persistent customers');
   const freshCookie = await login();
+  const acceptedAfterRestart = await pricingCommand<OrderPricing>(freshCookie,'get-pricing',{orderId:visit.orderId});
+  assert.deepEqual(acceptedAfterRestart,acceptedBeforeRestart);
+  const termsAfterRestart = await pricingCommand<OrderPricing>(freshCookie,'get-pricing',{orderId:otherOrder.id});
+  assert.deepEqual(termsAfterRestart,draftTermsBeforeRestart);assert.equal(termsAfterRestart.order.lifecycle,'Registered');assert.equal(termsAfterRestart.acceptance,null);
+  const acceptReplay = await pricingCommand<PricingMutationResult>(freshCookie,'accept-pricing',acceptCommand);assert.deepEqual(acceptReplay,{...acceptedTerms,replayed:true});
+  console.log('PASS actual process restart: saved commercial draft, exact money/price/tax versions and immutable Accepted snapshot survive; employee-recorded fact and original RS/AS preserved');
+
   const afterDraft = await orderCommand<OrderDetail>(freshCookie,'get-order',{id:savedDraft.orderId});
   assert.equal(afterDraft.version,savedComposition.version);assert.equal(afterDraft.lifecycle,'Draft');assert.equal(afterDraft.number,null);assert.equal(afterDraft.items[0]?.dueDate,'2027-01-03');assert.equal(afterDraft.items[0]?.assetId,null);
   const afterRegistered = await orderCommand<OrderDetail>(freshCookie,'get-order',{id:visit.orderId});

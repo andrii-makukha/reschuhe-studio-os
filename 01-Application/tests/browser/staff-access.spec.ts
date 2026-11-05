@@ -41,19 +41,19 @@ test('anonymous DE/RU login preserves guest language, accepts paste, masks secre
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: german.accessLoginTitle, exact: true })).toBeVisible();
   await noAccessibilityViolations(page);
-  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-login-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-login-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   // CSS text scaling is measured separately; this is not browser zoom.
   const enlargedText = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
   expect(await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))).toBeGreaterThanOrEqual(32);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await expect(page.getByRole('button', { name: german.accessSignIn, exact: true })).toBeVisible();
-  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-login-text200-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-login-text200-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await enlargedText.evaluate(node => node.parentNode?.removeChild(node));
   await page.getByRole('button', { name: german.russianLanguage, exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await page.reload();
   await expect(page.getByRole('heading', { name: russian.accessLoginTitle, exact: true })).toBeVisible();
-  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-login-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-login-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await page.getByRole('button', { name: russian.germanLanguage, exact: true }).click();
   const password = page.getByLabel(german.accessPassword, { exact: true });
   await page.getByLabel(german.accessLogin, { exact: true }).focus();
@@ -143,11 +143,11 @@ test('administrator creates, edits role checkboxes and deactivates an employee t
   const employee = (await employeeList(page)).find(item => item.login === login)!;
   expect(employee.active).toBe(false); expect([...employee.roles].sort()).toEqual(['Management', 'Reception']);
   await noAccessibilityViolations(page);
-  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-staff-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-staff-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await page.getByRole('button', { name: german.russianLanguage, exact: true }).first().click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await noAccessibilityViolations(page);
-  await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-staff-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+  await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-staff-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
   await page.getByRole('button', { name: russian.germanLanguage, exact: true }).first().click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.getByRole('button', { name: german.accessSignOut, exact: true }).click();
@@ -176,11 +176,11 @@ for (const role of roleCases) {
       await expect(page.getByTestId('customer-search')).toHaveCount(0);
       if (role.fixture === 'processing') {
         await noAccessibilityViolations(page);
-        await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-denied-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+        await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-denied-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
         await page.getByRole('button', { name: german.russianLanguage, exact: true }).first().click();
         await expect(page.getByRole('heading', { name: russian.accessDeniedTitle, exact: true }).first()).toBeVisible();
         await noAccessibilityViolations(page);
-        await page.screenshot({ path: `../05-Test-Reports/stage-05-regression-denied-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
+        await page.screenshot({ path: `../05-Test-Reports/stage-06-regression-denied-ru-${info.project.name}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`, fullPage: true });
       }
     } else {
       await page.goto('/finance');

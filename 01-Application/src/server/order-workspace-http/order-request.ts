@@ -33,7 +33,7 @@ export function parseOrderRequest(operation:string,body:Body):OrderRequest {
  switch(operation){
   case 'search-orders':{
    assertBodyKeys(body,['query','accountId','kind','lifecycle',...pageFields]);
-   if(body.lifecycle!==undefined&&!['all','Draft','Registered','HandedOver'].includes(String(body.lifecycle)))throw new AccessRequestError();
+   if(body.lifecycle!==undefined&&!['all','Draft','Registered','Accepted','HandedOver'].includes(String(body.lifecycle)))throw new AccessRequestError();
    return{operation,input:{...query(body),...page(body),...(body.accountId===undefined?{}:{accountId:id(body,'accountId')}),...(body.kind===undefined?{}:{kind:kind(body)}),...(body.lifecycle===undefined?{}:{lifecycle:body.lifecycle as 'all'|OrderLifecycle})}};
   }
   case 'get-order':case 'review-order':assertBodyKeys(body,['id']);return{operation,input:{id:id(body,'id')}};

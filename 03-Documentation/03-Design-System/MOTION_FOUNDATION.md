@@ -74,3 +74,9 @@ View Transitions со снимками старого/нового содерж�
 7. Увеличение текста200% и browser zoom учитываются раздельно; WebKit не объявляется ручным Safari.
 
 Окончательные PASS/FAIL и скриншоты фиксируются в общем отчёте Stage04. Этот документ сам по себе не является доказательством прохождения проверок или production readiness.
+
+## Применение в Stage06 — услуги и стоимость
+
+Каталог, редактор строк, server review и Accepted используют прежние controls/MotionRegion/CommitFeedback, Onest и общие токены. Новый motion-пакет или второе семейство компонентов не добавлены. Центы/итоги, service rows, поля и налоговые группы не анимируют значения; текст непрозрачен. CommitFeedback следует подтвержденной квитанции, а не локальному расчету или окончанию движения.
+
+Reduced motion/rapid cancellation работают по общей политике. Security reset скрывает private DOM сразу; временная проверка связи также не оставляет рядом customer/order/pricing Chrome с приватным вводом. Actual UI, keyboard, short window, DE/RU, text200 и Axe проверяются отдельно от ручного Safari/VoiceOver/настоящего browser zoom. Итоговые факты — в [отчете Stage06](../../05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md), не в этой спецификации.

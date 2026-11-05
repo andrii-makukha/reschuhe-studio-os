@@ -23,3 +23,8 @@ playwright-report/
 /05-Test-Reports/*-stage05-orders-02.png
 /05-Test-Reports/*-stage05-orders-03.png
 /05-Test-Reports/*-stage05-verify-01.png
+
+# Stage06 diagnostic images stay local; final verify images are versioned.
+/05-Test-Reports/*-stage06-ui-01.png
+/05-Test-Reports/*-stage06-ui-02.png
+/05-Test-Reports/*-stage06-restart-01.png

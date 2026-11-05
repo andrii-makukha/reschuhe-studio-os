@@ -5,11 +5,12 @@ import Database from 'better-sqlite3';
 import type { DataSettings } from '../config/data-settings';
 import { AccessStorageError, assertEmptyAccessEnvironmentFiles, readAccessEnvironment, toAccessStorageError, type AccessEnvironment } from '../config/data-environment';
 import { CUSTOMER_WORKSPACE_SCHEMA_SQL } from '../customer-workspace/schema';
+import { SERVICES_PRICING_SCHEMA_SQL } from '../service-pricing/schema';
 import { ORDER_WORKSPACE_SCHEMA_SQL } from '../order-workspace/schema';
 import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS, openDatabase } from './database-connection';
 import { STAFF_ACCESS_MIGRATION_CHECKSUM, STAFF_ACCESS_MIGRATION_SQL } from './migration-001-staff-access';
 
-export const CURRENT_DATABASE_SCHEMA_VERSION = 3;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 4;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -33,10 +34,14 @@ export const CUSTOMER_MIGRATION_CHECKSUM = createHash('sha256')
 const METADATA_VERSION_THREE_SQL = '\nUPDATE application_metadata SET schema_version=3 WHERE singleton=1;\n';
 export const ORDER_MIGRATION_CHECKSUM = createHash('sha256')
   .update(METADATA_VERSION_THREE_SQL).update(ORDER_WORKSPACE_SCHEMA_SQL).digest('hex');
+const METADATA_VERSION_FOUR_SQL = '\nUPDATE application_metadata SET schema_version=4 WHERE singleton=1;\n';
+export const SERVICES_PRICING_MIGRATION_CHECKSUM = createHash('sha256')
+  .update(METADATA_VERSION_FOUR_SQL).update(SERVICES_PRICING_SCHEMA_SQL).digest('hex');
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
   { version: 3, sql: METADATA_VERSION_THREE_SQL + ORDER_WORKSPACE_SCHEMA_SQL, checksum: ORDER_MIGRATION_CHECKSUM },
+  { version: 4, sql: METADATA_VERSION_FOUR_SQL + SERVICES_PRICING_SCHEMA_SQL, checksum: SERVICES_PRICING_MIGRATION_CHECKSUM },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -47,11 +52,15 @@ interface MetadataRow {
   created_at: number;
 }
 interface MigrationRow { version: number; checksum: string }
-const objectsFor = (version: number) => migrations.filter(item => item.version <= version).flatMap(item =>
-  [...item.sql.matchAll(/CREATE\s+(?:(UNIQUE)\s+)?(TABLE|INDEX|TRIGGER)\s+(\w+)/g)]
-    .filter(match => match[3] !== 'application_metadata_next')
-    .map(match => ({ type: match[2]!.toLowerCase(), name: match[3]! })),
-);
+const objectsFor = (version: number) => {
+  // V4 deliberately recreates order objects under their original names. Transient copy tables never survive COMMIT.
+  const objects = migrations.filter(item => item.version <= version).flatMap(item =>
+    [...item.sql.matchAll(/CREATE\s+(?:(UNIQUE)\s+)?(TABLE|INDEX|TRIGGER)\s+(\w+)/g)]
+      .filter(match => !['application_metadata_next', 'orders_next'].includes(match[3]!))
+      .map(match => ({ type: match[2]!.toLowerCase(), name: match[3]! })),
+  );
+  return [...new Map(objects.map(item => [`${item.type}:${item.name}`, item])).values()];
+};
 function incompatible(): never { throw new AccessStorageError('SCHEMA_INCOMPATIBLE'); }
 function versionOf(sqlite: Database.Database): number {
   const version = sqlite.pragma('user_version', { simple: true });
@@ -111,7 +120,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -130,6 +139,12 @@ function migrateTo(settings: DataSettings, target: 1 | 2 | 3, legacyTestOnly = f
     preflight.close(); preflight = undefined;
     connection = openDatabase(settings);
     const sqlite = connection.sqlite;
+    if (target >= 4) {
+      // SQLite's documented generalized ALTER TABLE procedure requires this outside BEGIN.
+      // This dedicated connection is never returned to runtime callers; every step and FK check stays in one transaction.
+      sqlite.pragma('foreign_keys = OFF');
+      if (sqlite.pragma('foreign_keys', { simple: true }) !== 0) incompatible();
+    }
     return sqlite.transaction((): 'created' | 'existing' => {
       let version = assertUpgradeSource(sqlite, environment);
       if (version > target || (legacyTestOnly && version !== 0)) incompatible();
@@ -168,7 +183,15 @@ function migrateTo(settings: DataSettings, target: 1 | 2 | 3, legacyTestOnly = f
       return 'created';
     }).immediate();
   } catch (error) { throw toAccessStorageError(error); }
-  finally { preflight?.close(); connection?.close(); }
+  finally {
+    preflight?.close();
+    if (connection) {
+      try {
+        connection.sqlite.pragma('foreign_keys = ON');
+        if (connection.sqlite.pragma('foreign_keys', { simple: true }) !== 1) incompatible();
+      } finally { connection.close(); }
+    }
+  }
 }
 
 /** Explicit latest migration only; never invoked by import, rendering, health or ordinary connection. */
@@ -185,6 +208,14 @@ export function migrateApplicationDatabaseToVersionOneForTests(settings: DataSet
 /** Phase-zero test fixture only: cannot open development, reapply V2, or downgrade any schema. */
 export function migrateApplicationDatabaseToVersionTwoForTests(settings: DataSettings): 'created' {
   const result = migrateTo(settings, 2, true);
+  if (result !== 'created') incompatible();
+  return result;
+}
+
+
+/** Phase-zero test fixture only: cannot open development, reapply V3, or downgrade any schema. */
+export function migrateApplicationDatabaseToVersionThreeForTests(settings: DataSettings): 'created' {
+  const result = migrateTo(settings, 3, true);
   if (result !== 'created') incompatible();
   return result;
 }

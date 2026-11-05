@@ -406,3 +406,52 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
  .order-next-step > .button { width: 100%; }
  .order-readable-number { align-items: flex-start; }
 }
+
+/* Stage06: stable commercial rows share the existing brand and motion foundation. */
+.pricing-workspace { margin-block: 1.5rem; }
+.pricing-workspace > .panel, .pricing-workspace > .inline-notice { margin-block: 1rem; }
+.pricing-money { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pricing-totals { border-block-start: 1px solid var(--rs-os-color-border); padding-block-start: 1.25rem; margin-block-start: 1.25rem; }
+.pricing-totals .order-quantity-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.pricing-totals[data-wide-totals] .order-quantity-summary { grid-template-columns: 1fr; }
+.pricing-totals dd { font-size: clamp(1.1rem, 2vw, 1.6rem); }
+.pricing-total-gross dd { color: var(--rs-os-color-ink); }
+.pricing-totals details { margin-block: .75rem; }
+.pricing-totals summary, .pricing-optional summary { cursor: pointer; color: var(--rs-os-color-ink); }
+.pricing-tax-groups { display: grid; gap: .75rem; padding-block-start: .75rem; }
+.pricing-tax-groups > div { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: .875rem; }
+.pricing-service-list, .pricing-lines { display: grid; gap: 1rem; }
+.pricing-service-list { padding: 1.25rem; }
+.pricing-service-card, .pricing-line { border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-card); padding: 1.25rem; background: var(--rs-os-color-background); min-width: 0; }
+.pricing-service-card h3, .pricing-line h3, .pricing-line h4 { margin-block: .25rem .5rem; font-size: 1rem; }
+.pricing-service-card p, .pricing-line p { overflow-wrap: anywhere; }
+.pricing-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-start: .75rem; }
+.pricing-published-prices { display: grid; gap: .75rem; margin-block: 1rem; }
+.pricing-published-prices > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; border-block-start: 1px solid var(--rs-os-color-border); padding-block-start: .75rem; }
+.pricing-published-prices > div > div:first-child { display: grid; gap: .25rem; }
+.pricing-published-prices small { color: var(--rs-os-color-muted); }
+.pricing-line-price { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: baseline; }
+.pricing-line-amount { font-weight: 650; }
+.pricing-line-breakdown { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .75rem; margin-block: 1rem; }
+.pricing-line-breakdown dt { color: var(--rs-os-color-muted); font-size: .8125rem; }
+.pricing-line-breakdown dd { margin: .25rem 0 0; font-weight: 650; }
+.pricing-review-customer { display: grid; gap: .5rem; padding-block: 1rem; margin-block-end: 1rem; border-block-end: 1px solid var(--rs-os-color-border); }
+.pricing-review-customer .technical-id { color: var(--rs-os-color-muted); }
+.pricing-unit-options { display: flex; flex-wrap: wrap; gap: 1rem; border: 0; padding: 0; margin: 0; }
+.pricing-unit-options legend { font-size: .875rem; font-weight: 600; padding-block-end: .5rem; }
+.pricing-optional { padding-block: .75rem; }
+.pricing-optional[open] > summary { margin-block-end: .75rem; }
+.pricing-tax-configurations { display: grid; gap: 1rem; }
+.pricing-tax-configurations article { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; padding-block: 1rem; border-block-start: 1px solid var(--rs-os-color-border); }
+.pricing-tax-configurations article > div:first-child { display: grid; gap: .25rem; }
+.pricing-history-list { display: grid; gap: .75rem; padding-inline-start: 1.5rem; }
+.pricing-history-list li { padding-inline-start: .25rem; }
+.pricing-history-list li > * { display: block; margin-block: .25rem; }
+.pricing-boundary { padding-inline: .5rem; margin-block: 1rem; }
+.pricing-next-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.pricing-editor { scroll-margin-block-start: 1rem; }
+@media (max-width: 720px) {
+ .pricing-totals .order-quantity-summary, .pricing-line-breakdown { grid-template-columns: 1fr; }
+ .pricing-service-list { padding: 1rem; }
+ .pricing-service-card, .pricing-line { padding: 1rem; }
+}

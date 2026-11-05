@@ -1,8 +1,8 @@
 # Жизненный цикл заказа и частичные количества
 
-> Stage05 реализует только Draft → Registered. Коммерческий Accepted и дальнейшие производственные состояния ниже — будущие этапы. [Фактический контракт](ORDER_AND_ASSET_IMPLEMENTATION.md).
+> Текущий Stage06: Draft → Registered сохраняет intake/RS/AS; Registered → Accepted фиксирует первый коммерческий снимок и внесенный сотрудником факт согласования. Производственные состояния/выдача/отмена ниже остаются проектом. [Stage05](ORDER_AND_ASSET_IMPLEMENTATION.md) · [Stage06](SERVICES_PRICING_IMPLEMENTATION.md).
 
-Дата:15.10.2026. **PROPOSED / OWNER REVIEW — бизнес-модуль еще не реализован.**
+Дата исходной полной модели:15.10.2026. **STAGE01 — PROPOSED / OWNER REVIEW.** Фактический ограниченный маршрут Stage05/06 описан отдельно; таблица будущих переходов не объявляет их реализацию.
 
 ## Оси состояния
 
@@ -26,7 +26,7 @@ Order.lifecycle отдельно от PaymentStatus и DueStatus. В рабоч�
 stateDiagram-v2
   [*] --> Draft
   Draft --> Registered: Внутренняя регистрация
-  Registered --> Accepted: Будущий прием согласованных условий
+  Registered --> Accepted: Первый коммерческий снимок Stage06
   Accepted --> Scheduled: Планирование
   Accepted --> InProcessing: Начало
   Scheduled --> InProcessing: Начало
@@ -67,3 +67,9 @@ DueStatus: no_due/on_time/due_today/overdue по Europe/Berlin для outstandin
 ## Stage05 — внутреняя регистрация
 
 Текущие команды реализуют только Draft → Registered. Номер RS означает внутренний визит, а не согласованные услуги, стоимость, оплату, обработку или готовность. Accepted и последующие производственные этапы остаются проектом. HandedOver поддерживается только как подготовленный исторический снимок в изолированных тестах; команды выдачи/снятия active hold отсутствуют. [Фактический контракт](ORDER_AND_ASSET_IMPLEMENTATION.md).
+
+## Stage06 — первый коммерческий Accepted (05.11.2026)
+
+К исторической регистрации Stage05 добавлен отдельный переход Registered→Accepted: актуальный server review и явная запись сотрудником способа/стороны/основания согласования. Ни номер, ни состав/количество/приемные даты, ни customer snapshot не меняются. WorkLot остается в прежнем операционном состоянии; active AS не освобождается. Старый register replay возвращает историческую квитанцию, не понижает текущий lifecycle.
+
+Accepted означает один immutable commercial snapshot с net/tax/gross и policy, а не оплату/счет/работу/готовность/выдачу. Кнопок Schedule/Start/QC/Handover/Cancel/unlock нет. Post-Accepted corrections требуют будущих отдельных команд. [Фактический контракт](SERVICES_PRICING_IMPLEMENTATION.md).

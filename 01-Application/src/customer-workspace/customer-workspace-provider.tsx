@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useWorkspace } from "@/workspaces/workspace-provider";
-import { accessInvalidatedEvent } from "@/staff-access/access-events";
+import { accessInvalidatedEvent, businessPrivacyFault, businessPrivacyRecoveryEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from "@/staff-access/access-events";
 import type { AccessPermission, AccessSession } from "@/staff-access/access-contract";
 import type { CustomerApiResponse, CustomerErrorCode, CustomerKind, CustomerMutationResult, CustomerOperation, CustomerSort, CustomerStatusFilter } from "./customer-contract";
 import { beginCustomerCommand, completeCustomerCommand, ownsCustomerCommand, putCustomerDraft, removeCustomerDraft, replaceUnchangedCustomerDraft, updateCustomerCommand, type CustomerDraftStore } from "./customer-draft-store";
@@ -35,6 +35,7 @@ type CustomerWorkspaceState = {
   discardAllDrafts: () => void; requestNavigation: (action: () => void, draftKey?: string) => void; stay: () => void; discardAndNavigate: () => void;
   resumeDraft: (key: string) => void; keepDraftAndClose: () => void; canPresentResult: () => boolean; dismissNavigationNotice: () => void; retryData: () => void; committed: (key?: string, receipt?: CustomerMutationResult) => void;
 };
+const validResponseErrors = new Set<string>(["INVALID_INPUT","INVALID_CREDENTIALS","RATE_LIMITED","UNAUTHENTICATED","FORBIDDEN","REAUTHENTICATION_REQUIRED","PASSWORD_CHANGE_REQUIRED","CONFLICT","LAST_ADMINISTRATOR","ALREADY_BOOTSTRAPPED","SETUP_REQUIRED","STORAGE_UNAVAILABLE","SCHEMA_INCOMPATIBLE","INVALID_REQUEST","NOT_FOUND","INVALID_RELATION","ARCHIVED","LIMIT_REACHED","COMMAND_EXPIRED","DUPLICATE_REVIEW_REQUIRED"]);
 const Context = createContext<CustomerWorkspaceState | null>(null);
 const subscribeToHydration = () => () => {};
 const clientHydrationSnapshot = () => true;
@@ -92,12 +93,16 @@ export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, ch
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasDirtyDrafts]);
+  useEffect(() => {
+    const reset = (event: Event) => { epoch.current += 1; for (const controller of pending.current.keys()) controller.abort(); changeDrafts(() => ({})); setLists({}); setActiveEditor(null); setPendingNavigation(null); setNavigationNotice(false); resumeEditor.current = null; setLastCommit(null); setFault(businessPrivacyFault(event)); };
+    const recover = () => { setFault(null); setRevision(value => value + 1); };
+    window.addEventListener(businessPrivacyResetEvent, reset); window.addEventListener(businessPrivacyRecoveryEvent, recover);
+    return () => { window.removeEventListener(businessPrivacyResetEvent, reset); window.removeEventListener(businessPrivacyRecoveryEvent, recover); };
+  }, [changeDrafts]);
   const closePrivateData = useCallback((code: CustomerWorkspaceState["fault"]) => {
-    epoch.current += 1;
-    for (const controller of pending.current.keys()) controller.abort();
-    changeDrafts(() => ({})); setLists({}); setActiveEditor(null); setPendingNavigation(null); setNavigationNotice(false); setFault(code);
+    invalidateBusinessPrivacy(code === "UNAUTHENTICATED" || code === "FORBIDDEN" || code === "SCHEMA_INCOMPATIBLE" ? code : "STORAGE_UNAVAILABLE");
     void revalidateAccess();
-  }, [revalidateAccess, changeDrafts]);
+  }, [revalidateAccess]);
   const request = useCallback(async <T,>(operation: CustomerApiOperation, body: object, options?: { signal?: AbortSignal }): Promise<T> => {
     if (options?.signal?.aborted) throw new CustomerRequestError("ABORTED");
     const snapshot = current.current;
@@ -111,6 +116,8 @@ export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, ch
     try {
       const response = await fetch(`/api/customer-workspace/${operation}`, { method: "POST", credentials: "same-origin", cache: "no-store", redirect: "error", headers: { "Content-Type": "application/json", "X-CSRF-Token": snapshot.session.csrfToken }, body: JSON.stringify(body), signal: AbortSignal.any([controller.signal, timeout]) });
       const result = await response.json() as CustomerApiResponse<T>;
+   if (!result || typeof result !== 'object' || typeof result.ok !== 'boolean' || (result.ok ? !Object.hasOwn(result, 'data') : typeof result.error !== 'string' || !validResponseErrors.has(result.error))) throw new Error('Malformed response');
+
       if (!mounted.current || context.current !== snapshot.session.contextId || epoch.current !== requestEpoch) throw new CustomerRequestError("ABORTED");
       if (!result.ok) {
         if (["UNAUTHENTICATED", "FORBIDDEN", "STORAGE_UNAVAILABLE", "SCHEMA_INCOMPATIBLE"].includes(result.error)) closePrivateData(result.error);
@@ -121,21 +128,21 @@ export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, ch
     } catch (caught) {
       if (caught instanceof CustomerRequestError) throw caught;
       if (controller.signal.aborted || !mounted.current || epoch.current !== requestEpoch) throw new CustomerRequestError("ABORTED");
-      if (!write) closePrivateData("STORAGE_UNAVAILABLE");
+      if (!write) suspendBusinessTransport();
       throw new CustomerRequestError("STORAGE_UNAVAILABLE", write);
     } finally { pending.current.delete(controller); options?.signal?.removeEventListener("abort", abort); }
   }, [closePrivateData, isDemoEnabled]);
-  function removeDraft(key: string) { changeDrafts(previous => removeCustomerDraft(previous, key)); setActiveEditor(previous => previous === key ? null : previous); }
+  function removeDraft(key: string) { if (draftStore.current[key]?.command) return; changeDrafts(previous => removeCustomerDraft(previous, key)); setActiveEditor(previous => previous === key ? null : previous); }
   function requestNavigation(action: () => void, draftKey?: string) {
     const keys = Object.values(draftStore.current).filter(draft => isDraftDirty(draft) && (!draftKey || draft.key === draftKey)).map(draft => draft.key);
     if (keys.length) setPendingNavigation({ action, keys }); else action();
   }
   function discardAndNavigate() {
     const request = pendingNavigation; if (!request) return;
-    changeDrafts(previous => Object.fromEntries(Object.entries(previous).filter(([key]) => !request.keys.includes(key))));
-    setActiveEditor(null); setNavigationNotice(false); setPendingNavigation(null); request.action();
+    changeDrafts(previous => Object.fromEntries(Object.entries(previous).filter(([key, draft]) => !request.keys.includes(key) || draft.command !== null)));
+    setActiveEditor(null); setNavigationNotice(Object.values(draftStore.current).some(draft => draft.command !== null)); setPendingNavigation(null); request.action();
   }
-  return <Context.Provider value={{ customersKind, setCustomersKind, ready: clientReady && !fault && !demo, fault, activeEditor, drafts, hasDirtyDrafts, navigationNotice, pendingNavigation: pendingNavigation !== null, revision, lastCommit, request, hasPermission: permission => ready && session.permissions.includes(permission), listState: scope => lists[scope] ?? emptyList, updateList: (scope, patch) => setLists(previous => ({ ...previous, [scope]: { ...(previous[scope] ?? emptyList), ...patch } })), putDraft: draft => changeDrafts(previous => putCustomerDraft(previous, draft)), beginCommand: (draft, command) => { const previous = draftStore.current; const next = beginCustomerCommand(previous, draft, command); if (next === previous) return false; changeDrafts(() => next); return true; }, updateCommand: (key, command, state) => changeDrafts(previous => updateCustomerCommand(previous, key, command, state)), ownsCommand: (key, command) => ownsCustomerCommand(draftStore.current, key, command), replaceDraft: (expected, next) => { const previous = draftStore.current; const replacement = replaceUnchangedCustomerDraft(previous, expected, next); if (replacement === previous) return; changeDrafts(() => replacement); setRevision(value => value + 1); }, removeDraft, setActiveEditor, discardAllDrafts: () => { changeDrafts(() => ({})); setActiveEditor(null); setNavigationNotice(false); setPendingNavigation(null); }, requestNavigation, stay: () => setPendingNavigation(null), discardAndNavigate, resumeDraft: key => { const draft = draftStore.current[key]; if (!draft) return; if (draft.origin.split("?")[0] === pathname) { setActiveEditor(key); setNavigationNotice(false); } else { resumeEditor.current = key; router.push(draft.origin); } }, keepDraftAndClose: () => { setActiveEditor(null); setNavigationNotice(true); }, canPresentResult: () => mounted.current && current.current.ready && !securityReset.current && !isDemoEnabled(), dismissNavigationNotice: () => setNavigationNotice(false), retryData: () => { setFault(null); setRevision(value => value + 1); }, committed: (key, receipt) => { if (key && receipt) { const own = ownsCustomerCommand(draftStore.current, key, { operation: receipt.operation, body: { commandId: receipt.commandId } }); changeDrafts(previous => completeCustomerCommand(previous, key, receipt)); if (own) setActiveEditor(previous => previous === key ? null : previous); } if (receipt) setLastCommit(receipt); setRevision(value => value + 1); } }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ customersKind, setCustomersKind, ready: clientReady && !fault && !demo, fault, activeEditor, drafts, hasDirtyDrafts, navigationNotice, pendingNavigation: pendingNavigation !== null, revision, lastCommit, request, hasPermission: permission => ready && session.permissions.includes(permission), listState: scope => lists[scope] ?? emptyList, updateList: (scope, patch) => setLists(previous => ({ ...previous, [scope]: { ...(previous[scope] ?? emptyList), ...patch } })), putDraft: draft => changeDrafts(previous => putCustomerDraft(previous, draft)), beginCommand: (draft, command) => { const previous = draftStore.current; const next = beginCustomerCommand(previous, draft, command); if (next === previous) return false; changeDrafts(() => next); return true; }, updateCommand: (key, command, state) => changeDrafts(previous => updateCustomerCommand(previous, key, command, state)), ownsCommand: (key, command) => ownsCustomerCommand(draftStore.current, key, command), replaceDraft: (expected, next) => { const previous = draftStore.current; const replacement = replaceUnchangedCustomerDraft(previous, expected, next); if (replacement === previous) return; changeDrafts(() => replacement); setRevision(value => value + 1); }, removeDraft, setActiveEditor, discardAllDrafts: () => { changeDrafts(previous => Object.fromEntries(Object.entries(previous).filter(([, draft]) => draft.command !== null)));  setActiveEditor(null); setNavigationNotice(false); setPendingNavigation(null); }, requestNavigation, stay: () => setPendingNavigation(null), discardAndNavigate, resumeDraft: key => { const draft = draftStore.current[key]; if (!draft) return; if (draft.origin.split("?")[0] === pathname) { setActiveEditor(key); setNavigationNotice(false); } else { resumeEditor.current = key; router.push(draft.origin); } }, keepDraftAndClose: () => { setActiveEditor(null); setNavigationNotice(true); }, canPresentResult: () => mounted.current && current.current.ready && !securityReset.current && !isDemoEnabled(), dismissNavigationNotice: () => setNavigationNotice(false), retryData: () => { setFault(null); setRevision(value => value + 1); }, committed: (key, receipt) => { if (key && receipt) { const own = ownsCustomerCommand(draftStore.current, key, { operation: receipt.operation, body: { commandId: receipt.commandId } }); changeDrafts(previous => completeCustomerCommand(previous, key, receipt)); if (own) setActiveEditor(previous => previous === key ? null : previous); } if (receipt) setLastCommit(receipt); setRevision(value => value + 1); } }}>{children}</Context.Provider>;
 }
 export function useCustomerWorkspace(): CustomerWorkspaceState {
   const value = useContext(Context); if (!value) throw new Error("CustomerWorkspaceProvider is required"); return value;

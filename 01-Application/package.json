@@ -22,7 +22,8 @@
     "test:cookies": "node scripts/check-loopback-cookies.mjs",
     "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts",
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
-    "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts"
+    "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
+    "services:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-services-pricing.ts"
   },
   "dependencies": {
     "@next/env": "16.4.1",

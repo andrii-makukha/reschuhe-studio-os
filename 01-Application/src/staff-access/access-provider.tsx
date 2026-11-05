@@ -6,14 +6,15 @@ import { flushSync } from "react-dom";
 import { useLocalization } from "@/localization/localization-provider";
 import { getStoredLocalePreference } from "@/localization/locale-preference";
 import { WorkspaceProvider, type PublicSystemStatus } from "@/workspaces/workspace-provider";
+import { PricingWorkspaceProvider } from "@/service-pricing/pricing-workspace-provider";
 import { OrderWorkspaceProvider } from "@/order-workspace/order-workspace-provider";
 import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
 import { AccessScreen } from "./access-screen";
-import { accessInvalidatedEvent } from "./access-events";
-import { hasAccessPermission, type AccessApiResponse, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessSession, type SessionState } from "./access-contract";
+import { accessInvalidatedEvent, businessTransportSuspendEvent } from "./access-events";
+import { hasAccessPermission, permissionsForRoles, type AccessRole, type AccessApiResponse, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessSession, type SessionState } from "./access-contract";
 
 export class AccessRequestError extends Error {
-  constructor(readonly code: AccessErrorCode | "INVALID_REQUEST") { super(code); this.name = "AccessRequestError"; }
+  constructor(readonly code: AccessErrorCode | "INVALID_REQUEST", readonly transient = false) { super(code); this.name = "AccessRequestError"; }
 }
 export function accessErrorCode(error: unknown): AccessErrorCode | "INVALID_REQUEST" {
   return error instanceof AccessRequestError ? error.code : "STORAGE_UNAVAILABLE";
@@ -28,6 +29,7 @@ type AccessState = {
   notice: AccessNotice;
   error: AccessErrorCode | "INVALID_REQUEST" | null;
   localePending: boolean;
+  transportSuspended: boolean;
   refresh: () => Promise<void>;
   login: (login: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -39,16 +41,35 @@ type AccessState = {
 };
 const Context = createContext<AccessState | null>(null);
 
+/** Malformed session responses never authorize restoration of retained business RAM. */
+function validSessionState(value: unknown): value is SessionState {
+  if (!value || typeof value !== "object") return false;
+  const data = value as Record<string, unknown>;
+  if (typeof data.setupRequired !== "boolean" || typeof data.loginCsrfToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(data.loginCsrfToken)) return false;
+  if (data.session === null) return true;
+  if (!data.session || typeof data.session !== "object") return false;
+  const session = data.session as Record<string, unknown>, employee = session.employee;
+  if (typeof session.contextId !== "string" || !/^[0-9a-f-]{36}$/i.test(session.contextId) || typeof session.csrfToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(session.csrfToken) || !Number.isSafeInteger(session.expiresAt) || !Number.isSafeInteger(session.idleExpiresAt) || !Array.isArray(session.permissions) || !session.permissions.every(permission => typeof permission === "string") || !employee || typeof employee !== "object") return false;
+  const person = employee as Record<string, unknown>;
+  if (data.setupRequired || typeof person.id !== "string" || !/^[0-9a-f-]{36}$/i.test(person.id) || typeof person.login !== "string" || !person.login || typeof person.displayName !== "string" || !person.displayName || (person.locale !== "de" && person.locale !== "ru") || typeof person.mustChangePassword !== "boolean" || person.active !== true || typeof person.version !== "number" || !Number.isSafeInteger(person.version) || person.version < 1 || !Array.isArray(person.roles) || person.roles.length < 1 || !person.roles.every(role => ["Admin", "Management", "Reception", "ProcessingEmployee"].includes(role))) return false;
+  const expectedPermissions: readonly AccessPermission[] = person.mustChangePassword ? ["profile:write"] : permissionsForRoles(person.roles as AccessRole[]);
+  const expectedPermissionSet = new Set<string>(expectedPermissions);
+  return session.permissions.length === expectedPermissions.length && new Set(session.permissions).size === expectedPermissions.length && session.permissions.every(permission => expectedPermissionSet.has(permission));
+}
+
 async function fetchAccess<T>(resource: string, init?: RequestInit): Promise<T> {
   try {
     const response = await fetch(`/api/staff-access/${resource}`, { ...init, credentials: "same-origin", cache: "no-store", redirect: "error", signal: init?.signal ?? AbortSignal.timeout(15_000) });
     const body = await response.json() as AccessApiResponse<T>;
-    if (!body.ok) throw new AccessRequestError(body.error);
+    if (!body || typeof body !== "object" || typeof body.ok !== "boolean") throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
+    if (!body.ok) { if (typeof body.error !== "string" || !["INVALID_INPUT","INVALID_CREDENTIALS","RATE_LIMITED","UNAUTHENTICATED","FORBIDDEN","REAUTHENTICATION_REQUIRED","PASSWORD_CHANGE_REQUIRED","CONFLICT","LAST_ADMINISTRATOR","ALREADY_BOOTSTRAPPED","SETUP_REQUIRED","STORAGE_UNAVAILABLE","SCHEMA_INCOMPATIBLE","INVALID_REQUEST"].includes(body.error)) throw new AccessRequestError("STORAGE_UNAVAILABLE", true); throw new AccessRequestError(body.error); }
+    if (!("data" in body)) throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
+    if (resource === "session" && !validSessionState(body.data)) throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
     if (!response.ok) throw new AccessRequestError("STORAGE_UNAVAILABLE");
     return body.data;
   } catch (error) {
     if (error instanceof AccessRequestError) throw error;
-    throw new AccessRequestError("STORAGE_UNAVAILABLE");
+    throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
   }
 }
 
@@ -62,6 +83,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   const [error, setError] = useState<AccessState["error"]>(null);
   const [notice, setNotice] = useState<AccessNotice>(null);
   const [localePending, setLocalePending] = useState(false);
+  const [transportSuspended, setTransportSuspended] = useState(false);
   const sessionRef = useRef<AccessSession | null>(initialSession);
   const loginCsrf = useRef("");
   const preLoginLocale = useRef<AccessLocale>("de");
@@ -72,6 +94,9 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   const reloadAfterInvalidation = useRef(false);
   const historyRevalidationPending = useRef(false);
   const lastActivity = useRef(0);
+  // A failed logout keeps only the original opaque context/CSRF revocation ticket.
+  // It must never restore business RAM or revoke a different browser session.
+  const pendingLogout = useRef<{ contextId: string; csrfToken: string } | null>(null);
 
   const applySession = useCallback((incoming: AccessSession | null) => {
     const current = sessionRef.current;
@@ -80,6 +105,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       : incoming;
     if (current?.contextId !== next?.contextId) requestEpoch.current += 1;
     historyRevalidationPending.current = false;
+    setTransportSuspended(false);
     sessionRef.current = next;
     setSession(next);
     setLocale(next?.employee.locale ?? preLoginLocale.current, { persist: next ? false : true });
@@ -91,29 +117,58 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     refreshSequence.current += 1;
     historyRevalidationPending.current = false;
     sessionRef.current = null;
+    setTransportSuspended(false);
     setSession(null);
     if (resetLanguage) preLoginLocale.current = getStoredLocalePreference();
     setLocale(preLoginLocale.current);
     if (reason) setNotice(reason);
   }, [setLocale]);
-  const broadcast = useCallback((type: "invalidate" | "refresh") => {
-    try { channel.current?.postMessage({ type }); } catch { /* Focus/poll revalidation remains available. */ }
+  const broadcast = useCallback((type: "invalidate" | "refresh" | "logout-intent", contextId?: string) => {
+    try { channel.current?.postMessage(type === "logout-intent" ? { type, contextId } : { type }); } catch { /* Focus/poll revalidation remains available. */ }
   }, []);
 
   const refresh = useCallback(async () => {
     if (invalidationPending.current) return;
+    const logoutTicket = pendingLogout.current;
+    if (logoutTicket) invalidationPending.current = true;
     const sequence = ++refreshSequence.current;
     const epoch = requestEpoch.current;
+    const superseded = () => sequence !== refreshSequence.current || epoch !== requestEpoch.current || (!logoutTicket && invalidationPending.current);
     try {
-      const data = await fetchAccess<SessionState>("session");
-      if (sequence !== refreshSequence.current || epoch !== requestEpoch.current || invalidationPending.current) return;
+      let data = await fetchAccess<SessionState>("session");
+      if (superseded()) return;
+      if (logoutTicket) {
+        if (data.session?.contextId === logoutTicket.contextId) {
+          try {
+            await fetchAccess<null>("logout", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": logoutTicket.csrfToken }, body: "{}" });
+          } catch (caught) {
+            // Another matching tab may have completed the same revocation first.
+            if (!(caught instanceof AccessRequestError) || !["UNAUTHENTICATED", "FORBIDDEN"].includes(caught.code)) throw caught;
+          }
+          if (superseded()) return;
+          data = await fetchAccess<SessionState>("session");
+          if (superseded()) return;
+        }
+        if (data.session?.contextId === logoutTicket.contextId) throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
+        pendingLogout.current = null;
+        invalidationPending.current = false;
+        reloadAfterInvalidation.current = false;
+        setNotice("signedOut");
+        broadcast("refresh");
+        if (data.session) {
+          // A different browser context belongs to a fresh provider; never revoke it.
+          invalidate(); setStatus("loading");
+          window.location.replace("/operations");
+          return;
+        }
+      }
       if (sessionRef.current && !data.session) {
         invalidate("expired");
         loginCsrf.current = data.loginCsrfToken; setSetupRequired(data.setupRequired); setStatus("ready");
         router.replace("/login"); router.refresh();
         return;
       }
-      if (reloadAfterInvalidation.current || (sessionRef.current && sessionRef.current.contextId !== data.session?.contextId)) {
+      if (reloadAfterInvalidation.current || (sessionRef.current && (sessionRef.current.contextId !== data.session?.contextId || sessionRef.current.employee.id !== data.session?.employee.id))) {
         reloadAfterInvalidation.current = false;
         invalidate(); setStatus("loading");
         window.location.replace(data.session ? "/operations" : "/login");
@@ -124,13 +179,36 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       applySession(data.session);
       setError(null);
       setStatus("ready");
+      if (logoutTicket) { router.replace("/login"); router.refresh(); }
     } catch (caught) {
-      if (sequence !== refreshSequence.current || epoch !== requestEpoch.current) return;
+      if (superseded()) return;
+      if (logoutTicket) {
+        setError(accessErrorCode(caught)); setStatus("unavailable");
+        return;
+      }
+      if (caught instanceof AccessRequestError && caught.transient && sessionRef.current) {
+        historyRevalidationPending.current = true;
+        setTransportSuspended(true); setError("STORAGE_UNAVAILABLE"); setStatus("unavailable");
+        return;
+      }
       invalidate();
       setError(accessErrorCode(caught));
       setStatus("unavailable");
+    } finally {
+      if (logoutTicket && pendingLogout.current === logoutTicket) invalidationPending.current = false;
     }
-  }, [applySession, invalidate, router]);
+  }, [applySession, broadcast, invalidate, router]);
+
+  useEffect(() => {
+    const suspend = () => {
+      if (invalidationPending.current || !sessionRef.current) return;
+      refreshSequence.current += 1;
+      historyRevalidationPending.current = true;
+      setTransportSuspended(true); setError("STORAGE_UNAVAILABLE"); setStatus("unavailable");
+    };
+    window.addEventListener(businessTransportSuspendEvent, suspend);
+    return () => window.removeEventListener(businessTransportSuspendEvent, suspend);
+  }, []);
 
   const mutate = useCallback(async <T,>(operation: Operation, body: object): Promise<T> => {
     const current = sessionRef.current;
@@ -140,7 +218,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       const data = await fetchAccess<T>(operation, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": current.csrfToken }, body: JSON.stringify(body) });
       if (epoch !== requestEpoch.current) throw new AccessRequestError("UNAUTHENTICATED");
       if ((operation === "profile" || operation === "reauthenticate" || operation === "activity") && data && typeof data === "object" && "session" in data) {
-        applySession((data as { session: AccessSession }).session);
+        if (!historyRevalidationPending.current) applySession((data as { session: AccessSession }).session);
       }
       if (operation === "change-password") {
         invalidate("passwordChanged");
@@ -178,6 +256,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   }, [broadcast, invalidate, refresh, router]);
 
   const login = useCallback(async (loginName: string, password: string) => {
+    pendingLogout.current = null;
     invalidate(undefined, false);
     invalidationPending.current = true;
     broadcast("invalidate");
@@ -200,22 +279,15 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   }, [applySession, broadcast, invalidate, router]);
   const logout = useCallback(async () => {
     const current = sessionRef.current;
+    if (current) pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken };
     invalidate();
-    invalidationPending.current = true;
-    broadcast("invalidate");
+    invalidationPending.current = false;
+    const logoutContext = current?.contextId ?? pendingLogout.current?.contextId;
+    if (logoutContext) broadcast("logout-intent", logoutContext);
     setStatus("loading");
-    try {
-      if (current) await fetchAccess<null>("logout", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": current.csrfToken }, body: "{}" });
-      invalidationPending.current = false;
-      setNotice("signedOut");
-      broadcast("refresh");
-      await refresh();
-      router.replace("/login"); router.refresh();
-    } catch (caught) {
-      invalidationPending.current = false;
-      setError(accessErrorCode(caught)); setStatus("unavailable");
-    }
-  }, [broadcast, invalidate, refresh, router]);
+    await refresh();
+  }, [broadcast, invalidate, refresh]);
+
   const changeLocale = useCallback(async (locale: AccessLocale) => {
     if (historyRevalidationPending.current) return;
     const current = sessionRef.current;
@@ -236,7 +308,16 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       const connection = new BroadcastChannel("reschuhe-studio-os.access");
       channel.current = connection;
       connection.onmessage = event => {
-        if (event.data?.type === "invalidate") {
+        if (event.data?.type === "logout-intent") {
+          const current = sessionRef.current;
+          if (!current || current.contextId !== event.data.contextId) return;
+          // Each matching tab keeps its own CSRF; no token crosses the channel.
+          pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken };
+          invalidate();
+          reloadAfterInvalidation.current = false; invalidationPending.current = false;
+          setStatus("loading");
+          void refresh();
+        } else if (event.data?.type === "invalidate") {
           invalidationPending.current = true;
           reloadAfterInvalidation.current = true;
           invalidate(); setStatus("loading");
@@ -245,7 +326,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
             if (!disposed && invalidationPending.current) { setError("STORAGE_UNAVAILABLE"); setStatus("unavailable"); }
           }, 20_000);
         } else if (event.data?.type === "refresh") {
-          invalidationPending.current = false;
+          if (!pendingLogout.current) invalidationPending.current = false;
           clearTimeout(invalidationTimer);
           void refresh();
         }
@@ -302,8 +383,8 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     return () => window.clearTimeout(timer);
   }, [session, invalidate, refresh, router]);
 
-  const retry = useCallback(async () => { invalidationPending.current = false; setStatus(current => current === "ready" ? current : "loading"); await refresh(); }, [refresh]);
-  return <Context.Provider value={{ session, status, setupRequired, notice, error, localePending, refresh: retry, login, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
+  const retry = useCallback(async () => { if (!pendingLogout.current) invalidationPending.current = false; setStatus(current => current === "ready" ? current : "loading"); await refresh(); }, [refresh]);
+  return <Context.Provider value={{ session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
 }
 export function useStaffAccess(): AccessState {
   const value = useContext(Context);
@@ -319,5 +400,5 @@ export function AccessWorkspaceBoundary({ status, children }: { status: PublicSy
   // invalidate() clears session on logout, account switch, expiry or failed checks,
   // unmounting the provider; a different contextId always creates a fresh one.
   if (!access.session || access.session.employee.mustChangePassword) return content;
-  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><OrderWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</OrderWorkspaceProvider></CustomerWorkspaceProvider></WorkspaceProvider>;
+  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><OrderWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><PricingWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</PricingWorkspaceProvider></OrderWorkspaceProvider></CustomerWorkspaceProvider></WorkspaceProvider>;
 }

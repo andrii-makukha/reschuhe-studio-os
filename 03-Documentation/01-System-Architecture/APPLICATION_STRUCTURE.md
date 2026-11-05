@@ -57,3 +57,9 @@ CustomerWorkspaceProvider находится внутри существующе
 Изолированные тесты проверяют правила конфигурации и данных; Playwright проверяет фактическое поведение браузера. Будущие изменения бизнес-данных требуют интеграционных проверок транзакций и миграций с синтетическими данными. Проверки не должны модифицировать настоящую базу студии.
 
 [Технологии](TECHNOLOGY_OVERVIEW.md) · [правила](../00-Project-Management/PROJECT_RULES.md) · [результаты этапа](../../05-Test-Reports/STAGE_00_FOUNDATION_REPORT.md).
+
+## Реализация Stage05/06 — текущие прикладные границы
+
+`src/order-workspace` и `src/server/order-workspace` реализуют Draft/Registered/Assets; strict transport находится в `src/server/order-workspace-http`. Stage06 добавляет `src/service-pricing` (DTO, pure money, UI/RAM), `src/server/service-pricing` (service/repository/validation/schema4) и `src/server/service-pricing-http` (строгий POST). Страница каталога — `src/app/settings/services/page.tsx`, стоимость встроена в существующий заказ. Нового auth-service/DB root/дизайн-системы нет.
+
+`createOrderPricing` — ограниченная серверная граница. Чистый money-calculation общий, SQL/authorizing transaction принадлежат серверу, UI не импортирует fs/SQLite. Общая migration chain требует4 и сохраняет frozen1–3; `services:upgrade` вызывается только явно. Keyed staff boundary объединяет customer/order/pricing RAM; глобальная privacy reset очищает соседние providers. Непрозрачный отказ чтения бизнес-данных или проверки access session скрывает DOM до validated same-context session. Отказ транспорта записи или некорректная квитанция остается unknown с сохраненным commandId/body и видимым exact retry, без немедленной общей блокировки. [Фактический контракт](../02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
