@@ -28,3 +28,13 @@ playwright-report/
 /05-Test-Reports/*-stage06-ui-01.png
 /05-Test-Reports/*-stage06-ui-02.png
 /05-Test-Reports/*-stage06-restart-01.png
+
+# Brand follow-up diagnostics remain local; before/final brand captures are retained.
+/05-Test-Reports/*-brand-after-01.png
+/05-Test-Reports/*-brand-after-02.png
+/05-Test-Reports/*-brand-verify-01.png
+/05-Test-Reports/*-brand-target-03.png
+/05-Test-Reports/*-brand-test-03.png
+/05-Test-Reports/*-brand-test-04.png
+/05-Test-Reports/*-brand-verify-02.png
+!/05-Test-Reports/stage-06-brand-*-brand-verify-02.png

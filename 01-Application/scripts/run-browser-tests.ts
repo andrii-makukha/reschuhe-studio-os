@@ -26,6 +26,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'orders',files:['tests/browser/order-http.spec.ts','tests/browser/order-workspace.spec.ts']},
   {scope:'pricing-http',files:['tests/browser/pricing-http.spec.ts']},
   {scope:'pricing-ui',files:['tests/browser/pricing-workspace.spec.ts']},
+  {scope:'branding',files:['tests/browser/brand-identity.spec.ts']},
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
 ];
 const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));

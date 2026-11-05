@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-11-05T22:02:32.627Z",
+  "results": [
+    {
+      "browser": "chromium",
+      "url": "http://127.0.0.1:4317/login",
+      "httpStatus": 200,
+      "hydratedLoginVisible": true,
+      "loginFieldsEmpty": true,
+      "privateShellAbsent": true,
+      "setupRequired": false,
+      "anonymous": true,
+      "passwordEntered": false,
+      "canonicalLogoSha256": "d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5",
+      "externalOrigins": [],
+      "screenshot": "stage-06-brand-preview-login-chromium.png"
+    },
+    {
+      "browser": "webkit",
+      "url": "http://127.0.0.1:4317/login",
+      "httpStatus": 200,
+      "hydratedLoginVisible": true,
+      "loginFieldsEmpty": true,
+      "privateShellAbsent": true,
+      "setupRequired": false,
+      "anonymous": true,
+      "passwordEntered": false,
+      "canonicalLogoSha256": "d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5",
+      "externalOrigins": [],
+      "screenshot": "stage-06-brand-preview-login-webkit.png"
+    }
+  ]
+}

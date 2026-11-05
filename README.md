@@ -2,14 +2,16 @@
 
 Внутренняя система ReSchuhe: индивидуальный вход сотрудников, права, сохраняемые клиенты/организации, заказы с постоянной идентичностью вещей и коммерческими условиями. Stage06 добавляет минимальный каталог, точную стоимость и первый неизменяемый Accepted с записью сотрудником факта согласования на существующем фундаменте.
 
-**STAGE 06 — READY FOR OWNER REVIEW.** Полный verify-02:289unit/native и230browser checks (115Chromium+115WebKit), все gates PASS. Данные/вход сохранены, один preview подтвержден. Результаты: [отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). [Услуги и коммерческие условия](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md). Исторический Stage05 закрыт как READY FOR OWNER REVIEW с233unit/174browser; [его отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md), [Stage04](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md) и [Stage03](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md) сохраняются. Контрольная запись: [IMPLEMENTATION_PROGRESS](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md).
+**ПРАВКА ПЕРЕД STAGE07 — READY FOR OWNER REVIEW.** Оригинальный RS подключен во входе, sidebar и компактной шапке; обрезка текста исправлена. Полный brand-verify-02:289unit/native и246browser (123Chromium+123WebKit), все gates PASS. Все35таблиц основной базы сохранены; один локальный вход проверен в обоих браузерах. [Отчет и доказательства](05-Test-Reports/BRAND_IDENTITY_REPORT.md). Stage07 не начат.
+
+**Историческое закрытие Stage06,05.11.2026 — READY FOR OWNER REVIEW.** Его verify-02:289unit/native и230browser checks (115Chromium+115WebKit), все gates PASS. Эти результаты относятся к зафиксированному коду Stage06 и не подменяют проверку текущей правки. [Отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). [Услуги и коммерческие условия](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md). Исторический Stage05 закрыт как READY FOR OWNER REVIEW с233unit/174browser; [его отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md), [Stage04](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md) и [Stage03](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md) сохраняются. Контрольная запись: [IMPLEMENTATION_PROGRESS](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md).
 
 Целевой продукт — standalone macOS `.app` без Terminal для ежедневной работы. Сейчас это локальное приложение разработки, без desktop packaging. Вводить можно только синтетические тестовые данные.
 
 ## Вход в существующее хранилище
 
 **Владелец уже настроен. Повторять bootstrap не нужно.** 5 ноября development-база явно обновлена schema3→4 после online backup с WAL и проверенного isolated restore. Все26прежних таблиц, аккаунт, пароль, роли, история, dataset ID, bootstrap и ledger1–3 сохранены. Повтор existing;35таблиц, новые9pricing tables пусты. Каталог, ставки, клиенты/заказы и новые сотрудники автоматически не создавались. [Доказательство](05-Test-Reports/STAGE_06_MAIN_UPGRADE.json).
-Откройте [вход сотрудников](http://127.0.0.1:4317/login) на этом Mac и войдите с прежними данными. После перезапуска сервера необходим новый вход. Если наш preview уже работает, второй процесс запускать не нужно.
+Адрес входа сотрудников на этом Mac — [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Один preview запущен на итоговой версии; [процесс и проверка входа](05-Test-Reports/BRAND_IDENTITY_PREVIEW.json). Используйте прежние данные; после перезапуска сервера необходим новый вход. Второй preview запускать не нужно.
 
 Если приложение остановлено:
 
@@ -19,6 +21,12 @@ fnm exec --using=24.19.0 npm run dev
 ```
 
 Terminal остается открытым; для остановки своего процесса нажмите **Control+C**. Node24.19.0 указан явно: системный Node23 проектом не поддерживается. Запуск ограничен `127.0.0.1`; внешней сети, автозагрузки и облачной базы нет. Обычный запуск не требует миграции, backup или bootstrap.
+
+## Логотип и компоновка перед Stage07
+
+Общий BrandIdentity использует локальный канонический `public/brand/reschuhe-rs.svg` во входе, sidebar и компактной шапке. Оригинал сохранен без изменения:8190байт, SHA-256 `d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5`. Onest/цвет SVG не уменьшены и не перерисованы; надпись и управляющие элементы переносятся. Колонка `min(15rem,320px)` ограничивает расширение sidebar, quantity grid адаптируется с базой10rem, переносы dt/eyebrow адресные. Прежние native/reduced-motion правила сохранены.
+
+Первый полный verify выявил четыре отказа text200 в order/pricing сценариях Chromium/WebKit. Компоновка исправлена; финальный повтор verify-02 еще не закрыт. Это узкая визуальная правка без новых прав, бизнес-команд, миграций, seed или пароля. Основная schema4/35таблиц снята в readonly baseline; окончательная сверка еще предстоит. Исторические Stage06 отчеты не изменяются. [Отчет и границы проверки](05-Test-Reports/BRAND_IDENTITY_REPORT.md).
 
 ## Проверка сохраняемой карточки владельцем
 

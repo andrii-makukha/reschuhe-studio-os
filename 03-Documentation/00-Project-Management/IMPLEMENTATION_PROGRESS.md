@@ -1,6 +1,6 @@
 # Контрольная запись реализации
 
-Актуально05.11.2026: **STAGE 06 — READY FOR OWNER REVIEW**. Ниже сохранены датированные контрольные записи предыдущих этапов.
+Актуально05.11.2026: **отдельная правка логотипа/компоновки перед Stage07 — FINAL VERIFICATION IN PROGRESS**. Stage06 ранее закрыт как READY FOR OWNER REVIEW; его датированные записи ниже сохранены. Stage07 не начат.
 
 04.11.2026. **STAGE04 — READY FOR OWNER REVIEW.**
 
@@ -43,3 +43,22 @@
 -82финальныхPNG:14новыхservicespricing+66регрессионных+2actualmainlogin.14новых+2login визуально просмотрены; text200 декоративныйwordmarkclip отмечен OWNERREVIEW, настоящийzoom/Safari/VoiceOver не проверены. Screenshotmanifest/source/main/verification/preview JSON в05-Test-Reports.
 - One owned preview127.0.0.1:4317/login, wrapper65487/Next65488, execsession91192; testports4318–4320free. HydratedloginChromium/WebKitPASS, setupRequiredfalse, поляпусты, парольне вводился. ПанельCodexqueued. Существующий владелец входит прежними данными.
 - Обновлены guide SERVICES_PRICING_IMPLEMENTATION.md, единый DECISION_LOG/архитектура/словарь/права/motion/README/status. Отчет STAGE_06_SERVICES_PRICING_REPORT.md со всеми18группами требований и границами nativefault evidence. Gitignore/secret/workspace hygiene перед localcommit; push/remote/публикации нет. После итогового отчета остановиться, Stage07/реальные данные/.app/SSD/finance/files не начинать.
+
+## Правка перед Stage07 — checkpoint05.11.2026 до окончательного gate
+
+После Stage06 commit09da77b по отдельному поручению подключен оригинальный RS и исправляется text200 sidebar. Shared BrandIdentity во входе/sidebar/компактной шапке использует `public/brand/reschuhe-rs.svg`,8190байт без изменений, SHA-256 `d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5`. Колонка `min(15rem,320px)`, полная надпись/controls переносятся, Onest/масштаб/native/reduced motion сохранены. ADR-045 фиксирует решение.
+
+- Readonly baseline основной schema4/35таблиц, owner/credentials/roles снят; ожидается финальная сверка. Main writes/миграции/seed/bootstrap/password reset в эту правку не входят. Исторические Stage03–06evidence неизменны.
+- До/после адресные branding runs и ранние failures сохранены отдельно в BRAND_IDENTITY_REPORT. Первый fullverify01 выявил4text200fail: order+pricing вChromium иWebKit. Quantity grid исправлен на adaptive10rem, dt/eyebrow wrapping адресный. Повтор старых2сценариев вChromiumPASS; WebKit/fullverify02 еще закрываются. Новые branding browser-сценарии расширяются; ожидаемые counts не записываются как пройденные.
+- Прежний preview Stage06 штатно остановлен до сборки. Перезапуск/финальная проверка в работе; актуальное evidence будет BRAND_IDENTITY_PREVIEW.json. Новый PID/финальныйPASS/commit пока не объявлены.
+- Продолжение: окончательный fullverify02 на замороженном коде, source proof, readonly main preservation, визуальный просмотр итоговыхPNG, максимум1проверенный preview и localcommit безpush. Статус текущей правки FINAL VERIFICATION IN PROGRESS; Stage07 Processing/Responsibility/QC не начат. Подробности — [BRAND_IDENTITY_REPORT](../../05-Test-Reports/BRAND_IDENTITY_REPORT.md).
+
+## Правка перед Stage07 — закрытие05.11.2026
+
+**READY FOR OWNER REVIEW.** Оригинальный RS подключен вshared BrandIdentity, исходная обрезка sidebar и обнаруженное регрессией переполнение order/pricing при text200 исправлены. Stage07 не начат.
+
+- Final brand-verify-02 exit0:289unit/native/21files,246browser/123each,0skipped/flaky/unexpected. Typecheck/lint/workspace/build/lifecycle/cookies/actual restart/missing+corrupt PASS.196sourcefiles SHA ec1e185404b5473c601ee974e54cf951b9925262721989c771bc5c9798f8df5d совпал до/после; код после gate не менялся.
+- Все35таблиц основной schema4, metadata/ledger/owner/password/roles/history сохранены поcount+digest. Final после preview:integrityok/FK0. Никаких миграций/seed/bootstrap/password reset; TEST-записи только визолированных fixtures.
+-31PNG сохраняются отдельно:8old-codebefore,20finalbrand/integration,2anonymousmainlogin,1overflowdiagnostic. Исторические Stage03–06evidence не перезаписаны. Реальный browser zoom/manualSafari/VoiceOver/другойMac/owner visual acceptance не заявляются.
+- Один preview127.0.0.1:4317/login, wrapper75734/Next75735, execsession5980; testports4318–4320free. HydratedloginChromium/WebKitPASS, setupRequiredfalse, полявходапусты, парольневводился. Существующий владелец входит прежними данными.
+- [BRAND_IDENTITY_REPORT](../../05-Test-Reports/BRAND_IDENTITY_REPORT.md) содержит финальныеverification/source/main/preview/screenshot evidence иисториюисправленныхFAIL. ADR-045/brand provenance/README/statusобновлены. Локальная фиксация безpush/публикации; послезакрытияостановкадоотдельногопоручения.

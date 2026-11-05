@@ -1,0 +1,258 @@
+{
+  "capturedAt": "2026-11-05T22:02:58.304586+00:00",
+  "count": 31,
+  "beforeCount": 8,
+  "finalBrandCount": 20,
+  "previewCount": 2,
+  "diagnosticCount": 1,
+  "images": [
+    {
+      "file": "stage-06-brand-sidebar-de-text100-chromium-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 1100,
+      "height": 1263,
+      "bytes": 133379,
+      "sha256": "5ecbcb55f187604a429aa0d21161ed6e9dfc4f4d421199fc992b7092574f4113"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text200-chromium-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 1100,
+      "height": 2068,
+      "bytes": 267816,
+      "sha256": "a59544c731db4faa98abb6e281fd8d87768f119526752c2236d5e7e2660599aa"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text100-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 1263,
+      "bytes": 135030,
+      "sha256": "a4cb2e567ac114d642d9d152f134ea14d06ba2913a03f3bac7fd866673323d5e"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 2201,
+      "bytes": 267282,
+      "sha256": "34ad435e908d0e90edd71a921466466f82bfa01ab0730aebb1dc2b19ffa859c1"
+    },
+    {
+      "file": "stage-06-brand-compact-de-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 768,
+      "height": 2223,
+      "bytes": 240127,
+      "sha256": "1cdf341264f68dceb3f0a556075ad6cd8063b6c54f0bcc19b4a2521f2dbb7d76"
+    },
+    {
+      "file": "stage-06-brand-login-de-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 320,
+      "height": 1841,
+      "bytes": 108412,
+      "sha256": "dce177de7d780bde1db7e58cd37aee0d055f7eded0fa4d9d7d1f8f919e246449"
+    },
+    {
+      "file": "stage-06-brand-order-de-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 3357,
+      "bytes": 388046,
+      "sha256": "a2c9bfcb3d0a79509b64f758231fd100365417a6d9871d8d2cb0483bb55fdfed"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text100-chromium-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 1100,
+      "height": 1263,
+      "bytes": 130948,
+      "sha256": "e5a3e57eea38e9e379705b827842da4b661f4d71b3706b9d6b6caaf93255d650"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text200-chromium-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 1100,
+      "height": 2065,
+      "bytes": 251112,
+      "sha256": "088d0cb62e6b80ee62963f7eabc75215da877e076ecb35516138dbb4f339e12c"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text100-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 1263,
+      "bytes": 132670,
+      "sha256": "f0050b4b519e45124753517a04522f9c049cbc38485299bbb2d104a1e943ccfb"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 2201,
+      "bytes": 249820,
+      "sha256": "a8ceea94c7879361504a9496163dad490200c53ccb75b66d3acce6e97ead5feb"
+    },
+    {
+      "file": "stage-06-brand-compact-ru-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 768,
+      "height": 2223,
+      "bytes": 223827,
+      "sha256": "a70381cc853ca8a9b7c300c8accc0ce9f42671b14866a5959a60fa96a7623dd8"
+    },
+    {
+      "file": "stage-06-brand-login-ru-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 320,
+      "height": 1841,
+      "bytes": 106356,
+      "sha256": "f7a403bdc212cfbfdfedc51837c8ad8e6dfadcc344f8b25047d5fad985c16ae3"
+    },
+    {
+      "file": "stage-06-brand-order-ru-text200-chromium-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1100,
+      "height": 3321,
+      "bytes": 367731,
+      "sha256": "2f148c1928b0f973bdc6b3dc66c707a71862cc9a870761ffc58b54166b8405c6"
+    },
+    {
+      "file": "stage-06-brand-preview-login-chromium.png",
+      "scope": "anonymous main preview",
+      "width": 1280,
+      "height": 820,
+      "bytes": 49831,
+      "sha256": "2443c84d331c0a18276476d56ef491b9619657922b37ac83219643e6de2af431"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text100-webkit-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 2200,
+      "height": 2526,
+      "bytes": 393570,
+      "sha256": "47e3cad796d6dade8545f74ce9bd483636d0ecaa14c575fab309a4518d787c8a"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text200-webkit-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 2200,
+      "height": 4136,
+      "bytes": 649511,
+      "sha256": "24c74dfe32e096a42d5e9ad070e76b4a753676be9fad8dac37915aaf630fbd03"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text100-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 2526,
+      "bytes": 398853,
+      "sha256": "31b46f92562620f7db0fde14ad272bc6ea81523c7abecb5d694b029eb0bed4c6"
+    },
+    {
+      "file": "stage-06-brand-sidebar-de-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 4402,
+      "bytes": 672995,
+      "sha256": "2d96a00b4316682ca22533051d4287d89787ff34e9e46c70ad936f946005792a"
+    },
+    {
+      "file": "stage-06-brand-compact-de-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1536,
+      "height": 4446,
+      "bytes": 568099,
+      "sha256": "e75cc20368fe90fce9f3f8af35da47337e5cce7b2abb481ff60422ac747e9598"
+    },
+    {
+      "file": "stage-06-brand-login-de-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 640,
+      "height": 3682,
+      "bytes": 259315,
+      "sha256": "55dfa273ec704f3ae2478e4eeeec01075de773b52a2fe9c52610aa1471dc42a3"
+    },
+    {
+      "file": "stage-06-brand-order-de-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 6716,
+      "bytes": 965869,
+      "sha256": "a141c90e79bff5a9f398f76a576ad6624ddb221779568ab4204364e25fe16b30"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text100-webkit-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 2200,
+      "height": 2526,
+      "bytes": 381710,
+      "sha256": "25edf32abd4988bb26de84f71cc68e227cfab9c63981b7cf2350e7b8f5f08e13"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text200-webkit-brand-before-01.png",
+      "scope": "old-code clipping reproduction",
+      "width": 2200,
+      "height": 4130,
+      "bytes": 612988,
+      "sha256": "cfe8a8cc19162509dd301d2015096298f7dbc9c1a3a655b9766319ace5566308"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text100-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 2526,
+      "bytes": 386468,
+      "sha256": "a999cab7841c2580dd30f022aaf41c995b5156bce8686adc64769fc376bb365a"
+    },
+    {
+      "file": "stage-06-brand-sidebar-ru-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 4402,
+      "bytes": 641121,
+      "sha256": "88c8d3fe7f706853b33e854507d113fe0edfb84750277515dfe0f787967b6b13"
+    },
+    {
+      "file": "stage-06-brand-compact-ru-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 1536,
+      "height": 4446,
+      "bytes": 538692,
+      "sha256": "36c4abf3d8a20629c27aa1097c67ff1e4470a0a9b4ed9bbf975700931b132075"
+    },
+    {
+      "file": "stage-06-brand-login-ru-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 640,
+      "height": 3682,
+      "bytes": 258606,
+      "sha256": "a6741326935de59c98688601591e20986c438d0ee6c08b3a6fcac63bd6878bcb"
+    },
+    {
+      "file": "stage-06-brand-order-ru-text200-webkit-brand-verify-02.png",
+      "scope": "final browser gate",
+      "width": 2200,
+      "height": 6644,
+      "bytes": 949781,
+      "sha256": "67374b3509dabf446ddb56c1fe95aa9e1a24bb0b3feb406e9a9a83d9fdefdd72"
+    },
+    {
+      "file": "stage-06-brand-preview-login-webkit.png",
+      "scope": "anonymous main preview",
+      "width": 1280,
+      "height": 820,
+      "bytes": 69691,
+      "sha256": "e3476a4559b8f44285c428fee1d17591980d21241a723e81ca7f54051e67ad1a"
+    },
+    {
+      "file": "BRAND_IDENTITY_ORDER_OVERFLOW_CHROMIUM.png",
+      "scope": "isolated overflow diagnosis",
+      "width": 1120,
+      "height": 2780,
+      "bytes": 325293,
+      "sha256": "f0e9db879ddd67658e8bcd97d953066f7e0b6e0f94e4b2f155d17018a680ff65"
+    }
+  ]
+}

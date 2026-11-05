@@ -1,0 +1,794 @@
+{
+  "capturedAt": "2026-11-05T22:02:11.597823+00:00",
+  "scope": "src/scripts/tests/public and root TS/MJS/JSON configuration; generated next-env.d.ts and .DS_Store excluded",
+  "algorithm": "sha256(canonical sorted-key compact JSON file hash list)",
+  "count": 196,
+  "sourceSha256": "ec1e185404b5473c601ee974e54cf951b9925262721989c771bc5c9798f8df5d",
+  "files": [
+    {
+      "file": "eslint.config.mjs",
+      "sha256": "70e344739fbcd96caab14a6d227f2ea0bc89f913eff88bb0b27af328afdc3c85"
+    },
+    {
+      "file": "next.config.ts",
+      "sha256": "85eaf428eac262a2706b5aa6f68bb7c67fa91b9bf41783e34d1c075f9816eae9"
+    },
+    {
+      "file": "package-lock.json",
+      "sha256": "4d0240ba54d3e211e1f24faaf955acfa5a226191d3ed7954482d823770840c5c"
+    },
+    {
+      "file": "package.json",
+      "sha256": "303ff4e10e3436ff43edfab94961531bbf96cd88545003b0fdb54a1c97db544b"
+    },
+    {
+      "file": "playwright.config.ts",
+      "sha256": "0795cdf9db71bad550c5b0b77c87e83f58f2a409b9e3ec0c4dcdc8fc105fded1"
+    },
+    {
+      "file": "postcss.config.mjs",
+      "sha256": "a1a188221f064d964dd9958c3d48b0c23252fabbeb6099d95ee8e15c764718b0"
+    },
+    {
+      "file": "public/brand/reschuhe-rs.svg",
+      "sha256": "d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5"
+    },
+    {
+      "file": "public/fonts/OFL.txt",
+      "sha256": "071195d8806e226faeee60259c28ca67b458227af5195a73f5cfcab06e3003bc"
+    },
+    {
+      "file": "public/fonts/Onest-Variable.ttf",
+      "sha256": "966c5c29b4755da84b6854d5c21dd4eaa2420225d0e9874de602de176d4a9f31"
+    },
+    {
+      "file": "public/fonts/README.md",
+      "sha256": "d74fb7f3fb43618e0ba32f3a3ecf0004d204cd0276616da0496e049a17b57338"
+    },
+    {
+      "file": "scripts/bootstrap-staff-administrator.ts",
+      "sha256": "2bfb02ce8d8ca4bcd1422a0ff9a0cd02368edd2eae81cf44d6170005ceb1706d"
+    },
+    {
+      "file": "scripts/check-access-lifecycle.ts",
+      "sha256": "c0570021a2a4015bf52dc0064b3dc80ee1b5b3c2f9a40b32880c35f5f60e8988"
+    },
+    {
+      "file": "scripts/check-loopback-cookies.mjs",
+      "sha256": "21b9f282f0cba555c2f8e8816160374b74fd7d94c902194afc82f51f17eedfa8"
+    },
+    {
+      "file": "scripts/check-server-lifecycle.mjs",
+      "sha256": "f16bd8ee434bacd71b6e34140900d0e3175dacc2f53249c71392c9130b66f912"
+    },
+    {
+      "file": "scripts/check-workspace.mjs",
+      "sha256": "5b2029a039edd6e09077b917e77a4c96b05a9678e1bae7679e0131383136c601"
+    },
+    {
+      "file": "scripts/initialize-storage.ts",
+      "sha256": "e277b0e6e8107eeecdbdec7fc3338bb49ac2b0bcd8b230a5a607272126f3cd79"
+    },
+    {
+      "file": "scripts/local-server.mjs",
+      "sha256": "71a274cf9d4b8d0283e196d1404fb9ea9515c86ab339e76b58fe4f4d86e892be"
+    },
+    {
+      "file": "scripts/prepare-staff-access.ts",
+      "sha256": "d43fcd88d99fb505dc803ffa06187d5b1d89d9613bca4b590aea0bb9c06f882e"
+    },
+    {
+      "file": "scripts/run-browser-tests.ts",
+      "sha256": "01ae2d7cfe4bb408f8d91674c2132763f881e5bd481ec4ddbe9061e52c7b54ae"
+    },
+    {
+      "file": "scripts/upgrade-customer-workspace.ts",
+      "sha256": "58c1c4d9d45f3a0bce727a1eb4fabf7c8353097f8a979eb4b33ababb5882366e"
+    },
+    {
+      "file": "scripts/upgrade-order-workspace.ts",
+      "sha256": "2a16f5c24f5e9dea90ec017dfbf93fd17dcccbc4a33c10ad1d8bd7f0a41c44b0"
+    },
+    {
+      "file": "scripts/upgrade-services-pricing.ts",
+      "sha256": "5968260daa824cc30b9e6655683184349c7c9e1e8c2f20823cf58f321db2bff0"
+    },
+    {
+      "file": "src/app/[workspace]/[record]/page.tsx",
+      "sha256": "d5cb7fbdf92259d0fa9584a4450f7f9b39d9fab9fbdafe2e58c369a609f57036"
+    },
+    {
+      "file": "src/app/[workspace]/page.tsx",
+      "sha256": "acdeb6daa7710b4312930a58ebc502141fa517df7f588995730fcab0d90c2d2e"
+    },
+    {
+      "file": "src/app/access-denied/page.tsx",
+      "sha256": "c4f03a60d8c0d32eb8b5a9c0db947f4fb73af4d46db7507ab1dc6886589a09c0"
+    },
+    {
+      "file": "src/app/api/customer-workspace/[operation]/route.ts",
+      "sha256": "0873c00061bb1a8d04e516428a714f3462e43ae635020de1d38381c33f74a8b9"
+    },
+    {
+      "file": "src/app/api/order-workspace/[operation]/route.ts",
+      "sha256": "7a217dd6cefd770b7f74f09c9590f20135806fbadb9700920a17ad1be9383eb2"
+    },
+    {
+      "file": "src/app/api/service-pricing/[operation]/route.ts",
+      "sha256": "ed42ba65d2b3deb68708f85c073bcf22ccf7be755d22e438b93fb036aad3d10e"
+    },
+    {
+      "file": "src/app/api/staff-access/[operation]/route.ts",
+      "sha256": "40c764685f47babd5c68f6f0d1835ca30c4f79e1c2c9448bc6bc2bbd2522c68c"
+    },
+    {
+      "file": "src/app/assets/[asset]/page.tsx",
+      "sha256": "4ec44554ae29cb0622c3343971f0663b21a95d375bea744c5d74579cef514eca"
+    },
+    {
+      "file": "src/app/error.tsx",
+      "sha256": "7f03d6754a24c668271eba55d66f7e00a9ee7dcec0b1d8918686585727680a58"
+    },
+    {
+      "file": "src/app/globals.css",
+      "sha256": "040e62b872d86f35d9e987de888039839bdb471fc4b7a10c5fda07da44c5ed19"
+    },
+    {
+      "file": "src/app/layout.tsx",
+      "sha256": "32fbb7f7cf230bebdb3d7f1debdb1310179288b7108b77486652c4c809feb15a"
+    },
+    {
+      "file": "src/app/login/page.tsx",
+      "sha256": "f7aa4edc75f8e7683be648be45f7b3d497e628bf5e4df66e49c87ad3b003ab9a"
+    },
+    {
+      "file": "src/app/not-found.tsx",
+      "sha256": "a003fc02a382e2d0e6dbab6825f320bfec1ac7397c99b6760d154bbcb5bd51e2"
+    },
+    {
+      "file": "src/app/page.tsx",
+      "sha256": "6a1687f569f02b65d3f53c41c1e8553e6b54a301ae4bc9e4eb657493afe7f359"
+    },
+    {
+      "file": "src/app/settings/services/page.tsx",
+      "sha256": "6d1aa65faf1d2872c45343a57ee80c2c23f767f5e40dae2f91e3f7514b581c90"
+    },
+    {
+      "file": "src/components/application-message.tsx",
+      "sha256": "c9e1aa70baf6de796dd8a780deca5819a40c9ed78ff16f35826a97a275ca5bf5"
+    },
+    {
+      "file": "src/components/application-shell.tsx",
+      "sha256": "27f44ba6696d2776e2d64fa42bf1e0e0aa774089d49f3ed1daef19c50dc123a7"
+    },
+    {
+      "file": "src/components/brand-identity.tsx",
+      "sha256": "caea5b62032fd6f430e902d74f63802f9953eff34163c474becab30ec5d21a85"
+    },
+    {
+      "file": "src/components/foundation-screen.tsx",
+      "sha256": "678b0f313979694a00c90a310526c859d70b3b26d40bbadc601b845ca1b25c0f"
+    },
+    {
+      "file": "src/components/language-switcher.tsx",
+      "sha256": "0484071b3b0afc0bc483dbfdde01a250d56d0a39711b4e15e220d6276d277966"
+    },
+    {
+      "file": "src/components/ui/controls.tsx",
+      "sha256": "979b42b60c6e1fc6646cda979aa4b5bed73028933dd0c25418682545010c73e5"
+    },
+    {
+      "file": "src/customer-workspace/customer-contract.ts",
+      "sha256": "ab670d8aa1e25b0a61bb5c727399d44085de0fba0528362dc4c397c7427c3d0e"
+    },
+    {
+      "file": "src/customer-workspace/customer-draft-commands.ts",
+      "sha256": "79875e690fc704652005a4acbde1fbe7da61bfa7e8e89bee70e4efaf888c344c"
+    },
+    {
+      "file": "src/customer-workspace/customer-draft-store.ts",
+      "sha256": "1eafac3bd81deaf20e0010ddc6335aba4840af1b319edc525e246db44259979d"
+    },
+    {
+      "file": "src/customer-workspace/customer-draft.ts",
+      "sha256": "0a2f747b8e07d3e040017b06053cc21bb28aaddfba8c7341ddc0b2f97d0ddbb4"
+    },
+    {
+      "file": "src/customer-workspace/customer-editor-host.tsx",
+      "sha256": "837288acb1aad201b8eb4de8c461990e1b809a4ec405c5af6803dd389cdc1bc5"
+    },
+    {
+      "file": "src/customer-workspace/customer-errors.ts",
+      "sha256": "6c4b7487bf7147bea2524aab94b76c40c866c3dc56983618285481a85010f619"
+    },
+    {
+      "file": "src/customer-workspace/customer-fields.tsx",
+      "sha256": "e7d599a5deb8b7249e5e65236342cbd4435b86cb491c1c6999135524a9dba300"
+    },
+    {
+      "file": "src/customer-workspace/customer-pagination.tsx",
+      "sha256": "3a5a32a27816966ce96fb5010e3c44326a96e2d389c5d341327814161d008821"
+    },
+    {
+      "file": "src/customer-workspace/customer-receipt.ts",
+      "sha256": "8f68128fb69f222d2d05765caa71e6d96b73d8ae1768a9f6efec3d7364fb6340"
+    },
+    {
+      "file": "src/customer-workspace/customer-workspace-chrome.tsx",
+      "sha256": "a30934a69e9c2a14acf230e6a98632703ba33225777bfbad41268cdc2cf1289b"
+    },
+    {
+      "file": "src/customer-workspace/customer-workspace-link.tsx",
+      "sha256": "ac1218b9e1d891c6c0df3b1432b999781b70663badd88e964eda562d967ea1b2"
+    },
+    {
+      "file": "src/customer-workspace/customer-workspace-provider.tsx",
+      "sha256": "c3c77101ec7e4e0ef3c7a9849e7e6140c6f1e86c8c4e8aad9a72b4d03599d1ea"
+    },
+    {
+      "file": "src/customer-workspace/organization-sections.tsx",
+      "sha256": "950ab5308bb7f4c84721a4712142837f150419bc2d61fe18f237ca3260026aa5"
+    },
+    {
+      "file": "src/customer-workspace/organization-unit-picker.tsx",
+      "sha256": "1a98ba1147766feb61c0e4ea605577f09dc78363f55852d9ef422d9d231edd04"
+    },
+    {
+      "file": "src/customer-workspace/persistent-customer-workspace.tsx",
+      "sha256": "61e5f8d9251574097fba3d220838324fc3324ec22129d20ba8c68eb54a3b2bdd"
+    },
+    {
+      "file": "src/customer-workspace/use-customer-query.ts",
+      "sha256": "35b0370c8892f26fd71edb3078138d48ebe7a099570830fed3349fc191a0cede"
+    },
+    {
+      "file": "src/localization/dictionaries/german.ts",
+      "sha256": "8bc747a67024c41d9ee5da4fac509a37ed9bfabf3c05b46933564699995e058b"
+    },
+    {
+      "file": "src/localization/dictionaries/russian.ts",
+      "sha256": "35f41eabddac1ea741713df372845c063f136565b25523c6eb8388704b1df0cb"
+    },
+    {
+      "file": "src/localization/formatting.ts",
+      "sha256": "4bff18be00b43fc4a7957c46c04c2c2ccb056652c8a1f2d3fb33022e49157287"
+    },
+    {
+      "file": "src/localization/locale-preference.ts",
+      "sha256": "a8455a807cb8dd633be65f9936eb6109582697cddcf8be3d366f6c743ceb796c"
+    },
+    {
+      "file": "src/localization/localization-provider.tsx",
+      "sha256": "06d0269dbde1460c1628eb5ae09fb653de0bb5934e0bc3f8b3faf55105e899d9"
+    },
+    {
+      "file": "src/localization/messages.ts",
+      "sha256": "597df06463056a64d773b2f50cff2195309299889a328e4d8b6047e0bc111e0d"
+    },
+    {
+      "file": "src/motion/animate.ts",
+      "sha256": "904c1ce81ff1fbd481e1c30373d0aed3f5f8cb5db43a8a8f02d8927489ed7389"
+    },
+    {
+      "file": "src/motion/motion-policy.ts",
+      "sha256": "8f061c9a6a451eb4c9fdbc53d0fc6e60f827c24171a25a85b065ec7acc45f9fa"
+    },
+    {
+      "file": "src/motion/motion-region.tsx",
+      "sha256": "6634acf357cff770f74e22ec1fbb7563294092b4c92faf4cd872a071ef377bfd"
+    },
+    {
+      "file": "src/motion/motion-tokens.css",
+      "sha256": "1e590efdf6aae866e6d039f9620c54f80f77afc41795713c932d2f7fe61ac9ba"
+    },
+    {
+      "file": "src/motion/use-enter-motion.ts",
+      "sha256": "fc1f730d1a9ab6da84d3d387bc90db02aac3e6f9e2edeee1b7a723da5a8c7e83"
+    },
+    {
+      "file": "src/order-workspace/order-command-feedback.tsx",
+      "sha256": "d17ce86002581e7cddb071658bf928dee9c97dab993c9d1170b4007cff3d0353"
+    },
+    {
+      "file": "src/order-workspace/order-contract.ts",
+      "sha256": "7286e02147113f85dcf1841e8700666480cd6ac4e85bcb1fb672927fb08baf9d"
+    },
+    {
+      "file": "src/order-workspace/order-editor-host.tsx",
+      "sha256": "48c34f09192dd25e3af3315abd7244c637a867f87fd1ee048e85be62d9f3e7e8"
+    },
+    {
+      "file": "src/order-workspace/order-editor.ts",
+      "sha256": "18d63aade4f985cb47badf8f7c40ab9ae8effab1b4fb924585c980bebd7c53d8"
+    },
+    {
+      "file": "src/order-workspace/order-errors.ts",
+      "sha256": "e26cd63c58ddeb06c441f7b27bfd9f4689c9082bbd4c4c2af65efbb70e26551e"
+    },
+    {
+      "file": "src/order-workspace/order-presentations.tsx",
+      "sha256": "634f0c6aab1383eb6aff883be8d8a39df3acf70a3fed736d6ac4fa9a8777dc32"
+    },
+    {
+      "file": "src/order-workspace/order-receipt.ts",
+      "sha256": "594bbb63ce81613a1f8b5140b2c4414e9f4e0dcc6725311e4b80bfc7c8d302ab"
+    },
+    {
+      "file": "src/order-workspace/order-workspace-chrome.tsx",
+      "sha256": "353b0b66d1980bfe95caef0dcaa35c93e083e475c89a1280fde72ac3b5199e04"
+    },
+    {
+      "file": "src/order-workspace/order-workspace-provider.tsx",
+      "sha256": "f3f7d20ea03ceb7ec01862402e057e135c7ba3b9869d013a575efb515e9b66c8"
+    },
+    {
+      "file": "src/order-workspace/persistent-asset-workspace.tsx",
+      "sha256": "e72c791d459c863f23e0d53351716e5296ffc782c9e5318b29f634cd7e5d6db4"
+    },
+    {
+      "file": "src/order-workspace/persistent-order-workspace.tsx",
+      "sha256": "bb2b802755fc00b96378218b20410ce691c53ac3d7f69853fa945fe8522e26ff"
+    },
+    {
+      "file": "src/order-workspace/use-order-query.ts",
+      "sha256": "037c60facb00048a80ebd77a2e9f7286cbbb292a076f03e31512d7a6daf262d0"
+    },
+    {
+      "file": "src/proxy.ts",
+      "sha256": "e57875acabf767f6a68bba27afce010c389e807959da00ccb62e05bfad3b2c03"
+    },
+    {
+      "file": "src/security/security-policy.ts",
+      "sha256": "1533b3cf01cc4b647cdea1968b6286d0429ef84cc1d0966676c11fbe761f73db"
+    },
+    {
+      "file": "src/server/config/data-environment.ts",
+      "sha256": "7184bac9c465a063c8641b9933f1f8d3d65cfd49f590d181acf57c3c7c539401"
+    },
+    {
+      "file": "src/server/config/data-settings.ts",
+      "sha256": "1cfe6298fc37fa2cf2b3d262f189056326255653c260f477233eca17ce3a095a"
+    },
+    {
+      "file": "src/server/customer-workspace/customer-error.ts",
+      "sha256": "d455d77d832193cf77acdeaccbaa1e08ca39fc93a97b64f64456c432415f9a0e"
+    },
+    {
+      "file": "src/server/customer-workspace/customer-repository.ts",
+      "sha256": "494d8671beb65f6c5644782d7c839c7f0c79c5931fd3d12817c1a07f91fe0ec9"
+    },
+    {
+      "file": "src/server/customer-workspace/customer-service.ts",
+      "sha256": "184d6513879560e98fe1918eeeeebd868c75f4400cbeaee903fda2567e81abf1"
+    },
+    {
+      "file": "src/server/customer-workspace/customer-validation.ts",
+      "sha256": "bd721020085367728979b0874dd9b6445dbde49886cd9b170060ac50f9ea56a0"
+    },
+    {
+      "file": "src/server/customer-workspace/schema.ts",
+      "sha256": "780fbe785fd8058aff6b58f7ca36cd772ca1974d8fe103e990c111f2a272c775"
+    },
+    {
+      "file": "src/server/customer-workspace-http/customer-request.ts",
+      "sha256": "b4b6b81d83dfe58cfdfac72a3b1dee040460dedf79e3632dfbee10b9ffb01de7"
+    },
+    {
+      "file": "src/server/customer-workspace-http/customer-runtime.ts",
+      "sha256": "f95cd72ab4f83d985088265838a0ead76713e682a76956d8bf7a92463a8c6816"
+    },
+    {
+      "file": "src/server/database/access-backup.ts",
+      "sha256": "590e0519a9bbea8b0e28ad22c855eb5daeea0567ed344a4f40991ba3d5f8bc33"
+    },
+    {
+      "file": "src/server/database/access-database.ts",
+      "sha256": "43c854f5743225bc0d95fbc6be430da5f07b707bcf80c8730c0a8492205d0665"
+    },
+    {
+      "file": "src/server/database/access-migrations.ts",
+      "sha256": "6f3258e1ebfd164a76d182bc8d51d0c54497a5b26217ae6d84cfef2014ba3fd7"
+    },
+    {
+      "file": "src/server/database/application-migrations.ts",
+      "sha256": "25934301fd91a797c8e7c995e0445c89e8eec1df45498f9f2f9c5d60a49b0336"
+    },
+    {
+      "file": "src/server/database/database-connection.ts",
+      "sha256": "eef30b5e6870271ace2c988db1f7e939449da389be561d87035ba5fade746201"
+    },
+    {
+      "file": "src/server/database/database-health.ts",
+      "sha256": "b9d851454dc4c3f8ed024d16e40460ce43b2c23413890c054a686ec8ef379740"
+    },
+    {
+      "file": "src/server/database/initialize-storage.ts",
+      "sha256": "6abbe305a72d2b0b656276d322f8c785b85b8884867ae5c23df8d8364079822f"
+    },
+    {
+      "file": "src/server/database/migration-001-staff-access.ts",
+      "sha256": "1d25741aa5b2e4f29018ea3a296ca3d648ffd6f8d8ba026d127333c924a32340"
+    },
+    {
+      "file": "src/server/order-workspace/order-error.ts",
+      "sha256": "b51c94a74af73d92244391ca74791bc336c57b406abf8643778f7c365cee04d9"
+    },
+    {
+      "file": "src/server/order-workspace/order-repository.ts",
+      "sha256": "310d07418fd5f3ddd18c8f22ae858ef3a30886da3e492ae6c86a9ec9add9e521"
+    },
+    {
+      "file": "src/server/order-workspace/order-service.ts",
+      "sha256": "063610722ba99aada935b3787fc5cda4fa519270db8787e955a97bfaaef2677f"
+    },
+    {
+      "file": "src/server/order-workspace/order-validation.ts",
+      "sha256": "91cdcde1255dfbd91b4eca438cb8f7881d7496ce16ebaaffe394117765b2b363"
+    },
+    {
+      "file": "src/server/order-workspace/schema.ts",
+      "sha256": "4245bc63e137f16cf346b47d883aa8e74252b9f8dc01c2384f65af6f49536909"
+    },
+    {
+      "file": "src/server/order-workspace-http/order-request.ts",
+      "sha256": "6f7dec8e9b4fdc8421d0eb589e67f947cdf8f73e4ccf1f2f540ecbe3eeb3bea6"
+    },
+    {
+      "file": "src/server/order-workspace-http/order-runtime.ts",
+      "sha256": "7e40a2680f03901f8fffc2c7b171f32eb49a5795d7bf4896ada12012596ddc75"
+    },
+    {
+      "file": "src/server/service-pricing/pricing-error.ts",
+      "sha256": "a1f1325a5f7b5cd1bdbb8718b448b1c51cdc79e4ba9bc29ffadbfece2e00f0d6"
+    },
+    {
+      "file": "src/server/service-pricing/pricing-repository.ts",
+      "sha256": "6020b867f6a50bf18ab03593a30435f83cdd8312af5a49ca1dc4b9aca297c5d4"
+    },
+    {
+      "file": "src/server/service-pricing/pricing-service.ts",
+      "sha256": "fcb851daa9c5acfd5766b36c1a0a041890a901c532a755446ef806b72b7cf2a2"
+    },
+    {
+      "file": "src/server/service-pricing/pricing-validation.ts",
+      "sha256": "bb0547415e1ffbe7c76dd358b468bf5f1423c8abc3f102c04ab3953bdd44ac74"
+    },
+    {
+      "file": "src/server/service-pricing/schema.ts",
+      "sha256": "58b485e2a25ab7cf1f6205eebe2f1ca7f88afc5b890cce47dfd8402f1e91fda8"
+    },
+    {
+      "file": "src/server/service-pricing-http/pricing-request.ts",
+      "sha256": "4f9b00bbf20b601dea40401faebbae9aba0ff2ba688a0c939813a6fb2df057f1"
+    },
+    {
+      "file": "src/server/service-pricing-http/pricing-runtime.ts",
+      "sha256": "627f4c9e8b2ec29a58fbc5c7b139060ea5ebb3fbf103cf3c7ffde2e5a5c273d0"
+    },
+    {
+      "file": "src/server/staff-access/access-error.ts",
+      "sha256": "bc6ceafab9d729755459aebbc36146c39731c5d18a1ee1d53fb326e54004af5c"
+    },
+    {
+      "file": "src/server/staff-access/dummy-password-hash.ts",
+      "sha256": "061497f02f0b0f243d60b92add314d2c6a2bfbb0077b742216809febfb2c24d4"
+    },
+    {
+      "file": "src/server/staff-access/password-hashing.ts",
+      "sha256": "2ce42121996ca680f4e22369708fe770e974899464a5dd423ef87d4c7bc12948"
+    },
+    {
+      "file": "src/server/staff-access/schema.ts",
+      "sha256": "c03894ca5e322f279cba04540764b54b7b098c20484bc3484b868ec24f8f18f1"
+    },
+    {
+      "file": "src/server/staff-access/staff-access-service.ts",
+      "sha256": "45b83c82a8e57333944445b3279a8d5c98651945726faaa2c05aee8520a59e83"
+    },
+    {
+      "file": "src/server/staff-access-http/access-runtime.ts",
+      "sha256": "88e8ced6ba735083762ce11518b1695245ae15a5e260757edb7c8b4d65297414"
+    },
+    {
+      "file": "src/server/staff-access-http/page-access.ts",
+      "sha256": "64133c7ed722fd3ac105f4be1a0d570aee7dc57d8dd0143aa45b381e1ba0036a"
+    },
+    {
+      "file": "src/server/staff-access-http/request-guards.ts",
+      "sha256": "5baf03c12fc401f7a14c2bbb42e11c5b479b0d7a89fd30642f2fa7302534b57c"
+    },
+    {
+      "file": "src/server/storage/storage-error.ts",
+      "sha256": "a065e2e16a614d91ca5ab9e61a745d6fc0409b5f0261f4f2eb2cc11e7e49bb0f"
+    },
+    {
+      "file": "src/server/storage/storage-paths.ts",
+      "sha256": "7c840cae85445e46099757c65f3505d99afb33698d0f2995e2ac99b4803e02cf"
+    },
+    {
+      "file": "src/server/storage/storage-service.ts",
+      "sha256": "1509bb5d998ce3044b9dcb7bceeeb3d832208d9d49bb92ed242ec9bb092ab25b"
+    },
+    {
+      "file": "src/server/system/system-status.ts",
+      "sha256": "7d71dcc0d54530577a59ac0741fdd8fc3ea3264f854bc2fb0161a56ace0a851e"
+    },
+    {
+      "file": "src/service-pricing/catalog-editor.tsx",
+      "sha256": "01a84c5a1a1f918583138249a90c2be2c3684ac9da2ae3a87398624cebb09e91"
+    },
+    {
+      "file": "src/service-pricing/money-calculation.ts",
+      "sha256": "77e24215cc42200aa1063f5d3cc242b2ee7741a9280365de901c8068d6201083"
+    },
+    {
+      "file": "src/service-pricing/order-pricing-workspace.tsx",
+      "sha256": "641a3b0528aa5e77e9b71072da6c02b8570b45e5d028e410c09a9e72c8a953bf"
+    },
+    {
+      "file": "src/service-pricing/pricing-command-feedback.tsx",
+      "sha256": "c02ec9db3f1eb23ad9e7b9feec9072c86e1b8b61945a1ef701ada6359f60411f"
+    },
+    {
+      "file": "src/service-pricing/pricing-contract.ts",
+      "sha256": "7c96b73688a12038c0e93a36d3d7fe0c1a115858d7260c353cb9063e3d052dc5"
+    },
+    {
+      "file": "src/service-pricing/pricing-editor.ts",
+      "sha256": "f7792faf9730bfea6fedadc6b8e4b8c97819aa4888d9689a3200b6ed8ed56506"
+    },
+    {
+      "file": "src/service-pricing/pricing-errors.ts",
+      "sha256": "5ed273204e6da585990eb565b7b6a11608426979c791918333385df1973fc858"
+    },
+    {
+      "file": "src/service-pricing/pricing-form-fields.tsx",
+      "sha256": "16612f404c6d02464f6f9456995a9d247352e1929b998a72a0dcf635e0b4331a"
+    },
+    {
+      "file": "src/service-pricing/pricing-line-editor.tsx",
+      "sha256": "82a55e65c4ed5993e4648b1c0f64f78496f8e5fddf7b2291c0ebed86dac58b47"
+    },
+    {
+      "file": "src/service-pricing/pricing-presentation.tsx",
+      "sha256": "0f83bd220e76a995b0b36c2101aec1eef95881b63f7323f936917f017385ed67"
+    },
+    {
+      "file": "src/service-pricing/pricing-receipt.ts",
+      "sha256": "7fa8ecd426aa5c3d70db819066679dc0f34ff78876511827a9758be42e6f364f"
+    },
+    {
+      "file": "src/service-pricing/pricing-workspace-provider.tsx",
+      "sha256": "8505798626354012506c8d69adc1451bf85b4385a4fd8229592063c6d9bc4169"
+    },
+    {
+      "file": "src/service-pricing/service-catalog-workspace.tsx",
+      "sha256": "28f1cc2b428a3932e82040ea19c894d60b2b9f76db4dd9526b964bc9858f3e3f"
+    },
+    {
+      "file": "src/service-pricing/use-pricing-query.ts",
+      "sha256": "8f3a6fa74306240af30a6018520ef29b72159519b9aaa4a2a2f52bae58eb4c5d"
+    },
+    {
+      "file": "src/staff-access/access-contract.ts",
+      "sha256": "a32d2c8be500f971e113ad74b044ad4db093dea6f7615521e56c25c8b550cbe7"
+    },
+    {
+      "file": "src/staff-access/access-errors.ts",
+      "sha256": "730836d52ba591110bbc14684446fb252d13065fb83bc941de80dd56d052ad8f"
+    },
+    {
+      "file": "src/staff-access/access-events.ts",
+      "sha256": "f77a8d24a838e209b655f502a604cf85cff1b2eeee3c5baff060712af4d6820d"
+    },
+    {
+      "file": "src/staff-access/access-labels.ts",
+      "sha256": "4d769cfc6f90a10beafd446bd09650ba32cba23658086191f3d173bc75a6c8d0"
+    },
+    {
+      "file": "src/staff-access/access-provider.tsx",
+      "sha256": "b251db4161736ab2b67c7df9d535ef44cdda2a3c594a83d9facbea57b097b2cd"
+    },
+    {
+      "file": "src/staff-access/access-screen.tsx",
+      "sha256": "5ea9d5d76e83e1714b828293644f22a34e166118b93c58cad22d483e01ad3cc3"
+    },
+    {
+      "file": "src/staff-access/password-input.tsx",
+      "sha256": "ea8967a7a712ec795ec5c2565f938bd9ea7300a7794d1d61998e52f717ea525a"
+    },
+    {
+      "file": "src/staff-access/staff-settings.tsx",
+      "sha256": "f1baa99e0d6ac2d537a11b6ff6ba9f5c61b12825ae96daae50e70fbaf03c376b"
+    },
+    {
+      "file": "src/workspaces/customer-workspace.tsx",
+      "sha256": "b358a2e544634b46f03da3031cc75bf356d571651dd61cb705edaec33d2c08b3"
+    },
+    {
+      "file": "src/workspaces/demo-source.ts",
+      "sha256": "a677e3af553d39b505fb7879b9bb23645c048353c950268f9163968b0d540075"
+    },
+    {
+      "file": "src/workspaces/order-presentations.tsx",
+      "sha256": "3b73c38705be3f15ee2ac46936e351e4d7c7f676ab29d27f144c396719cc22c8"
+    },
+    {
+      "file": "src/workspaces/workspace-model.ts",
+      "sha256": "3921c9efec3f238d285797cc4ba2cba80303b82bcbe3b52a46beb3704ec2b253"
+    },
+    {
+      "file": "src/workspaces/workspace-provider.tsx",
+      "sha256": "c5343e4796cd417c66028c1ac319fc6c370fca73c96c125affe7effca78ee075"
+    },
+    {
+      "file": "src/workspaces/workspace-screen.tsx",
+      "sha256": "aa3f29850b0cd6293f8d73156802bdd1df99877f78b9a8afca387caeb366cb7e"
+    },
+    {
+      "file": "tests/browser/access-cookie-race.spec.ts",
+      "sha256": "e0cc4c50318a9f352c9e3420b87ff605f45737c945c079d366395589ce533938"
+    },
+    {
+      "file": "tests/browser/access-http.spec.ts",
+      "sha256": "2e4b62a2d5da5a51616e73de79be4349edf816f1512101dea5011bce1efde326"
+    },
+    {
+      "file": "tests/browser/brand-identity.spec.ts",
+      "sha256": "0bdcfc10123b230fd51151bcd8df44f5037873f91e934e4e1246a2663dd44619"
+    },
+    {
+      "file": "tests/browser/customer-http.spec.ts",
+      "sha256": "2ef15425e0809609d85508416095412a672867d40c3dd7886c931a021e31c5f0"
+    },
+    {
+      "file": "tests/browser/customer-workspace.spec.ts",
+      "sha256": "6aff0da6b951909ca0cc80c5e5ee9f6efa1276a6a6d2bb99e61050db0f221b44"
+    },
+    {
+      "file": "tests/browser/foundation.spec.ts",
+      "sha256": "8cb3f1965c634909c047af7a6d6eccdaedefe0b216608924804d9b54b45c1ef7"
+    },
+    {
+      "file": "tests/browser/order-http.spec.ts",
+      "sha256": "be48ef3f3e15986721bf240ed917dba16b18e414f53f57b0666194e99989b091"
+    },
+    {
+      "file": "tests/browser/order-workspace.spec.ts",
+      "sha256": "238609876c3f12cccbce62d562a04c0b36607b7038d454e2873363b5988b1c11"
+    },
+    {
+      "file": "tests/browser/pricing-http.spec.ts",
+      "sha256": "639b1378f1c9b2d37af9b25346123caabc8f574f56853ff444cb3749ad4daea1"
+    },
+    {
+      "file": "tests/browser/pricing-workspace.spec.ts",
+      "sha256": "b208e597901f8bf5991967f800e8527d3c8e98aa0f1f73b49d580d79dba001ba"
+    },
+    {
+      "file": "tests/browser/staff-access.spec.ts",
+      "sha256": "36ef7eddcb2202c1fe6bfc7b109445031b602dbf0960b9a11e9b494756229010"
+    },
+    {
+      "file": "tests/browser/workspace.spec.ts",
+      "sha256": "b21f61e4421ceec3cdbd8d4a8cb85f5dd5fe1f029ffd06b5b0f302972b433312"
+    },
+    {
+      "file": "tests/support/access-browser.ts",
+      "sha256": "4bdd394716a8b5c5cc17e13fa53f93f258c581ba58d74884797b2d0ec59890ed"
+    },
+    {
+      "file": "tests/support/access-test-root.ts",
+      "sha256": "15984fe80c3a99200c06a9f3399a9538bdf6f3ddea496bcd053624610f07db16"
+    },
+    {
+      "file": "tests/support/customer-browser.ts",
+      "sha256": "77fc2a10d7e10d923610187d6a87fdf219bfb1c138238d93610eb2849558db6f"
+    },
+    {
+      "file": "tests/support/order-storage-fixture.ts",
+      "sha256": "2a3ad03879c4c04a7c574dc7762badb9f897c44c557110ab9a8be2a21991e088"
+    },
+    {
+      "file": "tests/support/pricing-storage-fixture.ts",
+      "sha256": "0c6f436c85826da202e1aae4dba55ab38e2f17cd658cabaf5692a5962d8e61fe"
+    },
+    {
+      "file": "tests/support/server-only.ts",
+      "sha256": "c6433b71a395f51a21b4a998597a78253a21db38dcebed2ff7d61a4a2a6c3008"
+    },
+    {
+      "file": "tests/unit/access-request.test.ts",
+      "sha256": "a9fd1c4e1ec772a30d8d66001965a48987090d462a382ee4eb2703e1625a916d"
+    },
+    {
+      "file": "tests/unit/access-storage.test.ts",
+      "sha256": "c0d62e8261c7286d32bbdf9dff4923743fb294ba81f84bf476dc225e2c6d5e2f"
+    },
+    {
+      "file": "tests/unit/customer-draft.test.ts",
+      "sha256": "692a7d3fb55a0d6e79c72805b55df4d194c2cd99930514f8e777ae207a884de5"
+    },
+    {
+      "file": "tests/unit/customer-request.test.ts",
+      "sha256": "a7d7f98683b2300c6b38389110ffe93a6c33b3333e3b11df0f67fa456d4dce87"
+    },
+    {
+      "file": "tests/unit/customer-service.test.ts",
+      "sha256": "65cb66a3c4fc8d9c6fc7a6ac5071ff5a9cdcfb81170fcc53819509e171cb9450"
+    },
+    {
+      "file": "tests/unit/customer-storage.test.ts",
+      "sha256": "de589fa04b8bc530b2b6450316571b0f836cae497676ffac93868901204dd953"
+    },
+    {
+      "file": "tests/unit/database.test.ts",
+      "sha256": "de8be2baef3a1fc08945591e6ed485aed8026873348d279168cb4ede9a8d5eb6"
+    },
+    {
+      "file": "tests/unit/localization.test.ts",
+      "sha256": "0249d9b292322154b9d42f124ad1ccb42611c232dc340e0ffa5e7e8cafc386db"
+    },
+    {
+      "file": "tests/unit/money-calculation.test.ts",
+      "sha256": "81a3b56a4338eb2040b0277ca7ccc9138ab1736bc447818e3fea310a05df430f"
+    },
+    {
+      "file": "tests/unit/motion.test.ts",
+      "sha256": "1df6e3b7c1357954258757670a0414680e7a42bc3388775ae09f501a1e15fc4a"
+    },
+    {
+      "file": "tests/unit/order-editor.test.ts",
+      "sha256": "8f540eecb408e7da6583cf0e693b65abfb52bc6e9ec0c1e287580ee53342bbde"
+    },
+    {
+      "file": "tests/unit/order-service.test.ts",
+      "sha256": "bc43ef3d4f0154b58dd8e55ecb90accf099eb85fca2e11f029dce59b32f04dfc"
+    },
+    {
+      "file": "tests/unit/order-storage.test.ts",
+      "sha256": "a1adcbe67ada1155fd60494b16cf165303aa91bd27769fe7569a559d60a167cc"
+    },
+    {
+      "file": "tests/unit/pricing-editor.test.ts",
+      "sha256": "7bf1463d7c246a0a95ff2e0b1ff21924cec858112a2e3deb13219c5be6c7a192"
+    },
+    {
+      "file": "tests/unit/pricing-service.test.ts",
+      "sha256": "da89eec9bd58ab80f0982cef2ca3ead7eb72ce4e918bb0a6430464faa59ace8f"
+    },
+    {
+      "file": "tests/unit/pricing-storage.test.ts",
+      "sha256": "9dd9c66eb95f270e6da6331fd0068527600c369723755ceedb2fee6127645c8c"
+    },
+    {
+      "file": "tests/unit/security.test.ts",
+      "sha256": "41369d9e6d35cf93d17f1413fed686f48576fc3a7ca17bc97546626872d3eed0"
+    },
+    {
+      "file": "tests/unit/staff-access.test.ts",
+      "sha256": "ade9a2a2af7017ac585e88248cf584c33ee74c094489b70dde385b3a7b2912de"
+    },
+    {
+      "file": "tests/unit/storage.test.ts",
+      "sha256": "59dfde9a5c972c0c0ae714d34a2c2edde2b8df8031030f0f5dec37e516480109"
+    },
+    {
+      "file": "tests/unit/ui-boundaries.test.ts",
+      "sha256": "29a96e95b702dd5f16bc9c048ea9e03889e089ff08f223c220a5a174c758ffc5"
+    },
+    {
+      "file": "tests/unit/workspaces.test.ts",
+      "sha256": "f8fbf59d1e49f84eb0308701b622109e57d03196510f688ba9502fa7ab918db9"
+    },
+    {
+      "file": "tsconfig.json",
+      "sha256": "bb7b787347e5bdc7ebc6789698058e4ab5c2ecce57e1255a2bc6deb402f6c254"
+    },
+    {
+      "file": "vitest.config.ts",
+      "sha256": "85011519d265598f87cca9f13e09b14025f54ef553b77dac9866fde1e994cf0b"
+    }
+  ],
+  "matchesBeforeGate": true
+}

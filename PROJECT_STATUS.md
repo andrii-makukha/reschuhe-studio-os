@@ -2,15 +2,24 @@
 
 Обновлено:5ноября2026, Europe/Berlin.
 
-**STAGE 06 — READY FOR OWNER REVIEW**
+**ПРАВКА ПЕРЕД STAGE07 — READY FOR OWNER REVIEW**
 
-Каталог, сохраняемые коммерческие условия и первый Accepted реализованы на существующих Staff Access, Customer Workspace, Orders/Assets и motion. Окончательный статус и проверяемые результаты — в [отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Полный verify-02 окончательного кода завершен с exit0:289unit/native и230browser checks; source193файла до/после совпал. Следующий этап не начинается.
+Канонический RS и компоновка при увеличении текста завершены. Полный brand-verify-02 exit0:289unit/native и246browser, все35таблиц сохранены, один preview проверен. [Отдельный отчет](05-Test-Reports/BRAND_IDENTITY_REPORT.md). Stage07 Processing/Responsibility/QC не начат.
+
+Историческое закрытие Stage06,05.11.2026 — **READY FOR OWNER REVIEW**: каталог, сохраняемые условия и первый Accepted; его verify-02 exit0,289unit/native/230browser, source193файла до/после совпал. Это датированный результат прежнего кода, не подтверждение текущей правки. [Неизменяемый отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md).
 
 FINAL PRODUCT: Standalone macOS Application (.app)
 
 NO TERMINAL REQUIRED FOR DAILY USE — требование будущей упаковки.
 
 CURRENT IMPLEMENTATION: Local Development Application / Staff Access + Persistent Customers + Orders & Assets + Services & Commercial Acceptance / Desktop Packaging Not Implemented
+
+## Текущая правка перед Stage07
+
+- Shared BrandIdentity для login/sidebar/compact использует оригинальный локальный SVG8190байт; SHA-256 `d7da3f0cc4b268c049a3695e1c3e759bbf2d46a9a8f482d0d92537ccf248d3a5`. Ресурс не перерисован/не перекрашен, внешней загрузки при работе нет.
+- Sidebar `min(15rem,320px)`, перенос полной подписи и controls без уменьшения Onest/масштаба; quantity grid адаптивный10rem, dt/eyebrow wrapping адресный. Native controls/reduced motion прежние.
+- Первый full verify выявил4text200отказа вorder/pricing. Исправления подтверждены прежними проверками и новым full brand-verify-02:123Chromium+123WebKit,0skipped/flaky/unexpected. Все289unit/native и lifecycle/cookies/restart gates PASS; source196файлов до/после совпал.
+- Readonly baseline и финальная сверка всех35таблиц/schema4/owner/credentials/roles совпали; integrityok/FK0. Main writes/миграции/seed/bootstrap/password reset не выполнялись. [Final preservation](05-Test-Reports/BRAND_IDENTITY_MAIN_FINAL.json). Исторические Stage06evidence сохранены.
 
 ## Реализовано
 
@@ -35,11 +44,13 @@ Main проверен как development, dataset `8bf70d40-643d-454e-bc7e-6374b
 
 ## Проверки и вход
 
-Stage06: полный verify-02 PASS —289unit/native в21файле;115Chromium+115WebKit,0skipped/flaky/unexpected. Typecheck/lint/workspace/build, dev/start/stop/main preservation, cookies, actual restart commercial Draft/Accepted/RSAS/history и missing/corrupt storage PASS.193source SHA a751de9cb6cd194b2d7248f37472ebab747762fc40e36290e84feeb3139e41da совпал. Audit0 известных advisories. Точные PASS/FAIL/NOT VERIFIED, source proof и screenshots — только в [финальном отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Ручной Safari/VoiceOver/настоящий browser zoom/другой Mac отдельно не проверены; автоматический WebKit и text scaling их не заменяют.
+Текущая брендовая правка: финальный verify-02 и handoff еще в работе. [BRAND_IDENTITY_REPORT](05-Test-Reports/BRAND_IDENTITY_REPORT.md) фиксирует ее отдельные результаты.
+
+Исторический Stage06,05.11.2026: полный verify-02 PASS —289unit/native в21файле;115Chromium+115WebKit,0skipped/flaky/unexpected. Typecheck/lint/workspace/build, dev/start/stop/main preservation, cookies, actual restart commercial Draft/Accepted/RSAS/history и missing/corrupt storage PASS.193source SHA a751de9cb6cd194b2d7248f37472ebab747762fc40e36290e84feeb3139e41da совпал. Audit0 известных advisories. Точные PASS/FAIL/NOT VERIFIED, source proof и screenshots — только в [финальном отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Ручной Safari/VoiceOver/настоящий browser zoom/другой Mac отдельно не проверены; автоматический WebKit и text scaling их не заменяют.
 
 Исторический Stage05 остается **READY FOR OWNER REVIEW**,233unit/174browser, source proof159файлов; [его неизменяемый отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md) не является проверкой Stage06. Статус READY не означает APPROVED BY OWNER.
 
-Вход существующего владельца: [127.0.0.1:4317/login](http://127.0.0.1:4317/login), один owned preview запущен и проверен: wrapper65487/Next65488, session91192, test ports4318–4320свободны. [Preview evidence](05-Test-Reports/STAGE_06_PREVIEW.json), обычная hydrated login форма в Chromium/WebKit, setupRequiredfalse. Панель Codex queued. Bootstrap повторять и пароль владельца спрашивать не нужно. TEST-путь: [README](README.md), архитектурный контракт: [SERVICES_PRICING_IMPLEMENTATION](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
+Вход существующего владельца: [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Один owned preview wrapper75734/Next75735, session5980; test ports4318–4320свободны. [Актуальное evidence](05-Test-Reports/BRAND_IDENTITY_PREVIEW.json): hydrated login вChromium/WebKit, setupRequiredfalse, поляпусты, парольне вводился. Bootstrap повторять не нужно. TEST-путь: [README](README.md), архитектурный контракт: [SERVICES_PRICING_IMPLEMENTATION](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
 
 ## Ограничения и OWNER REVIEW
 

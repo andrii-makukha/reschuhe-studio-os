@@ -1,0 +1,242 @@
+{
+  "capturedAt": "2026-11-05T22:02:58.304586+00:00",
+  "baseCommit": "09da77b570997cd7b7e84d2f48483238c88faeba",
+  "run": "brand-verify-02",
+  "command": "caffeinate -di env RS_BROWSER_RUN=brand-verify-02 fnm exec --using=24.19.0 npm run verify",
+  "exitCode": 0,
+  "unit": {
+    "passed": 289,
+    "files": 21
+  },
+  "browserTotalPassed": 246,
+  "countsByBrowser": {
+    "chromium": {
+      "expected": 123,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    "webkit": {
+      "expected": 123,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  },
+  "browserBundleResults": [
+    {
+      "project": "chromium",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:54:12.928Z",
+        "duration": 34656.223000000005,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "customers",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:54:50.048Z",
+        "duration": 30455.287,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "orders",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:55:23.014Z",
+        "duration": 35740.409999999996,
+        "expected": 21,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "pricing-http",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:56:01.210Z",
+        "duration": 9197.718,
+        "expected": 10,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "pricing-ui",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:56:12.880Z",
+        "duration": 43757.864,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "branding",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:56:59.079Z",
+        "duration": 6318.024,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:57:07.834Z",
+        "duration": 24987.676000000003,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:57:35.231Z",
+        "duration": 41375.806,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "customers",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:58:19.222Z",
+        "duration": 35766.67,
+        "expected": 25,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "orders",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:58:57.708Z",
+        "duration": 41553.548,
+        "expected": 21,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "pricing-http",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:59:41.842Z",
+        "duration": 11519.257,
+        "expected": 10,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "pricing-ui",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T21:59:55.975Z",
+        "duration": 48061.379,
+        "expected": 18,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "branding",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T22:00:46.608Z",
+        "duration": 8789.738000000001,
+        "expected": 8,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "access",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-05T22:00:57.915Z",
+        "duration": 29115.21,
+        "expected": 22,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "sourceFileCount": 196,
+  "sourceSha256": "ec1e185404b5473c601ee974e54cf951b9925262721989c771bc5c9798f8df5d",
+  "sourceUnchangedAcrossGate": true,
+  "checks": {
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "unitNative": "PASS",
+    "workspace": "PASS",
+    "productionBuild": "PASS",
+    "chromium": "PASS",
+    "webkit": "PASS",
+    "devStartStopLifecycle": "PASS",
+    "loopbackCookies": "PASS",
+    "accessAndBusinessRestartLifecycle": "PASS",
+    "mainRowsPreserved": "PASS",
+    "anonymousHydratedMainLoginBothBrowsers": "PASS"
+  },
+  "mainEvidence": "BRAND_IDENTITY_MAIN_FINAL.json",
+  "previewEvidence": "BRAND_IDENTITY_PREVIEW.json",
+  "sourceBefore": "BRAND_IDENTITY_GATE_SOURCE_02.json",
+  "sourceAfter": "BRAND_IDENTITY_GATE_SOURCE_AFTER_02.json",
+  "rawLog": "BRAND_IDENTITY_VERIFY_02.log",
+  "rawLogSha256": "918e98f35827dc5c230f2fc8246cff50ecdba55695bb4b3b4dc0437fd6907a7a",
+  "notVerified": [
+    "real browser zoom",
+    "manual Safari",
+    "VoiceOver",
+    "another Mac",
+    "owner visual acceptance",
+    "packaged .app",
+    "production customer data admission"
+  ]
+}
