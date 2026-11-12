@@ -2,7 +2,7 @@ import 'server-only';
 import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage, type QueueService } from '@/processing/queue-contract';
 import { studioTimeZone } from '@/localization/formatting';
 import { agreedServices, lotColumns, type LotRow } from './accepted-scope';
-import { leafSource, leafId, quantity, canManage } from './leaves';
+import { leafSource, leafId, quantity, canManage, eligible } from './leaves';
 import { qualityState } from './quality-state';
 import { workOnLot } from './treatment';
 import { createStaffAccess } from '../staff-access/staff-access-service';
@@ -54,7 +54,10 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const lots: QueueLot[] = rows.map(row => {
         if (!services.has(row.orderId)) services.set(row.orderId, agreedServices(db, row.orderId));
         const scope=services.get(row.orderId)!.get(row.itemId) ?? damaged();
-        return { quality:qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        const quality=qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status;
+        const transferable=quality.stage==='working'||quality.stage==='rework';
+        const needsOwner=management&&transferable&&row.ownerId&&!one(db,'SELECT 1'+eligible+' AND a.id=?',row.ownerId);
+        return { ...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
           unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:scope };
       });

@@ -311,3 +311,55 @@ it('07.4 freezes actual contributors after transfer, requires explicit self-revi
  expect(db(c=>c.prepare('SELECT COUNT(*) n FROM active_asset_visits').get())).toEqual({n:1});
  expect(()=>db(c=>c.exec('UPDATE quality_events SET occurred_at=0'))).toThrow('QC_IMMUTABLE');
 },20000);
+
+it('07.5 rolls back split and QC facts under actual SQLite pressure and permits one exact retry',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {order}=ready({kind:'B2B',quantities:[30]});
+ pricing.acceptPricing(token,acceptInput(order.id));
+ const act=(body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,token,body,time);
+ const queue=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots;
+ const root=queue()[0]!;
+ const split={action:'split',first:22,second:8,lotId:root.id,expectedVersion:0,commandId:id()};
+ const open=database.openAccessDatabase;
+ function fullAfterInsert(table:'processing_events'|'quality_events'){
+  vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
+   const connection=open(settings),sqlite=connection.sqlite;
+   const pages=sqlite.pragma('page_count',{simple:true});
+   sqlite.pragma('max_page_count='+pages);
+   // Allocating pages after the candidate fact tests rollback of the entire outer transaction.
+   sqlite.exec(`CREATE TEMP TRIGGER fill_test AFTER INSERT ON main.${table} BEGIN
+    INSERT INTO pricing_commands(actor_id,command_id,operation,required_permission,payload_digest,result_json,completed_at,expires_at)
+    VALUES(NEW.actor_id,'${id()}','TEST','pricing:accept',printf('%064d',0),json_object('pressure',hex(randomblob(1048576))),0,1); END`);
+   return connection;
+  });
+ }
+ fullAfterInsert('processing_events');
+ expect(()=>act(split)).toThrow(expect.objectContaining({code:'SQLITE_FULL'}));
+ expect(queue().map(row=>row.quantity)).toEqual([30]);
+ expect(act(split)).toEqual(act(split));
+ const lot=queue()[0]!;
+ act({action:'claim',lotId:lot.id,expectedVersion:0,commandId:id()});
+ for(const [i,action] of ['start','finish'].entries())act({action,lotId:lot.id,lineId:lot.services[0]!.lineId,assignmentVersion:1,expectedVersion:i,commandId:id()});
+ const decision=(action:string)=>{
+  const row=queue()[0]!;
+  return {action,lotId:row.id,assignmentVersion:row.version,expectedVersion:row.quality.version,scopeKey:row.quality.scopeKey,commandId:id()};
+ };
+ act(decision('qc-submit'));
+ const pass={...decision('qc-pass'),detail:{selfReason:'TEST solo shift'}};
+ const lock=open(fixture.settings);
+ try{
+  lock.sqlite.exec('BEGIN IMMEDIATE');
+  vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
+   const c=open(settings);c.sqlite.pragma('busy_timeout=50');return c;
+  });
+  expect(()=>act(pass)).toThrow(expect.objectContaining({code:'SQLITE_BUSY'}));
+ }finally{if(lock.sqlite.inTransaction)lock.sqlite.exec('ROLLBACK');lock.close();}
+ fullAfterInsert('quality_events');
+ expect(()=>act(pass)).toThrow(expect.objectContaining({code:'SQLITE_FULL'}));
+ expect(queue()[0]!.quality.stage).toBe('review');
+ expect(db(c=>c.prepare('SELECT count(*) n FROM quality_events').get())).toEqual({n:1});
+ expect(act(pass)).toEqual(act(pass));
+ expect(queue()[0]!.quality.stage).toBe('ready');
+ expect(db(c=>c.prepare('SELECT count(*) n FROM quality_events').get())).toEqual({n:2});
+});

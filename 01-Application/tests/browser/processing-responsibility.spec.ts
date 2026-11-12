@@ -1,7 +1,8 @@
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-import {accessOrigin,signIn,accessFixture} from '../support/access-browser';
+import {accessOrigin,signIn,accessFixture,accessCommand} from '../support/access-browser';
 import {post,data,registered,agree,service,tax,price} from '../support/pricing-browser';
+import type {AccessEmployee} from '../../src/staff-access/access-contract';
 import type {QueuePage,LotCommand} from '../../src/processing/queue-contract';
 import {german as de} from '../../src/localization/dictionaries/german';
 import {russian as ru} from '../../src/localization/dictionaries/russian';
@@ -53,6 +54,16 @@ test('07.2 split, parallel assignments, reasoned transfer and receipt recovery a
   await expect(card(page,parts[1]!.id)).toContainText('TEST processing2',{timeout:8500});
   await page.getByLabel(de.queueSearch).fill(rs);await page.getByLabel(de.queueSearch).press('Enter');
   await expect(page.getByTestId('queue-lot')).toHaveCount(2);
+  const cast=page.getByTestId('batch-cast');
+  await cast.locator('.atelier-lots button').filter({hasText:/8 Paar/}).click();
+  const navigation=page.getByRole('navigation',{name:de.navigationLabel,exact:true});
+  await navigation.locator('a[href="/operations"]').click();
+  await expect(page).toHaveURL(/\/operations$/);
+  await expect(cast).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/processing$/);
+  await expect(page.getByLabel(de.queueSearch)).toHaveValue(rs);
+  await expect(cast.getByRole('link',{name:de.atelierToCard})).toHaveAttribute('href','#queue-lot-'+parts[1]!.id);
   await page.screenshot({path:info.outputPath('parallel-de.png'),fullPage:true,animations:'disabled'});
   await page.getByRole('button',{name:de.russianLanguage,exact:true}).click();await expect(page.getByText(ru.queueTitle,{exact:true})).toBeVisible();
   await page.screenshot({path:info.outputPath('parallel-ru.png'),fullPage:true,animations:'disabled'});
@@ -90,4 +101,38 @@ test('07.2 two masters submit the same visible free lot together; only one wins'
   await winner.reload();await expect(card(winner,lot.id)).toContainText(own.assignee!);
   expect((await read(page,rs)).lots).toHaveLength(1);
  }finally{await Promise.all([a.close(),b.close()]);}
+});
+
+test('07.5 a manager sees and reassigns work after the responsible employee loses processing access',async({page,browser},info)=>{
+ await signIn(page,'owner',{navigate:false});
+ const order=await setup(page,'B2C',[{}]);
+ const lot=(await read(page,order.number!)).lots[0]!;
+ const previous=accessFixture('processing');
+ await data(await action(page,{action:'assign',lotId:lot.id,expectedVersion:0,targetId:previous.id,commandId:randomUUID()}));
+ const employees=await data<{employees:AccessEmployee[]}>(await page.request.get(accessOrigin+'/api/staff-access/employees'));
+ const employee=employees.employees.find(row=>row.id===previous.id)!;
+ const worker=await browser.newPage({baseURL:accessOrigin});
+ try{
+  await signIn(worker,'processing',{navigate:false});
+  await openQueue(page,order.number!);
+  const changed=await data<{employee:AccessEmployee}>(await accessCommand(page,'update-employee',{id:employee.id,displayName:employee.displayName,locale:employee.locale,active:true,roles:['Reception'],expectedVersion:employee.version,commandId:randomUUID()}));
+  expect([401,403]).toContain((await post(worker,'processing','queue',{})).status());
+  const row=card(page,lot.id);
+  await expect(row.getByText(de.qReassignment)).toBeVisible({timeout:9000});
+  await row.screenshot({path:info.outputPath('needs-reassignment-de.png'),animations:'disabled'});
+  await row.getByRole('button',{name:de.qTransfer}).click();
+  await page.getByLabel(de.qEmployee).selectOption(accessFixture('processing2').id);
+  await page.getByLabel(de.qReason).fill('Zuständigkeit geändert');
+  await page.getByRole('button',{name:de.qConfirm}).click();
+  await expect(row).toContainText('TEST processing2');
+  await expect(row.getByText(de.qReassignment)).toHaveCount(0);
+  expect((await read(page,order.number!)).lots[0]).not.toHaveProperty('reassignmentRequired');
+  await data(await accessCommand(page,'update-employee',{id:employee.id,displayName:employee.displayName,locale:employee.locale,active:employee.active,roles:employee.roles,expectedVersion:changed.employee.version,commandId:randomUUID()}));
+  const saved=await page.evaluate(()=>JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)]));
+  expect(saved).not.toContain(order.number!);expect(saved).not.toContain(lot.id);
+  await page.getByRole('button',{name:de.accessSignOut,exact:true}).click();
+  await expect(page.getByTestId('access-screen')).toBeVisible();
+  await signIn(page,'processing2');await page.goto('/processing');
+  await expect(page.getByLabel(de.queueSearch)).toHaveValue('');
+ }finally{await worker.close();}
 });

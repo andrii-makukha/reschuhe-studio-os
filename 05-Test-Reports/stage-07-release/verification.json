@@ -1,0 +1,77 @@
+{
+  "run": "stage075-accepted",
+  "verifyExitCode": 0,
+  "unit": 300,
+  "browsers": {
+    "chromium": {
+      "expected": 135,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "webkit": {
+      "expected": 135,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    }
+  },
+  "suites": {
+    "chromium": {
+      "foundation": 19,
+      "customers": 25,
+      "orders": 21,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "responsibility": 3,
+      "treatment": 1,
+      "quality": 2,
+      "atelier": 2,
+      "branding": 8,
+      "access": 22
+    },
+    "webkit": {
+      "foundation": 19,
+      "customers": 25,
+      "orders": 21,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "responsibility": 3,
+      "treatment": 1,
+      "quality": 2,
+      "atelier": 2,
+      "branding": 8,
+      "access": 22
+    }
+  },
+  "localSource": {
+    "files": 234,
+    "sha256": "070935d0612e97150c310ec0d2bffe4f9de8d8529270c3d74e44f56c535ab677",
+    "scope": "src, scripts, tests, package files, TypeScript and Playwright configuration"
+  },
+  "buildId": "DZJ8nrPa0L100pZ8Qy9Ce",
+  "postBrowserChecks": [
+    "PASS dev launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 1: process exited and test port released",
+    "PASS dev launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 2: process exited and test port released",
+    "PASS start launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 1: process exited and test port released",
+    "PASS start launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 2: process exited and test port released",
+    "PASS runtime checks preserved persistent studio-data bytes/mtimes and nonempty WAL; transient SHM/empty WAL excluded",
+    "PASS chromium: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS webkit: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS explicit-only setup: migrated test dataset has no administrator and no implicit GET/bootstrap",
+    "PASS actual process restart: saved commercial draft, exact money/price/tax versions and immutable Accepted snapshot survive; employee-recorded fact and original RS/AS preserved",
+    "PASS actual process restart: saved draft/composition/calendar date, registered RS/AS/snapshots/history and exact replay persist; old session revoked",
+    "PASS actual owned server restart: old session revoked; fresh login preserves staff RU, B2C edit, B2B primary contact, department, numbers and audit links",
+    "PASS chromium: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS chromium: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS missing and corrupt database fail closed through actual HTTP without creating or repairing a database"
+  ]
+}

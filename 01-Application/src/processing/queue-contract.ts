@@ -14,6 +14,7 @@ export interface QueueLot {
   id: string; orderNumber: string; assetNumber: string | null; position: number;
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
   observations: string | null; dueDate: string | null; unit: 'pair' | 'piece'; quantity: number;
+  reassignmentRequired?: true;
   quality: QualityStatus; services: QueueService[]; treatments: Record<string,TreatmentStatus>;
 }
 export type QualityAction = 'qc-submit'|'qc-pass'|'qc-return';

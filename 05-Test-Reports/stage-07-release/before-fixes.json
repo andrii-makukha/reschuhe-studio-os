@@ -1,0 +1,13 @@
+{
+  "previousCommit": "dd92fa0",
+  "engine": "chromium",
+  "data": "synthetic",
+  "backNavigation": {
+    "previousSearch": "RS-2026-B-0001",
+    "afterReturn": ""
+  },
+  "roleChange": {
+    "lotStillAssigned": true,
+    "reassignmentHintVisible": false
+  }
+}

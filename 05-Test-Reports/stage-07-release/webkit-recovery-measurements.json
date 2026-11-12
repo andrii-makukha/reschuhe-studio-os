@@ -1,0 +1,49 @@
+{
+  "currency": "EUR",
+  "grossCents": [
+    119940,
+    119940,
+    119940
+  ],
+  "checkpoint": {
+    "review": {
+      "pairs": 0,
+      "pieces": 0
+    },
+    "ready": {
+      "pairs": 22,
+      "pieces": 0
+    },
+    "rework": {
+      "pairs": 8,
+      "pieces": 0
+    }
+  },
+  "afterRestart": {
+    "review": {
+      "pairs": 0,
+      "pieces": 0
+    },
+    "ready": {
+      "pairs": 30,
+      "pieces": 0
+    },
+    "rework": {
+      "pairs": 0,
+      "pieces": 0
+    }
+  },
+  "initialWorkByPart": [
+    {
+      "pairs": 22,
+      "creditedMs": 59
+    },
+    {
+      "pairs": 8,
+      "creditedMs": 60
+    }
+  ],
+  "historyComparedAfterRestore": true,
+  "historyComparedAfterRestart": true,
+  "historicalReceiptsReplayed": 2
+}

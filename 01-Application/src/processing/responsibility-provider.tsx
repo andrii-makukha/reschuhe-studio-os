@@ -3,10 +3,14 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useWorkspace } from '@/workspaces/workspace-provider';
-import type { ProcessingCommand } from './queue-contract';
+import { initialQueueQuery, type QueueQuery, type ProcessingCommand } from './queue-contract';
 
 type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|null;
-type ContextValue = { feedback:Feedback; revision:number; send:(body:ProcessingCommand)=>Promise<void>; retry:()=>Promise<void>;
+interface QueueView {
+  filter:QueueQuery; search:string; group:string; focusedLot?:string; panel:'cast'|'rhythm';
+}
+const initialView:QueueView = {filter:initialQueueQuery,search:'',group:'',panel:'cast'};
+type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; send:(body:ProcessingCommand)=>Promise<void>; retry:()=>Promise<void>;
  read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
 const Context=createContext<ContextValue|null>(null);
 export function ResponsibilityProvider({children}:{children:ReactNode}){
@@ -14,7 +18,9 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
  const current=useRef(access),epoch=useRef(0),pending=useRef<ProcessingCommand|null>(null),busy=useRef(false);
  const [feedback,setFeedback]=useState<Feedback>(null),[revision,setRevision]=useState(0);
  useLayoutEffect(()=>{current.current=access;},[access]);
- const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);},[]);
+ const [view,setView]=useState<QueueView>(initialView);
+ const updateView=useCallback((patch:Partial<QueueView>)=>setView(previous=>({...previous,...patch})),[]);
+ const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);setView(initialView);},[]);
  useEffect(()=>{const tracker=epoch;window.addEventListener(accessInvalidatedEvent,reset);window.addEventListener(businessPrivacyResetEvent,reset);
    return()=>{tracker.current++;pending.current=null;window.removeEventListener(accessInvalidatedEvent,reset);window.removeEventListener(businessPrivacyResetEvent,reset);};},[reset]);
  function ready(){return !!current.current.session&&current.current.status==='ready'&&!current.current.transportSuspended&&!isDemoEnabled();}
@@ -58,7 +64,7 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
    }catch{if(n===epoch.current)setFeedback('unknown');}
    finally{if(n===epoch.current)busy.current=false;}
  }
- return <Context.Provider value={{feedback:demo?null:feedback,revision,read,
+ return <Context.Provider value={{view,updateView,feedback:demo?null:feedback,revision,read,
    send:async body=>{if(!pending.current)await execute(body);},retry:async()=>{if(pending.current)await execute(pending.current);},
    clear:()=>{if(!pending.current)setFeedback(null);}}}>{children}</Context.Provider>;
 }

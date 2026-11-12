@@ -1,5 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
+import {captureBatch,verifyBatchRecovery,verifyIndividualRecovery} from '../support/verify-batch-recovery';
 import {accessOrigin,signIn} from '../support/access-browser';
 import {post,data,registered,createDraft,add,acceptInput,command,tax,price,unique,get} from '../support/pricing-browser';
 import type {PricingMutationResult} from '../../src/service-pricing/pricing-contract';
@@ -23,14 +24,15 @@ test('07.4 Atelier: 22 ready, 8 returned only for protection, new attempt and in
  test.setTimeout(125000);
  await signIn(page,'management',{navigate:false});
  const taxRule=await tax(page);
- const {intake}=await registered(page,'B2B',[{mode:'group',quantity:30,category:'Lederschuhe'}]);
+ const {intake,registerInput,registration}=await registered(page,'B2B',[{mode:'group',quantity:30,category:'Lederschuhe'}]);
  let draft=await createDraft(page,intake);
  for(const [nameDe,nameRu,direction] of [['Reinigung','Чистка','cleaning'],['Imprägnierung','Защита','protection']] as const){
   const s=await data<PricingMutationResult>(await command(page,'create-service',{commandId:randomUUID(),code:'TEST_'+unique(),nameDe,nameRu,direction,units:['pair'],categories:[],status:'active'}),201);
   const rate=await price(page,s.entityId,taxRule.receipt.entityId,{kind:'B2B'});
   draft=await add(page,intake.id,draft.version,intake.items[0]!.id,s.entityId,rate.entityId);
  }
- await data(await command(page,'accept-pricing',await acceptInput(page,intake.id)));
+ const agreement=await acceptInput(page,intake.id);
+ const acceptedReceipt=await data<PricingMutationResult>(await command(page,'accept-pricing',agreement));
  const accepted=await get(page,intake.id),rs=intake.number!,root=(await read(page,rs)).lots[0]!;
  await data(await act(page,{action:'split',lotId:root.id,first:22,second:8,expectedVersion:0,commandId:randomUUID()}));
  const [first,second]=(await read(page,rs)).lots as [QueueLot,QueueLot];
@@ -66,6 +68,7 @@ test('07.4 Atelier: 22 ready, 8 returned only for protection, new attempt and in
   await expect(facets.locator('[data-facet-state=ready]')).toHaveCount(22);await expect(facets.locator('[data-facet-state=rework]')).toHaveCount(8);
   await cast.screenshot({path:info.outputPath('manager-22-8.png')});
   expect((await act(page,stale)).status()).toBe(409);
+  const checkpoint=await captureBatch(page,intake.id,rs);
   const before=(await read(b,rs)).lots[0]!,coat=before.services.find(s=>s.nameRu==='Защита')!.lineId,clean=before.services.find(s=>s.nameRu==='Чистка')!.lineId;
   expect(before.quality.task).toEqual({lines:[coat],reason,instruction:task});
   expect((await act(b,qc(before,'qc-submit'))).status()).toBe(409);
@@ -93,19 +96,34 @@ test('07.4 Atelier: 22 ready, 8 returned only for protection, new attempt and in
   await page.getByRole('button',{name:de.russianLanguage,exact:true}).click();
   await lotCard(page,second.id).getByRole('button',{name:ru.qcHistory}).click();await expect(page.getByRole('dialog')).toContainText(task);
   await page.getByRole('dialog').screenshot({path:info.outputPath('repeat-review-ru.png')});
+  await test.step('07.5 restore the halfway backup, finish rework and verify a fresh server login',()=>verifyBatchRecovery(browser,checkpoint,[
+   {scope:'order-workspace',operation:'register-order',input:registerInput,receipt:registration},
+   {scope:'service-pricing',operation:'accept-pricing',input:agreement,receipt:acceptedReceipt},
+  ],info));
  }finally{await Promise.all([a.close(),b.close(),reception.close()]);}
 });
 
-test('07.4 Atelier: a manager who performed the service records a visibly labelled self-review with a reason',async({page},info)=>{
+test('07.4 Atelier: a manager who performed the service records a visibly labelled self-review with a reason',async({page,browser},info)=>{
+ test.setTimeout(60000);
  await signIn(page,'management',{navigate:false});
- const {intake}=await registered(page,'B2C',[{}]);
+ const {intake}=await registered(page,'B2C',[{},{}]);
  const t=await tax(page),s=await data<PricingMutationResult>(await command(page,'create-service',{commandId:randomUUID(),code:'TEST_'+unique(),nameDe:'Reinigung',nameRu:'Чистка',direction:'cleaning',units:['pair'],categories:[],status:'active'}),201);
  const rate=await price(page,s.entityId,t.receipt.entityId),draft=await createDraft(page,intake);
- await add(page,intake.id,draft.version,intake.items[0]!.id,s.entityId,rate.entityId);
+ const firstLine=await add(page,intake.id,draft.version,intake.items[0]!.id,s.entityId,rate.entityId);
+ const coat=await data<PricingMutationResult>(await command(page,'create-service',{commandId:randomUUID(),code:'TEST_'+unique(),nameDe:'Schutz',nameRu:'Защита',direction:'protection',units:['pair'],categories:[],status:'active'}),201);
+ const coatRate=await price(page,coat.entityId,t.receipt.entityId);
+ const next=await add(page,intake.id,firstLine.version,intake.items[0]!.id,coat.entityId,coatRate.entityId);
+ await add(page,intake.id,next.version,intake.items[1]!.id,s.entityId,rate.entityId);
  await data(await command(page,'accept-pricing',await acceptInput(page,intake.id)));
- const lot=(await read(page,intake.number!)).lots[0]!,line=lot.services[0]!.lineId;
+ const lot=(await read(page,intake.number!)).lots.find(l=>l.services.length===2)!;
  await data(await act(page,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:randomUUID()}));
- for(const [i,action] of ['start','finish'].entries())await data(await act(page,{action,lotId:lot.id,lineId:line,assignmentVersion:1,expectedVersion:i,commandId:randomUUID()}));
+ for(const [index,service] of lot.services.entries()){
+  for(const [i,action] of ['start','finish'].entries())await data(await act(page,{action,lotId:lot.id,lineId:service.lineId,assignmentVersion:1,expectedVersion:i,commandId:randomUUID()}));
+  if(index===0){
+   const partial=(await read(page,intake.number!)).lots.find(row=>row.id===lot.id)!;
+   expect((await act(page,qc(partial,'qc-submit'))).status()).toBe(409);
+  }
+ }
  await show(page,intake.number!);await confirm(page,lot.id,de.qcSubmit);
  await expect(lotCard(page,lot.id).getByText(de.qcSelf,{exact:true})).toBeVisible();
  await lotCard(page,lot.id).getByRole('button',{name:de.qcPass}).click();
@@ -117,4 +135,5 @@ test('07.4 Atelier: a manager who performed the service records a visibly labell
  await expect(lotCard(page,lot.id).getByTestId('quality-card')).toHaveAttribute('data-stage','ready');
  const history=await data<QualityFact[]>(await act(page,{action:'qc-history',lotId:lot.id}));
  expect(history[0]).toMatchObject({kind:'qc-pass',selfReason:reason,actor:'TEST management'});
+ await test.step('07.5 two AS survive recovery with one ready pair and two active visits',()=>verifyIndividualRecovery(browser,page,intake));
 });

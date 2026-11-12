@@ -1,0 +1,11 @@
+{
+  "schema": 7,
+  "environment": "development",
+  "tablesCompared": 38,
+  "allRowsMatched": true,
+  "bootstrapCompleted": true,
+  "restoreVerified": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "scope": "same Mac"
+}

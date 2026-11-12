@@ -5,7 +5,7 @@ import type {OrderDetail,OrderMutationResult,OrderReview} from '../../src/order-
 import type {OrderPricing,PricingMutationResult,PricingReview} from '../../src/service-pricing/pricing-contract';
 import {accessOrigin,sessionState} from './access-browser';
 export const unique=()=>randomUUID().slice(0,8).toUpperCase();
-export async function post(page:Page,scope:string,operation:string,input:Record<string,unknown>={}){const state=await sessionState(page.request);return page.request.post(`${accessOrigin}/api/${scope}/${operation}`,{headers:{Origin:accessOrigin,'X-CSRF-Token':state.session?.csrfToken??state.loginCsrfToken},data:input});}
+export async function post(page:Page,scope:string,operation:string,input:Record<string,unknown>={},origin=accessOrigin){const state=await sessionState(page.request,origin);return page.request.post(`${origin}/api/${scope}/${operation}`,{headers:{Origin:origin,'X-CSRF-Token':state.session?.csrfToken??state.loginCsrfToken},data:input});}
 export const command=(page:Page,operation:string,input:Record<string,unknown>={})=>post(page,'service-pricing',operation,input);
 export async function data<T>(response:APIResponse,status=200):Promise<T>{expect(response.status(),await response.text()).toBe(status);const body=await response.json();expect(body.ok).toBe(true);return body.data as T;}
 export const serviceFields=(name=`TEST Service ${unique()}`)=>({nameDe:name,nameRu:`TEST Услуга ${unique()}`,descriptionDe:'TEST care includes drying, one charge',descriptionRu:'TEST уход с включенной сушкой, одно начисление',direction:'cleaning',units:['pair','piece'],categories:[],status:'active'});

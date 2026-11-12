@@ -163,6 +163,7 @@ export const german = {
   qAssign: "Zuweisen",
   qTransfer: "Übergeben",
   qSplit: "Partie teilen",
+  qReassignment: "Die zuständige Person kann diese Partie nicht mehr bearbeiten. Übergeben Sie den Auftrag. Pausieren Sie zuvor eine laufende Leistung.",
   qMine: "Meine Aufgaben",
   qAvailable: "Verfügbar",
   qHistory: "Verlauf",

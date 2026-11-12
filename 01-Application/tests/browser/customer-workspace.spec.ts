@@ -6,7 +6,11 @@ import { russian } from '../../src/localization/dictionaries/russian';
 import { signIn } from '../support/access-browser';
 import { customerCommand, customerFixture, matchingCustomers, storedCustomer } from '../support/customer-browser';
 
-const unique=(label:string)=>`TEST ${label} ${randomUUID().slice(0,8)}`;
+// A name-only lookup must not also match the digits of another fixture's phone number.
+function unique(label:string) {
+  const suffix=randomUUID().slice(0,8).replace(/[0-9]/g,digit=>String.fromCharCode(103+Number(digit)));
+  return `TEST ${label} ${suffix}`;
+}
 const field=(page:Page,name:string)=>page.getByTestId(`customer-field-${name}`);
 const shot=(name:string,project:string)=>`../05-Test-Reports/stage-06-customer-${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
 async function capture(page:Page,name:string,project:string){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:shot(name,project),fullPage:true,animations:'disabled'});}

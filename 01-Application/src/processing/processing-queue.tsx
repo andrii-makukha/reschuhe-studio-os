@@ -1,5 +1,4 @@
 "use client";
-import { useState } from 'react';
 import { Badge, Button, FormField, PageHeader, Select, StatePanel, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import { formatDate, formatNumber, formatPairQuantity, formatPieceQuantity } from '@/localization/formatting';
@@ -22,6 +21,7 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
+    {lot.reassignmentRequired&&<p className="inline-notice" role="status">{m.qReassignment}</p>}
     <QualityCard lot={lot}/>
     <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
       <TreatmentCard lot={lot} service={service} observedAt={observedAt}/>
@@ -35,22 +35,22 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
 
 export function ProcessingQueue() {
   const { messages:m, locale } = useLocalization();
-  const [filter, setFilter] = useState<QueueQuery>(initialQueueQuery);
-  const [search, setSearch] = useState('');
-  const {feedback,retry,revision}=useResponsibility();
+  const {view,updateView,feedback,retry,revision}=useResponsibility();
+  const {filter,search}=view;
+  const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
   const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
-  const reset = () => { setSearch(''); setFilter(initialQueueQuery); };
+  const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
   if (!permitted) return <StatePanel kind="error" title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
   return <><PageHeader title={m.queueTitle} eyebrow={m.navProcessing} description={m.queueIntro}/>
     <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
       <div className="queue-scopes" role="group" aria-label={m.queueTitle}>{(['all','available','mine'] as const).map(scope=><Button key={scope} variant={scope===filter.scope?'primary':'secondary'} aria-pressed={scope===filter.scope} onClick={()=>setFilter({...filter,scope,offset:0})}>{scope==='mine'?m.qMine:scope==='available'?m.qAvailable:m.filterAll}</Button>)}</div>
       {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}
-      <form className="table-toolbar"  onSubmit={e => { e.preventDefault(); setFilter(q=>({...q,query:search.trim(),offset:0})); }}>
-        <FormField label={m.queueSearch}>{id=><TextInput id={id} type="search" maxLength={32} pattern="[A-Za-z0-9 \-]*" title={m.queueSearch} placeholder="RS-… / AS-…" value={search} onChange={e=>setSearch(e.target.value)}/>}</FormField>
+      <form className="table-toolbar"  onSubmit={e => { e.preventDefault(); setFilter({...filter,query:search.trim(),offset:0}); }}>
+        <FormField label={m.queueSearch}>{id=><TextInput id={id} type="search" maxLength={32} pattern="[A-Za-z0-9 \-]*" title={m.queueSearch} placeholder="RS-… / AS-…" value={search} onChange={e=>updateView({search:e.target.value})}/>}</FormField>
         <FormField label={m.queueDue}>{id=><Select id={id} value={filter.due} onChange={e=>setFilter({...filter,due:e.target.value as QueueQuery['due'],offset:0})}>{queueDueFilters.map(d=><option value={d} key={d}>{labels[d]}</option>)}</Select>}</FormField>
         <FormField label={m.workflow}>{id=><Select id={id} value={filter.state} onChange={e=>setFilter({...filter,state:e.target.value as QueueQuery['state'],offset:0})}><option value="all">{m.filterAll}</option><option value="waiting">{m.queueWaiting}</option><option value="assigned">{m.queueAssigned}</option></Select>}</FormField>
         <Button type="submit" variant="secondary">{m.queueFind}</Button>
