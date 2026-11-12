@@ -7,10 +7,11 @@ import { MotionRegion } from '@/motion/motion-region';
 import { initialQueueQuery, queueDueFilters, type QueueLot, type QueueQuery } from './queue-contract';
 import { useQueue } from './use-queue';
 import {useResponsibility} from './responsibility-provider';
+import { TreatmentCard } from './treatment-card';
 import {LotControls} from './lot-controls';
 import './queue.css';
 
-function Lot({ lot, today }: { lot: QueueLot; today: string }) {
+function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observedAt:number }) {
   const { messages:m, locale } = useLocalization();
   const format = lot.unit === 'pair' ? formatPairQuantity : formatPieceQuantity;
   return <li className="queue-lot" data-testid="queue-lot" data-lot-id={lot.id}><article>
@@ -19,10 +20,9 @@ function Lot({ lot, today }: { lot: QueueLot; today: string }) {
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
-    <h4>{m.queueServices}</h4><ul className="queue-services">{lot.services.map(service => {
-      const description = locale === 'ru' ? service.descriptionRu : service.descriptionDe;
-      return <li key={service.lineId}><strong>{locale === 'ru' ? service.nameRu : service.nameDe}</strong>{description && <p>{description}</p>}</li>;
-    })}</ul>
+    <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
+      <TreatmentCard lot={lot} service={service} observedAt={observedAt}/>
+    </li>)}</ul>
     {(lot.condition || lot.observations) && <details><summary>{m.queueIntake}</summary>
       {lot.condition && <p><strong>{m.queueCondition}: </strong>{lot.condition}</p>}
       {lot.observations && <p><strong>{m.queueNotes}: </strong>{lot.observations}</p>}</details>}
@@ -36,7 +36,7 @@ export function ProcessingQueue() {
   const [search, setSearch] = useState('');
   const {feedback,retry,revision}=useResponsibility();
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired};
+  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { setSearch(''); setFilter(initialQueueQuery); };
@@ -54,7 +54,7 @@ export function ProcessingQueue() {
       {!page ? <StatePanel kind={error ? 'error':'loading'} title={error ? m.queueError : m.stateLoading} description={error ? m.queueTry : m.queueLoading} action={error && <Button onClick={reload}>{m.retry}</Button>}/> :
        !page.lots.length ? <StatePanel title={filtered ? m.queueNoMatches : m.queueEmpty} description={filtered ? m.queueFilterHelp : m.queueEmptyHelp} action={filtered && <Button variant="secondary" onClick={reset}>{m.queueReset}</Button>}/> :
        <MotionRegion intent="panel"><div className="queue-meta" role="status"><h2>{m.queueLots} · {formatNumber(page.total,locale)}</h2>
-         <span>{m.queueSort}</span></div><ol className="queue-list">{page.lots.map(lot=><Lot key={lot.id} lot={lot} today={page.today}/>)}</ol>
+         <span>{m.queueSort}</span></div><ol className="queue-list">{page.lots.map(lot=><Lot key={lot.id} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
          {page.total > page.limit && <div className="customer-pagination"><Button variant="secondary" disabled={page.offset===0} onClick={()=>setFilter({...filter,offset:Math.max(0,page.offset-page.limit)})}>{m.customerPreviousPage}</Button>
            <span>{m.customerPage} {formatNumber(Math.floor(page.offset/page.limit)+1,locale)} / {formatNumber(Math.ceil(page.total/page.limit),locale)}</span>
            <Button variant="secondary" disabled={page.offset+page.limit>=page.total} onClick={()=>setFilter({...filter,offset:page.offset+page.limit})}>{m.customerNextPage}</Button></div>}</MotionRegion>}

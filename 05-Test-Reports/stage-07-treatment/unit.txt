@@ -1,0 +1,10 @@
+npm notice run reschuhe-studio-os@0.0.0 test
+npm notice run vitest run
+
+ RUN  v5.0.4 /Users/andriimakukha/Desktop/ReSchuhe-Studio-OS/01-Application
+
+
+ Test Files  22 passed (22)
+      Tests  297 passed (297)
+   Start at  11:26:51
+   Duration  61.75s (tests 98%, import 2%)

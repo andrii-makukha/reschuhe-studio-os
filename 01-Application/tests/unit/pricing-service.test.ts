@@ -161,3 +161,111 @@ it('07.2 keeps assignments through a new runtime and recovers a disabled assigne
  expect(op({action:'progress',orderId:job.order.id})).toMatchObject({lots:1,pairs:0,pieces:30,assigned:1});
  expect(()=>op({...next,expectedVersion:2,commandId:id(),targetId:a.account.id})).toThrow('INVALID_TARGET');
 });
+
+it('07.3 parallel 22 and 8: ten waiting minutes, 20+10 active for A, 12+8 active for B, pauses excluded',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {concurrentProcessing}=await import('../support/processing-race');
+ const a=await employee('work-a',['ProcessingEmployee']),b=await employee('work-b',['ProcessingEmployee']);
+ const order=ready({kind:'B2B',quantities:[30]}).order;
+ pricing.acceptPricing(token,acceptInput(order.id));
+ const accepted=pricing.getPricing(token,{orderId:order.id}).acceptance;
+ const base=time,minute=60_000;
+ const at=(n:number)=>{
+  const until=base+n*minute;
+  while(time<until){time=Math.min(time+5*minute,until);for(const t of [token,a.session.token,b.session.token])expect(auth.getSession(t,{touch:true})).not.toBeNull();}
+ };
+ const read=(t=token)=>readProcessingQueue(fixture.settings,runtimeInstanceId,t,{},time).lots;
+ const act=(t:string,input:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,t,input,time);
+ const root=read()[0]!;
+ act(token,{action:'split',lotId:root.id,expectedVersion:0,first:22,second:8,commandId:id()});
+ const [large,small]=read(),lineId=root.services[0]!.lineId;
+ for(const [lotId,t] of [[large!.id,a.session.token],[small!.id,b.session.token]] as const)
+  act(t,{action:'claim',lotId,commandId:id(),expectedVersion:0});
+ const cmd=(lotId:string,action:'start'|'pause'|'resume'|'finish',expectedVersion:number,reason?:string)=>({
+  lotId,lineId,action,expectedVersion,assignmentVersion:1,commandId:id(),...(reason?{reason}:{})});
+ const workA=(action:'start'|'pause'|'resume'|'finish',version:number,reason?:string)=>cmd(large!.id,action,version,reason);
+ const workB=(action:'start'|'pause'|'resume'|'finish',version:number,reason?:string)=>cmd(small!.id,action,version,reason);
+ expect(()=>act(a.session.token,workA('finish',0))).toThrow('CONFLICT');
+ expect(()=>act(b.session.token,workA('start',0))).toThrow('NOT_AVAILABLE');
+ expect(()=>act(a.session.token,{...workA('start',0),lineId:id()})).toThrow('NOT_AVAILABLE');
+ at(10);
+ const concurrent=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,[
+  {token:a.session.token,input:workA('start',0)},{token:b.session.token,input:workB('start',0)}]);
+ expect(concurrent).toMatchObject([{ok:true},{ok:true}]);
+ at(22);
+ expect(()=>act(b.session.token,workB('pause',1,'  '))).toThrow('INVALID_INPUT');
+ act(b.session.token,workB('pause',1,'Material bereitstellen'));
+ at(30);
+ const pause=workA('pause',1,'Trocknen');const saved=act(a.session.token,pause);
+ at(38);
+ expect(act(a.session.token,pause)).toEqual(saved);
+ expect(()=>act(a.session.token,{...pause,reason:'different'})).toThrow('CONFLICT');
+ expect(()=>act(a.session.token,workA('finish',2))).toThrow('CONFLICT');
+ act(b.session.token,workB('resume',2));
+ at(45);act(a.session.token,workA('resume',2));
+ at(46);act(b.session.token,workB('finish',3));
+ at(55);act(a.session.token,workA('finish',3));
+ const [viewA,viewB]=read();
+ expect(viewA!.treatments[lineId]).toMatchObject({version:4,state:'finished',workers:[{name:a.account.displayName,closedMs:30*minute,activeSince:null}]});
+ expect(viewB!.treatments[lineId]).toMatchObject({version:4,state:'finished',workers:[{name:b.account.displayName,closedMs:20*minute,activeSince:null}]});
+ expect(()=>act(a.session.token,workA('finish',4))).toThrow('CONFLICT');
+ expect(orders.getOrder(token,{id:order.id}).processing).toMatchObject({lots:2,pairs:30,work:{finished:2,required:2,running:0,paused:0}});
+ expect(pricing.getPricing(token,{orderId:order.id}).acceptance).toEqual(accepted);
+},20000);
+
+it('07.3 one personal clock across lots, recovery pause, transfer and restart keep the original performer',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {concurrentProcessing}=await import('../support/processing-race');
+ const a=await employee('clock-a',['ProcessingEmployee']),b=await employee('clock-b',['ProcessingEmployee']);
+ const order=ready({quantities:[1,1]}).order;pricing.acceptPricing(token,acceptInput(order.id));
+ const rows=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots;
+ const act=(t:string,body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,t,body,time);
+ for(const lot of rows)act(a.session.token,{action:'claim',lotId:lot.id,commandId:id(),expectedVersion:0});
+ const starts=rows.map(lot=>({action:'start' as const,lineId:lot.services[0]!.lineId,lotId:lot.id,expectedVersion:0,assignmentVersion:1,commandId:id()}));
+ const r=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,starts.map(input=>({token:a.session.token,input})));
+ expect(r.map(x=>x.ok).sort()).toEqual([false,true]);expect(r.find(x=>!x.ok)?.code).toBe('WORKER_BUSY');
+ const start=starts[r.findIndex(x=>x.ok)]!;
+ const transfer={action:'transfer',lotId:start.lotId,targetId:b.account.id,reason:'Übergabe',commandId:id(),expectedVersion:1};
+ expect(()=>act(token,transfer)).toThrow('PAUSE_REQUIRED');
+ const person=auth.getSession(a.session.token)!.employee;
+ await auth.updateEmployee(token,{id:person.id,displayName:person.displayName,roles:person.roles,locale:person.locale,active:false,expectedVersion:person.version,commandId:id()});
+ time+=4*60_000;
+ act(token,{...start,action:'pause',reason:'Schichtende',commandId:id(),expectedVersion:1});
+ act(token,transfer);
+ expect(()=>act(a.session.token,start)).toThrow();
+ time+=3*60_000;const resume={...start,action:'resume',expectedVersion:2,assignmentVersion:2,commandId:id()};
+ act(b.session.token,resume);
+ const boot=id(),next=createStaffAccess(fixture.settings,{runtimeInstanceId:boot,now:()=>time});
+ const logged=await next.login({login:'clock-b',password:b.password});
+ time+=6*60_000;
+ const stop={...resume,action:'finish' as const,expectedVersion:3,commandId:id()};
+ expect(await concurrentProcessing(fixture.settings,boot,time,[{token:logged.token,input:stop}])).toMatchObject([{ok:true}]);
+ const summary=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots.find(l=>l.id===start.lotId)!.treatments[start.lineId]!;
+ expect(summary.workers).toEqual([{name:a.account.displayName,closedMs:240000,activeSince:null},{name:b.account.displayName,closedMs:360000,activeSince:null}]);
+ const hist=act(token,{action:'work-history',lotId:start.lotId,lineId:start.lineId});
+ expect(hist).toEqual(expect.arrayContaining([expect.objectContaining({action:'pause',actor:'TEST owner',performer:a.account.displayName,reason:'Schichtende',creditMs:240000})]));
+ expect(readProcessingQueue(fixture.settings,boot,logged.token,{},time).lots.find(l=>l.id===start.lotId)!.treatments[start.lineId]!.workers).toEqual([summary.workers[1]]);
+},20000);
+
+it('07.3 two agreed services on one physical lot cannot run together; the saved completion covers only its line',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const visit=ready();const extra=service({nameDe:'Schutz',nameRu:'Защита'});const extraPrice=price(extra.serviceId);
+ line(visit.order.id,extra.serviceId,extraPrice.entityId);pricing.acceptPricing(token,acceptInput(visit.order.id));
+ const lot=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
+ const act=(body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,token,body,time);
+ act({action:'claim',lotId:lot.id,expectedVersion:0,commandId:id()});
+ const first={action:'start',lotId:lot.id,lineId:lot.services[0]!.lineId,commandId:id(),assignmentVersion:1,expectedVersion:0};
+ const second={...first,commandId:id(),lineId:lot.services[1]!.lineId};
+ time+=10000;
+ act(first);
+ expect(()=>act(second)).toThrow('LOT_BUSY');
+ const finish={...first,action:'finish',commandId:id(),expectedVersion:1};
+ time-=1000;expect(()=>act(finish)).toThrow('CLOCK_CONFLICT');
+ time+=4000;act(finish);expect(act(finish)).toMatchObject({version:2});
+ expect(()=>act({...finish,action:'pause',reason:'different'})).toThrow('CONFLICT');
+ act(second);
+ expect(orders.getOrder(token,{id:visit.order.id}).processing?.work).toEqual({required:2,finished:1,paused:0,running:1});
+});

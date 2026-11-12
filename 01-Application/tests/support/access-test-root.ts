@@ -4,10 +4,10 @@ import { getDataSettings } from '../../src/server/config/data-settings';
 import { assertPrivateAccessDirectory, initializeAccessEnvironment } from '../../src/server/config/data-environment';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
 import { migrateStaffAccess } from '../../src/server/database/access-migrations';
-import { migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
+import { migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
 
 /** Synthetic fixtures are physically separated from the default development dataset. */
-export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 } = {}) {
+export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 } = {}) {
   const applicationRoot = fs.realpathSync.native(process.cwd());
   const testParent = path.join(path.dirname(applicationRoot), '.test-work');
   try { fs.mkdirSync(testParent, { mode: 0o700 }); }
@@ -25,6 +25,7 @@ export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion
       else if (options.schemaVersion === 2) migrateApplicationDatabaseToVersionTwoForTests(settings);
       else if (options.schemaVersion === 3) migrateApplicationDatabaseToVersionThreeForTests(settings);
       else if (options.schemaVersion === 4) migrateToPricingVersion(settings);
+      else if (options.schemaVersion === 5) migrateToResponsibilityVersion(settings);
       else migrateStaffAccess(settings);
     }
     return { settings, root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };

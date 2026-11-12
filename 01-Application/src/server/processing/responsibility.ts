@@ -5,28 +5,16 @@ import { PRICING_REPLAY_MS } from '@/service-pricing/pricing-contract';
 import { createStaffAccess } from '../staff-access/staff-access-service';
 import { openAccessDatabase, openReadonlyAccessDatabase } from '../database/access-database';
 import type { DataSettings } from '../config/data-settings';
-import { one, many, run, type Sqlite } from '../customer-workspace/customer-repository';
+import { one, many, run } from '../customer-workspace/customer-repository';
 import { agreedServices, orderProcessingSummary } from './accepted-scope';
-import { eligible, leafSource, canManage } from './leaves';
+import { keys, uuid, address, indexed, fail, type Input } from './lot-request';
+import { treatmentAction, isTreatmentAction, runningOnLot } from './treatment';
+import { eligible, canManage } from './leaves';
 
-type Input=Record<string,unknown>;
-type ErrorCode='INVALID_INPUT'|'CONFLICT'|'FORBIDDEN'|'NOT_AVAILABLE'|'INVALID_TARGET'|'SPLIT_NOT_ALLOWED'|'COMMAND_EXPIRED';
-export class ResponsibilityError extends Error { constructor(readonly code:ErrorCode){super(code);} }
-const fail=(code:ErrorCode):never=>{throw new ResponsibilityError(code);};
-const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-function keys(input:Input, allowed:string[]){if(Object.keys(input).some(key=>!allowed.includes(key)))fail('INVALID_INPUT');}
-function address(value:unknown){
-  if(typeof value!=='string')return fail('INVALID_INPUT');
-  const parts=value.split('.');
-  if(!uuid.test(parts[0]!) || parts.length>2 || parts.length===2 && !['1','2'].includes(parts[1]!)) return fail('INVALID_INPUT');
-  return {root:parts[0]!,part:Number(parts[1]??0),lotId:value};
-}
-function indexed(db:Sqlite,root:string,part:number){
- return one<{orderId:string;owner:string|null;version:number;quantity:number;mode:string}>(db,
-  'SELECT o.id orderId,e.to_id owner,coalesce(e.version,0) version,w.quantity,w.mode'+leafSource+' AND w.id=? AND slot.part=?',root,part);
-}
-export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,now=Date.now()){
+export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(isTreatmentAction(op))return treatmentAction(settings,runtimeInstanceId,token,input,op,clock);
+ const now=clock??Date.now();
  if(op!=='progress'&&op!=='targets'&&op!=='history'&&op!=='claim'&&op!=='assign'&&op!=='transfer'&&op!=='split')return fail('INVALID_INPUT');
  const read=op==='progress'||op==='targets'||op==='history';
  const c=read?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
@@ -75,6 +63,7 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    const first=op==='split'?input.first:null,second=op==='split'?input.second:null;
    if(op==='split'&&(!Number.isSafeInteger(first)||!Number.isSafeInteger(second)||Number(first)<=0||Number(second)<=0))return fail('INVALID_INPUT');
    const fingerprint=createHash('sha256').update(JSON.stringify([op,lotId,expected,target,reason,first,second])).digest('hex');
+   if(one(db,'SELECT 1 FROM treatment_events WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
    const old=one<{fingerprint:string;occurred_at:number;version:number}>(db,'SELECT fingerprint,occurred_at,version FROM processing_events WHERE actor_id=? AND command_id=?',actor,cmd);
    if(old){
     if(old.fingerprint!==fingerprint)return fail('CONFLICT');
@@ -84,6 +73,7 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    }
    if(!leaf||leaf.version!==expected)return fail('NOT_AVAILABLE');
    agreedServices(db,leaf.orderId);
+   if(op==='transfer' && runningOnLot(db,root,part))return fail('PAUSE_REQUIRED');
    if(op==='split'){
     if(part!==0||leaf.mode!=='group'||leaf.owner||leaf.version!==0||Number(first)+Number(second)!==leaf.quantity)return fail('SPLIT_NOT_ALLOWED');
    }else{

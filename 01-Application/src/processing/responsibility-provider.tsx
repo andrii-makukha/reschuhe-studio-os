@@ -3,15 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useWorkspace } from '@/workspaces/workspace-provider';
-import type { LotCommand, LotReceipt } from './queue-contract';
+import type { ProcessingCommand } from './queue-contract';
 
-type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|null;
-type ContextValue = { feedback:Feedback; revision:number; send:(body:LotCommand)=>Promise<void>; retry:()=>Promise<void>;
+type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|null;
+type ContextValue = { feedback:Feedback; revision:number; send:(body:ProcessingCommand)=>Promise<void>; retry:()=>Promise<void>;
  read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
 const Context=createContext<ContextValue|null>(null);
 export function ResponsibilityProvider({children}:{children:ReactNode}){
  const access=useStaffAccess(),{enabled:demo,isDemoEnabled}=useWorkspace();
- const current=useRef(access),epoch=useRef(0),pending=useRef<LotCommand|null>(null),busy=useRef(false);
+ const current=useRef(access),epoch=useRef(0),pending=useRef<ProcessingCommand|null>(null),busy=useRef(false);
  const [feedback,setFeedback]=useState<Feedback>(null),[revision,setRevision]=useState(0);
  useLayoutEffect(()=>{current.current=access;},[access]);
  const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);},[]);
@@ -39,18 +39,21 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
    }
    return result.value.data;
  },[request,isDemoEnabled]);
- async function execute(body:LotCommand){
+ async function execute(body:ProcessingCommand){
    if(busy.current||!ready())return;
    const n=epoch.current;busy.current=true;pending.current=body;setFeedback('pending');
    try{
     const {response,value}=await request(body);
     if(n!==epoch.current)return;
     if(response.ok&&value.ok===true){
-     const r=value.data as LotReceipt;
-     if(r?.lotId!==body.lotId||r.commandId!==body.commandId||r.action!==body.action||r.version!==body.expectedVersion+1)throw Error('UNKNOWN');
+     const r=value.data;
+     if(r?.lotId!==body.lotId||r.commandId!==body.commandId||r.action!==body.action||r.version!==body.expectedVersion+1 || ('lineId' in body && r.lineId!==body.lineId))throw Error('UNKNOWN');
      pending.current=null;setFeedback('done');setRevision(v=>v+1);
     }else if(value.ok===false&&[400,409].includes(response.status)){
-     pending.current=null;setFeedback(value.error==='INVALID_TARGET'?'target':value.error==='INVALID_INPUT'?'invalid':value.error==='SPLIT_NOT_ALLOWED'?'splitDenied':value.error==='COMMAND_EXPIRED'?'expired':'conflict');setRevision(v=>v+1);
+     const errors:Record<string,Feedback>={INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',PAUSE_REQUIRED:'pauseRequired',CLOCK_CONFLICT:'clockConflict'};
+     pending.current=null;
+     setFeedback(errors[value.error]??'conflict');
+     setRevision(v=>v+1);
     }else throw Error('UNKNOWN');
    }catch{if(n===epoch.current)setFeedback('unknown');}
    finally{if(n===epoch.current)busy.current=false;}

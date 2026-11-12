@@ -12,7 +12,9 @@ import { STAFF_ACCESS_MIGRATION_CHECKSUM, STAFF_ACCESS_MIGRATION_SQL } from './m
 
 import { PROCESSING_SCHEMA_SQL } from '../processing/schema';
 
-export const CURRENT_DATABASE_SCHEMA_VERSION = 5;
+import { TREATMENT_SCHEMA_SQL } from '../processing/treatment-schema';
+
+export const CURRENT_DATABASE_SCHEMA_VERSION = 6;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -40,12 +42,14 @@ const METADATA_VERSION_FOUR_SQL = '\nUPDATE application_metadata SET schema_vers
 export const SERVICES_PRICING_MIGRATION_CHECKSUM = createHash('sha256')
   .update(METADATA_VERSION_FOUR_SQL).update(SERVICES_PRICING_SCHEMA_SQL).digest('hex');
 const versionFiveSql = '\nUPDATE application_metadata SET schema_version=5 WHERE singleton=1;\n' + PROCESSING_SCHEMA_SQL;
+const versionSixSql = '\nUPDATE application_metadata SET schema_version=6 WHERE singleton=1;\n' + TREATMENT_SCHEMA_SQL;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
   { version: 3, sql: METADATA_VERSION_THREE_SQL + ORDER_WORKSPACE_SCHEMA_SQL, checksum: ORDER_MIGRATION_CHECKSUM },
   { version: 4, sql: METADATA_VERSION_FOUR_SQL + SERVICES_PRICING_SCHEMA_SQL, checksum: SERVICES_PRICING_MIGRATION_CHECKSUM },
   { version: 5, sql: versionFiveSql, checksum: createHash('sha256').update(versionFiveSql).digest('hex') },
+  { version: 6, sql: versionSixSql, checksum: createHash('sha256').update(versionSixSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -124,7 +128,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -229,3 +233,5 @@ export function migrateToPricingVersion(settings: DataSettings) { return migrate
 
 export function migrateToIntakeVersion(settings: DataSettings) { return migrateTo(settings, 3); }
 export function migrateToCustomerVersion(settings: DataSettings) { return migrateTo(settings, 2); }
+
+export function migrateToResponsibilityVersion(settings: DataSettings) { return migrateTo(settings, 5); }

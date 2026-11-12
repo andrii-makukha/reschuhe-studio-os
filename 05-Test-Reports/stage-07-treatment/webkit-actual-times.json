@@ -1,0 +1,16 @@
+[
+  {
+    "pairs": 22,
+    "activeMs": 2599,
+    "waitMs": 757,
+    "pauseMs": 4268,
+    "worker": "TEST processing"
+  },
+  {
+    "pairs": 8,
+    "activeMs": 6050,
+    "waitMs": 755,
+    "pauseMs": 434,
+    "worker": "TEST processing2"
+  }
+]

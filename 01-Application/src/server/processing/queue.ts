@@ -3,6 +3,7 @@ import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, typ
 import { studioTimeZone } from '@/localization/formatting';
 import { agreedServices, lotColumns, type LotRow } from './accepted-scope';
 import { leafSource, leafId, quantity, canManage } from './leaves';
+import { workOnLot } from './treatment';
 import { createStaffAccess } from '../staff-access/staff-access-service';
 import { openReadonlyAccessDatabase } from '../database/access-database';
 import type { DataSettings } from '../config/data-settings';
@@ -37,7 +38,8 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const dates = {overdue:'<', today:'=', later:'>'} as const;
       if (filter.due === 'undated') clauses.push('i.due_date IS NULL');
       else if (filter.due !== 'all') { clauses.push('i.due_date ' + dates[filter.due] + ' ?'); args.push(today); }
-      if (!canManage(db,actor.employeeId)) { clauses.push('(e.to_id IS NULL OR e.to_id=?)'); args.push(actor.employeeId); }
+      const management=canManage(db,actor.employeeId);
+      if (!management) { clauses.push('(e.to_id IS NULL OR e.to_id=?)'); args.push(actor.employeeId); }
       if (filter.scope==='mine') { clauses.push('e.to_id=?'); args.push(actor.employeeId); }
       if (filter.scope==='available' || filter.state==='waiting') clauses.push('e.to_id IS NULL');
       if (filter.state==='assigned') clauses.push('e.to_id IS NOT NULL');
@@ -52,9 +54,9 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
         if (!services.has(row.orderId)) services.set(row.orderId, agreedServices(db, row.orderId));
         return { id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
-          unit:row.unit, quantity:row.leafQty, dueDate:row.dueDate, services:services.get(row.orderId)!.get(row.itemId) ?? damaged() };
+          unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:services.get(row.orderId)!.get(row.itemId) ?? damaged() };
       });
-      return { lots, total, offset, limit:filter.limit, today };
+      return { lots, total, offset, limit:filter.limit, today, observedAt:now };
     }).deferred();
   } finally { connection.close(); }
 }

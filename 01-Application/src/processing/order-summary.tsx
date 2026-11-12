@@ -18,6 +18,7 @@ export function LiveProcessingSummary({orderId,initial}:{orderId:string;initial:
  return <section className="panel" data-testid="order-processing-summary"><p className="eyebrow">{m.navProcessing}</p>
   {!value?<p role="status">{m.queueTry}</p>:<><h2>{value.state==='waiting'?m.queueWaiting:value.state==='assigned'?m.queueAssigned:m.queuePartial}</h2>
   <p>{m.queueLots}: {formatNumber(value.lots,locale)} · {m.queueAssigned}: {formatNumber(value.assigned,locale)}</p>
+  <p>{m.workDoneCount} · {value.work.finished} / {value.work.required}{value.work.running>0&&' · '+m.workRunning+' '+value.work.running}{value.work.paused>0&&' · '+m.workPaused+' '+value.work.paused}</p>
   <p>{[value.pairs?formatPairQuantity(value.pairs,locale):null,value.pieces?formatPieceQuantity(value.pieces,locale):null].filter(Boolean).join(' · ')}</p></>}
  </section>;
 }

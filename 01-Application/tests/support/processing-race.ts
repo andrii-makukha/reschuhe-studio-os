@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import type { DataSettings } from '../../src/server/config/data-settings';
-import type { LotCommand } from '../../src/processing/queue-contract';
-type Call={token:string;input:LotCommand};
+import type { ProcessingCommand } from '../../src/processing/queue-contract';
+type Call={token:string;input:ProcessingCommand};
 // Each contender imports the real service before signalling ready. Both start behind one IPC barrier.
 export async function concurrentProcessing(settings:DataSettings,runtime:string,now:number,calls:Call[]){
  const program=`import {processingAction} from './src/server/processing/responsibility.ts';

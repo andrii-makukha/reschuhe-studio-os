@@ -6,7 +6,7 @@ import { one, many, type Sqlite } from '../customer-workspace/customer-repositor
 
 const damaged = (): never => { throw new Error('STORAGE_UNAVAILABLE'); };
 export const initialLotState = 'waiting' as const;
-export type LotRow = Omit<QueueLot, 'services' | 'state' | 'mine' | 'assignee' | 'part' | 'version'> & { itemId: string; orderId: string; assetId: string | null };
+export type LotRow = Omit<QueueLot, 'services' | 'treatments' | 'state' | 'mine' | 'assignee' | 'part' | 'version'> & { itemId: string; orderId: string; assetId: string | null };
 export const lotSource = ` FROM orders o JOIN work_lots w ON w.order_id=o.id
   JOIN order_items i ON i.id=w.order_item_id AND i.order_id=o.id
   LEFT JOIN assets s ON s.id=w.asset_id WHERE o.lifecycle='Accepted' AND w.lifecycle='Registered'`;
@@ -56,9 +56,15 @@ export function agreedServices(db: Sqlite, orderId: string): Map<string, QueueSe
 
 // For a reception/management order card, return only the count and common production state.
 export function orderProcessingSummary(db: Sqlite, orderId: string): OrderProcessingSummary {
-  agreedServices(db,orderId);
+  const scope=agreedServices(db,orderId);
+  const leaves=many<{itemId:string}>(db,'SELECT i.id itemId'+leafSource+' AND o.id=?',orderId);
+  const required=leaves.reduce((total,leaf)=>total+(scope.get(leaf.itemId)?.length??0),0);
+  const work=one<{finished:number;running:number;paused:number}>(db,`SELECT COUNT(*) FILTER (WHERE t.kind='finish') finished,
+    COUNT(*) FILTER (WHERE t.kind IN ('start','resume')) running,COUNT(*) FILTER (WHERE t.kind='pause') paused
+    FROM treatment_events t JOIN work_lots w ON w.id=t.root_id WHERE w.order_id=?
+    AND NOT EXISTS (SELECT 1 FROM treatment_events n WHERE n.root_id=t.root_id AND n.part=t.part AND n.line_id=t.line_id AND n.version=t.version+1)`,orderId) ?? damaged();
   const counts=one<{lots:number; assigned:number; pairs:number; pieces:number}>(db,
     `SELECT COUNT(*) lots,COUNT(e.to_id) assigned,SUM(CASE WHEN w.unit='pair' THEN ${quantity} ELSE 0 END) pairs,
       SUM(CASE WHEN w.unit='piece' THEN ${quantity} ELSE 0 END) pieces`+leafSource+' AND o.id=?',orderId) ?? damaged();
-  return {...counts,state:counts.assigned===0?'waiting':counts.assigned===counts.lots?'assigned':'partially_assigned'};
+  return {...counts,work:{...work,required},state:counts.assigned===0?'waiting':counts.assigned===counts.lots?'assigned':'partially_assigned'};
 }

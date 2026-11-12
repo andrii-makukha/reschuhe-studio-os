@@ -1,17 +1,32 @@
 import {expect,it} from 'vitest';
 import {upgradeProcessing} from '../../scripts/upgrade-processing';
-import {migrateToPricingVersion} from '../../src/server/database/application-migrations';
+import {migrateToPricingVersion,migrateToResponsibilityVersion} from '../../src/server/database/application-migrations';
 import {createAccessTestRoot} from '../support/access-test-root';
 import {seedVersionThreeStorage} from '../support/pricing-storage-fixture';
 import {openReadonlyAccessDatabase} from '../../src/server/database/access-database';
+import {openDatabase} from '../../src/server/database/database-connection';
 it('07.2 explicitly upgrades a populated v4 after a restored backup without inventing work or repeating migration',async()=>{
  const f=createAccessTestRoot({schemaVersion:3});
  try{
   await seedVersionThreeStorage(f.settings);migrateToPricingVersion(f.settings);
+
   expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
   const report=await upgradeProcessing(f.settings,'test');
   expect(report).toMatchObject({schemaBefore:4,schemaAfter:5,restoredBackup:true,preservedTables:35,previousRowsPreserved:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(f.settings);try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM processing_events').get()).toEqual({n:0});}finally{c.close();}
+  const c=openDatabase(f.settings);try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM processing_events').get()).toEqual({n:0});}finally{c.close();}
   expect(await upgradeProcessing(f.settings,'test')).toEqual({schemaBefore:5,schemaAfter:5,result:'existing'});
+ }finally{f.cleanup();}
+});
+
+it('07.3 restores a schema-five backup, preserves prior tables and starts without fabricated treatment time',async()=>{
+ const f=createAccessTestRoot({schemaVersion:3});
+ try{
+  await seedVersionThreeStorage(f.settings);migrateToResponsibilityVersion(f.settings);
+  expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
+  const report=await upgradeProcessing(f.settings,'test',5);
+  expect(report).toMatchObject({schemaBefore:5,schemaAfter:6,restoredBackup:true,preservedTables:36,previousRowsPreserved:true,foreignKeyViolations:0});
+  const c=openReadonlyAccessDatabase(f.settings);
+  try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM treatment_events').get()).toEqual({n:0});}finally{c.close();}
+  expect(await upgradeProcessing(f.settings,'test',5)).toEqual({schemaBefore:6,schemaAfter:6,result:'existing'});
  }finally{f.cleanup();}
 });
