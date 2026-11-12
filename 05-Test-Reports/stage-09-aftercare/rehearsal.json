@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "schemaBefore": 8,
+  "schemaAfter": 9,
+  "previousTables": 43,
+  "allEarlierRowsPreserved": true,
+  "restoredBackup": true,
+  "repeat": "existing",
+  "known": [
+    {
+      "tag": "T-000001-95",
+      "asset": "AS-000001",
+      "originalOrder": "RS-2026-C-0001",
+      "handover": "H-000001",
+      "shelf": null
+    },
+    {
+      "tag": "T-000002-92",
+      "asset": "AS-000002",
+      "originalOrder": "RS-2026-C-0001",
+      "handover": null,
+      "shelf": "P-0001"
+    }
+  ],
+  "newRows": {
+    "aftercare_claims": 0,
+    "aftercare_decisions": 0,
+    "return_visits": 0
+  },
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

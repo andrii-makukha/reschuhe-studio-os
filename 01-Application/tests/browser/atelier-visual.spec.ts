@@ -42,21 +42,30 @@ test('weekly studio dashboard separates the live empty state from the two demo w
  const clean=board.getByRole('button',{name:new RegExp(de.wkClean)});
  await page.evaluate(()=>document.fonts.ready);
  const frames=await clean.evaluate(async button=>{
-   const mark=button.parentElement!.querySelector<HTMLElement>('.atelier-marker')!;
-   const y=()=>mark.getBoundingClientRect().top;
-   const start=y(),end=button.getBoundingClientRect().top;
    if (!(button instanceof HTMLButtonElement)) throw new Error('Expected a service button');
+   const group=button.parentElement!;
+   const mark=group.querySelector<HTMLElement>('.atelier-marker')!;
+   const top=(el:Element)=>el.getBoundingClientRect().top-group.getBoundingClientRect().top;
+   const start=top(mark);
    button.click();
-   const positions:number[]=[];
+   let intermediate=false,alignedFrames=0;
+   const deadline=performance.now()+1000;
    await new Promise<void>(resolve=>{
-     const since=performance.now();
-     function sample(){positions.push(y());if(performance.now()-since<260)requestAnimationFrame(sample);else resolve();}
+     function sample(){
+       const current=top(mark),target=top(button);
+       intermediate ||= current>Math.min(start,target)+1 && current<Math.max(start,target)-1;
+       const moving=mark.getAnimations().some(a=>a.playState==='running'||a.pending);
+       alignedFrames=!moving&&Math.abs(current-target)<1.1?alignedFrames+1:0;
+       if((intermediate&&alignedFrames>=2)||performance.now()>=deadline)resolve();
+       else requestAnimationFrame(sample);
+     }
      requestAnimationFrame(sample);
    });
-   return {intermediate:positions.some(v=>v<start-1&&v>end+1),aligned:Math.abs(y()-end)<1.1};
+   return {intermediate,aligned:alignedFrames>=2};
  });
  expect(frames).toEqual({intermediate:true,aligned:true});
  await expect(marker).toHaveAttribute('data-travel','true');
+ await expect(marker).toHaveCSS('transition-duration','0.15s');
  await expect(board.locator('.wk-reason')).toContainText(de.wkCleanReason);
  await expect(board.locator('.wk-detail header')).toContainText('14,57');
  await board.getByRole('button',{name:new RegExp(de.wkTone)}).click();

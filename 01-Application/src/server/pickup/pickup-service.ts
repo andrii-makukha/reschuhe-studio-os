@@ -7,7 +7,7 @@ import { many, one, run, type Sqlite } from '../customer-workspace/customer-repo
 import { searchKey } from '../customer-workspace/customer-validation';
 import { agreedServices } from '../processing/accepted-scope';
 import { fail, keys, uuid, type Input } from '../processing/lot-request';
-import { PRICING_REPLAY_MS } from '@/service-pricing/pricing-contract';
+import { priorPickupCommand, savePickupCommand } from './pickup-command';
 import { validShelf, validTag, type PickupAction, type PickupLot, type PickupOrder, type PickupReceipt, type Shelf } from '@/pickup/pickup-contract';
 
 const string = (value:unknown,max:number) => {
@@ -18,7 +18,7 @@ function version(value:unknown) {
   return typeof value==='number'&&Number.isSafeInteger(value)&&value>=0 ? value : fail('INVALID_INPUT');
 }
 interface Tag {id:number;code:string;root:string;part:number;orderId:string}
-function findTag(db:Sqlite,input:unknown):Tag {
+export function findTag(db:Sqlite,input:unknown):Tag {
   const code=string(input,32).toUpperCase();
   if(!validTag(code)) return fail('INVALID_TAG');
   return one<Tag>(db,`SELECT t.id,t.code,t.root_id root,t.part,w.order_id orderId FROM pickup_tags t
@@ -42,13 +42,20 @@ function readLots(db:Sqlite,orderId:string):PickupLot[] {
     WHERE w.order_id=? AND w.lifecycle='Registered' AND (split.root_id IS NULL)=(t.part=0) ORDER BY i.position,t.part`,orderId);
   const expected=one<{total:number}>(db,'SELECT sum(quantity) total FROM order_items WHERE order_id=?',orderId)?.total;
   if(!rows.length||rows.reduce((sum,row)=>sum+row.quantity,0)!==expected) throw Error('STORAGE_UNAVAILABLE');
+  const origins=many<{tag:string;orderId:string;number:string;sourceTag:string;handover:string;claim:string|null}>(db,`
+    SELECT dest.code tag,o.id orderId,o.display_number number,src.code sourceTag,h.code handover,c.code claim
+    FROM work_lots w JOIN pickup_tags dest ON dest.root_id=w.id JOIN return_visits v ON v.new_tag_id=dest.id
+    JOIN pickup_handovers h ON h.id=v.handover_id JOIN pickup_tags src ON src.id=h.tag_id
+    JOIN work_lots old ON old.id=src.root_id JOIN orders o ON o.id=old.order_id
+    LEFT JOIN aftercare_claims c ON c.id=v.claim_id WHERE w.order_id=?`,orderId);
+  const originsByTag=new Map(origins.map(({tag,sourceTag,...origin})=>[tag,{...origin,tag:sourceTag}]));
   return rows.map(({ready,shelfCode,shelfName,issueCode,at,recipient,employee,...lot})=>({
-    ...lot,ready:!!ready,shelf:shelfCode?{code:shelfCode,name:shelfName}:null,issued:issueCode?{code:issueCode,at,recipient,employee}:null,
+    ...lot,...(originsByTag.has(lot.tag)?{origin:originsByTag.get(lot.tag)}:{}),ready:!!ready,shelf:shelfCode?{code:shelfCode,name:shelfName}:null,issued:issueCode?{code:issueCode,at,recipient,employee}:null,
   }));
 }
 
 export function pickupAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,action:PickupAction,clock?:number){
-  const reading=action==='pickup-order'||action==='pickup-scan'||action==='pickup-locations';
+  const reading=action==='pickup-order'||action==='pickup-scan'||action==='pickup-locate'||action==='pickup-locations';
   const connection=reading?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
   try {
     const db=connection.sqlite;
@@ -66,7 +73,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
           OR instr(pickup_search_key(name),?)>0 ORDER BY id LIMIT 50`,query,query,query);
       }
       const fields:Record<Exclude<PickupAction,'pickup-locations'>,string[]>={
-        'pickup-order':['orderId'],'pickup-scan':['tag','orderId'],'pickup-new-location':['commandId','name'],
+        'pickup-order':['orderId'],'pickup-scan':['tag','orderId'],'pickup-locate':['tag'],'pickup-new-location':['commandId','name'],
         'pickup-place':['commandId','orderId','tag','shelf','expectedVersion'],
         'pickup-issue':['commandId','orderId','tag','expectedVersion','qualityVersion','recipient','verified'],
       };
@@ -74,7 +81,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
       const tag=action==='pickup-order'||action==='pickup-new-location'?null:findTag(db,input.tag);
       let order:{id:string;number:string;kind:'B2C'|'B2B';lifecycle:string}|undefined;
       if(action!=='pickup-new-location'){
-        const id=action==='pickup-scan'&&input.orderId===undefined?tag?.orderId:input.orderId;
+        const id=(action==='pickup-scan'||action==='pickup-locate')&&input.orderId===undefined?tag?.orderId:input.orderId;
         if(typeof id!=='string'||!uuid.test(id)) return fail('INVALID_INPUT');
         order=one(db,`SELECT id,display_number number,kind,lifecycle FROM orders WHERE id=? AND lifecycle IN ('Registered','Accepted')`,id);
         if(!order) return fail('NOT_AVAILABLE');
@@ -82,6 +89,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
         authorize(order.kind==='B2B'?'organizations:read':'customers:read');
         if(tag&&tag.orderId!==id) return fail('WRONG_ORDER');
       }
+      if(action==='pickup-locate') return {orderId:order!.id,number:order!.number};
       if(action==='pickup-order'||action==='pickup-scan'){
         const lots=readLots(db,order!.id);
         const replacements=tag&&!lots.some(l=>l.tag===tag.code)
@@ -98,12 +106,8 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
       const recipient=action==='pickup-issue'?string(input.recipient,120):null;
       if(action==='pickup-issue'&&(!recipient||input.verified!==true))return fail('INVALID_INPUT');
       const fingerprint=createHash('sha256').update(JSON.stringify([action,order?.id,tag?.code,name,shelf,seen,quality,recipient])).digest('hex');
-      const prior=one<{fingerprint:string;result_json:string;occurred_at:number}>(db,'SELECT * FROM pickup_commands WHERE actor_id=? AND command_id=?',actor,commandId);
-      if(prior){
-        if(prior.fingerprint!==fingerprint)return fail('CONFLICT');
-        if(now<prior.occurred_at||now-prior.occurred_at>=PRICING_REPLAY_MS)return fail('COMMAND_EXPIRED');
-        return JSON.parse(prior.result_json) as PickupReceipt;
-      }
+      const prior=priorPickupCommand(db,actor,commandId,fingerprint,now);
+      if(prior) return prior;
       let code:string;
       if(action==='pickup-new-location'){
         if(name&&one(db,'SELECT 1 FROM pickup_locations WHERE name=? COLLATE NOCASE',name))return fail('CONFLICT');
@@ -132,8 +136,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
         }
       }
       const result:PickupReceipt={action,commandId,code,tag:tag?.code??null,orderId:order?.id??null};
-      run(db,'INSERT INTO pickup_commands(actor_id,command_id,fingerprint,result_json,occurred_at) VALUES(?,?,?,?,?)',actor,commandId,fingerprint,JSON.stringify(result),now);
-      return result;
+      return savePickupCommand(db,actor,fingerprint,now,result);
     });
     return reading?tx.deferred():tx.immediate();
   } finally {connection.close();}

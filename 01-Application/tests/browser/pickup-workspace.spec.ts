@@ -1,42 +1,16 @@
-import { test, expect, type Page, type Locator } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import sharp from 'sharp';
-import { BinaryBitmap, Code128Reader, HybridBinarizer, RGBLuminanceSource } from '@zxing/library';
 import { accessOrigin, signIn } from '../support/access-browser';
-import { registered, agree, service, price, tax, data, post, get } from '../support/pricing-browser';
-import type { QueuePage, QueueLot } from '../../src/processing/queue-contract';
-import type { PickupOrder, PickupReceipt } from '../../src/pickup/pickup-contract';
+import { registered, agree, service, price, tax, data, get } from '../support/pricing-browser';
+import type { QueueLot } from '../../src/processing/queue-contract';
+import type { PickupReceipt } from '../../src/pickup/pickup-contract';
 import { german as de, type Dictionary } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
 
-test.use({deviceScaleFactor:2});
-const act=(page:Page,input:Record<string,unknown>)=>post(page,'processing','actions',input);
-const readBoard=(page:Page,orderId:string)=>act(page,{action:'pickup-order',orderId}).then(response=>data<PickupOrder>(response));
-const readQueue=(page:Page,number:string)=>post(page,'processing','queue',{query:number}).then(response=>data<QueuePage>(response));
-const desk=(page:Page)=>page.getByTestId('pickup-desk');
-const row=(page:Page,tag:string)=>desk(page).locator('[data-pickup-tag="'+tag+'"]');
+import {act,readBoard,readQueue,desk,row,markReady,decodeInk,scan} from '../support/pickup-browser';
 
-async function markReady(manager:Page, worker:Page, rs:string, initial:QueueLot) {
-  await data(await act(worker,{action:'claim',lotId:initial.id,commandId:randomUUID(),expectedVersion:0}));
-  for(const line of initial.services){
-    for(const [i,action] of ['start','finish'].entries())await data(await act(worker,{action,commandId:randomUUID(),lotId:initial.id,lineId:line.lineId,expectedVersion:i,assignmentVersion:1}));
-  }
-  for(const [action,actor] of [['qc-submit',worker],['qc-pass',manager]] as const){
-    const current=(await readQueue(manager,rs)).lots.find(l=>l.id===initial.id)!;
-    await data(await act(actor,{action,commandId:randomUUID(),lotId:initial.id,assignmentVersion:1,expectedVersion:current.quality.version,scopeKey:current.quality.scopeKey}));
-  }
-}
-async function decodeInk(barcode:Locator,path?:string) {
-  const {data:pixels,info}=await sharp(await barcode.screenshot({path,animations:'disabled'})).removeAlpha().greyscale().raw().toBuffer({resolveWithObject:true});
-  const source=new RGBLuminanceSource(new Uint8ClampedArray(pixels),info.width,info.height);
-  return new Code128Reader().decode(new BinaryBitmap(new HybridBinarizer(source))).getText();
-}
-async function scan(page:Page,code:string,labels:Dictionary=de) {
-  const input=desk(page).getByLabel(labels.puScanLabel);
-  await input.fill('');
-  await input.pressSequentially(code);await input.press('Enter');
-}
+test.use({deviceScaleFactor:2});
 async function place(page:Page,tag:string,shelf:string,moving=false) {
   await row(page,tag).getByRole('button',{name:moving?de.puMove:de.puPlace,exact:true}).click();
   const dialog=page.getByRole('dialog');

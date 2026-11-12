@@ -1,4 +1,6 @@
 "use client";
+import Link from 'next/link';
+import { AftercarePanel, VisitLink } from './aftercare-panel';
 import { createElement, useRef, useState } from 'react';
 import '../motion/rolling-readout.js';
 import { Badge, Button, Checkbox, Dialog, FormField, TextInput } from '@/components/ui/controls';
@@ -39,12 +41,14 @@ function PickupFeedback({orderId}:{orderId?:string}){
   if(!pickupIntent||!feedback)return null;
   const elsewhere=orderId&&pickupIntent.orderId&&pickupIntent.orderId!==orderId;
   if(elsewhere&&feedback!=='unknown')return null;
-  const confirmed=pickupReceipt?.action==='pickup-issue'?m.puIssueNumber:pickupReceipt?.action==='pickup-place'?m.puPlaced:m.puShelfCreated;
+  const confirmed=pickupReceipt?({'pickup-issue':m.puIssueNumber,'pickup-place':m.puPlaced,'pickup-new-location':m.puShelfCreated,
+    'aftercare-visit':m.acVisitSaved,'aftercare-claim':m.acClaimSaved,'aftercare-close':m.acResolved})[pickupReceipt.action]:'';
   const errors={alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,
-    expired:m.qExpired,clockConflict:m.workClockConflict,invalid:m.qInvalid,conflict:m.qConflict};
+    activeVisit:m.acBusy,archived:m.acArchived,notIssued:m.acNotIssued,claimClosed:m.acAlreadyClosed,expired:m.qExpired,clockConflict:m.workClockConflict,invalid:m.qInvalid,conflict:m.qConflict};
   const text=feedback==='done'&&pickupReceipt?confirmed+' · '+pickupReceipt.code:feedback==='pending'?m.qSaving:
     feedback==='unknown'?m.qUnknown:errors[feedback as keyof typeof errors]??m.queueTry;
   return <div className="inline-notice pu-feedback" role="status">{text}
+    {feedback==='done'&&pickupReceipt?.visit&&<p><VisitLink visit={pickupReceipt.visit} label={m.acOpenVisit}/> · {pickupReceipt.visit.tag}</p>}
     {feedback==='unknown'&&<>{'tag' in pickupIntent&&' · '+pickupIntent.tag} <Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button></>}
   </div>;
 }
@@ -69,13 +73,15 @@ export function PickupDesk({orderId}:{orderId?:string}){
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
   const {feedback,clear}=useResponsibility();
   const [input,setInput]=useState(''),[scan,setScan]=useState<Scan|null>(null),[invalid,setInvalid]=useState(false);
-  const [editor,setEditor]=useState<Editor|null>(null);
+  const [editor,setEditor]=useState<Editor|null>(null),[showTag,setShowTag]=useState<string|null>(null);
   const scanner=useRef<HTMLFormElement>(null),scanNumber=useRef(0);
   function returnToScanner(){setEditor(null);requestAnimationFrame(()=>{const field=scanner.current?.querySelector('input');field?.focus();field?.select();});}
   const allowed=hasPermission('pickup:read');
   const query:Record<string,string>|null=scan?{action:'pickup-scan',tag:scan.tag}:orderId?{action:'pickup-order'}:null;
   if(query&&orderId)query.orderId=orderId;
   const result=usePickupRead<PickupOrder>(allowed?query:null,{nonce:scan?.nonce,poll:true});
+  const lookup=usePickupRead<{orderId:string;number:string}>(allowed&&scan&&result.error==='WRONG_ORDER'
+    ?{action:'pickup-locate',tag:scan.tag}:null,{nonce:scan?.nonce});
   if(!allowed)return null;
   const order=result.value,locked=feedback==='unknown'||feedback==='pending';
   const selected=order?.lots.find(lot=>lot.tag===scan?.tag);
@@ -83,18 +89,19 @@ export function PickupDesk({orderId}:{orderId?:string}){
     result.error==='NOT_AVAILABLE'?m.puMissing:result.error?m.queueTry:null;
   const print=(label:StockLabelData)=>setEditor({kind:'label',label});
   return <section className="panel pu-desk" data-testid="pickup-desk">
-    <header className="pu-head"><h2>{m.puTitle}</h2>{order&&<strong className="technical-id">{order.number}</strong>}</header>
+    <header className="pu-head"><h2>{m.puTitle}</h2>{order&&(orderId?<strong className="technical-id">{order.number}</strong>:
+      <Link className="record-link technical-id" href={'/orders/'+order.orderId}>{order.number}</Link>)}</header>
     <form ref={scanner} className="pu-scan" onSubmit={event=>{
       event.preventDefault();clear();const tag=input.trim().toUpperCase();const valid=validTag(tag);setInvalid(!valid);
       const field=event.currentTarget.querySelector('input');field?.focus();field?.select();
-      setScan(valid?{tag,nonce:++scanNumber.current}:null);setEditor(null);
+      setShowTag(null);setScan(valid?{tag,nonce:++scanNumber.current}:null);setEditor(null);
     }}>
-      <FormField label={m.puScanLabel} help={m.puLookupHelp}>{(id,hint)=><TextInput id={id} aria-describedby={hint} aria-invalid={invalid} placeholder="T-000001-95"
+      <FormField label={m.puScanLabel} help={m.puLookupHelp}>{(id,hint)=><TextInput id={id} aria-describedby={hint} aria-invalid={invalid} placeholder="T-······-··"
         autoComplete="off" spellCheck={false} maxLength={32} value={input} onFocus={e=>e.target.select()}
-        onChange={e=>{setInput(e.target.value);setScan(null);setInvalid(false);setEditor(null);}}/>}</FormField>
+        onChange={e=>{setInput(e.target.value);setShowTag(null);setScan(null);setInvalid(false);setEditor(null);}}/>}</FormField>
       <Button type="submit" variant="secondary" disabled={!input.trim()}>{m.puFind}</Button>
     </form>
-    {alert&&<p role="alert" className="field-error">{alert}</p>}
+    {alert&&<p role="alert" className="field-error">{alert} {lookup.value&&<Link className="record-link" href={'/orders/'+lookup.value.orderId}>{m.acSource} · {lookup.value.number}</Link>}</p>}
     {query&&!order&&!alert&&<p role="status">{m.stateLoading}</p>}
     <PickupFeedback orderId={order?.orderId??orderId}/>
     {order&&<><StockCounts order={order}/>
@@ -103,9 +110,11 @@ export function PickupDesk({orderId}:{orderId?:string}){
       <ul className="pu-lots">{[...order.lots].sort((a,b)=>Number(!!a.issued)-Number(!!b.issued)).map(lot=>{
         const quantity=(lot.unit==='pair'?formatPairQuantity:formatPieceQuantity)(lot.quantity,locale);
         const isSelected=selected?.tag===lot.tag;
+        const showAftercare=(showTag??scan?.tag)===lot.tag;
         return <li key={lot.tag} data-pickup-tag={lot.tag} data-issued={!!lot.issued} data-selected={isSelected}>
           <div className="pu-lot-head"><b>{quantity}</b><Badge tone={lot.issued?'neutral':lot.ready?'success':'info'}>{lot.issued?m.puIssued:lot.ready?m.qcReady:m.puInStudio}</Badge></div>
           <p className="pu-identity"><strong>{lot.tag}</strong>{' · '+(lot.asset??lot.category)} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
+          {lot.origin&&<p className="ac-visit"><VisitLink visit={lot.origin} label={m.acOrigin}/> · {lot.origin.tag} · {lot.origin.handover}{lot.origin.claim&&' · '+lot.origin.claim}</p>}
           <p className="pu-location"><span>{lot.issued?m.puCurrentShelf:m.puLocation}</span><strong>{lot.shelf?[lot.shelf.code,lot.shelf.name].filter(Boolean).join(' · '):m.puNoPlace}</strong></p>
           {lot.issued?<details className="pu-issued"><summary>{m.puHistory} · {lot.issued.code}</summary>
             <p>{formatDate(lot.issued.at,locale,{dateStyle:'short',timeStyle:'short'})} · {m.puRecipient}: {lot.issued.recipient} · {m.puEmployee}: {lot.issued.employee}</p></details>:
@@ -114,6 +123,8 @@ export function PickupDesk({orderId}:{orderId?:string}){
             {hasPermission('pickup:place')&&<Button variant="secondary" disabled={locked} onClick={()=>{clear();setEditor({kind:'place',lot,order});}}>{lot.shelf?m.puMove:m.puPlace}</Button>}
             {isSelected&&lot.ready&&hasPermission('pickup:issue')&&<Button disabled={locked} onClick={()=>{clear();setEditor({kind:'issue',lot,order});}}>{m.puIssue}</Button>}
           </div>}
+          {lot.issued&&<><Button variant="ghost" aria-expanded={showAftercare} onClick={()=>setShowTag(showAftercare?'':lot.tag)}>{m.acHistory}</Button>
+            {showAftercare&&<AftercarePanel key={lot.tag} order={order} lot={lot}/>}</>}
           {isSelected&&!lot.issued&&!lot.ready&&<p role="status" className="field-help">{m.puNotReady}</p>}
           {!scan&&!lot.issued&&lot.ready&&<p className="field-help">{m.puInspect}</p>}
         </li>;

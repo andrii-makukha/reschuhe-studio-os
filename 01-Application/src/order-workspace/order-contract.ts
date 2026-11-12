@@ -85,7 +85,7 @@ export interface AssetSummary extends AssetCharacteristics {
 }
 export interface SearchAssetsInput extends OrderPaginationInput { readonly accountId: string; readonly kind: CustomerKind; readonly query?: string }
 export interface GetAssetInput { readonly accountId: string; readonly kind: CustomerKind; readonly id: string }
-export interface AssetVisit { readonly orderId: string; readonly orderNumber: string; readonly lifecycle: Exclude<OrderLifecycle, 'Draft'>; readonly registeredAt: number; readonly item: OrderItem }
+export interface AssetVisit { readonly tag: string|null; readonly handover: string|null; readonly orderId: string; readonly orderNumber: string; readonly lifecycle: Exclude<OrderLifecycle, 'Draft'>; readonly registeredAt: number; readonly item: OrderItem }
 export interface AssetHistoryInput extends GetAssetInput, OrderPaginationInput {}
 export type OrderPage<T> = CustomerPage<T>;
 export type OrderErrorCode = AccessErrorCode | 'NOT_FOUND' | 'INVALID_RELATION' | 'ARCHIVED' | 'LIMIT_REACHED' | 'COMMAND_EXPIRED' | 'REVIEW_REQUIRED' | 'EMPTY_ORDER' | 'ASSET_ACTIVE' | 'DUPLICATE_ASSET' | 'IMMUTABLE_ORDER';

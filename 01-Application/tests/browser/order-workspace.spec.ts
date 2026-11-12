@@ -14,7 +14,10 @@ async function openDraft(page:Page,kind:'B2C'|'B2B'='B2C'){const c=await custome
 const field=(page:Page,key:string)=>page.getByTestId(`order-field-${key}`);
 async function addPair(page:Page,description='TEST individual pair',extra:{group?:number;due?:string;unit?:'pair'|'piece'}={}){
  await page.getByTestId('order-item-add').click();if(extra.group){await page.getByTestId('order-item-mode').selectOption('group');await page.getByTestId('order-item-quantity').fill(String(extra.group));}if(extra.unit)await page.getByTestId('order-item-unit').selectOption(extra.unit);
- await field(page,'category').fill('TEST Shoes');await field(page,'description').fill(description);if(extra.due)await field(page,'dueDate').fill(extra.due);await page.getByTestId('order-item-save').click();await expect(page.getByTestId('order-editor')).toHaveCount(0);await expect(page.getByTestId('order-composition')).toContainText(description);
+ await field(page,'category').fill('TEST Shoes');await field(page,'description').fill(description);if(extra.due)await field(page,'dueDate').fill(extra.due);
+ await expect(field(page,'category')).toHaveValue('TEST Shoes');
+ await expect(field(page,'description')).toHaveValue(description);
+ await page.getByTestId('order-item-save').click();await expect(page.getByTestId('order-editor')).toHaveCount(0);await expect(page.getByTestId('order-composition')).toContainText(description);
 }
 async function register(page:Page){await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toBeVisible();await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-[CB]-\d{4,}$/);}
 async function capture(page:Page,name:string,project:string){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:`../05-Test-Reports/stage-06-order-${name}-${project}${process.env.RS_BROWSER_RUN?`-${process.env.RS_BROWSER_RUN}`:''}.png`,fullPage:true,animations:'disabled'});}

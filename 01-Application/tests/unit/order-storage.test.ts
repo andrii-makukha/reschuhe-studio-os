@@ -76,14 +76,14 @@ describe('schema-three additive order migration', () => {
   it('freezes migrations one/two and upgrades an empty v2 without seeding business data', () => {
     expect(STAFF_ACCESS_MIGRATION_CHECKSUM).toBe('b3128e90b788f1de7ec84bc6e2152710a3a7d47caf40cd9d8e8ee1e5fea171c3');
     expect(CUSTOMER_MIGRATION_CHECKSUM).toBe('6426effd9d79e3b212b6fe5f5327e73718efacc224038ba228ef013312fa1a0d');
-    expect(ORDER_MIGRATION_CHECKSUM).toMatch(/^[a-f0-9]{64}$/); expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(8);
+    expect(ORDER_MIGRATION_CHECKSUM).toMatch(/^[a-f0-9]{64}$/); expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(9);
     const { settings } = fixture();
     expect(() => openAccessDatabase(settings)).toThrowError(expect.objectContaining({ code: 'SCHEMA_INCOMPATIBLE' }));
     expect(migrateApplicationDatabase(settings)).toBe('created'); expect(migrateApplicationDatabase(settings)).toBe('existing');
     const connection = openAccessDatabase(settings);
     try {
-      expect(connection.sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }]);
-      expect(connection.sqlite.prepare("SELECT COUNT(*) AS total FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").get()).toEqual({ total: 43 });
+      expect(connection.sqlite.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }]);
+      expect(connection.sqlite.prepare("SELECT COUNT(*) AS total FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").get()).toEqual({ total: 46 });
       for (const table of ['employee_accounts', 'customer_accounts', 'orders', 'assets', 'work_lots', 'order_commands', 'order_events']) {
         expect(connection.sqlite.prepare(`SELECT COUNT(*) AS total FROM ${table}`).get()).toEqual({ total: 0 });
       }
@@ -102,7 +102,7 @@ describe('schema-three additive order migration', () => {
     try {
       expect(legacyRows(after.sqlite)).toEqual(previous);
       expect(after.sqlite.prepare("SELECT sql FROM sqlite_schema WHERE name='application_metadata'").get()).toEqual(metadataSql);
-      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 8 });
+      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 9 });
       expect(after.sqlite.prepare<[string], { password_hash: string }>('SELECT password_hash FROM password_credentials WHERE employee_id=?').get(owner.actorId)!.password_hash).toBe(owner.passwordHash);
       expect(await verifyPassword(owner.passwordHash, owner.password)).toBe(true);
       expect(after.sqlite.pragma('integrity_check', { simple: true })).toBe('ok'); expect(after.sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
@@ -215,7 +215,7 @@ describe('schema-three additive order migration', () => {
     if (kind === 'missing-trigger') connection.sqlite.exec('DROP TRIGGER orders_registration_composition');
     if (kind === 'checksum-two') connection.sqlite.prepare('UPDATE schema_migrations SET checksum=? WHERE version=2').run('x'.repeat(64));
     if (kind === 'checksum-three') connection.sqlite.prepare('UPDATE schema_migrations SET checksum=? WHERE version=3').run('x'.repeat(64));
-    if (kind === 'ahead') connection.sqlite.pragma('user_version=9'); connection.close();
+    if (kind === 'ahead') connection.sqlite.pragma(`user_version=${CURRENT_DATABASE_SCHEMA_VERSION+1}`); connection.close();
     const before = fileHash(settings.databasePath);
     expect(() => openAccessDatabase(settings)).toThrowError(expect.objectContaining({ code: 'SCHEMA_INCOMPATIBLE' }));
     expect(() => migrateApplicationDatabase(settings)).toThrow(); expect(checkDatabaseHealth(settings)).toBe(false);

@@ -1,3 +1,5 @@
+import { isAftercareAction, type AftercareCommand, type VisitOrigin, type VisitReference } from './aftercare-contract';
+
 export interface Shelf {
   code: string;
   name: string | null;
@@ -10,6 +12,7 @@ export interface PickupLot {
   unit: 'pair' | 'piece';
   quantity: number;
   category: string;
+  origin?: VisitOrigin;
   ready: boolean;
   qualityVersion: number;
   placementVersion: number;
@@ -22,18 +25,19 @@ export interface PickupOrder {
   lots: PickupLot[];
   replacements: string[];
 }
-export type PickupCommand =
+type StorageCommand =
   | {action:'pickup-new-location'; commandId:string; name:string}
   | {action:'pickup-place'; commandId:string; orderId:string; tag:string; expectedVersion:number; shelf:string}
   | {action:'pickup-issue'; commandId:string; orderId:string; tag:string; expectedVersion:number; qualityVersion:number; recipient:string; verified:true};
-export type PickupAction = PickupCommand['action'] | 'pickup-order' | 'pickup-scan' | 'pickup-locations';
-export interface PickupReceipt { action:PickupCommand['action']; commandId:string; code:string; tag:string|null; orderId:string|null }
+export type PickupCommand = StorageCommand | AftercareCommand;
+export type PickupAction = StorageCommand['action'] | 'pickup-order' | 'pickup-scan' | 'pickup-locate' | 'pickup-locations';
+export interface PickupReceipt { action:PickupCommand['action']; commandId:string; code:string; tag:string|null; orderId:string|null; visit?:VisitReference }
 
 export function isPickupCommand(value:{action:string}):value is PickupCommand {
-  return ['pickup-new-location','pickup-place','pickup-issue'].includes(value.action);
+  return (isAftercareAction(value.action) && value.action!=='aftercare-get') || ['pickup-new-location','pickup-place','pickup-issue'].includes(value.action);
 }
 export function isPickupAction(value:unknown):value is PickupAction {
-  return typeof value==='string' && ['pickup-order','pickup-scan','pickup-locations','pickup-new-location','pickup-place','pickup-issue'].includes(value);
+  return typeof value==='string' && ['pickup-order','pickup-scan','pickup-locate','pickup-locations','pickup-new-location','pickup-place','pickup-issue'].includes(value);
 }
 export function validTag(value:string) {
   const parts=/^T-(\d{6,12})-(\d{2})$/.exec(value);

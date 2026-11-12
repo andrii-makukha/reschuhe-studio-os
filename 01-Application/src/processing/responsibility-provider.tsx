@@ -3,17 +3,17 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useWorkspace } from '@/workspaces/workspace-provider';
-import { isPickupCommand, validShelf, type PickupCommand, type PickupReceipt } from '@/pickup/pickup-contract';
+import { isPickupCommand, validShelf, validTag, type PickupCommand, type PickupReceipt } from '@/pickup/pickup-contract';
 import { initialQueueQuery, type QueueQuery, type ProcessingCommand } from './queue-contract';
 
 type PickupIntent = Pick<PickupReceipt,'action'|'commandId'|'orderId'|'tag'>;
 type AtelierCommand = ProcessingCommand | PickupCommand;
-type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|'alreadyIssued'|'notReady'|'retired'|'shelf'|'wrongOrder'|null;
+type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|'alreadyIssued'|'notReady'|'retired'|'shelf'|'wrongOrder'|'notIssued'|'activeVisit'|'archived'|'claimClosed'|null;
 interface QueueView {
   filter:QueueQuery; search:string; group:string; focusedLot?:string; panel:'cast'|'rhythm';
 }
 const initialView:QueueView = {filter:initialQueueQuery,search:'',group:'',panel:'cast'};
-type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; pickupIntent:PickupIntent|null; pickupReceipt:PickupReceipt|null; send:(body:AtelierCommand)=>Promise<void>; retry:()=>Promise<void>;
+type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; pickupIntent:PickupIntent|null; pickupReceipt:PickupReceipt|null; send:(body:AtelierCommand)=>Promise<PickupReceipt|void>; retry:()=>Promise<PickupReceipt|void>;
  read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
 const Context=createContext<ContextValue|null>(null);
 export function ResponsibilityProvider({children}:{children:ReactNode}){
@@ -66,13 +66,26 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
      if(isPickupCommand(body)){
        const tag='tag' in body?body.tag:null;
        if(r.tag!==tag||r.orderId!==('orderId' in body?body.orderId:null)||typeof r.code!=='string')throw Error('UNKNOWN');
-       if(body.action==='pickup-issue'?!/^H-[0-9]{6,12}$/.test(r.code):!validShelf(r.code))throw Error('UNKNOWN');
+       switch(body.action){
+        case 'aftercare-visit':
+         if(!/^RS-\d{4}-[BC]-\d{4,}$/.test(r.code)||r.visit?.number!==r.code||
+           typeof r.visit?.orderId!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(r.visit.orderId)||
+           r.visit.orderId===body.orderId||typeof r.visit.tag!=='string'||!validTag(r.visit.tag)||r.visit.tag===body.tag)throw Error('UNKNOWN');
+         break;
+        case 'aftercare-claim':
+        case 'aftercare-close':
+         if(!/^RK-\d{6,12}$/.test(r.code)||(body.action==='aftercare-close'&&r.code!==body.claim))throw Error('UNKNOWN');
+         break;
+        case 'pickup-issue': if(!/^H-[0-9]{6,12}$/.test(r.code))throw Error('UNKNOWN');break;
+        default: if(!validShelf(r.code))throw Error('UNKNOWN');
+       }
        if(body.action==='pickup-place'&&body.shelf!==r.code)throw Error('UNKNOWN');
        setPickupReceipt(r as PickupReceipt);
      }else if(r.lotId!==body.lotId||r.version!==body.expectedVersion+1||('lineId' in body&&r.lineId!==body.lineId))throw Error('UNKNOWN');
      pending.current=null;setFeedback('done');setRevision(v=>v+1);
+     if(isPickupCommand(body))return r as PickupReceipt;
     }else if(value.ok===false&&[400,409].includes(response.status)){
-     const errors:Record<string,Feedback>={INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',PAUSE_REQUIRED:'pauseRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder'};
+     const errors:Record<string,Feedback>={INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',PAUSE_REQUIRED:'pauseRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder',NOT_HANDED_OVER:'notIssued',ASSET_ACTIVE:'activeVisit',ARCHIVED:'archived',CLAIM_CLOSED:'claimClosed'};
      pending.current=null;
      setFeedback(errors[value.error]??'conflict');
      setRevision(v=>v+1);
@@ -81,7 +94,7 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
    finally{if(n===epoch.current)busy.current=false;}
  }
  return <Context.Provider value={{view,updateView,pickupIntent,pickupReceipt,feedback:demo?null:feedback,revision,read,
-   send:async body=>{if(!pending.current)await execute(body);},retry:async()=>{if(pending.current)await execute(pending.current);},
+   send:async body=>{if(!pending.current)return execute(body);},retry:async()=>{if(pending.current)return execute(pending.current);},
    clear:()=>{if(!pending.current){setFeedback(null);setPickupIntent(null);setPickupReceipt(null);}}}}>{children}</Context.Provider>;
 }
 export function useResponsibility(){const v=useContext(Context);if(!v)throw Error('Missing processing context');return v;}

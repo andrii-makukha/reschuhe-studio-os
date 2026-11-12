@@ -54,12 +54,30 @@ it('08 adds permanent tags to existing visits and leaves shelf and handover hist
   expect(()=>openReadonlyAccessDatabase(fixture.settings)).toThrow();
   const report=await upgradeProcessing(fixture.settings,'test',7);
   expect(report).toMatchObject({schemaBefore:7,schemaAfter:8,restoredBackup:true,preservedTables:38,previousRowsPreserved:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(fixture.settings);
+  const c=openDatabase(fixture.settings);
   try{
    expect(c.sqlite.prepare('SELECT count(*) n FROM pickup_tags').get()).toEqual({n:2});
    expect(c.sqlite.prepare('SELECT code FROM pickup_tags WHERE root_id=?').get(source.lotId)).toMatchObject({code:expect.stringMatching(/^T-\d{6}-\d{2}$/)});
    for(const table of ['pickup_locations','pickup_placements','pickup_handovers','pickup_commands'])expect(c.sqlite.prepare('SELECT count(*) n FROM '+table).get()).toEqual({n:0});
   }finally{c.close();}
   expect(await upgradeProcessing(fixture.settings,'test',7)).toEqual({schemaBefore:8,schemaAfter:8,result:'existing'});
+ }finally{fixture.cleanup();}
+});
+
+it('09 preserves the old tag/asset relations while adding empty aftercare journals to a populated v8',async()=>{
+ const fixture=createAccessTestRoot({schemaVersion:3});
+ try{
+  const source=await seedVersionThreeStorage(fixture.settings);
+  const {migrateToPickupVersion}=await import('../../src/server/database/application-migrations');
+  migrateToPickupVersion(fixture.settings);
+  expect(()=>openReadonlyAccessDatabase(fixture.settings)).toThrow();
+  const report=await upgradeProcessing(fixture.settings,'test',8);
+  expect(report).toMatchObject({schemaBefore:8,schemaAfter:9,restoredBackup:true,preservedTables:43,previousRowsPreserved:true,foreignKeyViolations:0});
+  const connection=openReadonlyAccessDatabase(fixture.settings);
+  try{
+   expect(connection.sqlite.prepare('SELECT code FROM pickup_tags WHERE root_id=?').get(source.lotId)).toMatchObject({code:expect.stringMatching(/^T-/)});
+   for(const table of ['aftercare_claims','aftercare_decisions','return_visits'])expect(connection.sqlite.prepare('SELECT count(*) n FROM '+table).get()).toEqual({n:0});
+  }finally{connection.close();}
+  expect(await upgradeProcessing(fixture.settings,'test',8)).toEqual({schemaBefore:9,schemaAfter:9,result:'existing'});
  }finally{fixture.cleanup();}
 });

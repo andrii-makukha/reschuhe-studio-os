@@ -3,7 +3,7 @@ import {one,type Sqlite} from '../customer-workspace/customer-repository';
 import {leafSource} from './leaves';
 
 export type Input=Record<string,unknown>;
-type ErrorCode='INVALID_INPUT'|'CONFLICT'|'FORBIDDEN'|'NOT_AVAILABLE'|'INVALID_TARGET'|'SPLIT_NOT_ALLOWED'|'COMMAND_EXPIRED'|'PAUSE_REQUIRED'|'WORKER_BUSY'|'LOT_BUSY'|'CLOCK_CONFLICT'|'INVALID_TAG'|'INVALID_SHELF'|'ALREADY_ISSUED'|'RETIRED_TAG'|'NOT_READY'|'WRONG_ORDER';
+type ErrorCode='INVALID_INPUT'|'CONFLICT'|'FORBIDDEN'|'NOT_AVAILABLE'|'INVALID_TARGET'|'SPLIT_NOT_ALLOWED'|'COMMAND_EXPIRED'|'PAUSE_REQUIRED'|'WORKER_BUSY'|'LOT_BUSY'|'CLOCK_CONFLICT'|'INVALID_TAG'|'INVALID_SHELF'|'ALREADY_ISSUED'|'RETIRED_TAG'|'NOT_READY'|'WRONG_ORDER'|'NOT_HANDED_OVER'|'ASSET_ACTIVE'|'ARCHIVED'|'CLAIM_CLOSED';
 export class ResponsibilityError extends Error { constructor(readonly code:ErrorCode){super(code);} }
 export const fail=(code:ErrorCode):never=>{throw new ResponsibilityError(code);};
 export const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;

@@ -1,0 +1,8 @@
+{
+  "environment": "development",
+  "schema": 8,
+  "bootstrapCompleted": true,
+  "whilePreviousPreviewRunning": true,
+  "restoredBackup": true,
+  "manifest": "studio-database-2026-11-12T22-22-00-825Z-e07cfff5-0189-4e49-b5d6-e641c8293274.sqlite.manifest.json"
+}

@@ -364,8 +364,7 @@ it('07.5 rolls back split and QC facts under actual SQLite pressure and permits 
  expect(db(c=>c.prepare('SELECT count(*) n FROM quality_events').get())).toEqual({n:2});
 });
 
-describe('08 physical custody and permanent numbering',()=>{
- async function desk(){
+async function desk(){
   const {processingAction}=await import('../../src/server/processing/responsibility');
   const {readProcessingQueue}=await import('../../src/server/processing/queue');
   type Board=import('../../src/pickup/pickup-contract').PickupOrder;
@@ -387,6 +386,7 @@ describe('08 physical custody and permanent numbering',()=>{
   return {act,board,queue,approve};
  }
 
+describe('08 physical custody and permanent numbering',()=>{
  it('numbers labels on registration, inherits a physical placement on split and keeps the other eight on their shelf',async()=>{
   const {act,board,queue,approve}=await desk();
   const receptionist=await employee('pickup-desk',['Reception']), worker=await employee('pickup-work',['ProcessingEmployee']);
@@ -477,5 +477,93 @@ describe('08 physical custody and permanent numbering',()=>{
   act({...issue,tag:second!.tag,qualityVersion:board(orderId).lots[1]!.qualityVersion,commandId:id()});
   expect(orders.getOrder(token,{id:orderId}).processing).toMatchObject({production:'HandedOver',handed:{pairs:2},quality:{ready:{pairs:0}}});
   expect(count('active_asset_visits')).toBe(1);
+ },20000);
+});
+
+describe('09 visits and claims after a physical handover',()=>{
+ async function issued(quantities=[1],kind:'B2C'|'B2B'='B2C'){
+  const business=await desk(),intake=ready({kind,quantities});
+  const order=intake.order,orderId=order.id;
+  pricing.acceptPricing(token,acceptInput(orderId));
+  const lot=business.board(orderId).lots[0]!;
+  business.approve(order.number!,lot.tag);
+  const {qualityVersion}=business.board(orderId).lots[0]!;
+  business.act({action:'pickup-issue',orderId,tag:lot.tag,expectedVersion:0,qualityVersion,recipient:'TEST Abholung',verified:true,commandId:id()});
+  return {...business,order,orderId,tag:lot.tag};
+ }
+
+ it('registers exactly one new visit for the same physical AS and rolls back every subordinate change on failure',async()=>{
+  const {act,order,orderId,tag,board}=await issued([1,1]);
+  const other=await employee('return-desk',['Reception']);
+  const snapshot=pricing.getPricing(token,{orderId}).acceptance;
+  const visit={action:'aftercare-visit' as const,tag,orderId,commandId:id(),verified:true as const,latestTag:tag,condition:'TEST new condition',claim:null};
+  expect(()=>act({...visit,verified:false})).toThrow('INVALID_INPUT');
+  const actual=database.openAccessDatabase;
+  vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
+   const c=actual(settings);c.sqlite.exec("CREATE TEMP TRIGGER stop_link BEFORE INSERT ON main.return_visits BEGIN SELECT RAISE(ABORT,'TEST_LINK_FAILURE'); END");return c;
+  });
+  expect(()=>act(visit)).toThrow('TEST_LINK_FAILURE');
+  expect(count('orders')).toBe(1);expect(count('assets')).toBe(2);expect(count('active_asset_visits')).toBe(1);
+  const race=await import('../support/processing-race');
+  const parallel={...visit,commandId:id()};
+  const results=await race.concurrentProcessing(fixture.settings,runtimeInstanceId,time,[{token,input:visit},{token:other.session.token,input:parallel}]);
+  expect(results.map(r=>r.ok).sort()).toEqual([false,true]);
+  expect(results.find(r=>!r.ok)?.code).toBe('ASSET_ACTIVE');
+  const saved=act(results[0]!.ok?visit:parallel,results[0]!.ok?token:other.session.token) as import('../../src/pickup/pickup-contract').PickupReceipt;
+  expect(count('orders')).toBe(2);expect(count('assets')).toBe(2);expect(count('active_asset_visits')).toBe(2);
+  expect(saved.visit?.number).toBe('RS-2026-C-0002');expect(saved.visit?.tag).toBe('T-000003-89');
+  const next=orders.getOrder(token,{id:saved.visit!.orderId});
+  expect(next.items[0]).toMatchObject({mode:'existing',assetId:order.items[0]!.assetId,assetNumber:'AS-000001',conditionNote:'TEST new condition',dueDate:null});
+  expect(board(next.id).lots[0]!.origin).toEqual({orderId,number:order.number,tag,handover:'H-000001',claim:null});
+  expect(act({action:'pickup-scan',tag})).toMatchObject({orderId,number:order.number});
+  expect(pricing.getPricing(token,{orderId}).acceptance).toEqual(snapshot);
+  expect(pricing.getPricing(token,{orderId:next.id}).acceptance).toBeNull();
+ },25000);
+
+ it('anchors a complaint and decision to the actual issued quantity, with independent replay, rights and history',async()=>{
+  const {act,board,orderId,tag}=await issued([22,8],'B2B');
+  const reception=await employee('reklamation-desk',['Reception']),worker=await employee('reklamation-worker',['ProcessingEmployee']);
+  const other=board(orderId).lots[1]!;
+  const claim={action:'aftercare-claim' as const,orderId,tag,commandId:id(),reason:'TEST Schutz ungleichmäßig',quantity:8,expectedCount:0};
+  expect(()=>act({...claim,quantity:23})).toThrow('INVALID_INPUT');
+  expect(()=>act({...claim,tag:other.tag})).toThrow('NOT_HANDED_OVER');
+  expect(()=>act(claim,worker.session.token)).toThrow('FORBIDDEN');
+  expect(()=>act({...claim,orderId:id()})).toThrow('WRONG_ORDER');
+  expect(()=>act({...claim,reason:' '})).toThrow('INVALID_INPUT');
+  const receipt=act(claim,reception.session.token);
+  expect(receipt).toMatchObject({code:'RK-000001'});expect(act(claim,reception.session.token)).toEqual(receipt);
+  expect(()=>act({...claim,commandId:id()})).toThrow('CONFLICT');
+  expect(()=>act({...claim,reason:'different'},reception.session.token)).toThrow('CONFLICT');
+  expect(()=>act({action:'aftercare-visit',tag,orderId,verified:true,latestTag:tag,condition:'',claim:null,commandId:id()})).toThrow('INVALID_INPUT');
+  const close={action:'aftercare-close',orderId,tag,commandId:id(),claim:'RK-000001',outcome:'TEST Kunden informiert'};
+  expect(()=>act(close,reception.session.token)).toThrow('FORBIDDEN');expect(act(close)).toEqual(act(close));
+  expect(()=>act({...close,commandId:id()})).toThrow('CLAIM_CLOSED');
+  expect(act({action:'aftercare-get',orderId,tag},reception.session.token)).toMatchObject({asset:null,claimCount:1,
+   claims:[{code:'RK-000001',quantity:8,resolution:{outcome:close.outcome}}]});
+  expect(board(orderId).lots).toMatchObject([{quantity:22,issued:{code:'H-000001'}},{quantity:8,issued:null}]);
+ });
+
+ it('keeps the claim, its remedial visit and both tag lookups after restoring the backup under a fresh session',async()=>{
+  const {act,orderId,tag,board}=await issued();
+  const claim={action:'aftercare-claim',orderId,tag,commandId:id(),reason:'TEST Naht',quantity:1,expectedCount:0};
+  act(claim);
+  const visit={action:'aftercare-visit',orderId,tag,commandId:id(),latestTag:tag,claim:'RK-000001',verified:true,condition:'TEST Ferse'};
+  const saved=act(visit) as import('../../src/pickup/pickup-contract').PickupReceipt;
+  expect(act(visit)).toEqual(saved);
+  const expected=act({action:'aftercare-get',tag,orderId});
+  const {execFileSync}=await import('node:child_process');
+  const restoredRoot=execFileSync(process.execPath,['--conditions=react-server','--import','tsx','tests/support/restore-atelier-backup.ts'],{
+   encoding:'utf8',env:{...process.env,RS_DATA_ROOT:fixture.root}}).trim();
+  const {getDataSettings}=await import('../../src/server/config/data-settings');
+  const restored=getDataSettings(process.cwd(),{RS_DATA_ROOT:restoredRoot});
+  const runtime='09-restored-'+id(),access=createStaffAccess(restored,{runtimeInstanceId:runtime,now:()=>time});
+  expect(access.getSession(token)).toBeNull();
+  const session=await access.login({login:'owner',password});
+  const {processingAction}=await import('../../src/server/processing/responsibility');
+  const replay=(body:Record<string,unknown>)=>processingAction(restored,runtime,session.token,body,time);
+  expect(replay(visit)).toEqual(saved);
+  expect(replay({action:'aftercare-get',orderId,tag})).toEqual(expected);
+  expect(replay({action:'pickup-scan',tag:saved.visit!.tag})).toEqual(board(saved.visit!.orderId));
+  expect(replay({action:'pickup-scan',tag})).toEqual(board(orderId));
  },20000);
 });

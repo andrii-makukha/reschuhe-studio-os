@@ -1,0 +1,17 @@
+{
+  "engine": "webkit",
+  "customer": "K-000001",
+  "originalOrder": "RS-2026-C-0001",
+  "oldTag": "T-000001-95",
+  "handover": "H-000001",
+  "asset": "AS-000001",
+  "newOrder": "RS-2026-C-0002",
+  "newTag": "T-000002-92",
+  "assetAtNewIntake": "AS-000001",
+  "claim": "RK-000001",
+  "resolved": true,
+  "originalSnapshotPreserved": true,
+  "independentIntakeCondition": true,
+  "decodedBothLabels": true,
+  "originalLookupAfterRepeat": true
+}

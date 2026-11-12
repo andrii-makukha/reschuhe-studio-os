@@ -1,0 +1,22 @@
+{
+  "database": "isolated SQLite",
+  "passed": 4,
+  "checks": [
+    {
+      "scenario": "registers exactly one new visit for the same physical AS and rolls back every subordinate change on failure",
+      "result": "passed"
+    },
+    {
+      "scenario": "anchors a complaint and decision to the actual issued quantity, with independent replay, rights and history",
+      "result": "passed"
+    },
+    {
+      "scenario": "keeps the claim, its remedial visit and both tag lookups after restoring the backup under a fresh session",
+      "result": "passed"
+    },
+    {
+      "scenario": "09 preserves the old tag/asset relations while adding empty aftercare journals to a populated v8",
+      "result": "passed"
+    }
+  ]
+}

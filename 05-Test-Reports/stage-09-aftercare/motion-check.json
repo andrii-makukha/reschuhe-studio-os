@@ -1,0 +1,14 @@
+{
+  "firstRun": "aftercare09-final",
+  "engine": "chromium",
+  "observation": "A fixed-time comparison with an absolute position captured before motion missed the final alignment.",
+  "controlledPanelMovementPx": 12,
+  "differenceFromPriorViewportPositionPx": 12,
+  "differenceFromSelectedButtonPx": 0,
+  "changedMeasurement": "Sample the actual marker and selected button in the same moving group until the transition settles; require intermediate frames, final alignment and the configured 150 ms duration.",
+  "targetedRun": "aftercare09-marker",
+  "passed": {
+    "chromium": 1,
+    "webkit": 1
+  }
+}

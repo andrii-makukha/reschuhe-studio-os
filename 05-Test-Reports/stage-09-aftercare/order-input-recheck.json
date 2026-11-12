@@ -1,0 +1,12 @@
+{
+  "firstRun": "aftercare09-verified",
+  "engine": "webkit",
+  "suite": "orders",
+  "scenario": "B2B contact and unit with a new group position",
+  "observation": "The required description was empty after automated entry. The draft remained on screen and the position was not submitted.",
+  "reproducedInIsolatedRepetitions": 0,
+  "isolatedRepetitions": 12,
+  "scope": "New synthetic organization, contact, unit and draft for each repetition; reload, quantity, category, description, save.",
+  "testChange": "Assert actual category and description before clicking Save. Same input actions and timeout.",
+  "rootCause": "unconfirmed"
+}

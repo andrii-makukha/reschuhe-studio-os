@@ -25,11 +25,18 @@ function mapped(error:unknown):OrderError {
  return new OrderError('STORAGE_UNAVAILABLE');
 }
 /** Short local transactions contain authorization, composition checks, numbers, snapshots and receipts. */
-export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspaceOptions) {
+export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspaceOptions,
+  transaction?:{sqlite:r.Sqlite;environment:{datasetId:string}}) {
  const auth=createStaffAccess(settings,options),clock=options.now??Date.now;
  const now=()=>{const time=clock();return Number.isSafeInteger(time)&&time>=0&&time<=8_640_000_000_000_000?time:v.fail('STORAGE_UNAVAILABLE');};
  function safe<T>(action:()=>T):T {try{return action();}catch(error){throw mapped(error);}}
- function database<T>(readonly:boolean,action:(db:r.Sqlite,datasetId:string)=>T):T {const connection=readonly?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);try{return action(connection.sqlite,connection.environment.datasetId);}finally{connection.close();}}
+ function database<T>(readonly:boolean,action:(db:r.Sqlite,datasetId:string)=>T):T {
+  if(transaction){
+   // Repeat intake composes the normal order commands as savepoints of one physical handoff.
+   if(!transaction.sqlite.inTransaction) v.fail('STORAGE_UNAVAILABLE');
+   return action(transaction.sqlite,transaction.environment.datasetId);
+  }
+  const connection=readonly?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);try{return action(connection.sqlite,connection.environment.datasetId);}finally{connection.close();}}
  function authorize(db:r.Sqlite,datasetId:string,token:string,permission:AccessPermission) {return auth.authorizeInTransaction(db,datasetId,token,permission);}
  function read<T>(token:string,permission:OrderPermission,action:(db:r.Sqlite,scope:(kind:CustomerKind)=>void)=>T):T {return safe(()=>database(true,(db,datasetId)=>db.transaction(()=>{authorize(db,datasetId,token,permission);if(permission==='orders:register')authorize(db,datasetId,token,'assets:select');return action(db,kind=>{authorize(db,datasetId,token,customerPermission(kind));});}).deferred()));}
  function expected(row:{version:number},version:number) {if(row.version!==version)v.fail('CONFLICT');}
@@ -147,6 +154,20 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
  function searchAssets(token:string,input:SearchAssetsInput) {v.keys(input,['accountId','kind','query','limit','offset']);const accountId=v.id(input.accountId),kind=v.kind(input.kind),query=v.text(input.query,160)?.toLowerCase()??'',pagination=v.page(input);return read(token,'assets:read',(db,scope)=>{scope(kind);accountRow(db,accountId,kind);const rows=r.many<r.AssetRow>(db,'SELECT * FROM assets WHERE account_id=? AND kind=? AND (?=\'\' OR instr(lower(display_number),?)>0) ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',accountId,kind,query,query,pagination.limit+1,pagination.offset);return page(rows.map(row=>r.assetView(db,row)),pagination);});}
  function assetInput(input:GetAssetInput) {return {accountId:v.id(input.accountId),kind:v.kind(input.kind),id:v.id(input.id)};}
  function getAsset(token:string,input:GetAssetInput) {v.keys(input,['accountId','kind','id']);const fields=assetInput(input);return read(token,'assets:read',(db,scope)=>{scope(fields.kind);return r.assetView(db,r.assetRow(db,fields.accountId,fields.kind,fields.id));});}
- function assetHistory(token:string,input:AssetHistoryInput) {v.keys(input,['accountId','kind','id','limit','offset']);const fields=assetInput(input),pagination=v.page(input);return read(token,'assets:read',(db,scope)=>{scope(fields.kind);r.assetRow(db,fields.accountId,fields.kind,fields.id);const rows=r.many<r.ItemRow&{order_number:string;lifecycle:'Registered'|'Accepted'|'HandedOver';registered_at:number}>(db,`SELECT i.*,a.display_number AS asset_number,o.display_number AS order_number,o.lifecycle,o.registered_at FROM work_lots w JOIN order_items i ON i.id=w.order_item_id AND i.order_id=w.order_id JOIN orders o ON o.id=w.order_id LEFT JOIN assets a ON a.id=w.asset_id WHERE w.asset_id=? AND o.account_id=? AND o.kind=? AND o.lifecycle<>'Draft' ORDER BY o.registered_at DESC,o.id DESC,i.id DESC LIMIT ? OFFSET ?`,fields.id,fields.accountId,fields.kind,pagination.limit+1,pagination.offset);return page(rows.map((row):AssetVisit=>({orderId:row.order_id,orderNumber:row.order_number??r.orderRow(db,row.order_id).display_number!,lifecycle:row.lifecycle,registeredAt:row.registered_at,item:r.itemView(row)})),pagination);});}
+ function assetHistory(token:string,input:AssetHistoryInput) {
+  v.keys(input,['accountId','kind','id','limit','offset']);
+  const fields=assetInput(input),pagination=v.page(input);
+  return read(token,'assets:read',(db,scope)=>{
+   scope(fields.kind);r.assetRow(db,fields.accountId,fields.kind,fields.id);
+   type VisitRow=r.ItemRow & {order_number:string;lifecycle:AssetVisit['lifecycle'];registered_at:number;tag:string|null;handover:string|null};
+   const rows=r.many<VisitRow>(db,`SELECT i.*,a.display_number asset_number,o.display_number order_number,o.lifecycle,o.registered_at,t.code tag,h.code handover
+    FROM work_lots w JOIN order_items i ON i.id=w.order_item_id AND i.order_id=w.order_id JOIN orders o ON o.id=w.order_id
+    LEFT JOIN assets a ON a.id=w.asset_id LEFT JOIN pickup_tags t ON t.root_id=w.id AND t.part=0
+    LEFT JOIN pickup_handovers h ON h.tag_id=t.id WHERE w.asset_id=? AND o.account_id=? AND o.kind=? AND o.lifecycle<>'Draft'
+    ORDER BY o.registered_at DESC,t.id DESC,o.id DESC,i.id DESC LIMIT ? OFFSET ?`,fields.id,fields.accountId,fields.kind,pagination.limit+1,pagination.offset);
+   return page(rows.map((row):AssetVisit=>({orderId:row.order_id,orderNumber:row.order_number,lifecycle:row.lifecycle,
+    registeredAt:row.registered_at,tag:row.tag,handover:row.handover,item:r.itemView(row)})),pagination);
+  });
+ }
  return {searchOrders,getOrder,createDraft,updateDraft,addItem:(token:string,input:AddOrderItemInput)=>saveItem(token,input,false),updateItem:(token:string,input:UpdateOrderItemInput)=>saveItem(token,input,true),removeItem,reviewOrder,registerOrder,searchAssets,getAsset,assetHistory};
 }
