@@ -14,7 +14,7 @@ export type WorkspaceDefinition = Readonly<{
 export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freeze(([
   { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupOperations", availability: "available" },
   { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "available" },
-  { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "demo" },
+  { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "available" },
   { id: "customers", path: "/customers", titleKey: "navCustomers", groupKey: "groupCustomers", availability: "available" },
   { id: "organizations", path: "/organizations", titleKey: "navOrganizations", groupKey: "groupCustomers", availability: "available" },
   { id: "documents", path: "/documents", titleKey: "navDocuments", groupKey: "groupAdministration", availability: "planned" },

@@ -10,7 +10,9 @@ import { ORDER_WORKSPACE_SCHEMA_SQL } from '../order-workspace/schema';
 import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS, openDatabase } from './database-connection';
 import { STAFF_ACCESS_MIGRATION_CHECKSUM, STAFF_ACCESS_MIGRATION_SQL } from './migration-001-staff-access';
 
-export const CURRENT_DATABASE_SCHEMA_VERSION = 4;
+import { PROCESSING_SCHEMA_SQL } from '../processing/schema';
+
+export const CURRENT_DATABASE_SCHEMA_VERSION = 5;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -37,11 +39,13 @@ export const ORDER_MIGRATION_CHECKSUM = createHash('sha256')
 const METADATA_VERSION_FOUR_SQL = '\nUPDATE application_metadata SET schema_version=4 WHERE singleton=1;\n';
 export const SERVICES_PRICING_MIGRATION_CHECKSUM = createHash('sha256')
   .update(METADATA_VERSION_FOUR_SQL).update(SERVICES_PRICING_SCHEMA_SQL).digest('hex');
+const versionFiveSql = '\nUPDATE application_metadata SET schema_version=5 WHERE singleton=1;\n' + PROCESSING_SCHEMA_SQL;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
   { version: 3, sql: METADATA_VERSION_THREE_SQL + ORDER_WORKSPACE_SCHEMA_SQL, checksum: ORDER_MIGRATION_CHECKSUM },
   { version: 4, sql: METADATA_VERSION_FOUR_SQL + SERVICES_PRICING_SCHEMA_SQL, checksum: SERVICES_PRICING_MIGRATION_CHECKSUM },
+  { version: 5, sql: versionFiveSql, checksum: createHash('sha256').update(versionFiveSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -120,7 +124,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -139,7 +143,7 @@ function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4, legacyTestOnly
     preflight.close(); preflight = undefined;
     connection = openDatabase(settings);
     const sqlite = connection.sqlite;
-    if (target >= 4) {
+    if (initialVersion < 4 && target >= 4) {
       // SQLite's documented generalized ALTER TABLE procedure requires this outside BEGIN.
       // This dedicated connection is never returned to runtime callers; every step and FK check stays in one transaction.
       sqlite.pragma('foreign_keys = OFF');
@@ -219,3 +223,9 @@ export function migrateApplicationDatabaseToVersionThreeForTests(settings: DataS
   if (result !== 'created') incompatible();
   return result;
 }
+
+/** Explicit target for the older Stage 06 maintenance command. */
+export function migrateToPricingVersion(settings: DataSettings) { return migrateTo(settings, 4); }
+
+export function migrateToIntakeVersion(settings: DataSettings) { return migrateTo(settings, 3); }
+export function migrateToCustomerVersion(settings: DataSettings) { return migrateTo(settings, 2); }

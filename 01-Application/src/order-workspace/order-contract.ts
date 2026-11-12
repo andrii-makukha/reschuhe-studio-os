@@ -55,6 +55,7 @@ export interface OrderDetail extends OrderSummary {
  readonly customerSnapshot: OrderCustomerSnapshot | null; readonly contactSnapshot: OrderContactSnapshot | null; readonly unitSnapshot: OrderUnitSnapshot | null;
  readonly createdBy: string; readonly updatedBy: string; readonly registeredBy: string | null;
 }
+export interface WorkplaceOrderDetail extends OrderDetail { readonly processing: import('@/processing/queue-contract').OrderProcessingSummary | null }
 export interface SearchOrdersInput extends OrderPaginationInput { readonly query?: string; readonly accountId?: string; readonly kind?: CustomerKind; readonly lifecycle?: 'all' | OrderLifecycle }
 export interface GetOrderInput { readonly id: string }
 export interface OrderCommandInput { readonly commandId: string }

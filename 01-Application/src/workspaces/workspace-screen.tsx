@@ -17,6 +17,7 @@ import { useStaffAccess } from "@/staff-access/access-provider";
 import { StaffSettings } from "@/staff-access/staff-settings";
 import { useOrderWorkspace } from "@/order-workspace/order-workspace-provider";
 import { PersistentOrderWorkspace } from "@/order-workspace/persistent-order-workspace";
+import { ProcessingQueue } from "@/processing/processing-queue";
 import { PersistentCustomerWorkspace } from "@/customer-workspace/persistent-customer-workspace";
 
 function Overview() {
@@ -58,6 +59,7 @@ export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: Worksp
     const orderWorkspace = useOrderWorkspace();
   const pricing = usePricingWorkspace();
   const definition = findWorkspace(workspaceId)!;
+  if (workspaceId === "processing" && !enabled && !recordId) return <ProcessingQueue />;
   if (workspaceId === "orders" && !enabled && (!recordId || !orderById(recordId))) return <PersistentOrderWorkspace recordId={recordId} />;
   if ((workspaceId === "customers" || workspaceId === "organizations") && !enabled && (!recordId || !customerById(recordId))) return <PersistentCustomerWorkspace organizations={workspaceId === "organizations"} recordId={recordId} />;
   if (workspaceId === "overview") return <Overview />;

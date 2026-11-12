@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { useLocalization } from "@/localization/localization-provider";
 import { getStoredLocalePreference } from "@/localization/locale-preference";
 import { WorkspaceProvider, type PublicSystemStatus } from "@/workspaces/workspace-provider";
+import { ResponsibilityProvider } from "@/processing/responsibility-provider";
 import { PricingWorkspaceProvider } from "@/service-pricing/pricing-workspace-provider";
 import { OrderWorkspaceProvider } from "@/order-workspace/order-workspace-provider";
 import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
@@ -400,5 +401,5 @@ export function AccessWorkspaceBoundary({ status, children }: { status: PublicSy
   // invalidate() clears session on logout, account switch, expiry or failed checks,
   // unmounting the provider; a different contextId always creates a fresh one.
   if (!access.session || access.session.employee.mustChangePassword) return content;
-  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><OrderWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><PricingWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}>{content}</PricingWorkspaceProvider></OrderWorkspaceProvider></CustomerWorkspaceProvider></WorkspaceProvider>;
+  return <WorkspaceProvider key={access.session.contextId} status={status}><CustomerWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><OrderWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><PricingWorkspaceProvider session={access.session} ready={access.status === "ready"} revalidateAccess={access.refresh}><ResponsibilityProvider>{content}</ResponsibilityProvider></PricingWorkspaceProvider></OrderWorkspaceProvider></CustomerWorkspaceProvider></WorkspaceProvider>;
 }

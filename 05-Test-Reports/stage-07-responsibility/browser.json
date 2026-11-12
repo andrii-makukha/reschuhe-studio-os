@@ -1,0 +1,18 @@
+{
+  "chromium": {
+    "startTime": "2026-11-12T09:50:12.344Z",
+    "duration": 33239.712999999996,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "webkit": {
+    "startTime": "2026-11-12T09:50:48.463Z",
+    "duration": 36424.854,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

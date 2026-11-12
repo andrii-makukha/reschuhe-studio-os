@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import type { DataSettings } from '../src/server/config/data-settings';
 import { getDataSettings } from '../src/server/config/data-settings';
 import { assertAccessEnvironmentLocation, readAccessEnvironment } from '../src/server/config/data-environment';
-import { assertCompatibleApplicationSchema, CURRENT_DATABASE_SCHEMA_VERSION, migrateApplicationDatabase } from '../src/server/database/application-migrations';
+import { assertCompatibleApplicationSchema, migrateToCustomerVersion } from '../src/server/database/application-migrations';
 import { backupApplicationDatabase } from '../src/server/database/access-backup';
 import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS } from '../src/server/database/database-connection';
 
@@ -58,12 +58,12 @@ async function main(): Promise<void> {
     if (!backup.restoreVerified || backup.schemaVersion !== before.schemaVersion || backup.datasetId !== environment.datasetId) {
       throw new Error('BACKUP_VERIFICATION_FAILED');
     }
-    const migration = migrateApplicationDatabase(settings);
+    const migration = migrateToCustomerVersion(settings);
     const after = readMaintenanceState(settings);
     const staffPreserved = before.staffDigest === after.staffDigest && JSON.stringify(before.counts) === JSON.stringify(after.counts);
     const metadataPreserved = JSON.stringify(before.metadata) === JSON.stringify(after.metadata);
     const firstMigrationPreserved = JSON.stringify(before.migrationOne) === JSON.stringify(after.migrationOne);
-    if (!staffPreserved || !metadataPreserved || !firstMigrationPreserved || after.schemaVersion !== CURRENT_DATABASE_SCHEMA_VERSION) {
+    if (!staffPreserved || !metadataPreserved || !firstMigrationPreserved || after.schemaVersion !== 2) {
       throw new Error('PRESERVATION_VERIFICATION_FAILED');
     }
     const projectRoot = path.dirname(settings.applicationRoot);

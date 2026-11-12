@@ -1,0 +1,62 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useStaffAccess } from '@/staff-access/access-provider';
+import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
+import { useWorkspace } from '@/workspaces/workspace-provider';
+import type { LotCommand, LotReceipt } from './queue-contract';
+
+type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|null;
+type ContextValue = { feedback:Feedback; revision:number; send:(body:LotCommand)=>Promise<void>; retry:()=>Promise<void>;
+ read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
+const Context=createContext<ContextValue|null>(null);
+export function ResponsibilityProvider({children}:{children:ReactNode}){
+ const access=useStaffAccess(),{enabled:demo,isDemoEnabled}=useWorkspace();
+ const current=useRef(access),epoch=useRef(0),pending=useRef<LotCommand|null>(null),busy=useRef(false);
+ const [feedback,setFeedback]=useState<Feedback>(null),[revision,setRevision]=useState(0);
+ useLayoutEffect(()=>{current.current=access;},[access]);
+ const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);},[]);
+ useEffect(()=>{const tracker=epoch;window.addEventListener(accessInvalidatedEvent,reset);window.addEventListener(businessPrivacyResetEvent,reset);
+   return()=>{tracker.current++;pending.current=null;window.removeEventListener(accessInvalidatedEvent,reset);window.removeEventListener(businessPrivacyResetEvent,reset);};},[reset]);
+ function ready(){return !!current.current.session&&current.current.status==='ready'&&!current.current.transportSuspended&&!isDemoEnabled();}
+ const request=useCallback(async(body:object,signal?:AbortSignal)=>{
+   const a=current.current;
+   if(!a.session||a.status!=='ready'||a.transportSuspended||isDemoEnabled())throw Error('ABORTED');
+   const n=epoch.current,context=a.session.contextId;
+   const response=await fetch('/api/processing/actions',{method:'POST',credentials:'same-origin',cache:'no-store',signal,
+    headers:{'Content-Type':'application/json','X-CSRF-Token':a.session.csrfToken},body:JSON.stringify(body)});
+   if(signal?.aborted||epoch.current!==n||current.current.session?.contextId!==context)throw Error('ABORTED');
+   if(response.status===401||response.status===403){invalidateBusinessPrivacy(response.status===401?'UNAUTHENTICATED':'FORBIDDEN');void a.refresh();throw Error('ABORTED');}
+   return {response,value:await response.json()};
+ },[isDemoEnabled]);
+ const read=useCallback(async <T,>(body:object,signal:AbortSignal):Promise<T>=>{
+   let result:Awaited<ReturnType<typeof request>>;
+   try { result=await request(body,signal); }
+   catch(error){if(!signal.aborted && !(error instanceof Error && error.message==='ABORTED'))suspendBusinessTransport();throw error;}
+   if(signal.aborted||isDemoEnabled())throw Error('ABORTED');
+   if(!result.response.ok||!result.value.ok){
+    if(result.response.status===503){invalidateBusinessPrivacy('STORAGE_UNAVAILABLE');void current.current.refresh();}
+    throw Error('READ_FAILED');
+   }
+   return result.value.data;
+ },[request,isDemoEnabled]);
+ async function execute(body:LotCommand){
+   if(busy.current||!ready())return;
+   const n=epoch.current;busy.current=true;pending.current=body;setFeedback('pending');
+   try{
+    const {response,value}=await request(body);
+    if(n!==epoch.current)return;
+    if(response.ok&&value.ok===true){
+     const r=value.data as LotReceipt;
+     if(r?.lotId!==body.lotId||r.commandId!==body.commandId||r.action!==body.action||r.version!==body.expectedVersion+1)throw Error('UNKNOWN');
+     pending.current=null;setFeedback('done');setRevision(v=>v+1);
+    }else if(value.ok===false&&[400,409].includes(response.status)){
+     pending.current=null;setFeedback(value.error==='INVALID_TARGET'?'target':value.error==='INVALID_INPUT'?'invalid':value.error==='SPLIT_NOT_ALLOWED'?'splitDenied':value.error==='COMMAND_EXPIRED'?'expired':'conflict');setRevision(v=>v+1);
+    }else throw Error('UNKNOWN');
+   }catch{if(n===epoch.current)setFeedback('unknown');}
+   finally{if(n===epoch.current)busy.current=false;}
+ }
+ return <Context.Provider value={{feedback:demo?null:feedback,revision,read,
+   send:async body=>{if(!pending.current)await execute(body);},retry:async()=>{if(pending.current)await execute(pending.current);},
+   clear:()=>{if(!pending.current)setFeedback(null);}}}>{children}</Context.Provider>;
+}
+export function useResponsibility(){const v=useContext(Context);if(!v)throw Error('Missing processing context');return v;}

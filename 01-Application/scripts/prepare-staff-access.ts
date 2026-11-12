@@ -12,6 +12,7 @@ try {
   // The backup helper validates the known legacy development dataset before opening it.
   const backup = await backupAccessDatabase(settings);
   if (!backup.restoreVerified) throw new Error('BACKUP_NOT_VERIFIED');
+  if(backup.schemaVersion>0 && backup.schemaVersion!==(await import('../src/server/database/application-migrations')).CURRENT_DATABASE_SCHEMA_VERSION) throw new Error('USE_EXPLICIT_WORKSPACE_UPGRADE');
   initializeAccessEnvironment(settings, 'development');
   migrateStaffAccess(settings);
   const connection = openReadonlyAccessDatabase(settings);

@@ -46,7 +46,7 @@ test("every workspace has a direct route, a single shell and correct current nav
     expect(response?.status()).toBe(200);
     await expect(page.getByTestId("app-shell")).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1, name: german[workspace.titleKey], exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "processing" ? german.queueTitle : german[workspace.titleKey], exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
   }
   await page.goto("/orders");

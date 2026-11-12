@@ -1,29 +1,11 @@
-import {expect,test,type Page,type APIResponse} from '@playwright/test';
+import {expect,test} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-import type {CustomerMutationResult,CustomerAccount} from '../../src/customer-workspace/customer-contract';
+import type {CustomerAccount} from '../../src/customer-workspace/customer-contract';
 import type {OrderDetail,OrderMutationResult,OrderReview} from '../../src/order-workspace/order-contract';
-import type {CatalogService,OrderPricing,PricingMutationResult,PricingPage,PricingReview,PriceRevision,ServiceRevision,TaxConfiguration} from '../../src/service-pricing/pricing-contract';
+import type {CatalogService,PricingMutationResult,PricingPage,PriceRevision,ServiceRevision,TaxConfiguration} from '../../src/service-pricing/pricing-contract';
 import type {AccessEmployee} from '../../src/staff-access/access-contract';
 import {accessOrigin,sessionState,signIn,accessCommand,accessFixture} from '../support/access-browser';
-const unique=()=>randomUUID().slice(0,8).toUpperCase();
-async function post(page:Page,scope:string,operation:string,input:Record<string,unknown>={}){const state=await sessionState(page.request);return page.request.post(`${accessOrigin}/api/${scope}/${operation}`,{headers:{Origin:accessOrigin,'X-CSRF-Token':state.session?.csrfToken??state.loginCsrfToken},data:input});}
-const command=(page:Page,operation:string,input:Record<string,unknown>={})=>post(page,'service-pricing',operation,input);
-async function data<T>(response:APIResponse,status=200):Promise<T>{expect(response.status(),await response.text()).toBe(status);const body=await response.json();expect(body.ok).toBe(true);return body.data as T;}
-const serviceFields=(name=`TEST Service ${unique()}`)=>({nameDe:name,nameRu:`TEST Услуга ${unique()}`,descriptionDe:'TEST care includes drying, one charge',descriptionRu:'TEST уход с включенной сушкой, одно начисление',direction:'cleaning',units:['pair','piece'],categories:[],status:'active'});
-async function service(page:Page){const fields=serviceFields(),receipt=await data<PricingMutationResult>(await command(page,'create-service',{commandId:randomUUID(),code:'TEST_'+unique(),...fields}),201);return{receipt,fields};}
-async function tax(page:Page,rate='19'){const code='TEST_TAX_'+unique(),receipt=await data<PricingMutationResult>(await command(page,'save-tax-configuration',{commandId:randomUUID(),code,expectedVersion:0,label:'TEST calculation only',mode:'vat',rate,reason:'TEST synthetic configuration, no business tax assertion',active:true}));return{receipt,code};}
-async function price(page:Page,serviceId:string,taxConfigurationId:string,extra:Record<string,unknown>={}){return data<PricingMutationResult>(await command(page,'publish-price',{commandId:randomUUID(),serviceId,expectedVersion:0,kind:'B2C',unit:'pair',amount:'19,99',basis:'GROSS',taxConfigurationId,sourceNote:'TEST synthetic offer',active:true,...extra}));}
-async function registered(page:Page,kind:'B2C'|'B2B'='B2C',composition:Record<string,unknown>[]=[{},{}]){
- const c=await data<CustomerMutationResult>(await post(page,'customer-workspace',kind==='B2C'?'create-private':'create-organization',{commandId:randomUUID(),displayName:'TEST Pricing Customer '+unique()}),201);
- let order=await data<OrderMutationResult>(await post(page,'order-workspace','create-draft',{commandId:randomUUID(),accountId:c.accountId,kind}),201);
- for(const fields of composition)order=await data<OrderMutationResult>(await post(page,'order-workspace','add-item',{commandId:randomUUID(),id:order.orderId,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'TEST footwear',description:'TEST commercial scope',dueDate:'2027-01-08',...fields}));
- const review=await data<OrderReview>(await post(page,'order-workspace','review-order',{id:order.orderId}));const registerInput={commandId:randomUUID(),id:order.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};
- const registration=await data<OrderMutationResult>(await post(page,'order-workspace','register-order',registerInput));const intake=await data<OrderDetail>(await post(page,'order-workspace','get-order',{id:order.orderId}));return{c,intake,registration,registerInput};
-}
-const get=(page:Page,orderId:string)=>command(page,'get-pricing',{orderId}).then(r=>data<OrderPricing>(r));
-async function createDraft(page:Page,order:OrderDetail){return data<PricingMutationResult>(await command(page,'create-commercial-draft',{commandId:randomUUID(),orderId:order.id,expectedOrderVersion:order.version}),201);}
-async function add(page:Page,orderId:string,version:number,orderItemId:string,serviceId:string,priceVersionId?:string|null){return data<PricingMutationResult>(await command(page,'add-line',{commandId:randomUUID(),orderId,expectedVersion:version,orderItemId,serviceId,priceVersionId:priceVersionId??null}));}
-async function acceptInput(page:Page,orderId:string){const review=await data<PricingReview>(await command(page,'review-pricing',{orderId}));return{commandId:randomUUID(),orderId,expectedVersion:review.draftVersion,expectedOrderVersion:review.orderVersion,reviewDigest:review.reviewDigest,agreementMethod:'phone',agreementParty:'TEST external customer representative',agreementBasis:'TEST conversation recorded by employee; no signature',agreementConfirmed:true};}
+import {unique,post,command,data,serviceFields,service,tax,price,registered,get,createDraft,add,acceptInput} from '../support/pricing-browser';
 
 test('pricing starts empty and closes anonymous, technical Admin and processing reads without identity or amount leaks',async({page})=>{
  expect((await command(page,'search-services')).status()).toBe(401);expect((await page.request.get(`${accessOrigin}/api/service-pricing/search-services`)).status()).toBe(405);

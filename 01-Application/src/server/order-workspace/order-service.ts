@@ -1,4 +1,5 @@
 import 'server-only';
+import { orderProcessingSummary } from '../processing/accepted-scope';
 import { createHash, randomUUID } from 'node:crypto';
 import { ORDER_COMMAND_REPLAY_MS, ORDER_MAX_OFFSET, type AddOrderItemInput, type AssetHistoryInput, type AssetVisit, type CreateDraftInput, type DraftCommandInput, type GetAssetInput, type GetOrderInput, type OrderContactSnapshot, type OrderErrorCode, type OrderMutationResult, type OrderOperation, type OrderPage, type OrderReview, type OrderUnitSnapshot, type RegisterOrderInput, type RemoveOrderItemInput, type SearchAssetsInput, type SearchOrdersInput, type UpdateDraftInput, type UpdateOrderItemInput } from '@/order-workspace/order-contract';
 import type { AccessPermission, OrderPermission } from '@/staff-access/access-contract';
@@ -97,7 +98,7 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
    return page(rows.map(row=>r.orderSummary(db,row)),pagination);
   });
  }
- function getOrder(token:string,input:GetOrderInput) {v.keys(input,['id']);const id=v.id(input.id);return read(token,'orders:read',(db,scope)=>{const row=r.orderRow(db,id);scope(row.kind);return r.orderDetail(db,row);});}
+ function getOrder(token:string,input:GetOrderInput) {v.keys(input,['id']);const id=v.id(input.id);return read(token,'orders:read',(db,scope)=>{const row=r.orderRow(db,id);scope(row.kind);return {...r.orderDetail(db,row), processing:row.lifecycle==='Accepted' ? orderProcessingSummary(db,row.id) : null};});}
  function createDraft(token:string,input:CreateDraftInput) {
   v.keys(input,['commandId','accountId','kind','contactId','unitId','notes']);const commandId=v.id(input.commandId),accountId=v.id(input.accountId),kind=v.kind(input.kind),fields=v.metadata(input);
   return mutation(token,'orders:create','create-draft',commandId,{accountId,kind,...fields},(db,actor,time,scope)=>{scope(kind);const account=accountRow(db,accountId,kind);active(account);relations(db,{account_id:accountId,kind,contact_id:fields.contactId,unit_id:fields.unitId},true);const id=randomUUID();

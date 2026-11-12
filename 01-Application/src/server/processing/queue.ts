@@ -1,0 +1,60 @@
+import 'server-only';
+import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage, type QueueService } from '@/processing/queue-contract';
+import { studioTimeZone } from '@/localization/formatting';
+import { agreedServices, lotColumns, type LotRow } from './accepted-scope';
+import { leafSource, leafId, quantity, canManage } from './leaves';
+import { createStaffAccess } from '../staff-access/staff-access-service';
+import { openReadonlyAccessDatabase } from '../database/access-database';
+import type { DataSettings } from '../config/data-settings';
+import { one, many } from '../customer-workspace/customer-repository';
+
+class QueueError extends Error {
+  constructor(readonly code: 'INVALID_INPUT' | 'STORAGE_UNAVAILABLE') { super(code); }
+}
+const invalid = (): never => { throw new QueueError('INVALID_INPUT'); };
+const damaged = (): never => { throw new QueueError('STORAGE_UNAVAILABLE'); };
+export function parseQueueQuery(input: Record<string, unknown>): QueueQuery {
+  if (Object.keys(input).some(k => !Object.hasOwn(initialQueueQuery, k))) invalid();
+  const value = { ...initialQueueQuery, ...input } as QueueQuery;
+  if (typeof value.query !== 'string' || value.query.length > 32 || !/^[a-zA-Z0-9 -]*$/.test(value.query) ||
+      !queueDueFilters.includes(value.due) || !['all', 'waiting','assigned'].includes(value.state) || !['all','mine','available'].includes(value.scope) ||
+      !Number.isSafeInteger(value.offset) || value.offset < 0 ||
+      !Number.isSafeInteger(value.limit) || value.limit < 1 || value.limit > 30) invalid();
+  return { ...value, query: value.query.trim().toUpperCase() };
+}
+
+export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: string, token: string, input: Record<string, unknown>, now = Date.now()): QueuePage {
+  const connection = openReadonlyAccessDatabase(settings);
+  const auth = createStaffAccess(settings, { runtimeInstanceId, now: () => now });
+  try {
+    const db = connection.sqlite;
+    return db.transaction(() => {
+      const actor = auth.authorizeInTransaction(db, connection.environment.datasetId, token, 'processing:read');
+      const filter = parseQueueQuery(input);
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: studioTimeZone, year:'numeric',month:'2-digit',day:'2-digit' }).format(now);
+      const clauses: string[] = [], args: string[] = [];
+      if (filter.query) { clauses.push("(instr(o.display_number,?)=1 OR instr(s.display_number,?)=1)"); args.push(filter.query, filter.query); }
+      const dates = {overdue:'<', today:'=', later:'>'} as const;
+      if (filter.due === 'undated') clauses.push('i.due_date IS NULL');
+      else if (filter.due !== 'all') { clauses.push('i.due_date ' + dates[filter.due] + ' ?'); args.push(today); }
+      if (!canManage(db,actor.employeeId)) { clauses.push('(e.to_id IS NULL OR e.to_id=?)'); args.push(actor.employeeId); }
+      if (filter.scope==='mine') { clauses.push('e.to_id=?'); args.push(actor.employeeId); }
+      if (filter.scope==='available' || filter.state==='waiting') clauses.push('e.to_id IS NULL');
+      if (filter.state==='assigned') clauses.push('e.to_id IS NOT NULL');
+      const source = leafSource + (clauses.length ? ' AND ' + clauses.join(' AND ') : '');
+      const total = one<{n:number}>(db, 'SELECT COUNT(*) n' + source, ...args)!.n;
+      const offset = filter.offset < total ? filter.offset : Math.max(0, Math.floor((total - 1) / filter.limit) * filter.limit);
+      const rows = many<LotRow & {slotId:string; leafQty:number; part:number; version:number; ownerId:string|null; assignee:string|null}>(db,
+        'SELECT ' + lotColumns + ','+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
+        ' ORDER BY i.due_date IS NULL,i.due_date,o.display_number,i.position,w.id,slot.part LIMIT ? OFFSET ?', ...args, filter.limit, offset);
+      const services = new Map<string, Map<string, QueueService[]>>();
+      const lots: QueueLot[] = rows.map(row => {
+        if (!services.has(row.orderId)) services.set(row.orderId, agreedServices(db, row.orderId));
+        return { id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+          category:row.category, material:row.material, condition:row.condition, observations:row.observations,
+          unit:row.unit, quantity:row.leafQty, dueDate:row.dueDate, services:services.get(row.orderId)!.get(row.itemId) ?? damaged() };
+      });
+      return { lots, total, offset, limit:filter.limit, today };
+    }).deferred();
+  } finally { connection.close(); }
+}

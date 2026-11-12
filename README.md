@@ -2,7 +2,11 @@
 
 Внутренняя система ReSchuhe: индивидуальный вход сотрудников, права, сохраняемые клиенты/организации, заказы с постоянной идентичностью вещей и коммерческими условиями. Stage06 добавляет минимальный каталог, точную стоимость и первый неизменяемый Accepted с записью сотрудником факта согласования на существующем фундаменте.
 
-**ПРАВКА ПЕРЕД STAGE07 — READY FOR OWNER REVIEW.** Оригинальный RS подключен во входе, sidebar и компактной шапке; обрезка текста исправлена. Полный brand-verify-02:289unit/native и246browser (123Chromium+123WebKit), все gates PASS. Все35таблиц основной базы сохранены; один локальный вход проверен в обоих браузерах. [Отчет и доказательства](05-Test-Reports/BRAND_IDENTITY_REPORT.md). Stage07 не начат.
+**07.2 · Ответственность за партии.** В «Обработке» мастер берёт свободную работу себе, руководитель назначает или передаёт её с причиной и может разделить начальную группу 30 → 22 + 8. Приёмка видит общий остаток. Схема 5, без изменений прежних бизнес-записей. [Реализация](03-Documentation/02-Business-Workflows/PROCESSING_QUALITY_IMPLEMENTATION.md) · [проверки](05-Test-Reports/stage-07-responsibility/README.md).
+
+**07.1 · Очередь мастерской.** После согласования мастер видит каждую партию, её срок и утверждённые услуги в разделе «Обработка». В этой поставке использовалась схема 4. [Реализация и следующий шаг](03-Documentation/02-Business-Workflows/PROCESSING_QUEUE_07_1_RU.md) · [проверки](05-Test-Reports/stage-07-queue/README.md).
+
+**ПРАВКА ПЕРЕД STAGE07 — READY FOR OWNER REVIEW.** Оригинальный RS подключен во входе, sidebar и компактной шапке; обрезка текста исправлена. Полный brand-verify-02:289unit/native и246browser (123Chromium+123WebKit), все gates PASS. Все35таблиц основной базы сохранены; один локальный вход проверен в обоих браузерах. [Отчет и доказательства](05-Test-Reports/BRAND_IDENTITY_REPORT.md). На момент этой проверки Stage07 ещё не был начат.
 
 **Историческое закрытие Stage06,05.11.2026 — READY FOR OWNER REVIEW.** Его verify-02:289unit/native и230browser checks (115Chromium+115WebKit), все gates PASS. Эти результаты относятся к зафиксированному коду Stage06 и не подменяют проверку текущей правки. [Отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). [Услуги и коммерческие условия](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md). Исторический Stage05 закрыт как READY FOR OWNER REVIEW с233unit/174browser; [его отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md), [Stage04](05-Test-Reports/STAGE_04_CUSTOMER_FOUNDATION_REPORT.md) и [Stage03](05-Test-Reports/STAGE_03_STAFF_ACCESS_REPORT.md) сохраняются. Контрольная запись: [IMPLEMENTATION_PROGRESS](03-Documentation/00-Project-Management/IMPLEMENTATION_PROGRESS.md).
 
@@ -11,7 +15,7 @@
 ## Вход в существующее хранилище
 
 **Владелец уже настроен. Повторять bootstrap не нужно.** 5 ноября development-база явно обновлена schema3→4 после online backup с WAL и проверенного isolated restore. Все26прежних таблиц, аккаунт, пароль, роли, история, dataset ID, bootstrap и ledger1–3 сохранены. Повтор existing;35таблиц, новые9pricing tables пусты. Каталог, ставки, клиенты/заказы и новые сотрудники автоматически не создавались. [Доказательство](05-Test-Reports/STAGE_06_MAIN_UPGRADE.json).
-Адрес входа сотрудников на этом Mac — [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Один preview запущен на итоговой версии; [процесс и проверка входа](05-Test-Reports/BRAND_IDENTITY_PREVIEW.json). Используйте прежние данные; после перезапуска сервера необходим новый вход. Второй preview запускать не нужно.
+Адрес входа сотрудников на этом Mac — [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Локальная версия 07.2 запущена и проверена без ввода данных владельца; [результат проверки входа](05-Test-Reports/stage-07-responsibility/preview.json). Используйте прежние данные; после перезапуска сервера необходим новый вход. Второй preview запускать не нужно.
 
 Если приложение остановлено:
 

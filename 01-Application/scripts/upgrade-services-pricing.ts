@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import type { DataSettings } from '../src/server/config/data-settings';
 import { getDataSettings } from '../src/server/config/data-settings';
 import { assertAccessEnvironmentLocation, readAccessEnvironment } from '../src/server/config/data-environment';
-import { assertCompatibleApplicationSchema, CURRENT_DATABASE_SCHEMA_VERSION, migrateApplicationDatabase } from '../src/server/database/application-migrations';
+import { assertCompatibleApplicationSchema, migrateToPricingVersion } from '../src/server/database/application-migrations';
 import { backupApplicationDatabase } from '../src/server/database/access-backup';
 import { PRICING_TABLE_NAMES } from '../src/server/service-pricing/schema';
 import { assertDatabaseFile, DATABASE_BUSY_TIMEOUT_MS } from '../src/server/database/database-connection';
@@ -63,12 +63,12 @@ async function main(): Promise<void> {
       throw new Error('BACKUP_VERIFICATION_FAILED');
     }
     // Maintenance remains explicit and follows verified online backup plus isolated restore.
-    const migration = migrateApplicationDatabase(settings);
+    const migration = migrateToPricingVersion(settings);
     const after = readMaintenanceState(settings, before.preservedVersion);
     const previousRowsPreserved = before.preservedRowsDigest === after.preservedRowsDigest
       && JSON.stringify(before.counts) === JSON.stringify(after.counts);
     const metadataPreserved = JSON.stringify(before.metadata) === JSON.stringify(after.metadata);
-    if (!previousRowsPreserved || !metadataPreserved || after.schemaVersion !== CURRENT_DATABASE_SCHEMA_VERSION) {
+    if (!previousRowsPreserved || !metadataPreserved || after.schemaVersion !== 4) {
       throw new Error('PRESERVATION_VERIFICATION_FAILED');
     }
     const projectRoot = path.dirname(settings.applicationRoot);

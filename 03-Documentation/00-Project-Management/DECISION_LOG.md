@@ -367,3 +367,13 @@
 - Sidebar column `min(15rem,320px)` растет с текстом до предела; затем полные подписи/controls переносятся. Onest и пользовательский масштаб не уменьшаются. Реальный fullverify01 выявил4text200fail вorder/pricing, по2вкаждом engine; quantity grid стал адаптивным с базой10rem, dt/eyebrow wrapping ограничен соответствующими областями. Native controls/navigation guards и reduced motion не переписаны.
 - Это bounded presentation change: server business/access modules, permissions, frozen migrations1–4, SQL и зависимости не меняются. Main schema4/35таблиц/owner/credentials/roles сохранены поreadonly baseline и финальной сверке после preview. Seed/миграции/bootstrap/password reset не выполняются. Старые Stage06reports/evidence сохраняются.
 - Статус: final brand-verify-02 exit0,289unit/native+246browser (123each),0skipped/flaky/unexpected; typecheck/lint/workspace/build/lifecycle/cookies/actual restart PASS. Source196до/после совпал. Один preview4317 verified hydrated login обоими engines без пароля/bootstrap; локальная фиксация безpush. READY не означает owner approval. [Окончательные факты](../../05-Test-Reports/BRAND_IDENTITY_REPORT.md); Stage07 не начат.
+
+### ADR-047 — Очередь без второй регистрации и без миграции в 07.1 · 12 ноября 2026
+
+Начальная очередь читается из существующих WorkLot и принятого снимка. Факт согласования и состояние работы — разные сведения. Экран рабочего места и сводка для приёмки используют одну проверку состава. Описание операции читается из редакции, закреплённой при согласовании. Работник получает только операционные поля и не приобретает доступа к каталогу цен или клиентской карточке.
+
+Новая версия схемы понадобится с первой сохраняемой командой 07.2; чтение не создаёт назначение. [Контракт и следующий шаг](../02-Business-Workflows/PROCESSING_QUEUE_07_1_RU.md).
+
+### ADR-048 — Ответственность и части без изменения приёма · 12 ноября 2026
+
+Миграция 5 добавляет неизменяемый журнал: событие назначения, передачи или разделения и квитанция повтора — одна строка. На каждую конечную часть действует своя версия. Текущий ответственный вычисляется по последнему принятому событию. Разделение создаёт две постоянные составные идентичности и обе величины в одной записи; исходная WorkLot остаётся корнем приёма. В сумму включаются только конечные части. Новые строки услуг и начисления не создаются. [Реализация](../02-Business-Workflows/PROCESSING_QUALITY_IMPLEMENTATION.md).

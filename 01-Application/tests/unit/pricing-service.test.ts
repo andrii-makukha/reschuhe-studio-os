@@ -80,3 +80,84 @@ describe('fresh authority, replay and native atomic acceptance',()=>{
   const restartAuth=createStaffAccess(fixture.settings,{runtimeInstanceId:'pricing-restarted',now:()=>time}),restartPricing=createOrderPricing(fixture.settings,{runtimeInstanceId:'pricing-restarted',now:()=>time});expect(()=>restartPricing.getPricing(token,{orderId:f.order.id})).toThrowError('UNAUTHENTICATED');const fresh=(await restartAuth.login({login:'owner',password})).token;expect(restartPricing.getPricing(fresh,{orderId:f.order.id}).acceptance?.snapshot.calculation.grossCents).toBe(1999);expect(restartPricing.getPricing(fresh,{orderId:f.order.id}).order.items).toEqual(before.items);
  });
 });
+
+it('07.1 projects a committed acceptance on a read-only connection and refuses an unknown envelope', async () => {
+ const { readProcessingQueue } = await import('../../src/server/processing/queue');
+ const { assertQueueSnapshot } = await import('../../src/server/processing/accepted-scope');
+ const draft=orders.createDraft(token,{accountId:customer().id,kind:'B2C',commandId:id()});
+ const read=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time);
+ expect(read().total).toBe(0);
+ const {order}=ready({quantities:[1,1]});expect(read().lots).toEqual([]);
+ pricing.acceptPricing(token,acceptInput(order.id));
+ const acceptance=pricing.getPricing(token,{orderId:order.id}).acceptance!;
+ const observer=database.openReadonlyAccessDatabase(fixture.settings);
+ try {
+   const before=observer.sqlite.pragma('data_version',{simple:true});
+   const first=read();expect(first.lots).toHaveLength(2);expect(read()).toEqual(first);
+   expect(observer.sqlite.pragma('data_version',{simple:true})).toBe(before);
+ } finally { observer.close(); }
+ expect(orders.getOrder(token,{id:draft.orderId}).lifecycle).toBe('Draft');
+ const head={draft_id:acceptance.draftId,draft_version:acceptance.draftVersion,order_version:acceptance.orderVersion,number:order.number!};
+ expect(()=>assertQueueSnapshot({...acceptance.snapshot,orderId:id()},order.id,head)).toThrow('STORAGE_UNAVAILABLE');
+ expect(()=>assertQueueSnapshot(Object.assign({},acceptance.snapshot,{schemaVersion:2}),order.id,head)).toThrow('STORAGE_UNAVAILABLE');
+});
+
+it('07.2 independent processes arbitrate claim/claim and split/claim; exact retries, per-leaf ownership and totals survive reopen',async()=>{
+ const {processingAction:act}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue:read}=await import('../../src/server/processing/queue');
+ const {concurrentProcessing:race}=await import('../support/processing-race');
+ const a=await employee('worker-a',['ProcessingEmployee']),b=await employee('worker-b',['ProcessingEmployee']);
+ const scope=ready({kind:'B2B',quantities:[30,30,30]});pricing.acceptPricing(token,acceptInput(scope.order.id));
+ const accepted=pricing.getPricing(token,{orderId:scope.order.id}).acceptance;
+ const queue=(t=token,params={})=>read(fixture.settings,runtimeInstanceId,t,params,time);
+ const op=(t:string,input:Record<string,unknown>)=>act(fixture.settings,runtimeInstanceId,t,input,time);
+ const [one,two,three]=queue().lots;
+ const claim=(lotId:string)=>({action:'claim' as const,lotId,expectedVersion:0,commandId:id()});
+ const split=(lotId:string)=>({action:'split' as const,lotId,expectedVersion:0,commandId:id(),first:22,second:8});
+ const calls=[{token:a.session.token,input:claim(one!.id)},{token:b.session.token,input:claim(one!.id)}];
+ const r=await race(fixture.settings,runtimeInstanceId,time,calls);
+ expect(r.map(x=>x.ok).sort()).toEqual([false,true]);expect(r.find(x=>!x.ok)?.code).toBe('NOT_AVAILABLE');
+ const index=r.findIndex(x=>x.ok),winner=calls[index]!,loser=index===0?b:a;
+ expect(op(winner.token,winner.input)).toMatchObject({version:1,commandId:winner.input.commandId});
+ expect(queue(loser.session.token,{query:one!.orderNumber}).lots.some(l=>l.id===one!.id)).toBe(false);
+ const transfer={action:'transfer',lotId:one!.id,targetId:loser.account.id,reason:'TEST next shift',commandId:id(),expectedVersion:1};
+ op(token,transfer);expect(()=>op(winner.token,winner.input)).toThrow('NOT_AVAILABLE');expect(()=>op(winner.token,{action:'history',lotId:one!.id})).toThrow('NOT_AVAILABLE');
+ expect(op(token,transfer)).toMatchObject({version:2});expect(()=>op(token,{...transfer,reason:'changed'})).toThrow('CONFLICT');
+ expect(()=>op(token,{...split(two!.id),second:7})).toThrow('SPLIT_NOT_ALLOWED');
+ const division=split(two!.id);const receipt=op(token,division);expect(op(token,division)).toEqual(receipt);
+ const halves=queue().lots.filter(l=>l.position===two!.position);
+ expect(halves.map(l=>l.quantity)).toEqual([22,8]);expect(halves[0]!.services).toEqual(halves[1]!.services);
+ expect(await race(fixture.settings,runtimeInstanceId,time,[{token:a.session.token,input:claim(halves[0]!.id)},{token:b.session.token,input:claim(halves[1]!.id)}])).toMatchObject([{ok:true},{ok:true}]);
+ const other=await race(fixture.settings,runtimeInstanceId,time,[{token:token,input:split(three!.id)},{token:a.session.token,input:claim(three!.id)}]);
+ expect(other.map(x=>x.ok).sort()).toEqual([false,true]);
+ const summary=orders.getOrder(token,{id:scope.order.id}).processing!;
+ expect(summary.pairs).toBe(90);expect(summary.pieces).toBe(0);expect(summary.lots).toBe(other[0]!.ok?5:4);
+ expect(pricing.getPricing(token,{orderId:scope.order.id}).acceptance).toEqual(accepted);
+ expect(queue().lots.reduce((v,l)=>v+l.quantity,0)).toBe(90);
+ expect(()=>act(fixture.settings,runtimeInstanceId,token,{...division,action:'split',first:21,second:9},time)).toThrow('CONFLICT');
+},20000);
+
+it('07.2 keeps assignments through a new runtime and recovers a disabled assignee with an audited transfer',async()=>{
+ const {processingAction:act}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue:read}=await import('../../src/server/processing/queue');
+ const a=await employee('assigned-worker',['ProcessingEmployee']),b=await employee('replacement',['ProcessingEmployee']);
+ const job=ready({kind:'B2B',quantities:[30],unit:'piece'});pricing.acceptPricing(token,acceptInput(job.order.id));
+ const lot=read(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
+ const assign={action:'assign',lotId:lot.id,expectedVersion:0,commandId:id(),targetId:a.account.id};
+ act(fixture.settings,runtimeInstanceId,token,assign,time);
+ const otherRuntime=id(), restarted=createStaffAccess(fixture.settings,{runtimeInstanceId:otherRuntime,now:()=>time});
+ const newToken=(await restarted.login({login:'owner',password})).token;
+ expect(read(fixture.settings,otherRuntime,newToken,{},time).lots[0]).toMatchObject({version:1,quantity:30,unit:'piece',assignee:a.account.displayName});
+ const person=(await restarted.login({login:'assigned-worker',password:a.password})).session.employee;
+ await restarted.updateEmployee(newToken,{id:person.id,displayName:person.displayName,roles:person.roles,locale:person.locale,active:false,expectedVersion:person.version,commandId:id()});
+ expect(()=>read(fixture.settings,runtimeInstanceId,a.session.token,{},time)).toThrow();
+ const op=(body:Record<string,unknown>)=>act(fixture.settings,otherRuntime,newToken,body,time);
+ expect(op({action:'targets',lotId:lot.id})).not.toContainEqual({id:a.account.id,name:a.account.displayName});
+ const next={action:'transfer',lotId:lot.id,expectedVersion:1,commandId:id(),targetId:b.account.id,reason:'New shift'};
+ expect(()=>op({...next,reason:' '})).toThrow('INVALID_INPUT');
+ op(next);expect(op({action:'history',lotId:lot.id})).toMatchObject({events:[
+  {version:2,actor:'TEST owner',fromName:a.account.displayName,toName:b.account.displayName,reason:'New shift'},
+  {version:1,fromName:null,toName:a.account.displayName}]});
+ expect(op({action:'progress',orderId:job.order.id})).toMatchObject({lots:1,pairs:0,pieces:30,assigned:1});
+ expect(()=>op({...next,expectedVersion:2,commandId:id(),targetId:a.account.id})).toThrow('INVALID_TARGET');
+});

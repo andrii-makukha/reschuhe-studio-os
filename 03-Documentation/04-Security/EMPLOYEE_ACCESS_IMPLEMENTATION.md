@@ -270,3 +270,7 @@ Auth housekeeping30д commands/90д events/7д expired sessions очищает �
 Staff foundation и frozen migration1 не меняются. В schema3 добавлены отдельные `orders:read/create/update/register` и `assets:read/select`. Management и Reception получают эти разрешения; Admin без бизнес-роли и ProcessingEmployee — нет. Kind-specific customer read проверяется дополнительно; contacts/units/assets/history остаются внутри проверенного клиентского scope. Будущие назначенные задания обработки требуют отдельного допуска.
 
 Каждая команда, включая replay, пересекает существующий `authorizeInTransaction` на том же соединении и внутри бизнес-транзакции. Путь/меню/UUID/RS/AS не являются полномочием. Клиентский и order command replay365d не очищаются auth30d cleanup. На потерю доступа новый модуль отвечает тем же немедленным actor reset, без exit-animation. Полный контракт и проверенные границы: [Orders & Asset Identity](../02-Business-Workflows/ORDER_AND_ASSET_IMPLEMENTATION.md).
+
+### 07.2 · Производственная ответственность
+
+Мастер получает processing:read и processing:claim. Руководитель дополнительно получает processing:assign, processing:transfer и processing:split. У технического Admin и приёмщика эти права отсутствуют. Приёмка читает только прогресс конкретного доступного ей заказа через существующие права заказа и соответствующей категории клиента. Фильтры, итоговое количество, история и повтор команд учитывают текущие права на сервере. [Правила работы и границы](../02-Business-Workflows/PROCESSING_QUALITY_IMPLEMENTATION.md).
