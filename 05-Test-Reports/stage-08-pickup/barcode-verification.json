@@ -1,0 +1,35 @@
+{
+  "run": "pickup08-final-screens",
+  "screenAndPrintTestDecoder": "ZXing JS Code128Reader",
+  "independentDecoder": "ZXing-C++",
+  "checks": [
+    {
+      "engine": "chromium",
+      "mode": "print CSS",
+      "format": "Code128",
+      "decoded": "T-000002-92",
+      "pixelWidth": 546,
+      "pixelHeight": 298
+    },
+    {
+      "engine": "webkit",
+      "mode": "print CSS",
+      "format": "Code128",
+      "decoded": "T-000002-92",
+      "pixelWidth": 546,
+      "pixelHeight": 298
+    },
+    {
+      "engine": "chromium",
+      "mode": "printed PDF",
+      "pages": 1,
+      "dpi": 203,
+      "format": "Code128",
+      "decoded": "T-000002-92",
+      "pixelWidth": 841,
+      "pixelHeight": 1185
+    }
+  ],
+  "physicalPrinter": false,
+  "physicalScanner": false
+}

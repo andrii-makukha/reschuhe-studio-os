@@ -45,6 +45,7 @@ export interface OrderItem extends AssetCharacteristics {
 export interface OrderTotals { readonly pair: number; readonly piece: number; readonly individual: number; readonly groups: number; readonly positions: number }
 export interface OrderDueSummary { readonly kind: 'no_due' | 'single' | 'range' | 'partial'; readonly earliest: string | null; readonly latest: string | null; readonly datedPositions: number; readonly undatedPositions: number }
 export interface OrderSummary {
+ readonly pickupState?: 'partial' | 'issued';
  readonly id: string; readonly number: string | null; readonly lifecycle: OrderLifecycle; readonly version: number;
  readonly customer: OrderCustomerReference; readonly totals: OrderTotals; readonly due: OrderDueSummary;
  readonly createdAt: number; readonly updatedAt: number; readonly registeredAt: number | null;

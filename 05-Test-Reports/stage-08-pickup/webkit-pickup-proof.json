@@ -1,0 +1,21 @@
+{
+  "engine": "webkit",
+  "order": "RS-2026-B-0001",
+  "parentTag": "T-000001-95",
+  "printedAndDecoded": "T-000002-92",
+  "remainingTag": "T-000003-89",
+  "issuedPairs": 22,
+  "remainingPairs": 8,
+  "remainingShelf": {
+    "code": "P-0002",
+    "name": "Regal Nord · Fach 2"
+  },
+  "receipt": "H-000001",
+  "simultaneousConfirmations": [
+    200,
+    409
+  ],
+  "extraIssuesAfterRepeatScan": 0,
+  "sameTagOnReprint": true,
+  "priceSnapshotPreserved": true
+}

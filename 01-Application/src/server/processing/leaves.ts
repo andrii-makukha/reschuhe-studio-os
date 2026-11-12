@@ -11,6 +11,8 @@ export const leafSource = ` FROM orders o JOIN work_lots w ON w.order_id=o.id
  LEFT JOIN processing_events e ON e.root_id=w.id AND e.part=slot.part AND e.version=(
    SELECT MAX(v.version) FROM processing_events v WHERE v.root_id=w.id AND v.part=slot.part)
  LEFT JOIN employee_accounts owner ON owner.id=e.to_id
+ LEFT JOIN pickup_tags visit_tag ON visit_tag.root_id=w.id AND visit_tag.part=slot.part
+ LEFT JOIN pickup_handovers handover ON handover.tag_id=visit_tag.id
  WHERE o.lifecycle='Accepted' AND w.lifecycle='Registered'`;
 export const quantity = 'CASE slot.part WHEN 1 THEN split.first_qty WHEN 2 THEN split.second_qty ELSE w.quantity END';
 export const leafId = "CASE slot.part WHEN 0 THEN w.id ELSE w.id||'.'||slot.part END";

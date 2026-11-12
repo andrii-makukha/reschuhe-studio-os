@@ -1,0 +1,20 @@
+{
+  "run": "pickup08-final-screens",
+  "browsers": {
+    "chromium": {
+      "expected": 2,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "webkit": {
+      "expected": 2,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    }
+  },
+  "quantityReadoutsSettledBeforeCapture": true,
+  "smallViewportWidth": 390,
+  "reducedMotionChecked": true
+}

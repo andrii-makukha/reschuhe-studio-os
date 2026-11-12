@@ -29,6 +29,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
+  {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
   {scope:'quality',files:['tests/browser/processing-quality.spec.ts']},
   {scope:'atelier',files:['tests/browser/atelier-visual.spec.ts']},
   {scope:'branding',files:['tests/browser/brand-identity.spec.ts']},

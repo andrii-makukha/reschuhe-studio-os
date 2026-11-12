@@ -1,0 +1,12 @@
+{
+  "engine": "chromium",
+  "tag": "T-000004-86",
+  "attempts": 2,
+  "sameCommand": true,
+  "receipts": [
+    "H-000002",
+    "H-000002"
+  ],
+  "issuedPairs": 1,
+  "remainingPairs": 0
+}

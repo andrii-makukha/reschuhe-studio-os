@@ -34,7 +34,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const actor = auth.authorizeInTransaction(db, connection.environment.datasetId, token, 'processing:read');
       const filter = parseQueueQuery(input);
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: studioTimeZone, year:'numeric',month:'2-digit',day:'2-digit' }).format(now);
-      const clauses: string[] = [], args: string[] = [];
+      const clauses: string[] = ['handover.id IS NULL'], args: string[] = [];
       if (filter.query) { clauses.push("(instr(o.display_number,?)=1 OR instr(s.display_number,?)=1)"); args.push(filter.query, filter.query); }
       const dates = {overdue:'<', today:'=', later:'>'} as const;
       if (filter.due === 'undated') clauses.push('i.due_date IS NULL');
@@ -47,8 +47,8 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const source = leafSource + (clauses.length ? ' AND ' + clauses.join(' AND ') : '');
       const total = one<{n:number}>(db, 'SELECT COUNT(*) n' + source, ...args)!.n;
       const offset = filter.offset < total ? filter.offset : Math.max(0, Math.floor((total - 1) / filter.limit) * filter.limit);
-      const rows = many<LotRow & {slotId:string; leafQty:number; part:number; version:number; ownerId:string|null; assignee:string|null}>(db,
-        'SELECT ' + lotColumns + ','+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
+      const rows = many<LotRow & {tag:string|null;shelf:string|null;slotId:string; leafQty:number; part:number; version:number; ownerId:string|null; assignee:string|null}>(db,
+        'SELECT ' + lotColumns + ',visit_tag.code tag,(SELECT s.code FROM pickup_placements p JOIN pickup_locations s ON s.id=p.location_id WHERE p.tag_id=visit_tag.id ORDER BY p.version DESC LIMIT 1) shelf,'+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
         ' ORDER BY i.due_date IS NULL,i.due_date,o.display_number,i.position,w.id,slot.part LIMIT ? OFFSET ?', ...args, filter.limit, offset);
       const services = new Map<string, Map<string, QueueService[]>>();
       const lots: QueueLot[] = rows.map(row => {
@@ -57,7 +57,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
         const quality=qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status;
         const transferable=quality.stage==='working'||quality.stage==='rework';
         const needsOwner=management&&transferable&&row.ownerId&&!one(db,'SELECT 1'+eligible+' AND a.id=?',row.ownerId);
-        return { ...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        return { tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
           unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:scope };
       });

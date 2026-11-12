@@ -1,0 +1,17 @@
+{
+  "synthetic": true,
+  "schema": 8,
+  "isolatedDatabaseFromBackup": true,
+  "newRuntimeAndLogin": true,
+  "previousSessionRevoked": true,
+  "issuedPairs": 22,
+  "issuedTag": "T-000002-92",
+  "receipt": "H-000001",
+  "remainingPairs": 8,
+  "remainingTag": "T-000003-89",
+  "remainingShelf": "P-0002",
+  "restoredBoardEqual": true,
+  "exactRetryRestoredSameReceipt": true,
+  "secondHandover": "ALREADY_ISSUED",
+  "nextShelfCode": "P-0003"
+}

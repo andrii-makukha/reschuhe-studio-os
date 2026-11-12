@@ -1,11 +1,13 @@
 # Рабочие процессы и их статус
 
-Текущий Stage06 реализует сохраняемые клиенты B2C/B2B, Draft→Registered с RS/AS и Registered→первый коммерческий Accepted. Полные производственные/финансовые процессы остаются предложением Stage01; статус документа проверяется по дате и разделу текущей реализации.
+Atelier ведёт карточку клиента, регистрацию изделий, согласование услуг, работу мастера, контроль качества и физическую выдачу. На этом Mac для разработки используются синтетические данные.
 
-- [Клиенты и организации — Stage04](CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).
-- [Заказы, прием и идентичность — Stage05](ORDER_AND_ASSET_IMPLEMENTATION.md).
-- [Услуги, стоимость и факт согласования — Stage06](SERVICES_PRICING_IMPLEMENTATION.md).
-- [Текущие источники цен](SERVICE_PRICING.md), [жизненный цикл](ORDER_LIFECYCLE.md), [финансовые границы](FINANCIAL_BOUNDARIES.md).
-- [Отчет текущего этапа](../../05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md) различает фактические проверки и OWNER REVIEW.
+- [Клиенты и организации](CUSTOMER_MANAGEMENT_IMPLEMENTATION.md).
+- [Приём заказа и постоянные паспорта изделий](ORDER_AND_ASSET_IMPLEMENTATION.md).
+- [Услуги, расчёт и согласованные условия](SERVICES_PRICING_IMPLEMENTATION.md).
+- [Очередь мастерской](PROCESSING_QUEUE_07_1_RU.md).
+- [Назначения, рабочие интервалы, проверка и доработка](PROCESSING_QUALITY_IMPLEMENTATION.md).
+- [Бирки, нумерация мест, частичная выдача и повторный визит](PICKUP_AND_NUMBERING_RU.md).
+- [Проверки физической выдачи](../../05-Test-Reports/stage-08-pickup/README.md).
 
-Вводить можно только синтетические development-данные. Нет обработки/QC/выдачи/коррекции Accepted, оплаты/счета/PDF/почты/файлов/SSD/.app. Публичный сайт, будущий клиентский портал и Studio OS — отдельные продукты.
+Планирование последующих этапов опирается на [жизненный цикл заказа](ORDER_LIFECYCLE.md), [финансовые границы](FINANCIAL_BOUNDARIES.md) и [счета и коммуникацию](INVOICING_AND_COMMUNICATION_SCOPE.md).

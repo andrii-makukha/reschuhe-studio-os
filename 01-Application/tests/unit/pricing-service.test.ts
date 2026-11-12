@@ -363,3 +363,119 @@ it('07.5 rolls back split and QC facts under actual SQLite pressure and permits 
  expect(queue()[0]!.quality.stage).toBe('ready');
  expect(db(c=>c.prepare('SELECT count(*) n FROM quality_events').get())).toEqual({n:2});
 });
+
+describe('08 physical custody and permanent numbering',()=>{
+ async function desk(){
+  const {processingAction}=await import('../../src/server/processing/responsibility');
+  const {readProcessingQueue}=await import('../../src/server/processing/queue');
+  type Board=import('../../src/pickup/pickup-contract').PickupOrder;
+  const act=(body:Record<string,unknown>,session=token)=>processingAction(fixture.settings,runtimeInstanceId,session,body,time);
+  const board=(orderId:string)=>act({action:'pickup-order',orderId}) as Board;
+  const queue=(number:string)=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{query:number},time).lots;
+  function approve(number:string,tag:string){
+   const row=()=>queue(number).find(l=>l.tag===tag)!;
+   const leaf=row();
+   act({action:'claim',lotId:leaf.id,expectedVersion:0,commandId:id()});
+   for(const service of leaf.services){
+    for(const [i,action] of ['start','finish'].entries())act({action,lotId:leaf.id,lineId:service.lineId,assignmentVersion:1,expectedVersion:i,commandId:id()});
+   }
+   for(const action of ['qc-submit','qc-pass']){
+    const current=row();
+    act({action,lotId:leaf.id,assignmentVersion:1,expectedVersion:current.quality.version,scopeKey:current.quality.scopeKey,commandId:id(),...(action==='qc-pass'?{detail:{selfReason:'TEST solo shift'}}:{})});
+   }
+  }
+  return {act,board,queue,approve};
+ }
+
+ it('numbers labels on registration, inherits a physical placement on split and keeps the other eight on their shelf',async()=>{
+  const {act,board,queue,approve}=await desk();
+  const receptionist=await employee('pickup-desk',['Reception']), worker=await employee('pickup-work',['ProcessingEmployee']);
+  const intake=ready({kind:'B2B',quantities:[30]});
+  const orderId=intake.order.id;
+  const root=board(orderId).lots[0]!;
+  const shelf={action:'pickup-new-location',commandId:id(),name:'Eingang · СЕВЕР · Übergröße'};
+  const location=act(shelf) as {code:string};
+  for(const query of ['север','ubergrosse','p-0001'])expect(act({action:'pickup-locations',query})).toMatchObject([{code:'P-0001'}]);
+  expect(()=>act({action:'pickup-scan',tag:'T-000001-96'})).toThrow('INVALID_TAG');
+  expect(location.code).toBe('P-0001');expect(act(shelf)).toEqual(location);
+  expect(()=>act({...shelf,name:'Changed'})).toThrow('CONFLICT');
+  expect(()=>act({...shelf,commandId:id()},receptionist.session.token)).toThrow('FORBIDDEN');
+  expect(()=>act({action:'pickup-scan',tag:root.tag},worker.session.token)).toThrow('FORBIDDEN');
+  const place={action:'pickup-place',commandId:id(),orderId,tag:root.tag,shelf:location.code,expectedVersion:0};
+  act(place,receptionist.session.token);
+  expect(root.tag).toBe('T-000001-95');
+  pricing.acceptPricing(token,acceptInput(orderId));
+  const accepted=pricing.getPricing(token,{orderId}).acceptance;
+  act({action:'split',lotId:queue(intake.order.number!)[0]!.id,commandId:id(),expectedVersion:0,first:22,second:8});
+  const [a,b]=board(orderId).lots;
+  expect([a!.quantity,b!.quantity]).toEqual([22,8]);
+  expect(new Set([root.tag,a!.tag,b!.tag]).size).toBe(3);
+  expect(a!.shelf).toEqual(b!.shelf);expect(a!.shelf?.code).toBe('P-0001');
+  expect(act({action:'pickup-scan',tag:root.tag})).toMatchObject({replacements:[a!.tag,b!.tag]});
+  expect(()=>act({...place,expectedVersion:1,commandId:id()})).toThrow('RETIRED_TAG');
+  const second=act({...shelf,name:'',commandId:id()}) as {code:string};
+  const move={...place,tag:b!.tag,shelf:second.code,expectedVersion:1,commandId:id()};
+  expect(act(move)).toEqual(act(move));expect(()=>act({...move,shelf:location.code,commandId:id()})).toThrow('CONFLICT');
+  const issue={action:'pickup-issue' as const,commandId:id(),orderId,tag:a!.tag,expectedVersion:1,qualityVersion:0,verified:true as const,recipient:'TEST club'};
+  expect(()=>act(issue)).toThrow('NOT_READY');
+  approve(intake.order.number!,a!.tag);
+  const confirmed={...issue,qualityVersion:board(orderId).lots[0]!.qualityVersion};
+  expect(()=>act({...confirmed,quantity:30})).toThrow('INVALID_INPUT');
+  expect(()=>act({...confirmed,verified:false})).toThrow('INVALID_INPUT');
+  const saved=act(confirmed,receptionist.session.token);
+  expect(saved).toMatchObject({code:'H-000001'});expect(act(confirmed,receptionist.session.token)).toEqual(saved);
+  expect(()=>act({...confirmed,commandId:id()})).toThrow('ALREADY_ISSUED');
+  expect(()=>act({...place,tag:a!.tag,commandId:id()})).toThrow('ALREADY_ISSUED');
+  expect(board(orderId).lots).toMatchObject([{quantity:22,issued:{code:'H-000001'}},{quantity:8,issued:null,shelf:{code:second.code}}]);
+  expect(orders.getOrder(token,{id:orderId}).processing).toMatchObject({production:'PartiallyHandedOver',handed:{pairs:22},pairs:30});
+  expect(queue(intake.order.number!).map(l=>l.tag)).toEqual([b!.tag]);
+  expect(pricing.getPricing(token,{orderId}).acceptance).toEqual(accepted);
+ });
+
+ it('assigns distinct shelf numbers to concurrent creations and enforces staff access before lookup',async()=>{
+  const {act}=await desk();
+  const {concurrentProcessing}=await import('../support/processing-race');
+  const results=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,['Werkbank','Annahme'].map(name=>({
+   token,input:{action:'pickup-new-location' as const,commandId:id(),name},
+  })));
+  expect(results.map(r=>r.ok)).toEqual([true,true]);
+  expect(act({action:'pickup-locations'})).toMatchObject([{code:'P-0001'},{code:'P-0002'}]);
+  const admin=await employee('access-admin',['Admin']);
+  for(const tag of ['T-000001-95','T-000999-11'])expect(()=>act({action:'pickup-scan',tag},admin.session.token)).toThrow('FORBIDDEN');
+ },20000);
+
+ it('two independent issuers commit one handover and release only the corresponding permanent asset',async()=>{
+  const {act,board,approve}=await desk();
+  const {concurrentProcessing}=await import('../support/processing-race');
+  const other=await employee('second-desk',['Reception']);
+  const visit=ready({quantities:[1,1]});const orderId=visit.order.id;
+  pricing.acceptPricing(token,acceptInput(orderId));
+  const [first,second]=board(orderId).lots;
+  approve(visit.order.number!,first!.tag);
+  const issue={action:'pickup-issue' as const,tag:first!.tag,orderId,qualityVersion:board(orderId).lots[0]!.qualityVersion,expectedVersion:0,recipient:'TEST recipient',verified:true as const,commandId:id()};
+  // A failed audit/receipt rolls the handover, its number and the release of the asset back together.
+  const open=database.openAccessDatabase;
+  vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
+   const c=open(settings);c.sqlite.exec("CREATE TEMP TRIGGER stop_receipt BEFORE INSERT ON main.pickup_commands BEGIN SELECT RAISE(ABORT,'TEST_RECEIPT_FAILURE'); END");return c;
+  });
+  expect(()=>act(issue)).toThrow('TEST_RECEIPT_FAILURE');
+  expect(board(orderId).lots[0]!.issued).toBeNull();expect(count('active_asset_visits')).toBe(2);
+  const results=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,[{token,input:issue},{token:other.session.token,input:{...issue,commandId:id()}}]);
+  expect(results.map(r=>r.ok).sort()).toEqual([false,true]);expect(results.find(r=>!r.ok)?.code).toBe('ALREADY_ISSUED');
+  expect(board(orderId).lots[0]!.issued?.code).toBe('H-000001');
+  expect(count('active_asset_visits')).toBe(1);
+  expect(db(c=>c.prepare('SELECT asset_id FROM active_asset_visits').get())).toEqual({asset_id:visit.order.items[1]!.assetId});
+  const next=orders.createDraft(token,{accountId:visit.order.customer.id,kind:'B2C',commandId:id()});
+  orders.addItem(token,{id:next.orderId,expectedVersion:next.version,mode:'existing',assetId:visit.order.items[0]!.assetId!,identityConfirmed:true,quantity:1,unit:'pair',category:'footwear',description:'TEST return visit',commandId:id()});
+  const review=orders.reviewOrder(token,{id:next.orderId});
+  orders.registerOrder(token,{id:next.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:id()});
+  const nextLot=board(next.orderId).lots[0]!;
+  expect(nextLot.asset).toBe(first!.asset);expect(nextLot.tag).not.toBe(first!.tag);
+  expect(()=>act({action:'pickup-scan',orderId:next.orderId,tag:first!.tag})).toThrow('WRONG_ORDER');
+  expect(()=>act({...issue,orderId:next.orderId,commandId:id()})).toThrow('WRONG_ORDER');
+  approve(visit.order.number!,second!.tag);
+  act({...issue,tag:second!.tag,qualityVersion:board(orderId).lots[1]!.qualityVersion,commandId:id()});
+  expect(orders.getOrder(token,{id:orderId}).processing).toMatchObject({production:'HandedOver',handed:{pairs:2},quality:{ready:{pairs:0}}});
+  expect(count('active_asset_visits')).toBe(1);
+ },20000);
+});

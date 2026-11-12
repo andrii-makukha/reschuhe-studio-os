@@ -7,7 +7,7 @@ import { AccessRequestError, SESSION_COOKIE, assertAccessRequest, constantTimeTe
 function response(body: unknown, status: number) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control':'private, no-store, max-age=0', Pragma:'no-cache', Vary:'Cookie' } });
 }
-const statuses = { UNAUTHENTICATED:401, FORBIDDEN:403, PASSWORD_CHANGE_REQUIRED:403, INVALID_INPUT:400, INVALID_TARGET:409, SPLIT_NOT_ALLOWED:409, NOT_AVAILABLE:409, CONFLICT:409, PAUSE_REQUIRED:409, WORKER_BUSY:409, LOT_BUSY:409, CLOCK_CONFLICT:409, COMMAND_EXPIRED:409, SCHEMA_INCOMPATIBLE:503, STORAGE_UNAVAILABLE:503 } as const;
+const statuses = { UNAUTHENTICATED:401, FORBIDDEN:403, PASSWORD_CHANGE_REQUIRED:403, INVALID_INPUT:400, INVALID_TAG:400, INVALID_SHELF:409, ALREADY_ISSUED:409, RETIRED_TAG:409, NOT_READY:409, WRONG_ORDER:409, INVALID_TARGET:409, SPLIT_NOT_ALLOWED:409, NOT_AVAILABLE:409, CONFLICT:409, PAUSE_REQUIRED:409, WORKER_BUSY:409, LOT_BUSY:409, CLOCK_CONFLICT:409, COMMAND_EXPIRED:409, SCHEMA_INCOMPATIBLE:503, STORAGE_UNAVAILABLE:503 } as const;
 function failure(error: unknown) {
   if (error instanceof AccessRequestError) return response({ok:false,error:error.status === 503 ? 'STORAGE_UNAVAILABLE':'INVALID_REQUEST'},error.status);
   const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' && Object.hasOwn(statuses,error.code)

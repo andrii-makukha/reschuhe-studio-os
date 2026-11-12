@@ -18,7 +18,7 @@ import { hashPassword, verifyPassword } from '../../src/server/staff-access/pass
 import { createStaffAccess } from '../../src/server/staff-access/staff-access-service';
 
 const fixtures: ReturnType<typeof createAccessTestRoot>[] = [];
-function fixture(schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 = 7, migrate = true) {
+function fixture(schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 = 8, migrate = true) {
   const result = createAccessTestRoot({ schemaVersion, migrate });
   fixtures.push(result);
   return result;
@@ -139,10 +139,10 @@ describe('unified version-one to version-two migration', () => {
       expect(staffFingerprint(after.sqlite)).toBe(digest);
       expect(after.sqlite.prepare('SELECT dataset_id,environment,bootstrap_completed,created_at FROM application_metadata').get()).toEqual(metadata);
       expect(after.sqlite.prepare('SELECT * FROM schema_migrations WHERE version=1').get()).toEqual(firstMigration);
-      expect(after.sqlite.pragma('user_version', { simple: true })).toBe(7);
-      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 7 });
+      expect(after.sqlite.pragma('user_version', { simple: true })).toBe(8);
+      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 8 });
       expect(after.sqlite.prepare("SELECT name FROM sqlite_schema WHERE name='application_metadata_next'").get()).toBeUndefined();
-      expect(after.sqlite.prepare("SELECT COUNT(*) AS total FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").get()).toEqual({ total: 38 });
+      expect(after.sqlite.prepare("SELECT COUNT(*) AS total FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").get()).toEqual({ total: 43 });
       expect(after.sqlite.pragma('integrity_check', { simple: true })).toBe('ok');
       expect(after.sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
       const credential = after.sqlite.prepare<[string], { password_hash: string }>('SELECT password_hash FROM password_credentials WHERE employee_id=?').get(owner.id)!;
@@ -376,7 +376,7 @@ describe('native customer relational safeguards', () => {
 
   it('requires all applied customer guards and both migration checksums before runtime access', () => {
     const { settings } = fixture(); const connection = openAccessDatabase(settings);
-    expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(7);
+    expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(8);
     connection.sqlite.exec('DROP TRIGGER organization_units_cycle_update'); connection.close();
     const before = fileHash(settings.databasePath);
     expect(() => openAccessDatabase(settings)).toThrowError(expect.objectContaining({ code: 'SCHEMA_INCOMPATIBLE' }));

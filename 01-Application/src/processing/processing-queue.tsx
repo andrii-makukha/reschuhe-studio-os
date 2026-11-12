@@ -17,7 +17,7 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
   const format = lot.unit === 'pair' ? formatPairQuantity : formatPieceQuantity;
   return <li className="queue-lot" data-testid="queue-lot" data-lot-id={lot.id}><article id={'queue-lot-'+lot.id} tabIndex={-1}>
     <header><div><p className="eyebrow">{lot.orderNumber} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
-      <h3>{lot.assetNumber ?? m.orderGroupNoAsset}</h3></div><Badge tone={lot.assignee?'success':'neutral'}>{lot.assignee?m.queueAssigned+' · '+lot.assignee:m.queueWaiting}</Badge></header>
+      <h3>{lot.assetNumber ?? m.orderGroupNoAsset}</h3><span className="technical-id">{lot.tag}{lot.shelf&&' · '+lot.shelf}</span></div><Badge tone={lot.assignee?'success':'neutral'}>{lot.assignee?m.queueAssigned+' · '+lot.assignee:m.queueWaiting}</Badge></header>
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
@@ -39,7 +39,7 @@ export function ProcessingQueue() {
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict};
+  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };

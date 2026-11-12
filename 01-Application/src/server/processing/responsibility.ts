@@ -11,10 +11,13 @@ import { keys, uuid, address, indexed, fail, type Input } from './lot-request';
 import { treatmentAction, isTreatmentAction, runningOnLot } from './treatment';
 import { qualityAction } from './quality';
 import { qualityHead } from './quality-state';
+import { isPickupAction } from '@/pickup/pickup-contract';
+import { pickupAction } from '../pickup/pickup-service';
 import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(isPickupAction(op))return pickupAction(settings,runtimeInstanceId,token,input,op,clock);
  if(op==='qc-history'||op==='qc-submit'||op==='qc-pass'||op==='qc-return')return qualityAction(settings,runtimeInstanceId,token,input,op,clock);
  if(isTreatmentAction(op))return treatmentAction(settings,runtimeInstanceId,token,input,op,clock);
  const now=clock??Date.now();

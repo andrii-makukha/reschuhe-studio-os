@@ -1,0 +1,40 @@
+{
+  "synthetic": true,
+  "schemaBefore": 7,
+  "schemaAfter": 8,
+  "restoredBackup": true,
+  "previousTables": 38,
+  "previousRowsPreserved": true,
+  "repeatResult": "existing",
+  "groupTags": [
+    {
+      "code": "T-000003-89",
+      "part": 0,
+      "quantity": 30,
+      "ready": 0
+    },
+    {
+      "code": "T-000004-86",
+      "part": 1,
+      "quantity": 22,
+      "ready": 1
+    },
+    {
+      "code": "T-000005-83",
+      "part": 2,
+      "quantity": 8,
+      "ready": 0
+    }
+  ],
+  "derivedTags": 5,
+  "individualVisits": 2,
+  "commercialAcceptances": 2,
+  "physicalHistory": {
+    "pickup_locations": 0,
+    "pickup_placements": 0,
+    "pickup_handovers": 0,
+    "pickup_commands": 0
+  },
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

@@ -14,7 +14,7 @@ export interface QueueLot {
   id: string; orderNumber: string; assetNumber: string | null; position: number;
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
   observations: string | null; dueDate: string | null; unit: 'pair' | 'piece'; quantity: number;
-  reassignmentRequired?: true;
+  tag:string; shelf:string|null; reassignmentRequired?: true;
   quality: QualityStatus; services: QueueService[]; treatments: Record<string,TreatmentStatus>;
 }
 export type QualityAction = 'qc-submit'|'qc-pass'|'qc-return';
@@ -29,7 +29,7 @@ export interface QualityCommand {
   detail?:{lines?:string[];reason?:string;instruction?:string;selfReason?:string};
 }
 export interface QualityFact {version:number; kind:QualityAction; actor:string; at:number; reason:string|null; instruction:string|null; lines:string[]; selfReason:string|null}
-export interface OrderProcessingSummary { production:'Accepted'|'InProcessing'|'QualityControl'|'ReadyForPickup'; quality:Record<'review'|'rework'|'ready',{pairs:number;pieces:number}>; work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
+export interface OrderProcessingSummary { production:'Accepted'|'InProcessing'|'QualityControl'|'ReadyForPickup'|'PartiallyHandedOver'|'HandedOver'; handed:{pairs:number;pieces:number}; quality:Record<'review'|'rework'|'ready',{pairs:number;pieces:number}>; work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
 export interface QueuePage {
   lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
 }

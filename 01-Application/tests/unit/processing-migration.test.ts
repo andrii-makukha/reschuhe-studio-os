@@ -39,8 +39,27 @@ it('07.4 upgrades a populated intake from v6, restores the v6 backup and does no
   migrateToTreatmentVersion(f.settings);
   expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
   expect(await upgradeProcessing(f.settings,'test',6)).toMatchObject({schemaBefore:6,schemaAfter:7,previousRowsPreserved:true,preservedTables:37,restoredBackup:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(f.settings);
+  const c=openDatabase(f.settings);
   try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM quality_events').get()).toEqual({n:0});}finally{c.close();}
   expect(await upgradeProcessing(f.settings,'test',6)).toMatchObject({schemaBefore:7,schemaAfter:7,result:'existing'});
  }finally{f.cleanup();}
+});
+
+it('08 adds permanent tags to existing visits and leaves shelf and handover history empty',async()=>{
+ const fixture=createAccessTestRoot({schemaVersion:3});
+ try{
+  const source=await seedVersionThreeStorage(fixture.settings);
+  const {migrateToQualityVersion}=await import('../../src/server/database/application-migrations');
+  migrateToQualityVersion(fixture.settings);
+  expect(()=>openReadonlyAccessDatabase(fixture.settings)).toThrow();
+  const report=await upgradeProcessing(fixture.settings,'test',7);
+  expect(report).toMatchObject({schemaBefore:7,schemaAfter:8,restoredBackup:true,preservedTables:38,previousRowsPreserved:true,foreignKeyViolations:0});
+  const c=openReadonlyAccessDatabase(fixture.settings);
+  try{
+   expect(c.sqlite.prepare('SELECT count(*) n FROM pickup_tags').get()).toEqual({n:2});
+   expect(c.sqlite.prepare('SELECT code FROM pickup_tags WHERE root_id=?').get(source.lotId)).toMatchObject({code:expect.stringMatching(/^T-\d{6}-\d{2}$/)});
+   for(const table of ['pickup_locations','pickup_placements','pickup_handovers','pickup_commands'])expect(c.sqlite.prepare('SELECT count(*) n FROM '+table).get()).toEqual({n:0});
+  }finally{c.close();}
+  expect(await upgradeProcessing(fixture.settings,'test',7)).toEqual({schemaBefore:8,schemaAfter:8,result:'existing'});
+ }finally{fixture.cleanup();}
 });

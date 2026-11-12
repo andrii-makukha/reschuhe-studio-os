@@ -3,24 +3,29 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useWorkspace } from '@/workspaces/workspace-provider';
+import { isPickupCommand, validShelf, type PickupCommand, type PickupReceipt } from '@/pickup/pickup-contract';
 import { initialQueueQuery, type QueueQuery, type ProcessingCommand } from './queue-contract';
 
-type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|null;
+type PickupIntent = Pick<PickupReceipt,'action'|'commandId'|'orderId'|'tag'>;
+type AtelierCommand = ProcessingCommand | PickupCommand;
+type Feedback = 'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'clockConflict'|'alreadyIssued'|'notReady'|'retired'|'shelf'|'wrongOrder'|null;
 interface QueueView {
   filter:QueueQuery; search:string; group:string; focusedLot?:string; panel:'cast'|'rhythm';
 }
 const initialView:QueueView = {filter:initialQueueQuery,search:'',group:'',panel:'cast'};
-type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; send:(body:ProcessingCommand)=>Promise<void>; retry:()=>Promise<void>;
+type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; pickupIntent:PickupIntent|null; pickupReceipt:PickupReceipt|null; send:(body:AtelierCommand)=>Promise<void>; retry:()=>Promise<void>;
  read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
 const Context=createContext<ContextValue|null>(null);
 export function ResponsibilityProvider({children}:{children:ReactNode}){
  const access=useStaffAccess(),{enabled:demo,isDemoEnabled}=useWorkspace();
- const current=useRef(access),epoch=useRef(0),pending=useRef<ProcessingCommand|null>(null),busy=useRef(false);
+ const current=useRef(access),epoch=useRef(0),pending=useRef<AtelierCommand|null>(null),busy=useRef(false);
  const [feedback,setFeedback]=useState<Feedback>(null),[revision,setRevision]=useState(0);
  useLayoutEffect(()=>{current.current=access;},[access]);
+ const [pickupIntent,setPickupIntent]=useState<PickupIntent|null>(null);
+ const [pickupReceipt,setPickupReceipt]=useState<PickupReceipt|null>(null);
  const [view,setView]=useState<QueueView>(initialView);
  const updateView=useCallback((patch:Partial<QueueView>)=>setView(previous=>({...previous,...patch})),[]);
- const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);setView(initialView);},[]);
+ const reset=useCallback(()=>{epoch.current++;pending.current=null;busy.current=false;setFeedback(null);setView(initialView);setPickupIntent(null);setPickupReceipt(null);},[]);
  useEffect(()=>{const tracker=epoch;window.addEventListener(accessInvalidatedEvent,reset);window.addEventListener(businessPrivacyResetEvent,reset);
    return()=>{tracker.current++;pending.current=null;window.removeEventListener(accessInvalidatedEvent,reset);window.removeEventListener(businessPrivacyResetEvent,reset);};},[reset]);
  function ready(){return !!current.current.session&&current.current.status==='ready'&&!current.current.transportSuspended&&!isDemoEnabled();}
@@ -32,7 +37,9 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
     headers:{'Content-Type':'application/json','X-CSRF-Token':a.session.csrfToken},body:JSON.stringify(body)});
    if(signal?.aborted||epoch.current!==n||current.current.session?.contextId!==context)throw Error('ABORTED');
    if(response.status===401||response.status===403){invalidateBusinessPrivacy(response.status===401?'UNAUTHENTICATED':'FORBIDDEN');void a.refresh();throw Error('ABORTED');}
-   return {response,value:await response.json()};
+   const value=await response.json();
+   if(signal?.aborted||epoch.current!==n||current.current.session?.contextId!==context||isDemoEnabled())throw Error('ABORTED');
+   return {response,value};
  },[isDemoEnabled]);
  const read=useCallback(async <T,>(body:object,signal:AbortSignal):Promise<T>=>{
    let result:Awaited<ReturnType<typeof request>>;
@@ -41,22 +48,31 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
    if(signal.aborted||isDemoEnabled())throw Error('ABORTED');
    if(!result.response.ok||!result.value.ok){
     if(result.response.status===503){invalidateBusinessPrivacy('STORAGE_UNAVAILABLE');void current.current.refresh();}
-    throw Error('READ_FAILED');
+    throw Error(typeof result.value.error==='string'?result.value.error:'READ_FAILED');
    }
    return result.value.data;
  },[request,isDemoEnabled]);
- async function execute(body:ProcessingCommand){
+ async function execute(body:AtelierCommand){
    if(busy.current||!ready())return;
    const n=epoch.current;busy.current=true;pending.current=body;setFeedback('pending');
+   setPickupIntent(isPickupCommand(body)?{action:body.action,commandId:body.commandId,
+      tag:'tag' in body?body.tag:null,orderId:'orderId' in body?body.orderId:null}:null);setPickupReceipt(null);
    try{
     const {response,value}=await request(body);
     if(n!==epoch.current)return;
     if(response.ok&&value.ok===true){
      const r=value.data;
-     if(r?.lotId!==body.lotId||r.commandId!==body.commandId||r.action!==body.action||r.version!==body.expectedVersion+1 || ('lineId' in body && r.lineId!==body.lineId))throw Error('UNKNOWN');
+     if(r?.commandId!==body.commandId||r.action!==body.action)throw Error('UNKNOWN');
+     if(isPickupCommand(body)){
+       const tag='tag' in body?body.tag:null;
+       if(r.tag!==tag||r.orderId!==('orderId' in body?body.orderId:null)||typeof r.code!=='string')throw Error('UNKNOWN');
+       if(body.action==='pickup-issue'?!/^H-[0-9]{6,12}$/.test(r.code):!validShelf(r.code))throw Error('UNKNOWN');
+       if(body.action==='pickup-place'&&body.shelf!==r.code)throw Error('UNKNOWN');
+       setPickupReceipt(r as PickupReceipt);
+     }else if(r.lotId!==body.lotId||r.version!==body.expectedVersion+1||('lineId' in body&&r.lineId!==body.lineId))throw Error('UNKNOWN');
      pending.current=null;setFeedback('done');setRevision(v=>v+1);
     }else if(value.ok===false&&[400,409].includes(response.status)){
-     const errors:Record<string,Feedback>={INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',PAUSE_REQUIRED:'pauseRequired',CLOCK_CONFLICT:'clockConflict'};
+     const errors:Record<string,Feedback>={INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',PAUSE_REQUIRED:'pauseRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder'};
      pending.current=null;
      setFeedback(errors[value.error]??'conflict');
      setRevision(v=>v+1);
@@ -64,8 +80,8 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
    }catch{if(n===epoch.current)setFeedback('unknown');}
    finally{if(n===epoch.current)busy.current=false;}
  }
- return <Context.Provider value={{view,updateView,feedback:demo?null:feedback,revision,read,
+ return <Context.Provider value={{view,updateView,pickupIntent,pickupReceipt,feedback:demo?null:feedback,revision,read,
    send:async body=>{if(!pending.current)await execute(body);},retry:async()=>{if(pending.current)await execute(pending.current);},
-   clear:()=>{if(!pending.current)setFeedback(null);}}}>{children}</Context.Provider>;
+   clear:()=>{if(!pending.current){setFeedback(null);setPickupIntent(null);setPickupReceipt(null);}}}}>{children}</Context.Provider>;
 }
 export function useResponsibility(){const v=useContext(Context);if(!v)throw Error('Missing processing context');return v;}
