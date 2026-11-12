@@ -269,3 +269,45 @@ it('07.3 two agreed services on one physical lot cannot run together; the saved 
  act(second);
  expect(orders.getOrder(token,{id:visit.order.id}).processing?.work).toEqual({required:2,finished:1,paused:0,running:1});
 });
+
+it('07.4 freezes actual contributors after transfer, requires explicit self-review, commits one decision on competing screens',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {concurrentProcessing}=await import('../support/processing-race');
+ const worker=await employee('qc-worker',['ProcessingEmployee']);
+ const {order}=ready();pricing.acceptPricing(token,acceptInput(order.id));
+ const current=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
+ const act=(session:string,body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,session,body,time);
+ const lot=current(),lineId=lot.services[0]!.lineId;
+ const base={lotId:lot.id,lineId,assignmentVersion:1};
+ const quality=(action:'qc-submit'|'qc-pass'|'qc-return')=>{const row=current();return {action,lotId:lot.id,commandId:id(),assignmentVersion:row.version,expectedVersion:row.quality.version,scopeKey:row.quality.scopeKey};};
+ act(token,{action:'claim',lotId:lot.id,commandId:id(),expectedVersion:0});
+ expect(()=>act(token,quality('qc-submit'))).toThrow('CONFLICT');
+ act(token,{...base,action:'start',commandId:id(),expectedVersion:0});time+=3000;
+ act(token,{...base,action:'pause',reason:'Schichtwechsel',commandId:id(),expectedVersion:1});
+ act(token,{action:'transfer',lotId:lot.id,targetId:worker.account.id,reason:'Schichtwechsel',commandId:id(),expectedVersion:1});
+ act(worker.session.token,{...base,assignmentVersion:2,action:'resume',commandId:id(),expectedVersion:2});time+=2000;
+ act(worker.session.token,{...base,assignmentVersion:2,action:'finish',commandId:id(),expectedVersion:3});
+ const submit=quality('qc-submit');act(worker.session.token,submit);
+ expect(current().quality.selfReview).toBe(true);
+ expect(()=>act(token,quality('qc-pass'))).toThrow('CONFLICT');
+ expect(()=>act(worker.session.token,quality('qc-pass'))).toThrow('FORBIDDEN');
+ const q=quality('qc-return');
+ for(const detail of [{lines:[],reason:'Issue',instruction:'Redo',selfReason:'Solo'},
+  {lines:[id()],reason:'Issue',instruction:'Redo',selfReason:'Solo'},
+  {lines:[lineId],reason:' ',instruction:'Redo',selfReason:'Solo'},
+  {lines:[lineId],reason:'Issue',instruction:' ',selfReason:'Solo'}]){
+  expect(()=>act(token,{...q,detail})).toThrow('INVALID_INPUT');
+ }
+ const pass={...quality('qc-pass'),detail:{selfReason:'Nur eine prüfberechtigte Person im Dienst'}};
+ const raced=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,[
+  {token,input:pass},{token,input:{...pass,commandId:id()}}]);
+ expect(raced.filter(v=>v.ok)).toHaveLength(1);
+ expect(raced.filter(v=>!v.ok)).toEqual([{ok:false,code:'CONFLICT'}]);
+ expect(act(worker.session.token,submit)).toMatchObject({version:1}); // exact replay cannot reopen the passed leaf
+ expect(current().quality.stage).toBe('ready');
+ expect(act(token,{action:'qc-history',lotId:lot.id})).toMatchObject([{kind:'qc-pass',selfReason:pass.detail.selfReason},{kind:'qc-submit'}]);
+ expect(()=>act(token,{action:'transfer',lotId:lot.id,targetId:worker.account.id,reason:'late',commandId:id(),expectedVersion:2})).toThrow('CONFLICT');
+ expect(db(c=>c.prepare('SELECT COUNT(*) n FROM active_asset_visits').get())).toEqual({n:1});
+ expect(()=>db(c=>c.exec('UPDATE quality_events SET occurred_at=0'))).toThrow('QC_IMMUTABLE');
+},20000);

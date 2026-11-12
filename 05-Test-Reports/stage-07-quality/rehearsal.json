@@ -1,0 +1,31 @@
+{
+  "source": 6,
+  "target": 7,
+  "synthetic": true,
+  "isolatedRestoreVerified": true,
+  "unchangedTables": 37,
+  "allPreviousRowsEqual": true,
+  "previousTestFacts": [
+    {
+      "kind": "start",
+      "version": 1,
+      "quantity": 1,
+      "attempt": 1
+    },
+    {
+      "kind": "finish",
+      "version": 2,
+      "quantity": 1,
+      "attempt": 1
+    },
+    {
+      "kind": "start",
+      "version": 1,
+      "quantity": 1,
+      "attempt": 1
+    }
+  ],
+  "initialReviews": 0,
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

@@ -3,6 +3,7 @@ import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, typ
 import { studioTimeZone } from '@/localization/formatting';
 import { agreedServices, lotColumns, type LotRow } from './accepted-scope';
 import { leafSource, leafId, quantity, canManage } from './leaves';
+import { qualityState } from './quality-state';
 import { workOnLot } from './treatment';
 import { createStaffAccess } from '../staff-access/staff-access-service';
 import { openReadonlyAccessDatabase } from '../database/access-database';
@@ -52,9 +53,10 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const services = new Map<string, Map<string, QueueService[]>>();
       const lots: QueueLot[] = rows.map(row => {
         if (!services.has(row.orderId)) services.set(row.orderId, agreedServices(db, row.orderId));
-        return { id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        const scope=services.get(row.orderId)!.get(row.itemId) ?? damaged();
+        return { quality:qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
-          unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:services.get(row.orderId)!.get(row.itemId) ?? damaged() };
+          unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:scope };
       });
       return { lots, total, offset, limit:filter.limit, today, observedAt:now };
     }).deferred();

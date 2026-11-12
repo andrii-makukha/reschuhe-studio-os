@@ -29,6 +29,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
+  {scope:'quality',files:['tests/browser/processing-quality.spec.ts']},
   {scope:'atelier',files:['tests/browser/atelier-visual.spec.ts']},
   {scope:'branding',files:['tests/browser/brand-identity.spec.ts']},
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
@@ -51,7 +52,7 @@ try{
       credentials.owner={login:owner.login,password,id:owner.id};
       const administrator=await service.login(credentials.owner);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
-      if(['responsibility','treatment'].includes(scope)||forwarded.some(arg=>/processing-(responsibility|treatment)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(['responsibility','treatment','quality'].includes(scope)||forwarded.some(arg=>/processing-(responsibility|treatment|quality)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});

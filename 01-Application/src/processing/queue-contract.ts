@@ -14,9 +14,21 @@ export interface QueueLot {
   id: string; orderNumber: string; assetNumber: string | null; position: number;
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
   observations: string | null; dueDate: string | null; unit: 'pair' | 'piece'; quantity: number;
-  services: QueueService[]; treatments: Record<string,TreatmentStatus>;
+  quality: QualityStatus; services: QueueService[]; treatments: Record<string,TreatmentStatus>;
 }
-export interface OrderProcessingSummary { work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
+export type QualityAction = 'qc-submit'|'qc-pass'|'qc-return';
+export type QualityStage = 'working'|'review'|'rework'|'ready';
+export interface QualityTask { reason:string; instruction:string; lines:string[] }
+export interface QualityStatus {
+  stage:QualityStage; version:number; scopeKey:string; canSubmit:boolean; selfReview:boolean;
+  cycle:number; task:QualityTask|null;
+}
+export interface QualityCommand {
+  action:QualityAction; lotId:string; expectedVersion:number; assignmentVersion:number; scopeKey:string; commandId:string;
+  detail?:{lines?:string[];reason?:string;instruction?:string;selfReason?:string};
+}
+export interface QualityFact {version:number; kind:QualityAction; actor:string; at:number; reason:string|null; instruction:string|null; lines:string[]; selfReason:string|null}
+export interface OrderProcessingSummary { production:'Accepted'|'InProcessing'|'QualityControl'|'ReadyForPickup'; quality:Record<'review'|'rework'|'ready',{pairs:number;pieces:number}>; work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
 export interface QueuePage {
   lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
 }
@@ -32,10 +44,10 @@ export type TreatmentCommand = {
   action:TreatmentAction; lotId:string; lineId:string; assignmentVersion:number;
   expectedVersion:number; commandId:string; reason?:string;
 };
-export type ProcessingCommand = LotCommand | TreatmentCommand;
+export type ProcessingCommand = LotCommand | TreatmentCommand | QualityCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
-  state:'running'|'paused'|'finished'; version:number; reason:string|null; workers:WorkerTime[];
+  state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];
 }
 export interface TreatmentFact {
   version:number; action:TreatmentAction; at:number; actor:string; performer:string;

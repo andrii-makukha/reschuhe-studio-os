@@ -5,7 +5,7 @@ import { useLocalization } from '@/localization/localization-provider';
 import { useReducedMotion } from '@/motion/motion-policy';
 import atlas from './glass-plates.json';
 
-export type CastPart = { id: string; quantity: number; state: 'waiting'|'running'|'paused'|'finished' };
+export type CastPart = { id: string; quantity: number; state: 'waiting'|'running'|'paused'|'finished'|'ready'|'rework'|'review' };
 
 // Only the scene is normalized to 30 facets; human-readable quantities stay exact.
 function facetOwners(parts: CastPart[]) {

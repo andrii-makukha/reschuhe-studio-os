@@ -1,0 +1,170 @@
+{
+  "run": "quality74-full-01",
+  "unit": {
+    "files": 22,
+    "passed": 299
+  },
+  "browsers": {
+    "chromium": {
+      "expected": 134,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "webkit": {
+      "expected": 134,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    }
+  },
+  "suites": {
+    "chromium": {
+      "foundation": {
+        "passed": 19,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "customers": {
+        "passed": 25,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "orders": {
+        "passed": 21,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "pricing-http": {
+        "passed": 10,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "pricing-ui": {
+        "passed": 19,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "processing": {
+        "passed": 3,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "responsibility": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "treatment": {
+        "passed": 1,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "quality": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "atelier": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "branding": {
+        "passed": 8,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "access": {
+        "passed": 22,
+        "unexpected": 0,
+        "exitCode": 0
+      }
+    },
+    "webkit": {
+      "foundation": {
+        "passed": 19,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "customers": {
+        "passed": 25,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "orders": {
+        "passed": 21,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "pricing-http": {
+        "passed": 10,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "pricing-ui": {
+        "passed": 19,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "processing": {
+        "passed": 3,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "responsibility": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "treatment": {
+        "passed": 1,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "quality": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "atelier": {
+        "passed": 2,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "branding": {
+        "passed": 8,
+        "unexpected": 0,
+        "exitCode": 0
+      },
+      "access": {
+        "passed": 22,
+        "unexpected": 0,
+        "exitCode": 0
+      }
+    }
+  },
+  "verifyExitCode": 0,
+  "postBrowserChecks": [
+    "PASS dev launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 1: process exited and test port released",
+    "PASS dev launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 2: process exited and test port released",
+    "PASS start launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 1: process exited and test port released",
+    "PASS start launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 2: process exited and test port released",
+    "PASS runtime checks preserved persistent studio-data bytes/mtimes and nonempty WAL; transient SHM/empty WAL excluded",
+    "PASS chromium: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS webkit: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS explicit-only setup: migrated test dataset has no administrator and no implicit GET/bootstrap",
+    "PASS actual process restart: saved commercial draft, exact money/price/tax versions and immutable Accepted snapshot survive; employee-recorded fact and original RS/AS preserved",
+    "PASS actual process restart: saved draft/composition/calendar date, registered RS/AS/snapshots/history and exact replay persist; old session revoked",
+    "PASS actual owned server restart: old session revoked; fresh login preserves staff RU, B2C edit, B2B primary contact, department, numbers and audit links",
+    "PASS chromium: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS chromium: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS missing and corrupt database fail closed through actual HTTP without creating or repairing a database"
+  ]
+}

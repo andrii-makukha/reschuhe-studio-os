@@ -8,6 +8,7 @@ import { formatPairQuantity, formatPieceQuantity } from '@/localization/formatti
 import type { QueueLot } from './queue-contract';
 
 function phase(lot:QueueLot):CastPart['state'] {
+  if(lot.quality.stage!=='working')return lot.quality.stage;
   const states=lot.services.map(s=>lot.treatments[s.lineId]?.state??'waiting');
   if(states.includes('running'))return 'running';
   if(states.includes('paused'))return 'paused';
@@ -27,7 +28,7 @@ export function BatchCast({lots,observedAt}:{lots:QueueLot[];observedAt:number})
   const parts=group.map(l=>({id:l.id,quantity:l.quantity,state:phase(l)}));
   const selected=group.find(l=>l.id===focus),lot=group[0],quantity=parts.reduce((n,p)=>n+p.quantity,0);
   const count=lot?.unit==='piece'?formatPieceQuantity:formatPairQuantity;
-  const labels={waiting:m.queueWaiting,running:m.workRunning,paused:m.workPaused,finished:m.workFinished};
+  const labels={ready:m.qcReady,rework:m.qcRework,review:m.qcReview,waiting:m.queueWaiting,running:m.workRunning,paused:m.workPaused,finished:m.workFinished};
   return <div className="atelier-deck" data-testid="batch-cast">
     <div className="atelier-deck-head"><p className="atelier-edition">{m.atelierVisible}</p>
     {groups.size>1&&<label>{m.atelierPosition} <select value={chosen} onChange={e=>{select(e.target.value);setFocus(undefined);}}>

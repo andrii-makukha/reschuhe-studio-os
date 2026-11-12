@@ -161,3 +161,7 @@ th{background:#19372b}tbody tr:hover{background:#294a3b}
 .wk-enter-title{animation:wk-title 300ms var(--rs-os-motion-enter-easing)}
 @keyframes wk-title{from{transform:translateY(5px)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.atelier-marker[data-travel=true]{transition:none}.wk-enter-title{animation:none}}
+.atelier-object>g[data-facet-state=rework]{filter:sepia(.9) saturate(1.35)}
+.atelier-object>g[data-facet-state=review]{filter:brightness(1.15) saturate(.5)}
+.atelier-object>g[data-facet-state=ready]{filter:brightness(1.18) saturate(1.55)}
+.atelier-lots [data-phase=rework] i{background:#e6bd7c}.atelier-lots [data-phase=review] i{background:#d3dde0}.atelier-lots [data-phase=ready] i{background:#94dda9}

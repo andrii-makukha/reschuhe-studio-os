@@ -1,6 +1,8 @@
 # Контрольная запись реализации
 
-Актуально05.11.2026: **отдельная правка логотипа/компоновки перед Stage07 — FINAL VERIFICATION IN PROGRESS**. Stage06 ранее закрыт как READY FOR OWNER REVIEW; его датированные записи ниже сохранены. Stage07 не начат.
+12.11.2026 · **07.4 в Atelier**. Партии проходят отдельную проверку. Для восьми пар повторяется только защита; итоговая готовность всех 30 появляется после второго решения. [Контракт](../02-Business-Workflows/PROCESSING_QUALITY_IMPLEMENTATION.md) · [доказательства](../../05-Test-Reports/stage-07-quality/README.md).
+
+Историческая запись 05.11.2026: **отдельная правка логотипа/компоновки перед Stage07 — FINAL VERIFICATION IN PROGRESS**. Stage06 ранее закрыт как READY FOR OWNER REVIEW; его датированные записи ниже сохранены. Stage07 не начат.
 
 04.11.2026. **STAGE04 — READY FOR OWNER REVIEW.**
 

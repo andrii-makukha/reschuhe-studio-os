@@ -9,10 +9,13 @@ import { one, many, run } from '../customer-workspace/customer-repository';
 import { agreedServices, orderProcessingSummary } from './accepted-scope';
 import { keys, uuid, address, indexed, fail, type Input } from './lot-request';
 import { treatmentAction, isTreatmentAction, runningOnLot } from './treatment';
+import { qualityAction } from './quality';
+import { qualityHead } from './quality-state';
 import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(op==='qc-history'||op==='qc-submit'||op==='qc-pass'||op==='qc-return')return qualityAction(settings,runtimeInstanceId,token,input,op,clock);
  if(isTreatmentAction(op))return treatmentAction(settings,runtimeInstanceId,token,input,op,clock);
  const now=clock??Date.now();
  if(op!=='progress'&&op!=='targets'&&op!=='history'&&op!=='claim'&&op!=='assign'&&op!=='transfer'&&op!=='split')return fail('INVALID_INPUT');
@@ -63,7 +66,7 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    const first=op==='split'?input.first:null,second=op==='split'?input.second:null;
    if(op==='split'&&(!Number.isSafeInteger(first)||!Number.isSafeInteger(second)||Number(first)<=0||Number(second)<=0))return fail('INVALID_INPUT');
    const fingerprint=createHash('sha256').update(JSON.stringify([op,lotId,expected,target,reason,first,second])).digest('hex');
-   if(one(db,'SELECT 1 FROM treatment_events WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+   if(one(db,'SELECT 1 FROM treatment_events WHERE actor_id=? AND command_id=? UNION ALL SELECT 1 FROM quality_events WHERE actor_id=? AND command_id=?',actor,cmd,actor,cmd))return fail('CONFLICT');
    const old=one<{fingerprint:string;occurred_at:number;version:number}>(db,'SELECT fingerprint,occurred_at,version FROM processing_events WHERE actor_id=? AND command_id=?',actor,cmd);
    if(old){
     if(old.fingerprint!==fingerprint)return fail('CONFLICT');
@@ -73,6 +76,8 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    }
    if(!leaf||leaf.version!==expected)return fail('NOT_AVAILABLE');
    agreedServices(db,leaf.orderId);
+   const qc=qualityHead(db,root,part);
+   if(op==='transfer' && qc && (qc.kind!=='qc-return'||now<qc.occurred_at))return fail('CONFLICT');
    if(op==='transfer' && runningOnLot(db,root,part))return fail('PAUSE_REQUIRED');
    if(op==='split'){
     if(part!==0||leaf.mode!=='group'||leaf.owner||leaf.version!==0||Number(first)+Number(second)!==leaf.quantity)return fail('SPLIT_NOT_ALLOWED');

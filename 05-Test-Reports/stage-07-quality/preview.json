@@ -1,0 +1,54 @@
+{
+  "port": 4317,
+  "loopback": true,
+  "checks": [
+    {
+      "engine": "chromium",
+      "version": "156.0.8078.4",
+      "paths": [
+        {
+          "route": "/login",
+          "status": 200,
+          "displayPath": "/login",
+          "bootstrapRequired": false,
+          "guest": true,
+          "empty": true,
+          "privateLots": 0
+        },
+        {
+          "route": "/processing",
+          "status": 200,
+          "displayPath": "/processing",
+          "bootstrapRequired": false,
+          "guest": true,
+          "empty": true,
+          "privateLots": 0
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "paths": [
+        {
+          "route": "/login",
+          "status": 200,
+          "displayPath": "/login",
+          "bootstrapRequired": false,
+          "guest": true,
+          "empty": true,
+          "privateLots": 0
+        },
+        {
+          "route": "/processing",
+          "status": 200,
+          "displayPath": "/processing",
+          "bootstrapRequired": false,
+          "guest": true,
+          "empty": true,
+          "privateLots": 0
+        }
+      ]
+    }
+  ]
+}

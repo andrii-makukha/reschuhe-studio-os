@@ -11,8 +11,10 @@ import { agreedServices } from './accepted-scope';
 import { canManage } from './leaves';
 import { openTreatmentPredicate } from './treatment-schema';
 
+import {qualityHead,pendingRedo} from './quality-state';
+
 type Operation = TreatmentAction | 'work-history';
-type EventRow = { version:number; kind:TreatmentAction; occurred_at:number; worker_id:string };
+type EventRow = { attempt:number; version:number; kind:TreatmentAction; occurred_at:number; worker_id:string };
 export function isTreatmentAction(value:unknown): value is Operation {
   return value==='start'||value==='pause'||value==='resume'||value==='finish'||value==='work-history';
 }
@@ -23,7 +25,7 @@ export function runningOnLot(db:Sqlite, root:string, part:number) {
 // Only the permitted leaf is projected. Managers see each contributor, a worker sees their own clock.
 export function workOnLot(db:Sqlite, root:string, part:number, actor:string, management:boolean): Record<string,TreatmentStatus> {
   type Row = EventRow & {line_id:string; credit_ms:number; reason:string|null; name:string};
-  const rows=many<Row>(db,`SELECT t.line_id,t.version,t.kind,t.occurred_at,t.worker_id,t.credit_ms,t.reason,a.display_name name
+  const rows=many<Row>(db,`SELECT t.line_id,t.attempt,t.version,t.kind,t.occurred_at,t.worker_id,t.credit_ms,t.reason,a.display_name name
     FROM treatment_events t JOIN employee_accounts a ON a.id=t.worker_id
     WHERE t.root_id=? AND t.part=? ORDER BY t.line_id,t.version`,root,part);
   const result: Record<string,TreatmentStatus> = {};
@@ -38,7 +40,11 @@ export function workOnLot(db:Sqlite, root:string, part:number, actor:string, man
       worker.activeSince=state==='running'?row.occurred_at:null;
       workers.set(row.worker_id,worker);
     }
-    result[row.line_id]={state,version:row.version,reason:row.reason,workers:Array.from(workers.values())};
+    result[row.line_id]={state,attempt:row.attempt,version:row.version,reason:row.reason,workers:Array.from(workers.values())};
+  }
+  const head=qualityHead(db,root,part);
+  for(const [line,status] of Object.entries(result)){
+    if(pendingRedo(head,line,status.version)){status.state='redo';status.attempt++;}
   }
   return result;
 }
@@ -81,7 +87,7 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       const reason=op==='pause'&&typeof input.reason==='string'?input.reason.trim():null;
       if(op==='pause'&&(!reason||reason.length>400))return fail('INVALID_INPUT');
       const fingerprint=createHash('sha256').update(JSON.stringify([op,lotId,lineId,assignment,expected,reason])).digest('hex');
-      if(one(db,'SELECT 1 FROM processing_events WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+      if(one(db,'SELECT 1 FROM processing_events WHERE actor_id=? AND command_id=? UNION ALL SELECT 1 FROM quality_events WHERE actor_id=? AND command_id=?',actor,cmd,actor,cmd))return fail('CONFLICT');
       const previous=one<{fingerprint:string;version:number;occurred_at:number}>(db,
         'SELECT fingerprint,version,occurred_at FROM treatment_events WHERE actor_id=? AND command_id=?',actor,cmd);
       const receipt={action:op,lotId,lineId,commandId:cmd,version:expected+1};
@@ -90,12 +96,15 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
         if(now<previous.occurred_at||now-previous.occurred_at>=PRICING_REPLAY_MS)return fail('COMMAND_EXPIRED');
         return receipt;
       }
-      const last=one<EventRow>(db,'SELECT version,kind,occurred_at,worker_id FROM treatment_events WHERE root_id=? AND part=? AND line_id=? ORDER BY version DESC LIMIT 1',root,part,lineId);
+      const last=one<EventRow>(db,'SELECT attempt,version,kind,occurred_at,worker_id FROM treatment_events WHERE root_id=? AND part=? AND line_id=? ORDER BY version DESC LIMIT 1',root,part,lineId);
       if(assignment!==leaf.version||expected!==(last?.version??0))return fail('NOT_AVAILABLE');
       const opening=op==='start'||op==='resume';
-      if((op==='start' && last)||(op==='resume'&&last?.kind!=='pause')||
+      const head=qualityHead(db,root,part);
+      if(head&&head.kind!=='qc-return')return fail('CONFLICT');
+      const redo=last?.kind==='finish'&&pendingRedo(head,lineId,last.version);
+      if((op==='start' && last && !redo)||(op==='resume'&&last?.kind!=='pause')||
         (!opening&&(!last||!['start','resume'].includes(last.kind))))return fail('CONFLICT');
-      if(now<Math.max(leaf.assignedAt,last?.occurred_at??0))return fail('CLOCK_CONFLICT');
+      if(now<Math.max(leaf.assignedAt,last?.occurred_at??0,head?.occurred_at??0))return fail('CLOCK_CONFLICT');
       if(opening){
         if(runningOnLot(db,root,part))return fail('LOT_BUSY');
         if(one(db,`SELECT 1 FROM treatment_events t WHERE t.worker_id=? AND ${openTreatmentPredicate} LIMIT 1`,actor))return fail('WORKER_BUSY');
@@ -107,8 +116,8 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       if(!qty)return fail('NOT_AVAILABLE');
       const worker=opening?actor:last!.worker_id;
       run(db,`INSERT INTO treatment_events(root_id,part,assignment_version,line_id,version,attempt,kind,actor_id,worker_id,
-        occurred_at,credit_ms,quantity,reason,command_id,fingerprint) VALUES(?,?,?,?,?,1,?,?,?,?,?,?,?,?,?)`,
-        root,part,assignment,lineId,expected+1,op,actor,worker,now,opening?0:now-last!.occurred_at,qty,reason,cmd,fingerprint);
+        occurred_at,credit_ms,quantity,reason,command_id,fingerprint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        root,part,assignment,lineId,expected+1,redo?last!.attempt+1:(last?.attempt??1),op,actor,worker,now,opening?0:now-last!.occurred_at,qty,reason,cmd,fingerprint);
       return receipt;
     });
     return history?transaction.deferred():transaction.immediate();

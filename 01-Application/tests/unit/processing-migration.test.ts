@@ -25,8 +25,22 @@ it('07.3 restores a schema-five backup, preserves prior tables and starts withou
   expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
   const report=await upgradeProcessing(f.settings,'test',5);
   expect(report).toMatchObject({schemaBefore:5,schemaAfter:6,restoredBackup:true,preservedTables:36,previousRowsPreserved:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(f.settings);
+  const c=openDatabase(f.settings);
   try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM treatment_events').get()).toEqual({n:0});}finally{c.close();}
   expect(await upgradeProcessing(f.settings,'test',5)).toEqual({schemaBefore:6,schemaAfter:6,result:'existing'});
+ }finally{f.cleanup();}
+});
+
+it('07.4 upgrades a populated intake from v6, restores the v6 backup and does not fabricate reviews',async()=>{
+ const f=createAccessTestRoot({schemaVersion:3});
+ try{
+  await seedVersionThreeStorage(f.settings);
+  const {migrateToTreatmentVersion}=await import('../../src/server/database/application-migrations');
+  migrateToTreatmentVersion(f.settings);
+  expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
+  expect(await upgradeProcessing(f.settings,'test',6)).toMatchObject({schemaBefore:6,schemaAfter:7,previousRowsPreserved:true,preservedTables:37,restoredBackup:true,foreignKeyViolations:0});
+  const c=openReadonlyAccessDatabase(f.settings);
+  try{expect(c.sqlite.prepare('SELECT COUNT(*) n FROM quality_events').get()).toEqual({n:0});}finally{c.close();}
+  expect(await upgradeProcessing(f.settings,'test',6)).toMatchObject({schemaBefore:7,schemaAfter:7,result:'existing'});
  }finally{f.cleanup();}
 });

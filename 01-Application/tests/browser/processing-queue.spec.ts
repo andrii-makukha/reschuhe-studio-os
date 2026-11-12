@@ -35,7 +35,8 @@ test('07.1: acceptance reaches a second employee, keeps the two AS and group sep
     expect(payload.lots.map(r=>r.assetNumber)).toEqual([b2c.intake.items[1]!.assetNumber,b2c.intake.items[0]!.assetNumber,null]);
     expect(payload.lots[2]).toMatchObject({quantity:30,unit:'pair',dueDate:null,state:'waiting'});
     for (const lot of payload.lots) {
-      expect(Object.keys(lot).sort()).toEqual(['treatments','part','version','assignee','mine','id','orderNumber','assetNumber','position','state','category','material','condition','observations','dueDate','unit','quantity','services'].sort());
+      expect(Object.keys(lot).sort()).toEqual(['quality','treatments','part','version','assignee','mine','id','orderNumber','assetNumber','position','state','category','material','condition','observations','dueDate','unit','quantity','services'].sort());
+      expect(lot.quality).toEqual({stage:'working',version:0,scopeKey:expect.stringMatching(/^[a-f0-9]{64}$/),canSubmit:false,selfReview:false,cycle:1,task:null});
       expect(lot.services).toEqual([{lineId:expect.any(String),nameDe:fields.nameDe,nameRu:fields.nameRu,descriptionDe:fields.descriptionDe,descriptionRu:fields.descriptionRu}]);
     }
     expect(new Set(payload.lots.map(l=>l.services[0]!.lineId)).size).toBe(3);

@@ -43,7 +43,7 @@ function History({lotId,lineId}:{lotId:string;lineId:string}){
   if(error)return <p role="alert">{m.queueTry}</p>;
   if(!loaded)return <p>{m.stateLoading}</p>;
   return <>{!facts.length&&<p>{m.workNoEvents}</p>}<ol className="queue-history">{facts.map(f=><li key={f.version}>
-    <strong>{labels[f.action]}</strong> · {formatDate(f.at,locale,{dateStyle:'short',timeStyle:'medium'})}
+    <strong>{labels[f.action]}</strong> · {m.qcAttempt} {f.attempt} · {formatDate(f.at,locale,{dateStyle:'short',timeStyle:'medium'})}
     <p>{f.performer}{(f.action==='pause'||f.action==='finish')&&' · '+duration(f.creditMs)}</p>
     {f.actor!==f.performer&&<p>{m.workRecordedBy} · {f.actor}</p>}{f.reason&&<p>{f.reason}</p>}
   </li>)}</ol>{more&&<Button variant="secondary" onClick={()=>setCursor(facts.at(-1)?.version)}>{m.qEarlier}</Button>}</>;
@@ -61,7 +61,7 @@ export function TreatmentCard({lot,service,observedAt}:{lot:QueueLot;service:Que
   const recovery=hasPermission('processing:pause-others');
   const locked=feedback==='pending'||feedback==='unknown';
   const state=work?.state??'waiting';
-  const labels={waiting:m.queueWaiting,running:m.workRunning,paused:m.workPaused,finished:m.workFinished};
+  const labels={redo:m.qcRework,waiting:m.queueWaiting,running:m.workRunning,paused:m.workPaused,finished:m.workFinished};
   const open=(mode:'history'|'pause'|'finish')=>{
     setReason('');setDialog({mode,version:work?.version??0,assignment:lot.version});
   };
@@ -71,12 +71,13 @@ export function TreatmentCard({lot,service,observedAt}:{lot:QueueLot;service:Que
     void send(body);setDialog(null);
   }
   return <section className="work-service" data-state={state} data-testid="work-service" data-line-id={service.lineId}>
-    <div className="work-heading"><strong>{name}</strong>{(lot.assignee||work)&&<span className="work-state"><i aria-hidden="true"/>{labels[state]}</span>}</div>
+    <div className="work-heading"><strong>{name}</strong>{(lot.assignee||work)&&<span className="work-state"><i aria-hidden="true"/>{labels[state]}{work&&work.attempt>1?' · '+m.qcAttempt+' '+work.attempt:''}</span>}</div>
     {description&&<p className="work-description">{description}</p>}
     {work&&work.workers.length>0&&<div className="work-clocks" aria-label={m.workTime}><small>{m.workTime}</small>
       {work.workers.map((worker,index)=><Clock key={index} worker={worker} observedAt={observedAt}/>)}</div>}
     {state==='paused'&&work?.reason&&<p className="work-pause-note">{m.workReason} · {work.reason}</p>}
     <div className="queue-actions">
+      {mine&&state==='redo'&&<Button disabled={locked} onClick={()=>submit('start')}>{m.qcStartRedo}</Button>}
       {mine&&state==='waiting'&&<Button disabled={locked} onClick={()=>submit('start')}>{m.workStart}</Button>}
       {(mine||recovery)&&state==='running'&&<Button variant="secondary" disabled={locked} onClick={()=>open('pause')}>{m.workPause}</Button>}
       {mine&&state==='paused'&&<Button disabled={locked} onClick={()=>submit('resume')}>{m.workResume}</Button>}

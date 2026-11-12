@@ -8,6 +8,7 @@ import { initialQueueQuery, queueDueFilters, type QueueLot, type QueueQuery } fr
 import { useQueue } from './use-queue';
 import {useResponsibility} from './responsibility-provider';
 import { TreatmentCard } from './treatment-card';
+import {QualityCard} from './quality-card';
 import {LotControls} from './lot-controls';
 import { BatchCast } from './batch-cast';
 import './queue.css';
@@ -21,6 +22,7 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
+    <QualityCard lot={lot}/>
     <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
       <TreatmentCard lot={lot} service={service} observedAt={observedAt}/>
     </li>)}</ul>

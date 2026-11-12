@@ -35,3 +35,12 @@
 }
 @keyframes work-light {50%{transform:scale(.72)}}
 @media (prefers-reduced-motion:reduce) {[data-state="running"] .work-state i{animation:none}}
+.qc-card{margin-block:1rem;border:1px solid var(--rs-os-color-border);border-radius:.9rem;overflow:hidden}
+.qc-sheet{padding:clamp(.9rem,2vw,1.4rem);border-inline-start:4px solid #59816e}
+.qc-sheet h4{font:italic 400 clamp(1.4rem,2.7vw,2.2rem)/1.18 Georgia,serif;margin:.35rem 0 .65rem}
+.qc-card[data-stage=rework] .qc-sheet{background:#f8efdb;color:#24382b;border-color:#b08a45}
+.qc-card[data-stage=rework] .eyebrow,.qc-card[data-stage=rework] dt{color:#526045}
+.qc-sheet dl{display:grid;gap:.15rem}.qc-sheet dt{font-size:.8rem;font-weight:650;margin-top:.7rem}.qc-sheet dd{margin:0;overflow-wrap:anywhere}
+.qc-form{display:grid;gap:.85rem;margin-top:1rem}.qc-form fieldset{display:grid;gap:.15rem;padding:.6rem;border:1px solid var(--rs-os-color-border);border-radius:.6rem}
+.qc-form fieldset label{display:flex;align-items:center;gap:.55rem;min-height:44px}.qc-form ul{padding-inline-start:1.3rem}
+@media(prefers-reduced-motion:no-preference){.qc-sheet{animation:work-open var(--rs-os-motion-panel) var(--rs-os-motion-enter-easing)}}

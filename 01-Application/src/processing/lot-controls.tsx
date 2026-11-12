@@ -49,7 +49,7 @@ export function LotControls({lot}:{lot:QueueLot}){
  const label:Partial<Record<LotAction,string>>={claim:m.qClaim,assign:m.qAssign,transfer:m.qTransfer,split:m.qSplit};
  return <div className="queue-actions">
  {lot.state==='waiting'&&hasPermission('processing:claim')&&<Button disabled={locked} onClick={()=>void send({action:'claim',lotId:lot.id,expectedVersion:lot.version,commandId:crypto.randomUUID()})}>{label.claim}</Button>}
- {(['assign','transfer','split'] as const).filter(action=>hasPermission(`processing:${action}`)&&(action==='transfer'?lot.state==='assigned':lot.state==='waiting')&&(action!=='split'||!lot.assetNumber&&!lot.part&&lot.quantity>1)).map(action=><Button key={action} disabled={locked||(action==='transfer'&&running)} title={action==='transfer'&&running?m.workPauseRequired:undefined} variant="secondary"  onClick={()=>open(action)}>{label[action]}</Button>)}
+ {(['assign','transfer','split'] as const).filter(action=>hasPermission(`processing:${action}`)&&(action==='transfer'?lot.state==='assigned'&&!['ready','review'].includes(lot.quality.stage):lot.state==='waiting')&&(action!=='split'||!lot.assetNumber&&!lot.part&&lot.quantity>1)).map(action=><Button key={action} disabled={locked||(action==='transfer'&&running)} title={action==='transfer'&&running?m.workPauseRequired:undefined} variant="secondary"  onClick={()=>open(action)}>{label[action]}</Button>)}
  {(lot.version>0||lot.part>0)&&<Button variant="ghost" onClick={()=>open('history')}>{m.qHistory}</Button>}
  {editor&&<Editor lot={editor.lot} mode={editor.mode} close={()=>setEditor(null)}/>}
  </div>;
