@@ -46,7 +46,7 @@ test("every workspace has a direct route, a single shell and correct current nav
     expect(response?.status()).toBe(200);
     await expect(page.getByTestId("app-shell")).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "processing" ? german.queueTitle : german[workspace.titleKey], exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
   }
   await page.goto("/orders");
@@ -203,6 +203,8 @@ test("empty customer history, filtered empty result and planned module remain di
   await entry(page, "/customers/demo-customer-002").click();
   await expect(page.getByText(german.emptyTitle, { exact: true })).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL(/\/customers$/);
+  await expect(page.getByRole("heading", { level: 1, name: german.navCustomers, exact: true })).toBeVisible();
   await page.getByTestId("customer-search").fill("does-not-match-any-demo-customer");
   await expect(page.getByTestId("filtered-empty")).toBeVisible();
   await expect(page.getByText(german.noResultsTitle, { exact: true })).toBeVisible();
@@ -316,7 +318,7 @@ test("navigation dialog stays readable and keyboard accessible across the deskto
   await expect(dialog).toBeVisible();
   await page.setViewportSize({ width: 1512, height: 982 });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(6, 78, 59)");
+  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(210, 235, 219)");
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
   const orders = dialog.getByRole("link", { name: german.navOrders, exact: true });

@@ -1,27 +1,27 @@
 /* One operational motion system: primitives → purpose → component. */
 :root {
-  --rs-os-motion-duration-100: 100ms;
+  --rs-os-motion-duration-120: 120ms;
   --rs-os-motion-duration-140: 140ms;
-  --rs-os-motion-duration-200: 200ms;
-  --rs-os-motion-duration-240: 240ms;
+  --rs-os-motion-duration-300: 300ms;
+  --rs-os-motion-duration-400: 400ms;
   --rs-os-motion-distance-4: 4px;
   --rs-os-motion-distance-6: 6px;
-  --rs-os-motion-curve-settle: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --rs-os-motion-curve-settle: cubic-bezier(0.35, 0, 0.22, 1);
   --rs-os-motion-curve-direct: cubic-bezier(0.2, 0, 0.2, 1);
 
   --rs-os-motion-feedback: var(--rs-os-motion-duration-140);
-  --rs-os-motion-panel: var(--rs-os-motion-duration-200);
-  --rs-os-motion-enter-duration: var(--rs-os-motion-duration-200);
+  --rs-os-motion-panel: var(--rs-os-motion-duration-300);
+  --rs-os-motion-enter-duration: var(--rs-os-motion-duration-300);
   --rs-os-motion-exit-duration: var(--rs-os-motion-duration-140);
-  --rs-os-motion-workspace-duration: var(--rs-os-motion-duration-240);
+  --rs-os-motion-workspace-duration: var(--rs-os-motion-duration-400);
   --rs-os-motion-enter-easing: var(--rs-os-motion-curve-settle);
   --rs-os-motion-feedback-easing: var(--rs-os-motion-curve-direct);
 
   --rs-os-dialog-motion-duration: var(--rs-os-motion-enter-duration);
   --rs-os-dialog-motion-distance: var(--rs-os-motion-distance-6);
   --rs-os-workspace-motion-duration: var(--rs-os-motion-workspace-duration);
-  --rs-os-workspace-motion-distance: var(--rs-os-motion-distance-4);
+  --rs-os-workspace-motion-distance: var(--rs-os-motion-distance-6);
   --rs-os-confirmation-motion-duration: var(--rs-os-motion-duration-140);
   --rs-os-navigation-motion-duration: var(--rs-os-motion-duration-140);
-  --rs-os-control-motion-duration: var(--rs-os-motion-duration-100);
+  --rs-os-control-motion-duration: var(--rs-os-motion-duration-120);
 }

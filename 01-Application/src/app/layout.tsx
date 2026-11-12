@@ -11,6 +11,7 @@ import { ApplicationShell } from "@/components/application-shell";
 import { AccessProvider, AccessWorkspaceBoundary } from "@/staff-access/access-provider";
 import { getSystemStatus } from "@/server/system/system-status";
 import "./globals.css";
+import "@/atelier/atelier.css";
 
 const onest = localFont({
   src: "../../public/fonts/Onest-Variable.ttf",

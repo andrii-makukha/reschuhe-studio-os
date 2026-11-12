@@ -9,12 +9,13 @@ import { useQueue } from './use-queue';
 import {useResponsibility} from './responsibility-provider';
 import { TreatmentCard } from './treatment-card';
 import {LotControls} from './lot-controls';
+import { BatchCast } from './batch-cast';
 import './queue.css';
 
 function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observedAt:number }) {
   const { messages:m, locale } = useLocalization();
   const format = lot.unit === 'pair' ? formatPairQuantity : formatPieceQuantity;
-  return <li className="queue-lot" data-testid="queue-lot" data-lot-id={lot.id}><article>
+  return <li className="queue-lot" data-testid="queue-lot" data-lot-id={lot.id}><article id={'queue-lot-'+lot.id} tabIndex={-1}>
     <header><div><p className="eyebrow">{lot.orderNumber} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
       <h3>{lot.assetNumber ?? m.orderGroupNoAsset}</h3></div><Badge tone={lot.assignee?'success':'neutral'}>{lot.assignee?m.queueAssigned+' · '+lot.assignee:m.queueWaiting}</Badge></header>
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
@@ -42,6 +43,7 @@ export function ProcessingQueue() {
   const reset = () => { setSearch(''); setFilter(initialQueueQuery); };
   if (!permitted) return <StatePanel kind="error" title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
   return <><PageHeader title={m.queueTitle} eyebrow={m.navProcessing} description={m.queueIntro}/>
+    <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
       <div className="queue-scopes" role="group" aria-label={m.queueTitle}>{(['all','available','mine'] as const).map(scope=><Button key={scope} variant={scope===filter.scope?'primary':'secondary'} aria-pressed={scope===filter.scope} onClick={()=>setFilter({...filter,scope,offset:0})}>{scope==='mine'?m.qMine:scope==='available'?m.qAvailable:m.filterAll}</Button>)}</div>
       {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}

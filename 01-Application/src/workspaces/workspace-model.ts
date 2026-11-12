@@ -21,7 +21,7 @@ export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freez
   { id: "invoices", path: "/invoices", titleKey: "navInvoices", groupKey: "groupAdministration", availability: "planned" },
   { id: "communication", path: "/communication", titleKey: "navCommunication", groupKey: "groupAdministration", availability: "planned" },
   { id: "finance", path: "/finance", titleKey: "navFinance", groupKey: "groupAdministration", availability: "planned" },
-  { id: "reports", path: "/reports", titleKey: "navReports", groupKey: "groupAdministration", availability: "planned" },
+  { id: "reports", path: "/reports", titleKey: "navReports", groupKey: "groupAdministration", availability: "demo" },
   { id: "settings", path: "/settings", titleKey: "navSettings", groupKey: "groupAdministration", availability: "available" },
 ] satisfies WorkspaceDefinition[]).map((definition) => Object.freeze(definition)));
 

@@ -1,0 +1,47 @@
+{
+  "browserRuns": [
+    "atelier-release",
+    "atelier-final-foundation"
+  ],
+  "unit": 297,
+  "results": [
+    {
+      "engine": "chromium",
+      "tested": {
+        "customers": 25,
+        "orders": 21,
+        "pricing-http": 10,
+        "pricing-ui": 19,
+        "processing": 3,
+        "responsibility": 2,
+        "treatment": 1,
+        "branding": 8,
+        "access": 22,
+        "foundation and atelier": 21
+      },
+      "passedDistinct": 132,
+      "skipped": 0,
+      "failed": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "tested": {
+        "customers": 25,
+        "orders": 21,
+        "pricing-http": 10,
+        "pricing-ui": 19,
+        "processing": 3,
+        "responsibility": 2,
+        "treatment": 1,
+        "branding": 8,
+        "access": 22,
+        "foundation and atelier": 21
+      },
+      "passedDistinct": 132,
+      "skipped": 0,
+      "failed": 0,
+      "flaky": 0
+    }
+  ]
+}

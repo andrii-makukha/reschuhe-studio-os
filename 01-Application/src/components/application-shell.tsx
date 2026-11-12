@@ -47,7 +47,12 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pathname !== previousPath.current) {
       previousPath.current = pathname;
-      const frame = requestAnimationFrame(() => document.getElementById("page-heading")?.focus({ preventScroll: true }));
+      const frame = requestAnimationFrame(() => {
+        // A fast user can already be typing when the next navigation frame arrives.
+        const active = document.activeElement;
+        if (active?.matches("input, textarea, select, [contenteditable=true]") && active.closest("#main-content")) return;
+        document.getElementById("page-heading")?.focus({ preventScroll: true });
+      });
       return () => cancelAnimationFrame(frame);
     }
   }, [pathname]);
