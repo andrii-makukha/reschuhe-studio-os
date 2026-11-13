@@ -13,8 +13,8 @@ export const shiftHead = effectiveHead;
 export function daySummary(db: Sqlite, employee: string, date: string, now: number): ShiftDay {
   const [from, until] = dayBounds(date), to=Math.min(until,now);
   const effective='SELECT * FROM ('+attendanceFacts+')';
-  const previous=one<AttendanceFact>(db,effective+' WHERE at<? ORDER BY version DESC LIMIT 1',employee,from);
-  const rows=many<AttendanceFact>(db,effective+' WHERE at>=? AND at<? AND at<=? ORDER BY version',employee,from,until,now);
+  const previous=one<AttendanceFact>(db,effective+' WHERE at<? ORDER BY version DESC,position DESC LIMIT 1',employee,from);
+  const rows=many<AttendanceFact>(db,effective+' WHERE at>=? AND at<? AND at<=? ORDER BY version,position',employee,from,until,now);
   const intervals:ShiftInterval[]=[];
   const shiftKeys=new Set<number>();
   let fact=previous, workMs=0, breakMs=0;
@@ -28,18 +28,18 @@ export function daySummary(db: Sqlite, employee: string, date: string, now: numb
   }
   for (const next of rows) { shiftKeys.add(next.first); add(next.at,false); fact=next; }
   // A past day's slice can still belong to a forgotten, unclosed interval. Look for its actual successor.
-  const open=!!fact && stateAfter(fact.action)!=='off' && !one(db,'SELECT 1 FROM shift_events WHERE employee_id=? AND version=?',employee,fact.version+1);
+  const open=!!fact && stateAfter(fact.action)!=='off' && !one(db,'SELECT 1 FROM effective_shift_marks WHERE employee_id=? AND (version,position)>(?,?) LIMIT 1',employee,fact.version,fact.position);
   if (to>=from) add(to,open);
   const shifts=Array.from(shiftKeys).sort((a,b)=>a-b).map(first=>targetOf(shiftFacts(db,employee,first))!);
   return {date,workMs,breakMs,intervals,open,shifts};
 }
 function teamNow(db: Sqlite): ShiftMember[] {
-  const members=many<ShiftMember & {first:number}>(db,`SELECT a.id,a.display_name name,a.active,h.shift_start first,
-    CASE h.kind WHEN 'break' THEN 'onBreak' ELSE 'working' END state,first.occurred_at start,h.occurred_at since
-    FROM employee_accounts a JOIN shift_events h ON h.employee_id=a.id
-      AND h.version=(SELECT max(version) FROM shift_events WHERE employee_id=a.id)
-    JOIN shift_events first ON first.employee_id=h.employee_id AND first.version=h.shift_start
-    WHERE h.kind<>'end' ORDER BY h.kind='break',a.display_name,a.id`);
+  const members=many<ShiftMember & {first:number}>(db,`SELECT a.id,a.display_name name,a.active,h.first,
+    CASE h.action WHEN 'break' THEN 'onBreak' ELSE 'working' END state,first.at start,h.at since
+    FROM employee_accounts a JOIN effective_shift_marks h ON h.employee_id=a.id
+      AND (h.version,h.position)=(SELECT version,position FROM effective_shift_marks WHERE employee_id=a.id ORDER BY version DESC,position DESC LIMIT 1)
+    JOIN effective_shift_marks first ON first.employee_id=h.employee_id AND first.first=h.first AND first.action='start'
+    WHERE h.action<>'end' ORDER BY h.action='break',a.display_name,a.id`);
   return members.map(({first,...member})=>member.active?member:{...member,correctionTarget:targetOf(shiftFacts(db,member.id,first))!});
 }
 export function shiftView(db: Sqlite, employee: string, date: string, now: number, team: boolean): ShiftView {

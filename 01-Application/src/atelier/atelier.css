@@ -165,3 +165,18 @@ th{background:#19372b}tbody tr:hover{background:#294a3b}
 .atelier-object>g[data-facet-state=review]{filter:brightness(1.15) saturate(.5)}
 .atelier-object>g[data-facet-state=ready]{filter:brightness(1.18) saturate(1.55)}
 .atelier-lots [data-phase=rework] i{background:#e6bd7c}.atelier-lots [data-phase=review] i{background:#d3dde0}.atelier-lots [data-phase=ready] i{background:#94dda9}
+
+/* Atelier sole: contact and ambient shadows stay on the bench as the glass turns. */
+.atelier-optic { position:relative; isolation:isolate; --sole-x:0; --sole-y:0; --sole-lift:0px; }
+.atelier-ground { grid-area:1/1; position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; }
+.atelier-ground::before,.atelier-ground::after { content:""; position:absolute; left:50%; top:59%; width:72%; height:22%; border-radius:50%; }
+.atelier-ground::before { background:radial-gradient(ellipse,#030f0ce3 4%,#0618108c 43%,transparent 72%);
+ transform:translate(calc(-50% - 6px * var(--sole-x)),calc(-34% - var(--sole-lift) * .5)) rotate(-18deg); }
+.atelier-ground::after { top:61%; width:61%; height:8%; background:radial-gradient(ellipse,#87b99b39,transparent 69%);
+ transform:translate(calc(-42% + 5px * var(--sole-x)),-20%) rotate(-18deg); }
+.atelier-sole-canvas { grid-area:1/1; width:100%; height:100%; position:absolute; inset:0; pointer-events:none; opacity:0; }
+.atelier-optic[data-renderer=mesh] .atelier-sole-canvas { opacity:1; }
+.atelier-optic[data-renderer=mesh] .atelier-glass .atelier-object { opacity:0; }
+.atelier-optic[data-renderer=plates] .atelier-glass { transform:perspective(640px) rotateX(calc(var(--sole-y) * -4deg)) rotateY(calc(var(--sole-x) * 8deg)) scaleX(1.055); }
+.atelier-theatre .atelier-glass { grid-area:1/1; }
+@media (prefers-reduced-motion:reduce) { .atelier-optic[data-renderer=plates] .atelier-glass {transform:scaleX(1.055);} }

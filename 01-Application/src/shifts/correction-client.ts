@@ -61,7 +61,7 @@ export function useCorrections(scope:CorrectionQuery, history:boolean, before:nu
     }catch(e){
       if(signal.aborted)return false;
       const code=e instanceof Error?e.message:'UNKNOWN';
-      if(['INVALID_INPUT','CONFLICT','INVALID_END','SELF_REVIEW','NOT_AVAILABLE','SHIFT_OVERLAP','SERVICE_OVERLAP','ACTIVE_SERVICE','CLOCK_CONFLICT','CORRECTION_PENDING'].includes(code)){
+      if(['INVALID_INPUT','CONFLICT','INVALID_END','INVALID_INTERVAL','SELF_REVIEW','NOT_AVAILABLE','SHIFT_OVERLAP','SERVICE_OVERLAP','ACTIVE_SERVICE','CLOCK_CONFLICT','CORRECTION_PENDING'].includes(code)){
         pending.current=null;setNotice(code);reload();
       }else if(code!=='PRIVATE')setNotice('UNKNOWN');
       return false;

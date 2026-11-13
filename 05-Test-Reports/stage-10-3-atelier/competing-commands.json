@@ -1,0 +1,13 @@
+{
+  "processes": 2,
+  "simultaneous": [
+    "approve continuing break",
+    "start next order service"
+  ],
+  "committed": 1,
+  "winner": "approval",
+  "rejectedWith": "SHIFT_REQUIRED",
+  "effectiveAttendance": "onBreak",
+  "workerServiceEvents": 0,
+  "overlappingWork": false
+}

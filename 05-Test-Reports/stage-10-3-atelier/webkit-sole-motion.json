@@ -1,0 +1,10 @@
+{
+  "engine": "webkit",
+  "renderer": "mesh",
+  "facets": 30,
+  "changedByPointer": 0.32247084115844615,
+  "changedByAngle": 0.329156370465553,
+  "pauseHeld": true,
+  "reducedMotionNeutral": true,
+  "testedNoWebGL": true
+}

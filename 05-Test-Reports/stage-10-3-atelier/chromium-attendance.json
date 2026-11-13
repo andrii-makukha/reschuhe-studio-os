@@ -1,0 +1,25 @@
+{
+  "engine": "chromium",
+  "service": [
+    "10:00",
+    "10:20"
+  ],
+  "blockedBreak": [
+    "10:10",
+    "10:30"
+  ],
+  "allowedBreakOnBoundary": [
+    "10:20",
+    "10:50"
+  ],
+  "approvedArrival": "08:45",
+  "finalBreak": [
+    "10:25",
+    "10:50"
+  ],
+  "workMinutes": 470,
+  "breakMinutes": 25,
+  "workerApprovalHTTP": 403,
+  "rejectedRemovalKeptBreak": true,
+  "restored": true
+}

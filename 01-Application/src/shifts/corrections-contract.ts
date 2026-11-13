@@ -1,3 +1,4 @@
+import type { AmendmentDetails, ShiftBreak } from './amendment-contract';
 import type { ShiftFact } from './shift-contract';
 export interface CorrectableShift {
   first: number;
@@ -5,11 +6,13 @@ export interface CorrectableShift {
   start: number;
   end: number | null;
   earliestEnd: number;
+  breaks: ShiftBreak[];
   revision: number;
 }
 export type CorrectionStatus = 'pending' | 'approved' | 'rejected';
 export interface CorrectionTotals { workMs: number; breakMs: number }
 export interface ShiftCorrection {
+  amendment?: AmendmentDetails;
   id: number;
   referenceDate: string;
   employee: string;

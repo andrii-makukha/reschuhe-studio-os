@@ -30,6 +30,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
+  {scope:'amendments',files:['tests/browser/shift-amendments.spec.ts']},
   {scope:'corrections',files:['tests/browser/shift-corrections.spec.ts']},
   {scope:'shifts',files:['tests/browser/shifts.spec.ts']},
   {scope:'aftercare',files:['tests/browser/aftercare-workspace.spec.ts']},
@@ -56,7 +57,7 @@ try{
       credentials.owner={login:owner.login,password,id:owner.id};
       const administrator=await service.login(credentials.owner);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
-      if(['responsibility','treatment','quality','shifts'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(['responsibility','treatment','quality','shifts','amendments'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
@@ -74,6 +75,10 @@ try{
           const session=await fixtureAuth.login({login:employee.login,password:employee.password});
           shiftAction(fixture.settings,instance,session.token,{action:'start',expectedVersion:0,commandId:randomUUID()},start);
         }
+      }
+      if(scope==='amendments'||forwarded.some(arg=>arg.includes('shift-amendments.spec'))){
+        const {seedAmendmentOrder}=await import('../tests/support/amendment-order');
+        await seedAmendmentOrder(fixture.settings,credentials);
       }
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});

@@ -1,0 +1,10 @@
+{
+  "engine": "chromium",
+  "renderer": "mesh",
+  "facets": 30,
+  "changedByPointer": 0.32467628743698723,
+  "changedByAngle": 0.32959375308886035,
+  "pauseHeld": true,
+  "reducedMotionNeutral": true,
+  "testedNoWebGL": true
+}

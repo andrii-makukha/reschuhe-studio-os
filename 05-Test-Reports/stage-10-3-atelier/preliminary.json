@@ -1,0 +1,32 @@
+{
+  "firstRun": {
+    "chromium": {
+      "passed": 3,
+      "failed": 1
+    },
+    "webkit": {
+      "passed": 2,
+      "failed": 2
+    }
+  },
+  "firstFindings": [
+    "fallback test tried to scroll a pre-hydration element in both engines",
+    "WebKit session read during navigation reported an error"
+  ],
+  "secondRun": {
+    "chromium": {
+      "passed": 5,
+      "failed": 0
+    },
+    "webkit": {
+      "passed": 4,
+      "failed": 1
+    }
+  },
+  "specificWebKitRecheckAfterChange": {
+    "webkit": {
+      "passed": 3,
+      "failed": 0
+    }
+  }
+}

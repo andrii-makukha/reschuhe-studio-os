@@ -179,3 +179,65 @@ it('rolls back a synthetic end and its version if storing the manager decision f
   expect(view(a.token,now)).toMatchObject({state:'working',version:1});
   correct(owner.token,approve,now+10);expect(view(a.token,now+10)).toMatchObject({state:'off',workMs:hour,version:2});
 });
+
+function amend(token:string,v:ShiftView,edit:import('../../src/shifts/amendment-contract').ShiftEdit,now:number){
+  const {first,last,revision}=v.day.shifts[0]!;
+  return correct(token,{action:'submit',target:{date:v.day.date,first,last,revision,edit},commandId:randomUUID(),reason:'TEST Zeitbuchung'},now) as CorrectionReceipt;
+}
+it('10.3 corrected open breaks drive roster, next clock command and end corrections while historical snapshots remain stable',async()=>{
+  const {a,owner}=await roster(),t=startTime,now=t+6*hour;
+  record(a.token,'start',0,t);record(a.token,'break',1,t+hour+1321);
+  const apply=(edit:import('../../src/shifts/amendment-contract').ShiftEdit,when=now)=>{
+    const req=amend(a.token,view(a.token,when),edit,when);
+    correct(owner.token,decide(req.id,'approve'),when);
+    return req.id;
+  };
+  apply({kind:'break',index:0,from:t+hour+1321,to:t+1.5*hour});
+  expect(view(a.token,now)).toMatchObject({state:'working',since:t+1.5*hour,breakMs:.5*hour-1321,version:2});
+  expect(view(owner.token,now,undefined,true).team?.[0]).toMatchObject({state:'working',since:t+1.5*hour});
+  const add=apply({kind:'break',index:null,from:t+5*hour,to:null});
+  expect(view(a.token,now)).toMatchObject({state:'onBreak',since:t+5*hour});
+  record(a.token,'resume',2,now+minute);
+  expect(view(a.token,now+minute)).toMatchObject({state:'working',version:3});
+  const end=submit(a.token,endTarget(view(a.token,now+2*minute),now+minute),now+2*minute);
+  correct(owner.token,decide(end.id,'approve'),now+2*minute);
+  const closed=view(a.token,now+3*minute);expect(closed.state).toBe('off');
+  const arrival=apply({kind:'arrival',at:t-15*minute},now+3*minute);
+  apply({kind:'remove-break',index:0},now+4*minute);
+  const current=view(a.token,now+4*minute);
+  expect(current).toMatchObject({start:t-15*minute,since:now+minute,breakMs:61*minute,version:4});
+  expect(current.day.intervals.filter(i=>i.state==='onBreak')).toHaveLength(1);
+  const history=(correct(a.token,{action:'list',scope:'mine',history:true},now+5*minute) as CorrectionPage).items;
+  expect(new Set(history.map(i=>i.id)).size).toBe(5);
+  expect(history.find(i=>i.id===end.id)?.marks.map(m=>m.action)).toEqual(['start','break','resume','break','resume']);
+  expect(history.find(i=>i.id===arrival)?.marks[0]!.at).toBe(t);
+  expect(history.find(i=>i.id===add)?.amendment?.afterMarks.at(-1)?.action).toBe('break');
+  const reader=openAccessDatabase(fixture.settings);
+  try{expect(reader.sqlite.prepare('SELECT version,kind FROM shift_events ORDER BY version').all()).toEqual([
+    {version:1,kind:'start'},{version:2,kind:'break'},{version:3,kind:'resume'},{version:4,kind:'end'}]);
+  }finally{reader.close();}
+});
+it('10.3 immutable proposals validate adjacent shifts, crossing breaks, stale decisions and exact retries',async()=>{
+  const {a,b,owner}=await roster(),t=startTime,n=t+10*hour;
+  record(a.token,'start',0,t);record(a.token,'break',1,t+2*hour);record(a.token,'resume',2,t+3*hour);record(a.token,'end',3,t+4*hour);
+  record(a.token,'start',4,t+5*hour);
+  const v=view(a.token,n),last=v.day.shifts[1]!;
+  const bad={date:v.day.date,first:last.first,last:last.last,revision:last.revision,edit:{kind:'arrival',at:t+3.5*hour}};
+  expect(()=>correct(a.token,{action:'preview',target:bad},n)).toThrow('SHIFT_OVERLAP');
+  expect(()=>amend(a.token,v,{kind:'break',index:null,from:t+hour,to:t+2.5*hour},n)).toThrow('INVALID_INTERVAL');
+  const cmd={action:'submit',target:{...bad,edit:{kind:'arrival',at:t+4.5*hour}},commandId:randomUUID(),reason:'TEST valid'};
+  const request=correct(a.token,cmd,n) as CorrectionReceipt;expect(correct(a.token,cmd,n+100)).toEqual(request);
+  expect(()=>correct(a.token,{...cmd,reason:'different'},n)).toThrow('CONFLICT');
+  expect(()=>correct(b.token,decide(request.id,'approve'),n)).toThrow('FORBIDDEN');
+  expect(()=>correct(a.token,{action:'submit',target:{first:last.first,last:last.last,revision:0,date:v.day.date,at:n-minute},reason:'TEST end',commandId:randomUUID()},n)).toThrow('CORRECTION_PENDING');
+  record(a.token,'break',5,n+minute);expect(()=>correct(owner.token,decide(request.id,'approve'),n+2*minute)).toThrow('CONFLICT');
+  const reject=decide(request.id,'reject','TEST Events changed');const receipt=correct(owner.token,reject,n+2*minute);
+  expect(correct(owner.token,reject,n+3*minute)).toEqual(receipt);
+});
+it('10.3 autumn repeated minutes, midnight slices and an approved arrival use the correct physical instant',async()=>{
+  const t=Date.parse('2026-10-24T21:30:00Z'),n=Date.parse('2026-10-25T04:00:00Z'),{a,owner}=await roster(t);
+  record(a.token,'start',0,t);record(a.token,'end',1,n);
+  const choices=berlinChoices('2026-10-25T02:30');const req=amend(a.token,view(a.token,n),{kind:'break',index:null,from:choices[0]!.at,to:choices[1]!.at},n);
+  correct(owner.token,decide(req.id,'approve'),n);
+  expect(view(a.token,n,'2026-10-25').day.breakMs).toBe(hour);expect(view(a.token,n,'2026-10-24').day.workMs).toBe(30*minute);
+});

@@ -90,6 +90,8 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   const preLoginLocale = useRef<AccessLocale>("de");
   const requestEpoch = useRef(0);
   const refreshSequence = useRef(0);
+  const sessionRead = useRef<AbortController | null>(null);
+  const pageInactive = useRef(false);
   const channel = useRef<BroadcastChannel | null>(null);
   const invalidationPending = useRef(false);
   const reloadAfterInvalidation = useRef(false);
@@ -129,14 +131,18 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   }, []);
 
   const refresh = useCallback(async () => {
-    if (invalidationPending.current) return;
+    if (invalidationPending.current || pageInactive.current) return;
     const logoutTicket = pendingLogout.current;
     if (logoutTicket) invalidationPending.current = true;
+    sessionRead.current?.abort();
+    const reader = new AbortController();
+    sessionRead.current = reader;
+    const readOptions = { signal: AbortSignal.any([reader.signal, AbortSignal.timeout(15_000)]) };
     const sequence = ++refreshSequence.current;
     const epoch = requestEpoch.current;
     const superseded = () => sequence !== refreshSequence.current || epoch !== requestEpoch.current || (!logoutTicket && invalidationPending.current);
     try {
-      let data = await fetchAccess<SessionState>("session");
+      let data = await fetchAccess<SessionState>("session", readOptions);
       if (superseded()) return;
       if (logoutTicket) {
         if (data.session?.contextId === logoutTicket.contextId) {
@@ -147,7 +153,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
             if (!(caught instanceof AccessRequestError) || !["UNAUTHENTICATED", "FORBIDDEN"].includes(caught.code)) throw caught;
           }
           if (superseded()) return;
-          data = await fetchAccess<SessionState>("session");
+          data = await fetchAccess<SessionState>("session", readOptions);
           if (superseded()) return;
         }
         if (data.session?.contextId === logoutTicket.contextId) throw new AccessRequestError("STORAGE_UNAVAILABLE", true);
@@ -196,6 +202,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       setError(accessErrorCode(caught));
       setStatus("unavailable");
     } finally {
+      if (sessionRead.current === reader) sessionRead.current = null;
       if (logoutTicket && pendingLogout.current === logoutTicket) invalidationPending.current = false;
     }
   }, [applySession, broadcast, invalidate, router]);
@@ -344,10 +351,15 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     };
     const pageShow = (event: PageTransitionEvent) => {
       if (disposed) return;
+      pageInactive.current = false;
       if (event.persisted) suspendForHistory();
       void refresh();
     };
-    const pageHide = () => { flushSync(suspendForHistory); };
+    const pageHide = () => {
+      pageInactive.current = true;
+      sessionRead.current?.abort();
+      flushSync(suspendForHistory);
+    };
     window.addEventListener("pagehide", pageHide);
     window.addEventListener("focus", focus);
     window.addEventListener("pageshow", pageShow);
@@ -361,7 +373,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       void refresh();
     });
     return () => {
-      disposed = true; refreshSequence.current += 1; clearTimeout(invalidationTimer);
+      disposed = true; refreshSequence.current += 1; sessionRead.current?.abort(); clearTimeout(invalidationTimer);
       window.removeEventListener("pagehide", pageHide);
       window.removeEventListener("focus", focus); window.removeEventListener("pageshow", pageShow);
       document.removeEventListener("visibilitychange", focus); window.clearInterval(poll);

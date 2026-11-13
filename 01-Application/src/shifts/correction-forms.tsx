@@ -9,17 +9,17 @@ import { berlinDate, berlinDayBounds } from './berlin-calendar';
 import { correctionTotals, berlinChoices, berlinWallTime, type CorrectableShift, type CorrectionPreview, type CorrectionTotals, type ShiftCorrection } from './corrections-contract';
 import type { useCorrections } from './correction-client';
 
-type Client=ReturnType<typeof useCorrections>;
+export type Client=ReturnType<typeof useCorrections>;
 export interface EditShift { shift:CorrectableShift; date:string; name:string; employee?:string }
 export const timestamp=(at:number,locale:Locale)=>formatDate(at,locale,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
 function hours(ms:number){const sec=Math.floor(Math.abs(ms)/1000);return [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':');}
 export function correctionNotice(code:string,m:Dictionary) {
   const messages:Record<string,string>={SENT:m.cxSent,DECIDED:m.cxRecorded,UNKNOWN:m.cxMissingAck,SELF_REVIEW:m.cxSelfNote,INVALID_INPUT:m.qInvalid,
-    SHIFT_OVERLAP:m.cxOverlap,SERVICE_OVERLAP:m.cxWork,ACTIVE_SERVICE:m.cxActive,INVALID_END:m.cxInvalid,CORRECTION_PENDING:m.cxExisting,
+    SHIFT_OVERLAP:m.cxOverlap,SERVICE_OVERLAP:m.amBlocked,INVALID_INTERVAL:m.amInvalid,ACTIVE_SERVICE:m.cxActive,INVALID_END:m.cxInvalid,CORRECTION_PENDING:m.cxExisting,
     CONFLICT:m.cxOther,NOT_AVAILABLE:m.cxOther,CLOCK_CONFLICT:m.shClockError};
   return messages[code]??m.cxMissingAck;
 }
-function Impact({before,after,at,day=false}:{before:CorrectionTotals;after:CorrectionTotals;at:number;day?:boolean}) {
+export function Impact({before,after,at,day=false}:{before:CorrectionTotals;after:CorrectionTotals;at:number;day?:boolean}) {
   const {messages:m,locale}=useLocalization(), delta=after.workMs-before.workMs;
   return <div className="shift-impact"><table><caption>{day?m.cxDay:m.cxShift} · {m.cxAsOf} {timestamp(at,locale)}</caption>
     <thead><tr><td/><th scope="col">{m.cxBefore}</th><th scope="col">{m.cxAfter}</th></tr></thead>
@@ -27,19 +27,19 @@ function Impact({before,after,at,day=false}:{before:CorrectionTotals;after:Corre
       <tr><th scope="row">{m.shPauseTime}</th><td>{hours(before.breakMs)}</td><td>{hours(after.breakMs)}</td></tr></tbody></table>
     <p>{m.cxChange} <strong>{delta>0?'+':delta<0?'−':''}{hours(delta)}</strong></p>{after.breakMs!==before.breakMs&&<p>{m.cxBreakDelta} <strong>{after.breakMs>before.breakMs?'+':'−'}{hours(after.breakMs-before.breakMs)}</strong></p>}</div>;
 }
-function CalendarImpact({marks,oldEnd,newEnd,requested,initialDate}:{marks:ShiftCorrection['marks'];oldEnd:number|null;newEnd:number;requested:number;initialDate:string}) {
+export function CalendarImpact({marks,afterMarks=marks,oldEnd,newEnd,requested,initialDate}:{afterMarks?:ShiftCorrection['marks'];marks:ShiftCorrection['marks'];oldEnd:number|null;newEnd:number;requested:number;initialDate:string}) {
   const {messages:m}=useLocalization(),[date,setDate]=useState(initialDate);
   const old=oldEnd??requested;
-  const first=berlinDate(marks[0]!.at),last=berlinDate(Math.max(old,newEnd));
+  const first=berlinDate(Math.min(marks[0]!.at,afterMarks[0]!.at)),last=berlinDate(Math.max(old,newEnd));
   if(first===last)return null;
   const bounds=berlinDayBounds(date);
   return <div className="shift-calendar-impact" data-testid="correction-day-impact">
     <FormField label={m.cxDay}>{id=><TextInput id={id} type="date" value={date} min={first} max={last}
       onChange={e=>{if(e.target.value&&e.target.validity.valid)setDate(e.target.value);}}/>}</FormField>
-    <Impact day before={correctionTotals(marks,old,bounds)} after={correctionTotals(marks,newEnd,bounds)} at={requested}/>
+    <Impact day before={correctionTotals(marks,old,bounds)} after={correctionTotals(afterMarks,newEnd,bounds)} at={requested}/>
   </div>;
 }
-function WriteStatus({client,close}:{client:Client;close:()=>void}) {
+export function WriteStatus({client,close}:{client:Client;close:()=>void}) {
   const {messages:m}=useLocalization();
   return <div role="status">{client.busy?m.qSaving:client.notice?correctionNotice(client.notice,m):null}
     {client.notice==='UNKNOWN'&&<Button variant="secondary" disabled={client.busy} onClick={async()=>{if(await client.retry())close();}}>{m.cxRetry}</Button>}</div>;
@@ -88,10 +88,11 @@ export function ReviewCorrection({row,canReview,client,close}:{row:ShiftCorrecti
     <p><strong>{row.employee}</strong> · {row.reason}</p>
     <p>{m.cxRequester} · {row.requester} · {timestamp(row.requestedAt,locale)}</p>
     <details><summary>{m.cxOrigin}</summary><ul>{row.marks.map((v,i)=><li key={i}>{labels[v.action]} · {timestamp(v.at,locale)}</li>)}</ul></details>
-    <p>{m.cxBefore} · {row.oldEnd===null?m.cxMissing:timestamp(row.oldEnd,locale)}</p>
-    <p><strong>{m.cxNewEnd}</strong> · {timestamp(row.proposedEnd,locale)}</p>
+    {row.amendment?<div><strong>{row.amendment.edit.kind==='arrival'?m.amArrival:row.amendment.edit.kind==='remove-break'?m.amRemove:row.amendment.edit.index===null?m.amNewBreak:m.amEditBreak}</strong>
+      <p>{m.amNewMarks}</p><ul>{row.amendment.afterMarks.map((v,i)=><li key={i}>{labels[v.action]} · {timestamp(v.at,locale)}</li>)}</ul></div>:<><p>{m.cxBefore} · {row.oldEnd===null?m.cxMissing:timestamp(row.oldEnd,locale)}</p>
+    <p><strong>{m.cxNewEnd}</strong> · {timestamp(row.proposedEnd,locale)}</p></>}
     <Impact before={row.before} after={row.after} at={row.requestedAt}/>
-    <CalendarImpact marks={row.marks} oldEnd={row.oldEnd} newEnd={row.proposedEnd} requested={row.requestedAt} initialDate={row.referenceDate}/>
+    <CalendarImpact marks={row.marks} afterMarks={row.amendment?.afterMarks} oldEnd={row.oldEnd} newEnd={row.proposedEnd} requested={row.requestedAt} initialDate={row.referenceDate}/>
     {!pending&&<p>{row.status==='approved'?m.cxApproved:m.cxRejected} · {m.cxDecided} · {row.reviewer} · {timestamp(row.decidedAt!,locale)}
       {row.selfReview?' · '+m.cxSelfLabel:''}{row.decisionNote?' · '+row.decisionNote:''}</p>}
     {review&&<div className="shift-correction-form">

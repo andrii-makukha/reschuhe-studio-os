@@ -1,0 +1,13 @@
+{
+  "capture": "Actual Chromium /operations, local synthetic employee",
+  "sourceFrameCount": 503,
+  "encodedPages": 210,
+  "distinctSelectedFrames": 210,
+  "presentationFrames": 210,
+  "presentationFps": 25,
+  "width": 520,
+  "height": 278,
+  "durationMs": 8400,
+  "renderer": "mesh",
+  "angleChanges": 2
+}

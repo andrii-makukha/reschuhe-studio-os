@@ -1,8 +1,9 @@
 "use client";
 
-import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocalization } from '@/localization/localization-provider';
 import { useReducedMotion } from '@/motion/motion-policy';
+import { SoleStage } from './sole-stage';
 import atlas from './glass-plates.json';
 
 export type CastPart = { id: string; quantity: number; state: 'waiting'|'running'|'paused'|'finished'|'ready'|'rework'|'review' };
@@ -56,6 +57,14 @@ export function AtelierScene({variant='studio',lead,accent,caption,children,part
   const {messages:m}=useLocalization();
   const reduced=useReducedMotion(),[paused,setPaused]=useState(false),[angle,setAngle]=useState<0|1>(0);
   const ref=useRef<HTMLElement>(null);
+  const materials=useMemo(()=>{
+    const owners=facetOwners(parts);
+    const states={waiting:0,running:1,paused:2,finished:3,rework:4,review:5,ready:6};
+    return Array.from({length:30},(_,i)=>{
+      const part=owners[i];const spread=part&&parts.length>1?parts.indexOf(part)/(parts.length-1)-.5:0;
+      return {state:part?states[part.state]:0,shift:-40*spread,strength:focus&&part?.id!==focus?0:1};
+    });
+  },[parts,focus]);
   useEffect(()=>{
     const el=ref.current;if(!el)return;
     let visible=true;
@@ -67,7 +76,7 @@ export function AtelierScene({variant='studio',lead,accent,caption,children,part
   return <section ref={ref} className={'atelier-scene atelier-'+variant} data-paused={paused||reduced} aria-label={lead+' '+accent}>
     <div className="atelier-story"><p className="atelier-edition"><i aria-hidden="true"/>{m.atelierEdition}</p>
       <h2>{lead} <em>{accent}</em></h2>{caption&&<p className="atelier-caption">{caption}</p>}{children}</div>
-    <div className="atelier-theatre"><div className="atelier-optic">{([0,1] as const).map(n=><Sculpture key={n} parts={parts} angle={n} focus={focus} visible={angle===n}/>)}</div>
+    <div className="atelier-theatre"><SoleStage angle={angle} paused={paused} reduced={reduced} plates={materials}>{([0,1] as const).map(n=><Sculpture key={n} parts={parts} angle={n} focus={focus} visible={angle===n}/>)}</SoleStage>
       <div className="atelier-instruments">{legend&&<small>{legend}</small>}
         <div>{!reduced&&<button type="button" aria-pressed={paused} aria-label={m.atelierPause} onClick={()=>setPaused(!paused)}><span aria-hidden="true">{paused?'▷':'Ⅱ'}</span></button>}
         <button type="button" aria-pressed={angle===1} onClick={()=>setAngle(angle===0?1:0)}><span aria-hidden="true">⟳</span> {m.atelierAngle}</button></div>

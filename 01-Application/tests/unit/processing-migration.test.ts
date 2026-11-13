@@ -108,11 +108,34 @@ it('11 upgrades a populated ten, verifies a restored backup and preserves the or
   const old=openDatabase(f.settings);
   try{old.sqlite.prepare("INSERT INTO shift_events VALUES(?,1,1,'start',?,?)").run(source.actorId,1000,'aaaaaaaa-bbbb-4444-8888-111111111111');}finally{old.close();}
   expect(await upgradeProcessing(f.settings,'test',10)).toMatchObject({schemaBefore:10,schemaAfter:11,preservedTables:47,restoredBackup:true,previousRowsPreserved:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(f.settings);
+  const c=openDatabase(f.settings);
   try{
    expect(c.sqlite.prepare('SELECT version,kind,occurred_at FROM shift_events').all()).toEqual([{version:1,kind:'start',occurred_at:1000}]);
    expect(c.sqlite.prepare('SELECT count(*) n FROM shift_corrections').get()).toEqual({n:0});
   }finally{c.close();}
   expect(await upgradeProcessing(f.settings,'test',10)).toEqual({schemaBefore:11,schemaAfter:11,result:'existing'});
+ }finally{f.cleanup();}
+});
+
+it('12 restores the previous database, preserves a version-11 pending departure and its real shift mark',async()=>{
+ const f=createAccessTestRoot({schemaVersion:3});
+ try{
+  const source=await seedVersionThreeStorage(f.settings);
+  const {migrateToCorrectionVersion}=await import('../../src/server/database/application-migrations');
+  migrateToCorrectionVersion(f.settings);const old=openDatabase(f.settings);
+  try{
+   old.sqlite.prepare("INSERT INTO shift_events VALUES(?,1,1,'start',1000,?)").run(source.actorId,'aaaaaaaa-bbbb-4444-8888-111111111111');
+   old.sqlite.prepare(`INSERT INTO shift_corrections(employee_id,requested_by,shift_start,last_version,prior_revision,reference_date,start_at,old_end,proposed_end,
+     reason,requested_at,command_id,fingerprint,before_work,before_break,after_work,after_break) VALUES(?,?,1,1,0,'2026-11-12',1000,NULL,60000,'TEST open',70000,?,?,69000,0,59000,0)`)
+    .run(source.actorId,source.actorId,'aaaaaaaa-bbbb-4444-8888-222222222222','a'.repeat(64));
+  }finally{old.close();}
+  expect(await upgradeProcessing(f.settings,'test',11)).toMatchObject({schemaBefore:11,schemaAfter:12,preservedTables:49,restoredBackup:true,previousRowsPreserved:true,foreignKeyViolations:0});
+  const db=openReadonlyAccessDatabase(f.settings);
+  try{
+   expect(db.sqlite.prepare('SELECT first,at,action,revision FROM effective_shift_marks').all()).toEqual([{first:1,at:1000,action:'start',revision:0}]);
+   expect(db.sqlite.prepare('SELECT old_end,proposed_end FROM shift_corrections').get()).toEqual({old_end:null,proposed_end:60000});
+   expect(db.sqlite.prepare('SELECT count(*) n FROM shift_amendments').get()).toEqual({n:0});
+  }finally{db.close();}
+  expect(await upgradeProcessing(f.settings,'test',11)).toEqual({schemaBefore:12,schemaAfter:12,result:'existing'});
  }finally{f.cleanup();}
 });

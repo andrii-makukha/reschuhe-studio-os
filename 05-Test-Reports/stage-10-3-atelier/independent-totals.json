@@ -1,0 +1,6 @@
+{
+  "independentMinuteByMinuteReconciliation": true,
+  "successiveApprovedChanges": 18,
+  "rawClockEvents": 2,
+  "matchedDailyAndShiftTotalsAtEveryChange": true
+}

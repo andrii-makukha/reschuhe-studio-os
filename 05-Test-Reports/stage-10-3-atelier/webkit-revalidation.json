@@ -1,0 +1,9 @@
+{
+  "engine": "webkit",
+  "pendingRequestBeforeWork": true,
+  "serviceStartedAfterSubmission": true,
+  "reviewBlockedWhileRunning": true,
+  "reviewBlockedAfterActualWork": true,
+  "persistedPauseMs": 0,
+  "managerRejected": true
+}

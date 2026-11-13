@@ -1,3 +1,5 @@
+import { writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
 import { expect, test } from '@playwright/test';
 import { signIn } from '../support/access-browser';
 import { german as de } from '../../src/localization/dictionaries/german';
@@ -84,4 +86,46 @@ test('weekly studio dashboard separates the live empty state from the two demo w
  await board.getByRole('combobox').selectOption('club');await expect(board.locator('.wk-detail header')).toContainText(ru.wkNoBase);
  await page.setViewportSize({width:320,height:780});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.getByRole('button',{name:ru.demoDisable}).click();await expect(board).toHaveCount(0);await expect(page.getByRole('heading',{name:ru.wkLiveTitle})).toBeVisible();
+});
+
+test('shared Atelier sole responds with depth and light, pauses, changes angle, and keeps a graphic when WebGL is unavailable',async({page,browser},info)=>{
+  test.setTimeout(65000);
+  await signIn(page,'processing');await page.setViewportSize({width:1280,height:820});await page.goto('/operations');
+  const scene=page.locator('.atelier-studio'),optic=scene.locator('.atelier-optic'),canvas=optic.locator('canvas');
+  await expect(optic).toHaveAttribute('data-renderer',/mesh|plates/);const renderer=await optic.getAttribute('data-renderer');
+  const box=(await optic.boundingBox())!,pose=()=>optic.evaluate(el=>Number((el as HTMLElement).style.getPropertyValue('--sole-x')));
+  await page.mouse.move(box.x+box.width*.1,box.y+box.height*.38);await expect.poll(pose).toBeLessThan(-.45);
+  const a=await optic.screenshot();await page.mouse.move(box.x+box.width*.9,box.y+box.height*.58);await expect.poll(pose).toBeGreaterThan(.45);
+  const b=await optic.screenshot({path:info.outputPath('atelier-pointer.png')});
+  async function changed(before:Buffer,after:Buffer){const l=await sharp(before).removeAlpha().raw().toBuffer(),r=await sharp(after).removeAlpha().raw().toBuffer();
+    let count=0;for(let i=0;i<l.length;i+=3)if(Math.max(Math.abs(l[i]!-r[i]!),Math.abs(l[i+1]!-r[i+1]!),Math.abs(l[i+2]!-r[i+2]!))>10)count++;
+    return count/(l.length/3);}
+  const moved=await changed(a,b);expect(moved).toBeGreaterThan(.015);
+  await scene.getByRole('button',{name:de.atelierPause}).click();
+  await expect(scene).toHaveAttribute('data-paused','true');await page.waitForTimeout(170);
+  const held=await optic.screenshot();await page.waitForTimeout(140);expect(await changed(held,await optic.screenshot())).toBeLessThan(.002);
+  await scene.getByRole('button',{name:de.atelierAngle}).focus();await page.keyboard.press('Enter');
+  await expect(scene.getByRole('button',{name:de.atelierAngle})).toHaveAttribute('aria-pressed','true');
+  await page.waitForTimeout(350);const angle=await changed(held,await optic.screenshot({path:info.outputPath('atelier-second-angle.png')}));
+  expect(angle).toBeGreaterThan(.03);
+  await page.emulateMedia({reducedMotion:'reduce'});await expect.poll(pose).toBe(0);
+  await expect(scene.getByRole('button',{name:de.atelierPause})).toHaveCount(0);
+  await expect(canvas).toHaveAttribute('aria-hidden','true');
+  const alt=await browser.newPage({baseURL:'http://127.0.0.1:4318',viewport:{width:390,height:844},reducedMotion:'reduce'});
+  try{
+    await alt.addInitScript(()=>{const get=HTMLCanvasElement.prototype.getContext;Object.defineProperty(HTMLCanvasElement.prototype,'getContext',{value:function(this:HTMLCanvasElement,...args:Parameters<typeof get>){return args[0]==='webgl'?null:Reflect.apply(get,this,args);}});});
+    await alt.goto('/login');await expect(alt.getByLabel(de.accessLogin,{exact:true})).toBeVisible();const fallback=alt.locator('.atelier-optic');
+    await fallback.scrollIntoViewIfNeeded();await expect(fallback).toHaveAttribute('data-renderer','plates');
+    await expect(fallback.locator('.atelier-glass[data-visible=true] .atelier-object > g')).toHaveCount(30);
+    await alt.getByRole('button',{name:de.atelierAngle}).click();await expect(alt.getByRole('button',{name:de.atelierAngle})).toHaveAttribute('aria-pressed','true');
+    await fallback.screenshot({path:info.outputPath('atelier-fallback.png')});
+    expect(await alt.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  } finally{await alt.close();}
+  await page.emulateMedia({reducedMotion:'no-preference'});await scene.getByRole('button',{name:de.atelierPause}).click();
+  if(renderer==='mesh'){
+    const lost=await canvas.evaluate(el=>{if(!(el instanceof HTMLCanvasElement))return false;const gl=el.getContext('webgl');const ext=gl?.getExtension('WEBGL_lose_context');if(!ext)return false;ext.loseContext();setTimeout(()=>ext.restoreContext(),650);return true;});
+    if(lost){await expect(optic).toHaveAttribute('data-renderer','plates');await expect(optic).toHaveAttribute('data-renderer','mesh',{timeout:6000});}
+  }
+  await writeFile(info.outputPath('sole-motion.json'),JSON.stringify({engine:info.project.name,renderer,facets:30,changedByPointer:moved,changedByAngle:angle,
+    pauseHeld:true,reducedMotionNeutral:true,testedNoWebGL:true},null,2)+'\n');
 });
