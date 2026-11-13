@@ -1,4 +1,6 @@
 "use client";
+import { useState } from 'react';
+import { VisitPhotos } from '@/passport/visit-gallery';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
 import { Badge, Button, FormField, PageHeader, Select, StatePanel, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
@@ -15,6 +17,7 @@ import './queue.css';
 
 function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observedAt:number }) {
   const { messages:m, locale } = useLocalization();
+  const [photos,setPhotos]=useState(false);
   const format = lot.unit === 'pair' ? formatPairQuantity : formatPieceQuantity;
   return <li className="queue-lot" data-testid="queue-lot" data-lot-id={lot.id}><article id={'queue-lot-'+lot.id} tabIndex={-1}>
     <header><div><p className="eyebrow">{lot.orderNumber} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
@@ -30,6 +33,8 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
     {(lot.condition || lot.observations) && <details><summary>{m.queueIntake}</summary>
       {lot.condition && <p><strong>{m.queueCondition}: </strong>{lot.condition}</p>}
       {lot.observations && <p><strong>{m.queueNotes}: </strong>{lot.observations}</p>}</details>}
+    {lot.assetNumber&&lot.mine&&lot.part===0&&<div className="pp-work-visit"><Button variant="secondary" aria-expanded={photos} onClick={()=>setPhotos(v=>!v)}>{photos?m.ppHide:m.ppPhotos}</Button>
+      {photos&&<VisitPhotos visit={lot.id} number={lot.orderNumber} desk={false}/>}</div>}
     <LotControls lot={lot}/>
   </article></li>;
 }

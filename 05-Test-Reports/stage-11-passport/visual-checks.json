@@ -1,0 +1,26 @@
+[
+  {
+    "engine": "chromium",
+    "external": 0,
+    "errors": 0,
+    "measured": {
+      "width": 390,
+      "content": 390,
+      "reduced": true,
+      "photoAnimation": "none"
+    },
+    "violations": []
+  },
+  {
+    "engine": "webkit",
+    "external": 0,
+    "errors": 0,
+    "measured": {
+      "width": 390,
+      "content": 390,
+      "reduced": true,
+      "photoAnimation": "none"
+    },
+    "violations": []
+  }
+]

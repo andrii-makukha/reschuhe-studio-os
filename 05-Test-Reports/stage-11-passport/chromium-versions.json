@@ -1,0 +1,9 @@
+{
+  "engine": "chromium",
+  "invalid": 400,
+  "rowsAfterInvalid": 0,
+  "duplicateEntries": 1,
+  "current": 1,
+  "history": 2,
+  "staleReplacement": 409
+}

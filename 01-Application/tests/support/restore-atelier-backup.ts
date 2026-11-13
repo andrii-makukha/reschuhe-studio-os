@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { getDataSettings } from '../../src/server/config/data-settings';
 import { ACCESS_ENVIRONMENT_FILENAME, assertPrivateAccessStorage, readAccessEnvironment } from '../../src/server/config/data-environment';
+import { copySnapshotPhotos, photoRoot } from '../../src/server/passport/photo-files';
 import { backupApplicationDatabase } from '../../src/server/database/access-backup';
 import { openReadonlyAccessDatabase } from '../../src/server/database/access-database';
 import { initializeStorageDirectories } from '../../src/server/storage/storage-service';
@@ -22,6 +23,7 @@ initializeStorageDirectories(target);
 fs.copyFileSync(backup.backupPath, target.databasePath, fs.constants.COPYFILE_EXCL);
 fs.copyFileSync(path.join(source.dataRoot, ACCESS_ENVIRONMENT_FILENAME), path.join(root, ACCESS_ENVIRONMENT_FILENAME), fs.constants.COPYFILE_EXCL);
 assert.equal(createHash('sha256').update(fs.readFileSync(target.databasePath)).digest('hex'), backup.sha256);
+assert.equal(copySnapshotPhotos(target.databasePath, backup.backupPath+'.photos', photoRoot(target)),backup.photoCount);
 const restored = openReadonlyAccessDatabase(target);
 try {
   assert.equal(restored.environment.datasetId, environment.datasetId);

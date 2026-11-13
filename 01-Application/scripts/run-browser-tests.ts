@@ -23,6 +23,7 @@ const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argume
 const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
   {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
+  {scope:'passports',files:['tests/browser/asset-passport.spec.ts']},
   {scope:'orders',files:['tests/browser/order-http.spec.ts','tests/browser/order-workspace.spec.ts']},
   {scope:'pricing-http',files:['tests/browser/pricing-http.spec.ts']},
   {scope:'pricing-ui',files:['tests/browser/pricing-workspace.spec.ts']},

@@ -23,6 +23,7 @@
     "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts",
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
     "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
+    "passports:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-passports.ts",
     "timesheets:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-timesheets.ts",
     "amendments:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-amendments.ts",
     "corrections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-corrections.ts",
@@ -45,7 +46,8 @@
     "pdf-lib": "1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "0.0.1"
+    "server-only": "0.0.1",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -59,7 +61,6 @@
     "@zxing/library": "0.23.0",
     "eslint": "10.12.0",
     "eslint-plugin-react-hooks": "7.1.1",
-    "sharp": "0.35.5",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

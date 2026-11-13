@@ -1,0 +1,17 @@
+[
+  {
+    "route": "gallery",
+    "filesTraced": 264,
+    "privateOrTestFiles": 0
+  },
+  {
+    "route": "photo",
+    "filesTraced": 264,
+    "privateOrTestFiles": 0
+  },
+  {
+    "route": "upload",
+    "filesTraced": 264,
+    "privateOrTestFiles": 0
+  }
+]

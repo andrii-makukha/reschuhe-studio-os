@@ -12,11 +12,13 @@ import {
 } from '../config/data-environment';
 import { assertNoSymbolicLinks, resolveStoragePath } from '../storage/storage-paths';
 import { DATABASE_BUSY_TIMEOUT_MS } from './database-connection';
+import { copySnapshotPhotos, photoRoot } from '../passport/photo-files';
 import { assertCompatibleApplicationSchema } from './application-migrations';
 
 export interface AccessBackupResult {
   readonly backupPath: string;
   readonly manifestPath: string;
+  readonly photoCount: number;
   readonly sha256: string;
   readonly schemaVersion: number;
   readonly datasetId: string | null;
@@ -112,9 +114,15 @@ export async function backupAccessDatabase(settings: DataSettings): Promise<Acce
     if (restoredVersion !== schemaVersion || await hashFile(restoredPath) !== sha256) {
       throw new AccessStorageError('STORAGE_UNAVAILABLE');
     }
+    const attachmentRoot = backupPath+'.photos';
+    const photoCount = copySnapshotPhotos(backupPath, photoRoot(settings), attachmentRoot);
+    if (copySnapshotPhotos(restoredPath, attachmentRoot, path.join(restoreRoot,'VisitPhotos')) !== photoCount) {
+      throw new AccessStorageError('STORAGE_UNAVAILABLE');
+    }
     const manifestPath = `${backupPath}.manifest.json`;
     const manifest = {
-      formatVersion: 1,
+      formatVersion: schemaVersion >= 14 ? 2 : 1,
+      ...(schemaVersion >= 14 ? {photos:{count:photoCount, folder:photoCount?basename+'.photos':null}} : {}),
       createdAt: new Date().toISOString(),
       datasetId: environment?.datasetId ?? null,
       environment: environment?.environment ?? 'development',
@@ -128,7 +136,7 @@ export async function backupAccessDatabase(settings: DataSettings): Promise<Acce
     const manifestDescriptor = fs.openSync(manifestPath, 'wx', 0o600);
     try { fs.writeFileSync(manifestDescriptor, `${JSON.stringify(manifest, null, 2)}\n`); fs.fsyncSync(manifestDescriptor); }
     finally { fs.closeSync(manifestDescriptor); }
-    return { backupPath, manifestPath, sha256, schemaVersion, datasetId: environment?.datasetId ?? null, restoreVerified: true };
+    return { backupPath, manifestPath, photoCount, sha256, schemaVersion, datasetId: environment?.datasetId ?? null, restoreVerified: true };
   } catch (error) { throw toAccessStorageError(error); }
   finally {
     source?.close();

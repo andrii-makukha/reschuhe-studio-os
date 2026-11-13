@@ -124,7 +124,7 @@ it('upgrades a populated schema 12 after verified restore, preserves its journal
     const old=openDatabase(previous.settings);
     try {old.sqlite.prepare("INSERT INTO shift_events VALUES(?,1,1,'start',1000,?)").run(source.actorId,randomUUID());} finally{old.close();}
     expect(await upgradeProcessing(previous.settings,'test',12)).toMatchObject({schemaBefore:12,schemaAfter:13,preservedTables:51,previousRowsPreserved:true,restoredBackup:true});
-    const db=openAccessDatabase(previous.settings);
+    const db=openDatabase(previous.settings);
     try {expect(db.sqlite.prepare('SELECT count(*) n FROM timesheet_approvals').get()).toEqual({n:0});
       expect(db.sqlite.prepare('SELECT at FROM effective_shift_marks').get()).toEqual({at:1000});}finally{db.close();}
     expect(await upgradeProcessing(previous.settings,'test',12)).toMatchObject({schemaAfter:13,result:'existing'});

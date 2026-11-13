@@ -1,0 +1,38 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "AS": "AS-000001",
+  "visits": [
+    {
+      "RS": "RS-2026-C-0001",
+      "tag": "T-000001-95",
+      "handover": "H-000001",
+      "condition": "TEST Kratzer an der Ferse",
+      "phases": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "RS": "RS-2026-C-0002",
+      "tag": "T-000002-92",
+      "condition": "TEST Neuer Abrieb an der Spitze",
+      "phases": [
+        "after",
+        "before"
+      ]
+    }
+  ],
+  "originalsCheckedAfterRestore": 4,
+  "displayAndThumbsCheckedAfterRestore": 8,
+  "mismatchedVisitStatus": 409,
+  "workerBeforeAssignment": 403,
+  "assignedWorkerCanView": true,
+  "workerOriginal": 403,
+  "workerAfterHandover": 403,
+  "technicalAdmin": 403,
+  "anonymous": 401,
+  "metadataStripped": true,
+  "syntheticImages": true,
+  "mobileWidth": 390
+}

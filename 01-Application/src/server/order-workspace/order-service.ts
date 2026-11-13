@@ -159,13 +159,13 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
   const fields=assetInput(input),pagination=v.page(input);
   return read(token,'assets:read',(db,scope)=>{
    scope(fields.kind);r.assetRow(db,fields.accountId,fields.kind,fields.id);
-   type VisitRow=r.ItemRow & {order_number:string;lifecycle:AssetVisit['lifecycle'];registered_at:number;tag:string|null;handover:string|null};
-   const rows=r.many<VisitRow>(db,`SELECT i.*,a.display_number asset_number,o.display_number order_number,o.lifecycle,o.registered_at,t.code tag,h.code handover
+   type VisitRow=r.ItemRow & {visit_id:string;order_number:string;lifecycle:AssetVisit['lifecycle'];registered_at:number;tag:string|null;handover:string|null};
+   const rows=r.many<VisitRow>(db,`SELECT i.*,w.id visit_id,a.display_number asset_number,o.display_number order_number,o.lifecycle,o.registered_at,t.code tag,h.code handover
     FROM work_lots w JOIN order_items i ON i.id=w.order_item_id AND i.order_id=w.order_id JOIN orders o ON o.id=w.order_id
     LEFT JOIN assets a ON a.id=w.asset_id LEFT JOIN pickup_tags t ON t.root_id=w.id AND t.part=0
     LEFT JOIN pickup_handovers h ON h.tag_id=t.id WHERE w.asset_id=? AND o.account_id=? AND o.kind=? AND o.lifecycle<>'Draft'
     ORDER BY o.registered_at DESC,t.id DESC,o.id DESC,i.id DESC LIMIT ? OFFSET ?`,fields.id,fields.accountId,fields.kind,pagination.limit+1,pagination.offset);
-   return page(rows.map((row):AssetVisit=>({orderId:row.order_id,orderNumber:row.order_number,lifecycle:row.lifecycle,
+   return page(rows.map((row):AssetVisit=>({visitId:row.visit_id,orderId:row.order_id,orderNumber:row.order_number,lifecycle:row.lifecycle,
     registeredAt:row.registered_at,tag:row.tag,handover:row.handover,item:r.itemView(row)})),pagination);
   });
  }
