@@ -25,7 +25,8 @@ export async function guardedPost(request: NextRequest,handle:(settings:DataSett
     if (!session) return response({ok:false,error:'UNAUTHENTICATED'},401);
     const csrf = request.headers.get('x-csrf-token');
     if (!csrf || !constantTimeTextEqual(csrf,session.csrfToken)) throw new AccessRequestError(403);
-    return response({ok:true,data:handle(getDataSettings(),launch.instanceId,token,input)},200);
+    const result = await handle(getDataSettings(),launch.instanceId,token,input);
+    return result instanceof NextResponse ? result : response({ok:true,data:result},200);
   } catch (error) { return failure(error); }
 }
 export function denyGet(request: NextRequest) {

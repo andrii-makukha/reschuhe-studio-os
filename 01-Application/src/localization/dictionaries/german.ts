@@ -1,4 +1,5 @@
 export const german = {
+  tsTitle: "Stundennachweis",
   amArrival: "Ankunft",
   amCorrect: "Ankunft oder Pause korrigieren",
   amType: "Welche Zeit soll korrigiert werden?",

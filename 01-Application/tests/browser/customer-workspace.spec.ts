@@ -34,7 +34,18 @@ test('persistent B2C flow keeps DE/RU input, commits optional fields and survive
   expect(new URL(page.url()).search).toBe('');expect(page.url()).not.toContain(encodeURIComponent(name));
   const number=await page.getByTestId('customer-number').innerText();await page.reload();await expect(page.getByTestId('customer-number')).toHaveText(number);await expect(page.getByTestId('customer-record')).toContainText(phone);
   await page.getByRole('button',{name:russian.germanLanguage,exact:true}).click();
-  await page.getByRole('button',{name:german.customerEditRecord,exact:true}).click();await field(page,'phone').fill('+49 (030) 555-0999');await save(page);
+  // A user can focus the phone field before the entry animation's first frame.
+  await page.evaluate(()=>{
+    const observer=new MutationObserver(()=>{
+      const phone=document.querySelector<HTMLInputElement>('[data-testid="customer-field-phone"]');
+      if(phone){observer.disconnect();phone.focus();}
+    });
+    observer.observe(document.body,{childList:true,subtree:true});
+  });
+  await page.getByRole('button',{name:german.customerEditRecord,exact:true}).click();
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await expect(field(page,'phone')).toBeFocused();
+  await field(page,'phone').fill('+49 (030) 555-0999');await save(page);
   await expect(page.getByTestId('customer-record')).toContainText('+49 (030) 555-0999');await expect(page.getByTestId('customer-number')).toHaveText(number);
   await capture(page,'b2c-card-de',info.project.name);
   const storage=await page.evaluate(()=>({local:Object.keys(localStorage),session:Object.keys(sessionStorage),text:JSON.stringify(localStorage)}));expect(storage.local.every(key=>key==='reschuhe-studio-os.locale')).toBe(true);expect(storage.session).toEqual([]);expect(storage.text).not.toContain(name);

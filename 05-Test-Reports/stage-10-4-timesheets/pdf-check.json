@@ -1,0 +1,38 @@
+[
+  {
+    "engine": "chromium",
+    "kind": "week",
+    "format": "A4",
+    "pages": 1,
+    "verifiedRows": 7,
+    "sizeBytes": 9353,
+    "sha256": "62fddfea4595e4fdcd5fb6b273f1fe7aca05eb073c69c4fa1ef8c8817bf92c0d"
+  },
+  {
+    "engine": "chromium",
+    "kind": "month",
+    "format": "A4",
+    "pages": 2,
+    "verifiedRows": 31,
+    "sizeBytes": 15643,
+    "sha256": "694ad5db3edd25391830e7638847a830ba51ca34b7381191828e597e6931f2ad"
+  },
+  {
+    "engine": "webkit",
+    "kind": "week",
+    "format": "A4",
+    "pages": 1,
+    "verifiedRows": 7,
+    "sizeBytes": 9356,
+    "sha256": "cfe8943d41d3f90e3235115a8ed759c5109cffffb466550121bcbdc4db055228"
+  },
+  {
+    "engine": "webkit",
+    "kind": "month",
+    "format": "A4",
+    "pages": 2,
+    "verifiedRows": 31,
+    "sizeBytes": 15642,
+    "sha256": "6bac9e9277a560c42fa0725ab1f50f799cba0b0a90395ac78b71bb72c4ab600a"
+  }
+]

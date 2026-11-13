@@ -102,7 +102,12 @@ function CustomerEditorPanel({ draft, title, close }: { draft: CustomerEditorDra
   const { messages } = useLocalization();
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
-    const frame = requestAnimationFrame(() => { if (!section.current) return; section.current.scrollIntoView({ block: "start", behavior: "auto" }); (section.current.querySelector<HTMLInputElement>("input:not(:disabled)") ?? section.current.querySelector<HTMLButtonElement>("button"))?.focus({ preventScroll: true }); });
+    const frame = requestAnimationFrame(() => {
+      const panel = section.current;
+      if (!panel || panel.contains(document.activeElement)) return;
+      panel.scrollIntoView({ block: "start", behavior: "auto" });
+      (panel.querySelector<HTMLInputElement>("input:not(:disabled)") ?? panel.querySelector<HTMLButtonElement>("button"))?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [draft.key, draft.version]);
   return <MotionRegion intent="panel" className="panel customer-editor-panel"><section ref={section} data-testid="customer-editor" aria-labelledby="customer-editor-heading"><div className="section-heading"><h2 id="customer-editor-heading">{title}</h2><Button variant="ghost" onClick={close} disabled={draft.command?.state === "submitting"}>{messages.close}</Button></div><EditorContent key={`${draft.key}:${draft.version ?? "new"}`} draft={draft} /></section></MotionRegion>;

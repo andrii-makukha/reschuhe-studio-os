@@ -1,0 +1,17 @@
+{
+  "scenario": "Guest enters via visible RU login, processing workspace, direct report denied",
+  "runs": [
+    {
+      "engine": "chromium",
+      "passed": 4,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "passed": 4,
+      "skipped": 0,
+      "flaky": 0
+    }
+  ]
+}

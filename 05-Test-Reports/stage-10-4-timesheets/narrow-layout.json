@@ -1,0 +1,77 @@
+{
+  "before": [
+    {
+      "engine": "chromium",
+      "layout": {
+        "scroll": 721,
+        "visible": 390,
+        "media": true,
+        "overflow": [
+          "TABLE.",
+          "THEAD.",
+          "TR.",
+          "TH.",
+          "TH.",
+          "TBODY.",
+          "TR.",
+          "TD.",
+          "TD.",
+          "TR."
+        ]
+      },
+      "axe": [],
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "layout": {
+        "scroll": 721,
+        "visible": 390,
+        "media": true,
+        "overflow": [
+          "TABLE.",
+          "THEAD.",
+          "TR.",
+          "TH.",
+          "TH.",
+          "TBODY.",
+          "TR.",
+          "TD.",
+          "TD.",
+          "TR."
+        ]
+      },
+      "axe": [],
+      "errors": []
+    }
+  ],
+  "after": [
+    {
+      "engine": "chromium",
+      "layout": {
+        "scroll": 390,
+        "visible": 390,
+        "media": true,
+        "overflow": []
+      },
+      "axe": [],
+      "errors": []
+    },
+    {
+      "engine": "webkit",
+      "layout": {
+        "scroll": 390,
+        "visible": 390,
+        "media": true,
+        "overflow": []
+      },
+      "axe": [],
+      "errors": []
+    }
+  ],
+  "axeScope": [
+    ".ts-toolbar",
+    ".ts-body"
+  ],
+  "testedWidth": 390
+}

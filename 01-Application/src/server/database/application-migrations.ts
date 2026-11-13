@@ -20,7 +20,8 @@ import { AFTERCARE_SCHEMA_SQL } from '../pickup/aftercare-schema';
 import { SHIFT_SCHEMA_SQL } from '../shifts/schema';
 import { CORRECTIONS_SCHEMA_SQL } from '../shifts/correction-schema';
 import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 12;
+import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
+export const CURRENT_DATABASE_SCHEMA_VERSION = 13;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -54,6 +55,7 @@ const versionEightSql = 'UPDATE application_metadata SET schema_version=8 WHERE 
 const versionNineSql = 'UPDATE application_metadata SET schema_version=9 WHERE singleton=1;' + AFTERCARE_SCHEMA_SQL;
 const versionTenSql = 'UPDATE application_metadata SET schema_version=10 WHERE singleton=1;' + SHIFT_SCHEMA_SQL;
 const versionElevenSql = 'UPDATE application_metadata SET schema_version=11 WHERE singleton=1;' + CORRECTIONS_SCHEMA_SQL;
+const versionThirteenSql = 'UPDATE application_metadata SET schema_version=13 WHERE singleton=1;' + TIMESHEET_SCHEMA_SQL;
 const versionTwelveSql = 'UPDATE application_metadata SET schema_version=12 WHERE singleton=1;' + AMENDMENT_SCHEMA_SQL;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
@@ -68,6 +70,7 @@ const migrations = [
   { version: 10, sql: versionTenSql, checksum: createHash('sha256').update(versionTenSql).digest('hex') },
   { version: 11, sql: versionElevenSql, checksum: createHash('sha256').update(versionElevenSql).digest('hex') },
   { version: 12, sql: versionTwelveSql, checksum: createHash('sha256').update(versionTwelveSql).digest('hex') },
+  { version: 13, sql: versionThirteenSql, checksum: createHash('sha256').update(versionThirteenSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -146,7 +149,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {

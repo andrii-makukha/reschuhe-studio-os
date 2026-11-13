@@ -11,7 +11,7 @@ import type { ShiftState, ShiftView } from './shift-contract';
 import { CorrectionsPanel } from './corrections-panel';
 import './shifts.css';
 
-const duration=(ms:number)=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
+import { sheetDuration as duration } from './timesheet-contract';
 function useTicker(received:number,active:boolean) {
   const [sample,setSample]=useState(0);
   useEffect(()=>{
@@ -43,11 +43,12 @@ function Clock() {
   const stateNames:Record<ShiftState,string>={working:m.shWorking,onBreak:m.shPaused,off:m.shOff};
   const feedback={saved:m.shSaved,unknown:m.shUnknown,clock:m.shClockError,conflict:m.shConflict,service:m.shActive};
   return <><PageHeader title={m.shTitle} description={m.shIntro}/>{!view?<p role="status">{m.shLoading}</p>:<>
+    <Link href="/shifts/timesheet" className="shift-timesheet-link">{m.tsTitle} <span aria-hidden="true">→</span></Link>
     <section className="panel shift-clock" aria-label={m.shMine} data-state={view.state} data-testid="shift-clock">
       <div className="shift-clock-head"><div><p className="eyebrow">{m.shMine}</p><h2><i aria-hidden="true"/>{stateNames[view.state]}</h2></div>
         <div className="shift-stamp">{view.start===null?m.shFirst:<>{view.state==='off'?m.shLast:m.shFrom} · {stamp(view.start)}{view.state==='off'&&view.since!==null?' – '+stamp(view.since):''}</>}</div></div>
       {view.state!=='off'&&view.start!==null&&new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(view.start)<view.today&&<p className="inline-notice">{m.shOlder}</p>}
-      <dl className="shift-measures"><div><dt>{m.shWork}</dt><dd>{duration(view.workMs+(view.state==='working'?elapsed:0))}</dd></div><div><dt>{m.shPauseTime}</dt><dd>{duration(view.breakMs+(view.state==='onBreak'?elapsed:0))}</dd></div></dl>
+      <dl className="shift-measures"><div><dt>{m.shWork}</dt><dd>{duration(view.workMs+(view.state==='working'?elapsed:0),false)}</dd></div><div><dt>{m.shPauseTime}</dt><dd>{duration(view.breakMs+(view.state==='onBreak'?elapsed:0),false)}</dd></div></dl>
       <div className="shift-actions">{view.state==='off'?<Button disabled={locked} onClick={()=>void record('start')}>{m.shStart}</Button>:<>
         <Button disabled={locked} onClick={()=>void record(view.state==='working'?'break':'resume')}>{view.state==='working'?m.shBreak:m.shResume}</Button>
         <Button variant="secondary" disabled={locked} onClick={()=>setEndVersion(view.version)}>{m.shEnd}</Button></>}

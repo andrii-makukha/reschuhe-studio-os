@@ -30,6 +30,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
+  {scope:'timesheets',files:['tests/browser/timesheets.spec.ts']},
   {scope:'amendments',files:['tests/browser/shift-amendments.spec.ts']},
   {scope:'corrections',files:['tests/browser/shift-corrections.spec.ts']},
   {scope:'shifts',files:['tests/browser/shifts.spec.ts']},
@@ -75,6 +76,10 @@ try{
           const session=await fixtureAuth.login({login:employee.login,password:employee.password});
           shiftAction(fixture.settings,instance,session.token,{action:'start',expectedVersion:0,commandId:randomUUID()},start);
         }
+      }
+      if(scope==='timesheets'||forwarded.some(arg=>arg.includes('timesheets.spec'))){
+        const {seedTimesheetHistory}=await import('../tests/support/timesheet-history');
+        seedTimesheetHistory(fixture.settings,credentials);
       }
       if(scope==='amendments'||forwarded.some(arg=>arg.includes('shift-amendments.spec'))){
         const {seedAmendmentOrder}=await import('../tests/support/amendment-order');

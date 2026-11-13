@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { expect, test } from '@playwright/test';
-import { signIn } from '../support/access-browser';
+import { accessFixture, signIn } from '../support/access-browser';
 import { german as de } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
 
@@ -27,7 +27,11 @@ test('actual login and workspace keep the glass cast, still mode, keyboard and n
  await page.setViewportSize({width:320,height:780});
  await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await signIn(page,'processing');await expect(page.locator('.atelier-studio')).toBeVisible();
+ const worker=accessFixture('processing');
+ await page.getByLabel(ru.accessLogin,{exact:true}).fill(worker.login);
+ await page.getByLabel(ru.accessPassword,{exact:true}).fill(worker.password);
+ await page.getByRole('button',{name:ru.accessSignIn,exact:true}).click();
+ await expect(page.locator('.atelier-studio')).toBeVisible();
  await page.goto('/reports');await expect(page.getByRole('heading',{name:de.accessDeniedTitle})).toBeVisible();
  await expect(page.getByTestId('atelier-weeks')).toHaveCount(0);await expect(page.getByRole('button',{name:de.wkPreview})).toHaveCount(0);
  expect(external).toEqual([]);expect(errors).toEqual([]);

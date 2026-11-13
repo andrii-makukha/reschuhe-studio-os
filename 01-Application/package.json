@@ -23,6 +23,7 @@
     "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts",
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
     "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
+    "timesheets:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-timesheets.ts",
     "amendments:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-amendments.ts",
     "corrections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-corrections.ts",
     "shifts:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-shifts.ts",
@@ -35,11 +36,13 @@
   },
   "dependencies": {
     "@next/env": "16.4.1",
+    "@pdf-lib/fontkit": "1.1.1",
     "argon2": "0.45.2",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.4",
     "jsbarcode": "3.12.3",
     "next": "16.4.1",
+    "pdf-lib": "1.17.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1"

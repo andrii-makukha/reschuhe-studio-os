@@ -1,0 +1,95 @@
+{
+  "reportedSymptom": "Chromium displayed the previous phone after rapid locale change and edit",
+  "ordinaryUpdateChecks": [
+    {
+      "engine": "chromium",
+      "requested": 24,
+      "iterations": 24,
+      "events": 24
+    },
+    {
+      "engine": "webkit",
+      "requested": 24,
+      "iterations": 24,
+      "events": 24
+    }
+  ],
+  "immediateSelectionBeforeFix": [
+    {
+      "engine": "chromium",
+      "iteration": 0,
+      "focused": "customer-field-displayName"
+    },
+    {
+      "engine": "chromium",
+      "iteration": 1,
+      "focused": "customer-field-displayName"
+    },
+    {
+      "engine": "chromium",
+      "requested": 2,
+      "iterations": 2,
+      "events": 0
+    },
+    {
+      "engine": "webkit",
+      "iteration": 0,
+      "focused": "customer-field-displayName"
+    },
+    {
+      "engine": "webkit",
+      "iteration": 1,
+      "focused": "customer-field-displayName"
+    },
+    {
+      "engine": "webkit",
+      "requested": 2,
+      "iterations": 2,
+      "events": 0
+    }
+  ],
+  "immediateSelectionAfterFix": [
+    {
+      "engine": "chromium",
+      "iteration": 0,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "chromium",
+      "iteration": 1,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "chromium",
+      "iteration": 2,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "chromium",
+      "requested": 3,
+      "iterations": 3,
+      "events": 0
+    },
+    {
+      "engine": "webkit",
+      "iteration": 0,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "webkit",
+      "iteration": 1,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "webkit",
+      "iteration": 2,
+      "focused": "customer-field-phone"
+    },
+    {
+      "engine": "webkit",
+      "requested": 3,
+      "iterations": 3,
+      "events": 0
+    }
+  ]
+}

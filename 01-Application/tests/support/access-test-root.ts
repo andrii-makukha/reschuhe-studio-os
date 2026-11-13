@@ -4,10 +4,10 @@ import { getDataSettings } from '../../src/server/config/data-settings';
 import { assertPrivateAccessDirectory, initializeAccessEnvironment } from '../../src/server/config/data-environment';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
 import { migrateStaffAccess } from '../../src/server/database/access-migrations';
-import { migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
+import { migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
 
 /** Synthetic fixtures are physically separated from the default development dataset. */
-export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 } = {}) {
+export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 } = {}) {
   const applicationRoot = fs.realpathSync.native(process.cwd());
   const testParent = path.join(path.dirname(applicationRoot), '.test-work');
   try { fs.mkdirSync(testParent, { mode: 0o700 }); }
@@ -32,6 +32,7 @@ export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion
       else if (options.schemaVersion === 9) migrateToAftercareVersion(settings);
       else if (options.schemaVersion === 10) migrateToShiftsVersion(settings);
       else if (options.schemaVersion === 11) migrateToCorrectionVersion(settings);
+      else if (options.schemaVersion === 12) migrateToAmendmentVersion(settings);
       else migrateStaffAccess(settings);
     }
     return { settings, root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };

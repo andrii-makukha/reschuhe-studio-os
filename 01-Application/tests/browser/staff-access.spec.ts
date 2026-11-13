@@ -209,6 +209,9 @@ test('cross-tab logout and another account discard previous DEMO drafts includin
   await expect(page.getByTestId('access-screen')).toBeVisible();
   await page.goBack();
   await expect(page.getByTestId('app-shell')).toHaveCount(0);
+  // Hiding private content is immediate; completing both tabs' server logout is asynchronous.
+  await expect.poll(async () => (await sessionState(other.request)).session === null, { timeout: 15_000 }).toBe(true);
+  await expect(other.getByRole('heading', { name: german.accessLoginTitle, exact: true })).toBeVisible({ timeout: 15_000 });
   const reception = accessFixture('reception');
   await loginUi(other, reception.login, reception.password);
   await expect(other.getByTestId('app-shell')).toBeVisible();

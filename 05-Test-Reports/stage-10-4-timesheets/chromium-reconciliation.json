@@ -1,0 +1,217 @@
+{
+  "engine": "chromium",
+  "version": "156.0.8078.4",
+  "restoredByteForByte": true,
+  "results": [
+    {
+      "kind": "week",
+      "employee": "TEST processing",
+      "working": "18:00:00",
+      "breaks": "00:45:00",
+      "days": [
+        {
+          "date": "2026-10-19",
+          "workMs": 28800000,
+          "breakMs": 1800000
+        },
+        {
+          "date": "2026-10-20",
+          "workMs": 18900000,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-21",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-22",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-23",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-24",
+          "workMs": 1800000,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-25",
+          "workMs": 15300000,
+          "breakMs": 900000
+        }
+      ],
+      "pages": 1,
+      "sha256": "62fddfea4595e4fdcd5fb6b273f1fe7aca05eb073c69c4fa1ef8c8817bf92c0d"
+    },
+    {
+      "kind": "month",
+      "employee": "TEST processing",
+      "working": "19:30:00",
+      "breaks": "00:45:00",
+      "days": [
+        {
+          "date": "2026-10-01",
+          "workMs": 3600000,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-02",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-03",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-04",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-05",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-06",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-07",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-08",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-09",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-10",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-11",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-12",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-13",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-14",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-15",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-16",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-17",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-18",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-19",
+          "workMs": 28800000,
+          "breakMs": 1800000
+        },
+        {
+          "date": "2026-10-20",
+          "workMs": 18900000,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-21",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-22",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-23",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-24",
+          "workMs": 1800000,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-25",
+          "workMs": 15300000,
+          "breakMs": 900000
+        },
+        {
+          "date": "2026-10-26",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-27",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-28",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-29",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-30",
+          "workMs": 0,
+          "breakMs": 0
+        },
+        {
+          "date": "2026-10-31",
+          "workMs": 1800000,
+          "breakMs": 0
+        }
+      ],
+      "pages": 2,
+      "sha256": "694ad5db3edd25391830e7638847a830ba51ca34b7381191828e597e6931f2ad"
+    }
+  ]
+}

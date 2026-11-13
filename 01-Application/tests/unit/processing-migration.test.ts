@@ -130,7 +130,7 @@ it('12 restores the previous database, preserves a version-11 pending departure 
     .run(source.actorId,source.actorId,'aaaaaaaa-bbbb-4444-8888-222222222222','a'.repeat(64));
   }finally{old.close();}
   expect(await upgradeProcessing(f.settings,'test',11)).toMatchObject({schemaBefore:11,schemaAfter:12,preservedTables:49,restoredBackup:true,previousRowsPreserved:true,foreignKeyViolations:0});
-  const db=openReadonlyAccessDatabase(f.settings);
+  const db=openDatabase(f.settings);
   try{
    expect(db.sqlite.prepare('SELECT first,at,action,revision FROM effective_shift_marks').all()).toEqual([{first:1,at:1000,action:'start',revision:0}]);
    expect(db.sqlite.prepare('SELECT old_end,proposed_end FROM shift_corrections').get()).toEqual({old_end:null,proposed_end:60000});

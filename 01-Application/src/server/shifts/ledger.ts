@@ -15,23 +15,34 @@ export function daySummary(db: Sqlite, employee: string, date: string, now: numb
   const effective='SELECT * FROM ('+attendanceFacts+')';
   const previous=one<AttendanceFact>(db,effective+' WHERE at<? ORDER BY version DESC,position DESC LIMIT 1',employee,from);
   const rows=many<AttendanceFact>(db,effective+' WHERE at>=? AND at<? AND at<=? ORDER BY version,position',employee,from,until,now);
-  const intervals:ShiftInterval[]=[];
-  const shiftKeys=new Set<number>();
-  let fact=previous, workMs=0, breakMs=0;
-  function add(end:number,open:boolean) {
-    if (!fact) return;
-    const state=stateAfter(fact.action), start=Math.max(from,fact.at);
-    if (state==='off' || end<start || (end===start&&!open)) return;
-    shiftKeys.add(fact.first);
-    intervals.push({state,from:start,to:end,open});
-    if (state==='working') workMs+=end-start; else breakMs+=end-start;
-  }
-  for (const next of rows) { shiftKeys.add(next.first); add(next.at,false); fact=next; }
-  // A past day's slice can still belong to a forgotten, unclosed interval. Look for its actual successor.
-  const open=!!fact && stateAfter(fact.action)!=='off' && !one(db,'SELECT 1 FROM effective_shift_marks WHERE employee_id=? AND (version,position)>(?,?) LIMIT 1',employee,fact.version,fact.position);
-  if (to>=from) add(to,open);
+  const fact=rows.at(-1)??previous;
+  const hasNext=!!fact && !!one(db,'SELECT 1 FROM effective_shift_marks WHERE employee_id=? AND (version,position)>(?,?) LIMIT 1',employee,fact.version,fact.position);
+  const {shiftKeys,...summary}=attendanceSlice(previous,rows,from,to,hasNext);
   const shifts=Array.from(shiftKeys).sort((a,b)=>a-b).map(first=>targetOf(shiftFacts(db,employee,first))!);
-  return {date,workMs,breakMs,intervals,open,shifts};
+  return {date,...summary,shifts};
+}
+/** Shared projection for a calendar day in the journal and in a period. */
+export function attendanceSlice(previous: AttendanceFact | undefined, rows: AttendanceFact[], from: number, to: number, hasNext: boolean) {
+  const intervals: ShiftInterval[] = [];
+  const shiftKeys = new Set<number>();
+  let fact = previous, workMs = 0, breakMs = 0;
+  function add(end: number, open: boolean) {
+    if (!fact) return;
+    const state = stateAfter(fact.action), start = Math.max(from, fact.at);
+    if (state === 'off' || end < start || (end === start && !open)) return;
+    shiftKeys.add(fact.first);
+    intervals.push({state, from:start, to:end, open});
+    if (state === 'working') workMs += end-start;
+    else breakMs += end-start;
+  }
+  for (const next of rows) {
+    shiftKeys.add(next.first);
+    add(next.at, false);
+    fact = next;
+  }
+  const open = !!fact && stateAfter(fact.action) !== 'off' && !hasNext;
+  if (to >= from) add(to, open);
+  return {workMs, breakMs, intervals, open, shiftKeys};
 }
 function teamNow(db: Sqlite): ShiftMember[] {
   const members=many<ShiftMember & {first:number}>(db,`SELECT a.id,a.display_name name,a.active,h.first,

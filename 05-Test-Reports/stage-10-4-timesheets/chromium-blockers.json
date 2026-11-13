@@ -1,0 +1,14 @@
+{
+  "engine": "chromium",
+  "revisedWork": "18:15:00",
+  "originalPreserved": true,
+  "openBlocked": true,
+  "pendingBlocked": true,
+  "openWork": "00:30:00",
+  "draftRead": true,
+  "approvalHTTP": 409,
+  "employeeReviewHTTP": 403,
+  "adminTeamHTTP": 403,
+  "adminDocumentHTTP": 403,
+  "missingCsrfHTTP": 403
+}

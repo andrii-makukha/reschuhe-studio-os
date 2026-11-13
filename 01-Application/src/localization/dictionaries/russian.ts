@@ -1,6 +1,7 @@
 import type { Dictionary } from "./german";
 
 export const russian = {
+  tsTitle: "Табель сотрудника",
   amArrival: "Приход",
   amCorrect: "Исправить приход или перерыв",
   amType: "Что исправить",
