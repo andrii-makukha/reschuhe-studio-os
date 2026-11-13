@@ -97,5 +97,29 @@
     "PASS chromium: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
     "PASS webkit: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
     "PASS missing and corrupt database fail closed through actual HTTP without creating or repairing a database"
-  ]
+  ],
+  "additionalFullRun": {
+    "run": "timesheets104-signoff",
+    "interrupted": true,
+    "reason": "An additional Chromium customer test raced an API sign-in against a pending browser navigation after logout. The private DOM was already closed. The affected test now uses the visible login form.",
+    "customerSuiteRerun": {
+      "run": "timesheets104-customer-recheck",
+      "results": [
+        {
+          "engine": "chromium",
+          "passed": 25,
+          "unexpected": 0,
+          "skipped": 0,
+          "flaky": 0
+        },
+        {
+          "engine": "webkit",
+          "passed": 25,
+          "unexpected": 0,
+          "skipped": 0,
+          "flaky": 0
+        }
+      ]
+    }
+  }
 }

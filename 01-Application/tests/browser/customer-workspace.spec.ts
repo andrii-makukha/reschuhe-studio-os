@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
-import { signIn } from '../support/access-browser';
+import { accessFixture, signIn } from '../support/access-browser';
 import { customerCommand, customerFixture, matchingCustomers, storedCustomer } from '../support/customer-browser';
 
 // A name-only lookup must not also match the digits of another fixture's phone number.
@@ -123,7 +123,13 @@ test('late committed read responses cannot restore PII after logout or a differe
   const receipt=await customerFixture(page,'B2C',unique('Delayed private'));let release!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;});let reached!:()=>void;const intercepted=new Promise<void>(resolve=>{reached=resolve;});
   await page.route('**/api/customer-workspace/get',async route=>{const response=await route.fetch();reached();await held;try{await route.fulfill({response});}catch{/* The old actor's request is expected to have been cancelled. */}});
   await page.goto(`/customers/${receipt.accountId}`);await intercepted;await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);release();await page.unroute('**/api/customer-workspace/get');
-  await signIn(page,'processing');await page.goto('/processing');await page.waitForLoadState('networkidle');await expect(page.getByTestId('customer-record')).toHaveCount(0);expect(await page.locator('body').innerText()).not.toContain('Delayed private');
+  const worker=accessFixture('processing');
+  await expect(page.getByRole('heading',{name:german.accessLoginTitle,exact:true})).toBeVisible({timeout:15000});
+  await page.getByLabel(german.accessLogin,{exact:true}).fill(worker.login);
+  await page.getByLabel(german.accessPassword,{exact:true}).fill(worker.password);
+  await page.getByRole('button',{name:german.accessSignIn,exact:true}).click();
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+  await page.goto('/processing');await page.waitForLoadState('networkidle');await expect(page.getByTestId('customer-record')).toHaveCount(0);expect(await page.locator('body').innerText()).not.toContain('Delayed private');
 });
 
 test('customer forms keep opaque text, keyboard focus, short-window access, reduced motion and DE/RU accessibility',async({page},info)=>{
