@@ -22,6 +22,8 @@ import { PersistentOrderWorkspace } from "@/order-workspace/persistent-order-wor
 import { ProcessingQueue } from "@/processing/processing-queue";
 import { PersistentCustomerWorkspace } from "@/customer-workspace/persistent-customer-workspace";
 
+import { ShiftWorkspace } from '@/shifts/shift-workspace';
+
 function Overview() {
   const { messages } = useLocalization();
   const { enabled } = useWorkspace();
@@ -64,12 +66,13 @@ export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: Worksp
     const orderWorkspace = useOrderWorkspace();
   const pricing = usePricingWorkspace();
   const definition = findWorkspace(workspaceId)!;
+  if (workspaceId === "shifts") return <ShiftWorkspace />;
   if (workspaceId === "processing" && !enabled && !recordId) return <ProcessingQueue />;
   if (workspaceId === "orders" && !enabled && (!recordId || !orderById(recordId))) return <PersistentOrderWorkspace recordId={recordId} />;
   if ((workspaceId === "customers" || workspaceId === "organizations") && !enabled && (!recordId || !customerById(recordId))) return <PersistentCustomerWorkspace organizations={workspaceId === "organizations"} recordId={recordId} />;
   if (workspaceId === "reports" && hasPermission("workspace:reports")) return <AtelierWeeks />;
   if (workspaceId === "overview") return <Overview />;
-  const descriptions: Record<Exclude<WorkspaceId, "overview">, TranslationKey> = { customers: "customersDescription", organizations: "organizationsDescription", orders: "ordersDescription", processing: "processingDescription", documents: "documentsDescription", invoices: "invoicesDescription", communication: "communicationDescription", finance: "financeDescription", reports: "reportsDescription", settings: "settingsDescription" };
+  const descriptions: Record<Exclude<WorkspaceId, "overview" | "shifts">, TranslationKey> = { customers: "customersDescription", organizations: "organizationsDescription", orders: "ordersDescription", processing: "processingDescription", documents: "documentsDescription", invoices: "invoicesDescription", communication: "communicationDescription", finance: "financeDescription", reports: "reportsDescription", settings: "settingsDescription" };
   const customer = enabled && recordId ? customerById(recordId) : undefined;
   const order = enabled && recordId ? orderById(recordId) : undefined;
   const heading = customer ? messages[customer.nameKey] : order ? order.number : messages[definition.titleKey];

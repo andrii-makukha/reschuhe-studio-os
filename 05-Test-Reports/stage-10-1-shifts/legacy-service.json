@@ -1,0 +1,11 @@
+{
+  "sourceRevision": "b1d4d9b",
+  "oldServiceWasRunning": true,
+  "backupRestored": true,
+  "previousTables": 46,
+  "syntheticAttendanceCreatedByUpgrade": 0,
+  "legacyPauseAllowed": true,
+  "resumeBeforeShift": "SHIFT_REQUIRED",
+  "completedAfterClockIn": true,
+  "creditedWorkMs": 3000
+}

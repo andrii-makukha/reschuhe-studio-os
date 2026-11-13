@@ -1,0 +1,25 @@
+{
+  "engine": "chromium",
+  "actors": 2,
+  "recorded": [
+    4,
+    2
+  ],
+  "day": "2026-11-13",
+  "workerA": {
+    "workMs": 4831,
+    "breakMs": 7488,
+    "states": [
+      "working",
+      "onBreak",
+      "working"
+    ]
+  },
+  "workerB": {
+    "workMs": 11874,
+    "breakMs": 0
+  },
+  "teamAfterEnd": 0,
+  "restoredState": "onBreak",
+  "privateTeamHTTP": 403
+}

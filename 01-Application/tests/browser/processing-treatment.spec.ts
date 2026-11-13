@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
+import { startTestShift } from '../support/shift-browser';
 import { accessFixture, accessOrigin, signIn } from '../support/access-browser';
 import { post, data, registered, agree, command, tax, price, unique } from '../support/pricing-browser';
 import type { PricingMutationResult } from '../../src/service-pricing/pricing-contract';
@@ -39,6 +40,7 @@ test('07.3 two employees on 22 and 8 pairs: waiting and pauses never enter the i
   const wa=await browser.newPage({baseURL:accessOrigin}),wb=await browser.newPage({baseURL:accessOrigin});
   try{
     await signIn(wa,'processing',{navigate:false});await signIn(wb,'processing2',{navigate:false});
+    await Promise.all([startTestShift(wa),startTestShift(wb)]);
     for(const [lot,p] of [[large!,wa],[small!,wb]] as const)await data(await action(p,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:randomUUID()}));
     await Promise.all([open(wa,rs),open(wb,rs),open(page,rs)]);
     expect((await queue(page,rs)).lots.map(l=>l.treatments)).toEqual([{},{}]);

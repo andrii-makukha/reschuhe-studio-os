@@ -1,0 +1,32 @@
+{
+  "origin": "http://127.0.0.1:4317",
+  "buildId": "eQqEcnkc-5b0kssXixHiO",
+  "checks": [
+    {
+      "engine": "chromium",
+      "version": "156.0.8078.4",
+      "protectedRoute": "/shifts",
+      "status": 200,
+      "ownerConfigured": true,
+      "anonymous": true,
+      "passwordBlank": true,
+      "privateAttendanceVisible": false,
+      "anonymousTeamStatus": 401,
+      "pageErrors": 0,
+      "externalRequests": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protectedRoute": "/shifts",
+      "status": 200,
+      "ownerConfigured": true,
+      "anonymous": true,
+      "passwordBlank": true,
+      "privateAttendanceVisible": false,
+      "anonymousTeamStatus": 401,
+      "pageErrors": 0,
+      "externalRequests": 0
+    }
+  ]
+}

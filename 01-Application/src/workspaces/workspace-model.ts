@@ -1,6 +1,6 @@
 import type { TranslationKey } from "@/localization/dictionaries/german";
 
-export type WorkspaceId = "overview" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
+export type WorkspaceId = "overview" | "shifts" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
 export type WorkspaceAvailability = "available" | "demo" | "planned";
 export type WorkspaceDefinition = Readonly<{
   id: WorkspaceId;
@@ -13,6 +13,7 @@ export type WorkspaceDefinition = Readonly<{
 /** Availability describes implementation; it does not grant employee permissions. */
 export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freeze(([
   { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupOperations", availability: "available" },
+  { id: "shifts", path: "/shifts", titleKey: "shTitle", groupKey: "groupOperations", availability: "available" },
   { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "available" },
   { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "available" },
   { id: "customers", path: "/customers", titleKey: "navCustomers", groupKey: "groupCustomers", availability: "available" },

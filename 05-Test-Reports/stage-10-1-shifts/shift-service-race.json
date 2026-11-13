@@ -1,0 +1,12 @@
+{
+  "independentProcesses": 2,
+  "competing": [
+    "shift.break",
+    "service.resume"
+  ],
+  "committedActions": 1,
+  "attendanceAfter": "onBreak",
+  "serviceAfter": "pause",
+  "rejectedWith": "SHIFT_REQUIRED",
+  "serviceOnBreak": false
+}

@@ -1,0 +1,10 @@
+{
+  "engine": "chromium",
+  "racingStart": [
+    200,
+    409
+  ],
+  "sameBreakCommand": true,
+  "eventsAfterBreak": 2,
+  "demoDidNotWrite": true
+}

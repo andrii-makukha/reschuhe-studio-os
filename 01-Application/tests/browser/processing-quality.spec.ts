@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import {captureBatch,verifyBatchRecovery,verifyIndividualRecovery} from '../support/verify-batch-recovery';
+import {startTestShift} from '../support/shift-browser';
 import {accessOrigin,signIn} from '../support/access-browser';
 import {post,data,registered,createDraft,add,acceptInput,command,tax,price,unique,get} from '../support/pricing-browser';
 import type {PricingMutationResult} from '../../src/service-pricing/pricing-contract';
@@ -39,6 +40,7 @@ test('07.4 Atelier: 22 ready, 8 returned only for protection, new attempt and in
  const a=await browser.newPage({baseURL:accessOrigin}),b=await browser.newPage({baseURL:accessOrigin}),reception=await browser.newPage({baseURL:accessOrigin});
  try{
   await signIn(a,'processing',{navigate:false});await signIn(b,'processing2',{navigate:false});await signIn(reception,'reception',{navigate:false});
+  await Promise.all([startTestShift(a),startTestShift(b)]);
   for(const [lot,p] of [[first,a],[second,b]] as const){
    await data(await act(p,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:randomUUID()}));
    for(const service of lot.services){
@@ -117,6 +119,7 @@ test('07.4 Atelier: a manager who performed the service records a visibly labell
  await data(await command(page,'accept-pricing',await acceptInput(page,intake.id)));
  const lot=(await read(page,intake.number!)).lots.find(l=>l.services.length===2)!;
  await data(await act(page,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:randomUUID()}));
+ await startTestShift(page);
  for(const [index,service] of lot.services.entries()){
   for(const [i,action] of ['start','finish'].entries())await data(await act(page,{action,lotId:lot.id,lineId:service.lineId,assignmentVersion:1,expectedVersion:i,commandId:randomUUID()}));
   if(index===0){

@@ -2,11 +2,11 @@
 export const accessRoles = ["Admin", "Management", "Reception", "ProcessingEmployee"] as const;
 export type AccessRole = (typeof accessRoles)[number];
 export type AccessLocale = "de" | "ru";
-export type AccessWorkspace = "overview" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
+export type AccessWorkspace = "overview" | "shifts" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
 export type CustomerPermission = `${"customers" | "organizations"}:${"read" | "create" | "update" | "archive"}`;
 export type OrderPermission = `orders:${"read" | "create" | "update" | "register"}` | `assets:${"read" | "select"}`;
 export type PricingPermission = "catalog:read" | "catalog:manage" | "pricing:read" | "pricing:write" | "pricing:override" | "pricing:accept";
-export type AccessPermission = `workspace:${AccessWorkspace}` | "profile:write" | "staff:read" | "staff:manage" | "security:read" | CustomerPermission | OrderPermission | `pickup:${"read" | "place" | "issue" | "manage-locations"}` | `aftercare:${"open" | "resolve"}` | PricingPermission | `processing:${"read" | "claim" | "assign" | "transfer" | "split" | "work" | "pause-others" | "quality" | "self-quality"}`;
+export type AccessPermission = `workspace:${AccessWorkspace}` | "shifts:self" | "shifts:team" | "profile:write" | "staff:read" | "staff:manage" | "security:read" | CustomerPermission | OrderPermission | `pickup:${"read" | "place" | "issue" | "manage-locations"}` | `aftercare:${"open" | "resolve"}` | PricingPermission | `processing:${"read" | "claim" | "assign" | "transfer" | "split" | "work" | "pause-others" | "quality" | "self-quality"}`;
 export interface AccessEmployee {
   readonly id: string; readonly login: string; readonly displayName: string;
   readonly locale: AccessLocale; readonly roles: readonly AccessRole[];
@@ -28,12 +28,12 @@ export type AccessErrorCode = "INVALID_INPUT" | "INVALID_CREDENTIALS" | "RATE_LI
 export type AccessApiResponse<T> = { ok: true; data: T } | { ok: false; error: AccessErrorCode | "INVALID_REQUEST" };
 export interface SessionState { readonly setupRequired: boolean; readonly session: AccessSession | null; readonly loginCsrfToken: string; }
 
-const base: readonly AccessPermission[] = ["workspace:overview", "workspace:settings", "profile:write"];
+const base: readonly AccessPermission[] = ["workspace:overview", "workspace:shifts", "shifts:self", "workspace:settings", "profile:write"];
 const workspacePermissions = (ids: readonly AccessWorkspace[]): AccessPermission[] => ids.map(id => `workspace:${id}` as const);
 const orderPermissions: readonly OrderPermission[] = ["orders:read", "orders:create", "orders:update", "orders:register", "assets:read", "assets:select"];
 const rolePermissions: Readonly<Record<AccessRole, readonly AccessPermission[]>> = {
   Admin: [...base, "staff:read", "staff:manage", "security:read"],
-  Management: [...base, "aftercare:open", "aftercare:resolve", "pickup:read", "pickup:place", "pickup:issue", "pickup:manage-locations", "processing:quality", "processing:self-quality", "processing:work", "processing:pause-others", "processing:read", "processing:claim", "processing:assign", "processing:transfer", "processing:split", ...orderPermissions, "catalog:read", "catalog:manage", "pricing:read", "pricing:write", "pricing:override", "pricing:accept", "customers:read", "customers:create", "customers:update", "customers:archive", "organizations:read", "organizations:create", "organizations:update", "organizations:archive", ...workspacePermissions(["customers", "organizations", "orders", "processing", "documents", "invoices", "communication", "finance", "reports"])],
+  Management: [...base, "shifts:team", "aftercare:open", "aftercare:resolve", "pickup:read", "pickup:place", "pickup:issue", "pickup:manage-locations", "processing:quality", "processing:self-quality", "processing:work", "processing:pause-others", "processing:read", "processing:claim", "processing:assign", "processing:transfer", "processing:split", ...orderPermissions, "catalog:read", "catalog:manage", "pricing:read", "pricing:write", "pricing:override", "pricing:accept", "customers:read", "customers:create", "customers:update", "customers:archive", "organizations:read", "organizations:create", "organizations:update", "organizations:archive", ...workspacePermissions(["customers", "organizations", "orders", "processing", "documents", "invoices", "communication", "finance", "reports"])],
   Reception: [...base, "aftercare:open", "pickup:read", "pickup:place", "pickup:issue", ...orderPermissions, "catalog:read", "pricing:read", "pricing:write", "pricing:accept", "customers:read", "customers:create", "customers:update", "organizations:read", "organizations:create", "organizations:update", ...workspacePermissions(["customers", "organizations", "orders", "documents", "communication"])],
   ProcessingEmployee: [...base, "processing:work", "workspace:processing", "processing:read", "processing:claim"],
 };

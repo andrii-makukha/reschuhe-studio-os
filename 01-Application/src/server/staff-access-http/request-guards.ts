@@ -76,6 +76,6 @@ export function assertLoginCsrf(header: string | null, nonce: string | undefined
 /** Secure loopback cookies were round-trip verified in Chromium and WebKit. LAN/HTTPS/app policy is separate. */
 export const accessCookieOptions = { httpOnly: true, sameSite: 'strict' as const, secure: true, path: '/' };
 export function safeReturnPath(value: string | null): string {
-  if (!value || !/^\/(?:operations|customers|organizations|orders|processing|documents|invoices|communication|finance|reports|settings)(?:\/[a-zA-Z0-9-]+)?$/.test(value)) return '/operations';
+  if (!value || !/^\/(?:operations|shifts|customers|organizations|orders|processing|documents|invoices|communication|finance|reports|settings)(?:\/[a-zA-Z0-9-]+)?$/.test(value)) return '/operations';
   return value;
 }

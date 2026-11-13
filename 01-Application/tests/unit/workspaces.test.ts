@@ -4,9 +4,9 @@ import { findWorkspace, findWorkspaceByPath, workspaceDefinitions } from "../../
 
 describe("workspace navigation contract", () => {
   it("keeps a unique route and translated title for every workspace", () => {
-    expect(workspaceDefinitions).toHaveLength(11);
-    expect(new Set(workspaceDefinitions.map((workspace) => workspace.id)).size).toBe(11);
-    expect(new Set(workspaceDefinitions.map((workspace) => workspace.path)).size).toBe(11);
+    expect(workspaceDefinitions).toHaveLength(12);
+    expect(new Set(workspaceDefinitions.map((workspace) => workspace.id)).size).toBe(12);
+    expect(new Set(workspaceDefinitions.map((workspace) => workspace.path)).size).toBe(12);
     expect(findWorkspace("overview")?.path).toBe("/operations");
     expect(findWorkspaceByPath("/orders/demo-order-003")?.id).toBe("orders");
     expect(findWorkspaceByPath("/orders-invalid")).toBeUndefined();

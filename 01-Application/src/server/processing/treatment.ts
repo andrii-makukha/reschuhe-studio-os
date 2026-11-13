@@ -11,6 +11,8 @@ import { agreedServices } from './accepted-scope';
 import { canManage } from './leaves';
 import { openTreatmentPredicate } from './treatment-schema';
 
+import { shiftHead } from '../shifts/ledger';
+import { stateAfter } from '@/shifts/shift-contract';
 import {qualityHead,pendingRedo} from './quality-state';
 
 type Operation = TreatmentAction | 'work-history';
@@ -106,6 +108,9 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
         (!opening&&(!last||!['start','resume'].includes(last.kind))))return fail('CONFLICT');
       if(now<Math.max(leaf.assignedAt,last?.occurred_at??0,head?.occurred_at??0))return fail('CLOCK_CONFLICT');
       if(opening){
+        const shift=shiftHead(db,actor);
+        if(stateAfter(shift?.action)!=='working')return fail('SHIFT_REQUIRED');
+        if(now<shift!.at)return fail('CLOCK_CONFLICT');
         if(runningOnLot(db,root,part))return fail('LOT_BUSY');
         if(one(db,`SELECT 1 FROM treatment_events t WHERE t.worker_id=? AND ${openTreatmentPredicate} LIMIT 1`,actor))return fail('WORKER_BUSY');
         if(one(db,'SELECT 1 FROM treatment_events WHERE worker_id=? AND occurred_at>? LIMIT 1',actor,now) ||

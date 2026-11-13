@@ -2,6 +2,7 @@ import type { Page, Locator } from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import {BinaryBitmap,Code128Reader,HybridBinarizer,RGBLuminanceSource} from '@zxing/library';
+import {startTestShift} from './shift-browser';
 import {data,post} from './pricing-browser';
 import type {QueuePage,QueueLot} from '../../src/processing/queue-contract';
 import type {PickupOrder} from '../../src/pickup/pickup-contract';
@@ -14,6 +15,7 @@ export const desk=(page:Page)=>page.getByTestId('pickup-desk');
 export const row=(page:Page,tag:string)=>desk(page).locator('[data-pickup-tag="'+tag+'"]');
 
 export async function markReady(manager:Page, worker:Page, rs:string, initial:QueueLot) {
+  await startTestShift(worker);
   await data(await act(worker,{action:'claim',lotId:initial.id,commandId:randomUUID(),expectedVersion:0}));
   for(const line of initial.services){
     for(const [i,action] of ['start','finish'].entries())await data(await act(worker,{action,commandId:randomUUID(),lotId:initial.id,lineId:line.lineId,expectedVersion:i,assignmentVersion:1}));

@@ -2,6 +2,7 @@ import { randomBytes,randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
+import { shiftAction } from '../../src/server/shifts/service';
 import { createOrderPricing } from '../../src/server/service-pricing/pricing-service';
 import { createOrderWorkspace } from '../../src/server/order-workspace/order-service';
 import { createCustomerWorkspace } from '../../src/server/customer-workspace/customer-service';
@@ -13,6 +14,7 @@ import { PRICING_REPLAY_MS,type AcceptPricingInput,type ServiceFields } from '..
 let fixture:ReturnType<typeof createAccessTestRoot>,time:number,token:string,password:string,pricing:ReturnType<typeof createOrderPricing>,orders:ReturnType<typeof createOrderWorkspace>,customers:ReturnType<typeof createCustomerWorkspace>,auth:ReturnType<typeof createStaffAccess>;
 const runtimeInstanceId='pricing-native',id=()=>randomUUID(),secret=()=>randomBytes(24).toString('base64url');
 function db<T>(action:(sqlite:ReturnType<typeof database.openAccessDatabase>['sqlite'])=>T):T{const connection=database.openAccessDatabase(fixture.settings);try{return action(connection.sqlite);}finally{connection.close();}}
+function startShift(t=token){shiftAction(fixture.settings,runtimeInstanceId,t,{action:'start',expectedVersion:0,commandId:id()},time);}
 function count(table:string){if(!['commercial_drafts','commercial_lines','commercial_acceptances','pricing_commands','pricing_events','orders','assets','active_asset_visits'].includes(table))throw Error('Unexpected test table');return db(sqlite=>(sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as {n:number}).n);}
 const fields:ServiceFields={nameDe:'TEST Reinigung mit Trocknung',nameRu:'TEST Очистка с сушкой',descriptionDe:'TEST included drying is not charged again',descriptionRu:'TEST включенные действия без дополнительной строки',direction:'cleaning',units:['pair','piece'],categories:[],status:'active'};
 function service(extra:Partial<ServiceFields>={}){const receipt=pricing.createService(token,{...fields,...extra,code:`TEST_${id().slice(0,8)}`,commandId:id()});return pricing.getService(token,{serviceId:receipt.entityId});}
@@ -167,6 +169,7 @@ it('07.3 parallel 22 and 8: ten waiting minutes, 20+10 active for A, 12+8 active
  const {readProcessingQueue}=await import('../../src/server/processing/queue');
  const {concurrentProcessing}=await import('../support/processing-race');
  const a=await employee('work-a',['ProcessingEmployee']),b=await employee('work-b',['ProcessingEmployee']);
+ startShift(a.session.token);startShift(b.session.token);
  const order=ready({kind:'B2B',quantities:[30]}).order;
  pricing.acceptPricing(token,acceptInput(order.id));
  const accepted=pricing.getPricing(token,{orderId:order.id}).acceptance;
@@ -219,6 +222,7 @@ it('07.3 one personal clock across lots, recovery pause, transfer and restart ke
  const {readProcessingQueue}=await import('../../src/server/processing/queue');
  const {concurrentProcessing}=await import('../support/processing-race');
  const a=await employee('clock-a',['ProcessingEmployee']),b=await employee('clock-b',['ProcessingEmployee']);
+ startShift(a.session.token);startShift(b.session.token);
  const order=ready({quantities:[1,1]}).order;pricing.acceptPricing(token,acceptInput(order.id));
  const rows=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots;
  const act=(t:string,body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,t,body,time);
@@ -252,6 +256,7 @@ it('07.3 one personal clock across lots, recovery pause, transfer and restart ke
 it('07.3 two agreed services on one physical lot cannot run together; the saved completion covers only its line',async()=>{
  const {processingAction}=await import('../../src/server/processing/responsibility');
  const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ startShift();
  const visit=ready();const extra=service({nameDe:'Schutz',nameRu:'Защита'});const extraPrice=price(extra.serviceId);
  line(visit.order.id,extra.serviceId,extraPrice.entityId);pricing.acceptPricing(token,acceptInput(visit.order.id));
  const lot=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
@@ -275,6 +280,7 @@ it('07.4 freezes actual contributors after transfer, requires explicit self-revi
  const {readProcessingQueue}=await import('../../src/server/processing/queue');
  const {concurrentProcessing}=await import('../support/processing-race');
  const worker=await employee('qc-worker',['ProcessingEmployee']);
+ startShift();startShift(worker.session.token);
  const {order}=ready();pricing.acceptPricing(token,acceptInput(order.id));
  const current=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
  const act=(session:string,body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,session,body,time);
@@ -322,6 +328,7 @@ it('07.5 rolls back split and QC facts under actual SQLite pressure and permits 
  const root=queue()[0]!;
  const split={action:'split',first:22,second:8,lotId:root.id,expectedVersion:0,commandId:id()};
  const open=database.openAccessDatabase;
+ startShift();
  function fullAfterInsert(table:'processing_events'|'quality_events'){
   vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
    const connection=open(settings),sqlite=connection.sqlite;
@@ -365,6 +372,7 @@ it('07.5 rolls back split and QC facts under actual SQLite pressure and permits 
 });
 
 async function desk(){
+  startShift();
   const {processingAction}=await import('../../src/server/processing/responsibility');
   const {readProcessingQueue}=await import('../../src/server/processing/queue');
   type Board=import('../../src/pickup/pickup-contract').PickupOrder;

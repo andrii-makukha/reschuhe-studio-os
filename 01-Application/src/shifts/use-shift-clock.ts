@@ -1,0 +1,68 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useStaffAccess } from '@/staff-access/access-provider';
+import { invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
+import { canRecord, type ShiftAction, type ShiftCommand, type ShiftView } from './shift-contract';
+
+type Notice='saved'|'unknown'|'conflict'|'clock'|'service'|null;
+export function useShiftClock(date:string,team:boolean) {
+  const {session,refresh,transportSuspended}=useStaffAccess();
+  const [result,setResult]=useState<{key:string;view:ShiftView;received:number}|null>(null);
+  const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
+  const [minimumVersion,setMinimumVersion]=useState(0);
+  const command=useRef<ShiftCommand|null>(null),sending=useRef(false),lifetime=useRef<AbortController|null>(null);
+  const csrf=session?.csrfToken,key=JSON.stringify([session?.contextId,date,team]);
+  const reload=useCallback(()=>setRevision(n=>n+1),[]);
+  useEffect(()=>{const ctrl=new AbortController();lifetime.current=ctrl;return()=>{ctrl.abort();command.current=null;};},[]);
+  const send=useCallback(async(body:object,signal:AbortSignal)=>{
+    const response=await fetch('/api/shifts/clock',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf!},
+      credentials:'same-origin',cache:'no-store',body:JSON.stringify(body),signal});
+    if (signal.aborted) throw Error('CANCELLED');
+    if (response.status===401||response.status===403||response.status===503) {
+      invalidateBusinessPrivacy(response.status===401?'UNAUTHENTICATED':response.status===403?'FORBIDDEN':'STORAGE_UNAVAILABLE');
+      void refresh(); throw Error('PRIVATE');
+    }
+    return {response,json:await response.json()};
+  },[csrf,refresh]);
+  useEffect(()=>{
+    if (!csrf||transportSuspended) return;
+    const ctrl=new AbortController(); let loading=false;
+    async function read() {
+      if (loading||document.hidden||ctrl.signal.aborted) return;
+      loading=true;
+      try {
+        const {response,json}=await send({action:'view',team,...(date?{date}:{})},ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        if (!response.ok||json.ok!==true||!Number.isSafeInteger(json.data?.version)||!Array.isArray(json.data?.day?.intervals)) throw Error('UNAVAILABLE');
+        setResult({key,view:json.data,received:performance.now()});
+      } catch(error) {
+        if (!ctrl.signal.aborted && !(error instanceof Error&&error.message==='PRIVATE')) suspendBusinessTransport();
+      } finally {loading=false;}
+    }
+    void read();
+    const tick=window.setInterval(read,5000);window.addEventListener('focus',read);document.addEventListener('visibilitychange',read);
+    return()=>{ctrl.abort();clearInterval(tick);window.removeEventListener('focus',read);document.removeEventListener('visibilitychange',read);};
+  },[csrf,transportSuspended,send,key,date,team,revision]);
+  const view=!transportSuspended&&result?.key===key?result.view:null;
+  const locked=busy||notice==='unknown'||!view||view.version<minimumVersion;
+  async function record(action?:ShiftAction,expectedVersion?:number) {
+    const signal=lifetime.current?.signal;
+    if (!signal||signal.aborted||sending.current||!csrf||transportSuspended) return;
+    if (action && (locked||!view||!canRecord(view.state,action))) return;
+    const body=action?{action,expectedVersion:expectedVersion??view!.version,commandId:crypto.randomUUID()}:command.current;
+    if (!body) return;
+    command.current=body;sending.current=true;setBusy(true);setNotice(null);
+    try {
+      const {response,json}=await send(body,signal);
+      if (signal.aborted) return;
+      if(response.ok && json.ok===true && json.data?.commandId===body.commandId && json.data.action===body.action &&
+        json.data.version===body.expectedVersion+1 && Number.isSafeInteger(json.data.at)) {
+        command.current=null;setMinimumVersion(json.data.version);setNotice('saved');reload();
+      } else if ([400,409].includes(response.status)&&json.ok===false) {
+        command.current=null;setNotice(json.error==='ACTIVE_SERVICE'?'service':json.error==='CLOCK_CONFLICT'?'clock':'conflict');reload();
+      } else setNotice('unknown');
+    } catch(error) {if(!signal.aborted && !(error instanceof Error&&error.message==='PRIVATE'))setNotice('unknown');}
+    finally {if(!signal.aborted){sending.current=false;setBusy(false);}}
+  }
+  return {view,received:result?.received??0,syncing:!!view&&view.version<minimumVersion,notice,locked,busy,record};
+}

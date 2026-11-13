@@ -1,4 +1,5 @@
 "use client";
+import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
 import { Badge, Button, FormField, PageHeader, Select, StatePanel, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import { formatDate, formatNumber, formatPairQuantity, formatPieceQuantity } from '@/localization/formatting';
@@ -39,7 +40,7 @@ export function ProcessingQueue() {
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
+  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
@@ -48,7 +49,7 @@ export function ProcessingQueue() {
     <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
       <div className="queue-scopes" role="group" aria-label={m.queueTitle}>{(['all','available','mine'] as const).map(scope=><Button key={scope} variant={scope===filter.scope?'primary':'secondary'} aria-pressed={scope===filter.scope} onClick={()=>setFilter({...filter,scope,offset:0})}>{scope==='mine'?m.qMine:scope==='available'?m.qAvailable:m.filterAll}</Button>)}</div>
-      {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}
+      {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='shiftRequired'&&<Link href="/shifts">{m.shTitle} →</Link>} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}
       <form className="table-toolbar"  onSubmit={e => { e.preventDefault(); setFilter({...filter,query:search.trim(),offset:0}); }}>
         <FormField label={m.queueSearch}>{id=><TextInput id={id} type="search" maxLength={32} pattern="[A-Za-z0-9 \-]*" title={m.queueSearch} placeholder="RS-… / AS-…" value={search} onChange={e=>updateView({search:e.target.value})}/>}</FormField>
         <FormField label={m.queueDue}>{id=><Select id={id} value={filter.due} onChange={e=>setFilter({...filter,due:e.target.value as QueueQuery['due'],offset:0})}>{queueDueFilters.map(d=><option value={d} key={d}>{labels[d]}</option>)}</Select>}</FormField>

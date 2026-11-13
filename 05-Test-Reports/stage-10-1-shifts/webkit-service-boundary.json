@@ -1,0 +1,8 @@
+{
+  "engine": "webkit",
+  "firstStartOffShift": "SHIFT_REQUIRED",
+  "breakOrEndWhileTreating": "ACTIVE_SERVICE",
+  "resumeOnBreak": "SHIFT_REQUIRED",
+  "serviceFinished": true,
+  "acceptedPriceUnchanged": true
+}

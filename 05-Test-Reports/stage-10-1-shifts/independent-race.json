@@ -1,0 +1,12 @@
+{
+  "independentProcesses": 2,
+  "concurrentDistinctStarts": {
+    "created": 1,
+    "conflict": 1
+  },
+  "concurrentExactEnd": {
+    "acknowledgements": 2,
+    "events": 1
+  },
+  "totalEvents": 2
+}

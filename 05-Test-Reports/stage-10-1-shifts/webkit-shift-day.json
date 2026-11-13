@@ -1,0 +1,25 @@
+{
+  "engine": "webkit",
+  "actors": 2,
+  "recorded": [
+    4,
+    2
+  ],
+  "day": "2026-11-13",
+  "workerA": {
+    "workMs": 4399,
+    "breakMs": 7669,
+    "states": [
+      "working",
+      "onBreak",
+      "working"
+    ]
+  },
+  "workerB": {
+    "workMs": 11521,
+    "breakMs": 0
+  },
+  "teamAfterEnd": 0,
+  "restoredState": "onBreak",
+  "privateTeamHTTP": 403
+}
