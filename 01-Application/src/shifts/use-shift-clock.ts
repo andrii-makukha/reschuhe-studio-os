@@ -7,11 +7,11 @@ import { canRecord, type ShiftAction, type ShiftCommand, type ShiftView } from '
 type Notice='saved'|'unknown'|'conflict'|'clock'|'service'|null;
 export function useShiftClock(date:string,team:boolean) {
   const {session,refresh,transportSuspended}=useStaffAccess();
-  const [result,setResult]=useState<{key:string;view:ShiftView;received:number}|null>(null);
+  const [result,setResult]=useState<{key:string;scope:string;view:ShiftView;received:number}|null>(null);
   const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
   const [minimumVersion,setMinimumVersion]=useState(0);
   const command=useRef<ShiftCommand|null>(null),sending=useRef(false),lifetime=useRef<AbortController|null>(null);
-  const csrf=session?.csrfToken,key=JSON.stringify([session?.contextId,date,team]);
+  const csrf=session?.csrfToken, scope=JSON.stringify([session?.contextId,team]), key=JSON.stringify([scope,date]);
   const reload=useCallback(()=>setRevision(n=>n+1),[]);
   useEffect(()=>{const ctrl=new AbortController();lifetime.current=ctrl;return()=>{ctrl.abort();command.current=null;};},[]);
   const send=useCallback(async(body:object,signal:AbortSignal)=>{
@@ -34,7 +34,7 @@ export function useShiftClock(date:string,team:boolean) {
         const {response,json}=await send({action:'view',team,...(date?{date}:{})},ctrl.signal);
         if (ctrl.signal.aborted) return;
         if (!response.ok||json.ok!==true||!Number.isSafeInteger(json.data?.version)||!Array.isArray(json.data?.day?.intervals)) throw Error('UNAVAILABLE');
-        setResult({key,view:json.data,received:performance.now()});
+        setResult({key,scope,view:json.data,received:performance.now()});
       } catch(error) {
         if (!ctrl.signal.aborted && !(error instanceof Error&&error.message==='PRIVATE')) suspendBusinessTransport();
       } finally {loading=false;}
@@ -42,13 +42,17 @@ export function useShiftClock(date:string,team:boolean) {
     void read();
     const tick=window.setInterval(read,5000);window.addEventListener('focus',read);document.addEventListener('visibilitychange',read);
     return()=>{ctrl.abort();clearInterval(tick);window.removeEventListener('focus',read);document.removeEventListener('visibilitychange',read);};
-  },[csrf,transportSuspended,send,key,date,team,revision]);
-  const view=!transportSuspended&&result?.key===key?result.view:null;
+  },[csrf,transportSuspended,send,key,scope,date,team,revision]);
+  const view=!transportSuspended&&result?.scope===scope?result.view:null;
+  const dayLoading=!!view&&result?.key!==key;
   const locked=busy||notice==='unknown'||!view||view.version<minimumVersion;
   async function record(action?:ShiftAction,expectedVersion?:number) {
     const signal=lifetime.current?.signal;
     if (!signal||signal.aborted||sending.current||!csrf||transportSuspended) return;
-    if (action && (locked||!view||!canRecord(view.state,action))) return;
+    if (action && (locked||!view)) return;
+    if (action && view && ((expectedVersion!==undefined && expectedVersion!==view.version)||!canRecord(view.state,action))) {
+      setNotice('conflict');reload();return;
+    }
     const body=action?{action,expectedVersion:expectedVersion??view!.version,commandId:crypto.randomUUID()}:command.current;
     if (!body) return;
     command.current=body;sending.current=true;setBusy(true);setNotice(null);
@@ -64,5 +68,5 @@ export function useShiftClock(date:string,team:boolean) {
     } catch(error) {if(!signal.aborted && !(error instanceof Error&&error.message==='PRIVATE'))setNotice('unknown');}
     finally {if(!signal.aborted){sending.current=false;setBusy(false);}}
   }
-  return {view,received:result?.received??0,syncing:!!view&&view.version<minimumVersion,notice,locked,busy,record};
+  return {view,dayLoading,reload,received:result?.received??0,syncing:!!view&&view.version<minimumVersion,notice,locked,busy,record};
 }

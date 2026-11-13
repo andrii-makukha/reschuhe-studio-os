@@ -8,6 +8,7 @@ import { useWorkspace } from '@/workspaces/workspace-provider';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { useShiftClock } from './use-shift-clock';
 import type { ShiftState, ShiftView } from './shift-contract';
+import { CorrectionsPanel } from './corrections-panel';
 import './shifts.css';
 
 const duration=(ms:number)=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
@@ -21,22 +22,22 @@ function useTicker(received:number,active:boolean) {
   },[active]);
   return active?Math.max(0,sample-received):0;
 }
-function DayLog({day,today,select}:{day:ShiftView['day'];today:string;select:(d:string)=>void}) {
+function DayLog({day,today,selected,loading,select}:{day:ShiftView['day'];today:string;selected:string;loading:boolean;select:(d:string)=>void}) {
   const {messages:m,locale}=useLocalization(),ref=useRef<HTMLDivElement>(null);
   const dayEnd=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'});
   const fmt=new Intl.DateTimeFormat(locale,{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset',hourCycle:'h23'});
   useEnterMotion(ref,'panel');
   return <section className="panel shift-day"><div className="section-heading"><h2>{m.shLedger}</h2>
-    <div className="shift-date"><FormField label={m.shDate}>{id=><TextInput id={id} type="date" min="2000-01-01" max={today} value={day.date} onChange={e=>{const v=e.target.value;if(v&&e.target.validity.valid)select(v===today?'':v);}}/>}</FormField>
-      {day.date!==today&&<Button variant="ghost" onClick={()=>select('')}>{m.shToday}</Button>}</div></div>
-    <div ref={ref}>{day.intervals.length?<><ol className="shift-intervals">{day.intervals.map((row,i)=><li key={i} data-kind={row.state}><span>{row.state==='working'?m.shWorkInterval:m.shPauseInterval}</span>
+    <div className="shift-date"><FormField label={m.shDate}>{id=><TextInput id={id} type="date" min="2000-01-01" max={today} value={selected} onChange={e=>{const v=e.target.value;if(v&&e.target.validity.valid)select(v===today?'':v);}}/>}</FormField>
+      {selected!==today&&<Button variant="ghost" onClick={()=>select('')}>{m.shToday}</Button>}</div></div>
+    <div ref={ref} aria-busy={loading}>{loading?<p role="status">{m.shLoading}</p>:day.intervals.length?<><ol className="shift-intervals">{day.intervals.map((row,i)=><li key={i} data-kind={row.state}><span>{row.state==='working'?m.shWorkInterval:m.shPauseInterval}</span>
       <span>{fmt.format(row.from)} – {dayEnd.format(row.from)!==dayEnd.format(row.to)?dayEnd.format(row.to)+' ':''}{fmt.format(row.to)}{row.open?' · '+m.shOngoing:''}</span></li>)}</ol>
       <p className="shift-day-total">{m.shDayTotal}: <b>{duration(day.workMs)}</b> · {m.shPauseTime}: <b>{duration(day.breakMs)}</b></p></>:<p className="muted">{m.shNoDay}</p>}</div></section>;
 }
 function Clock() {
-  const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
+  const {messages:m,locale}=useLocalization(),{hasPermission,session}=useStaffAccess();
   const [date,setDate]=useState(''),[endVersion,setEndVersion]=useState<number|null>(null);
-  const {view,received,syncing,notice,busy,locked,record}=useShiftClock(date,hasPermission('shifts:team'));
+  const {view,dayLoading,reload,received,syncing,notice,busy,locked,record}=useShiftClock(date,hasPermission('shifts:team'));
   const elapsed=useTicker(received,!!view&&view.state!=='off');
   const stamp=(at:number)=>new Intl.DateTimeFormat(locale,{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
   const stateNames:Record<ShiftState,string>={working:m.shWorking,onBreak:m.shPaused,off:m.shOff};
@@ -55,7 +56,11 @@ function Clock() {
     </section>
     {view.team!==null&&<section className="panel shift-team" data-testid="shift-team"><div className="section-heading"><h2>{m.shTeam}</h2><span className="muted">{m.shUpdated} · {stamp(view.observedAt)}</span></div>
       {view.team.length?<ul>{view.team.map(member=><li key={member.id}><strong>{member.name}</strong><span>{stateNames[member.state]} · {m.shTeamSince} {stamp(member.since)}</span>{!member.active&&<em>{m.shTeamOff}</em>}</li>)}</ul>:<p className="muted">{m.shNoTeam}</p>}</section>}
-    <DayLog day={view.day} today={view.today} select={setDate}/>
+    <DayLog day={view.day} today={view.today} selected={date||view.today} loading={dayLoading} select={setDate}/>
+    <CorrectionsPanel active={!dayLoading} reload={reload} targets={[
+      ...view.day.shifts.map(shift=>({shift,date:view.day.date,name:session!.employee.displayName})),
+      ...(view.team??[]).flatMap(member=>member.correctionTarget?[{shift:member.correctionTarget,date:view.today,name:member.name,employee:member.id}]:[])
+    ]}/>
     {endVersion!==null&&<Dialog open title={m.shEnd} closeLabel={m.close} onClose={()=>setEndVersion(null)}><p>{m.shEndCheck}</p><div className="shift-actions">
       <Button onClick={()=>{setEndVersion(null);void record('end',endVersion);}} disabled={locked}>{m.shEnd}</Button><Button variant="secondary" onClick={()=>setEndVersion(null)}>{m.cancel}</Button></div></Dialog>}
   </>}</>;

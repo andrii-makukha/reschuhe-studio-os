@@ -1,0 +1,22 @@
+{
+  "checked": [
+    {
+      "engine": "chromium",
+      "disabledEmployeePreviouslyOnRoster": true,
+      "priorApprovalDisabled": true,
+      "explicitSelfConfirmation": true,
+      "distinctEmployeeAndRequester": true,
+      "closedHours": 2,
+      "visibleInOpenRosterAfter": false
+    },
+    {
+      "engine": "webkit",
+      "disabledEmployeePreviouslyOnRoster": true,
+      "priorApprovalDisabled": true,
+      "explicitSelfConfirmation": true,
+      "distinctEmployeeAndRequester": true,
+      "closedHours": 2,
+      "visibleInOpenRosterAfter": false
+    }
+  ]
+}

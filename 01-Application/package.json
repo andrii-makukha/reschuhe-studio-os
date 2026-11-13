@@ -23,6 +23,7 @@
     "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts",
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
     "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
+    "corrections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-corrections.ts",
     "shifts:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-shifts.ts",
     "aftercare:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-aftercare.ts",
     "pickup:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-pickup.ts",

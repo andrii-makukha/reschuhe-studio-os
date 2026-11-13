@@ -1,0 +1,90 @@
+{
+  "run": "corrections102-accepted",
+  "engine": "chromium",
+  "unexpected": 6,
+  "scenarios": [
+    {
+      "scenario": "persistent B2C flow keeps DE/RU input, commits optional fields and survives reload and edit",
+      "status": "timedOut",
+      "elapsedMs": 910813,
+      "startedUTC": "2026-11-13T08:46:30.142000+00:00",
+      "powerEventsDuringRun": [
+        {
+          "timeUTC": "2026-11-13T08:46:31+00:00",
+          "event": "Wake"
+        }
+      ]
+    },
+    {
+      "scenario": "duplicate review opens the existing card without creating, and separate create needs an explicit decision",
+      "status": "timedOut",
+      "elapsedMs": 455742,
+      "startedUTC": "2026-11-13T09:01:46.012000+00:00",
+      "powerEventsDuringRun": [
+        {
+          "timeUTC": "2026-11-13T09:09:21+00:00",
+          "event": "Wake"
+        }
+      ]
+    },
+    {
+      "scenario": "drafts remain separate per customer, processing keeps the chosen order, and organization returns to its source list",
+      "status": "timedOut",
+      "elapsedMs": 47448,
+      "startedUTC": "2026-11-13T07:55:37.686000+00:00",
+      "powerEventsDuringRun": [
+        {
+          "timeUTC": "2026-11-13T07:55:43+00:00",
+          "event": "Sleep"
+        },
+        {
+          "timeUTC": "2026-11-13T07:55:45+00:00",
+          "event": "Wake"
+        },
+        {
+          "timeUTC": "2026-11-13T07:56:25+00:00",
+          "event": "DarkWake"
+        }
+      ]
+    },
+    {
+      "scenario": "empty customer history, filtered empty result and planned module remain distinct",
+      "status": "timedOut",
+      "elapsedMs": 951722,
+      "startedUTC": "2026-11-13T07:56:31.245000+00:00",
+      "powerEventsDuringRun": []
+    },
+    {
+      "scenario": "dense DEMO table remains usable in short windows and at 200 percent text scale",
+      "status": "timedOut",
+      "elapsedMs": 938398,
+      "startedUTC": "2026-11-13T08:12:25.608000+00:00",
+      "powerEventsDuringRun": [
+        {
+          "timeUTC": "2026-11-13T08:12:27+00:00",
+          "event": "Wake"
+        },
+        {
+          "timeUTC": "2026-11-13T08:28:04+00:00",
+          "event": "DarkWake"
+        }
+      ]
+    },
+    {
+      "scenario": "customer list return context survives B2C/B2B cross-navigation and organization order history",
+      "status": "timedOut",
+      "elapsedMs": 1027542,
+      "startedUTC": "2026-11-13T08:28:04.323000+00:00",
+      "powerEventsDuringRun": [
+        {
+          "timeUTC": "2026-11-13T08:28:06+00:00",
+          "event": "Sleep"
+        },
+        {
+          "timeUTC": "2026-11-13T08:28:08+00:00",
+          "event": "Wake"
+        }
+      ]
+    }
+  ]
+}

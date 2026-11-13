@@ -575,3 +575,34 @@ describe('09 visits and claims after a physical handover',()=>{
   expect(replay({action:'pickup-scan',tag})).toEqual(board(orderId));
  },20000);
 });
+
+it('10.2 rechecks saved treatment intervals at decision time and refuses a proposed end that would exclude handwork',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {correctionAction}=await import('../../src/server/shifts/corrections');
+ const worker=await employee('work-time-edits',['ProcessingEmployee']);
+ const {order}=ready();pricing.acceptPricing(token,acceptInput(order.id));
+ const lot=readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
+ const origin=time,minute=60000,session=worker.session.token;
+ const clock=(action:string,expectedVersion:number)=>shiftAction(fixture.settings,runtimeInstanceId,session,{action,expectedVersion,commandId:id()},time);
+ const work=(action:string,expectedVersion:number)=>processingAction(fixture.settings,runtimeInstanceId,session,
+   {action,expectedVersion,lotId:lot.id,assignmentVersion:1,lineId:lot.services[0]!.lineId,commandId:id()},time);
+ const fix=(t:string,body:Record<string,unknown>)=>correctionAction(fixture.settings,runtimeInstanceId,t,body,time);
+ clock('start',0);processingAction(fixture.settings,runtimeInstanceId,session,{action:'claim',expectedVersion:0,lotId:lot.id,commandId:id()},time);
+ time+=2*minute;
+ const target={first:1,last:1,revision:0,date:'2026-11-05',at:origin+minute};
+ const request=fix(session,{action:'submit',target,reason:'TEST proposed departure',commandId:id()}) as {id:number};
+ time+=minute;work('start',0);
+ const decision={action:'approve',id:request.id,note:'',confirmSelf:false,commandId:id()};
+ expect(()=>fix(token,decision)).toThrow(/ACTIVE_SERVICE|SERVICE_OVERLAP/);
+ time+=2*minute;work('finish',1);
+ expect(()=>fix(token,decision)).toThrow('SERVICE_OVERLAP');
+ expect(db(c=>c.prepare('SELECT count(*) n FROM shift_correction_decisions').get())).toEqual({n:0});
+ fix(token,{...decision,action:'reject',note:'TEST time excludes service',commandId:id()});
+ clock('break',1);time+=2*minute;clock('end',2);time+=minute;
+ const accepted=fix(session,{action:'submit',target:{...target,last:3,at:origin+6*minute},reason:'TEST left during break',commandId:id()}) as {id:number};
+ fix(token,{...decision,id:accepted.id,commandId:id()});
+ const final=shiftAction(fixture.settings,runtimeInstanceId,session,{action:'view'},time) as {workMs:number;breakMs:number};
+ expect(final).toMatchObject({workMs:5*minute,breakMs:minute});
+ expect(db(c=>c.prepare('SELECT sum(credit_ms) total FROM treatment_events').get())).toEqual({total:2*minute});
+});

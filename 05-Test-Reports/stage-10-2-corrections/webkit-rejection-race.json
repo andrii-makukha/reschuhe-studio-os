@@ -1,0 +1,10 @@
+{
+  "engine": "webkit",
+  "rejectedKeptOpen": true,
+  "reasonVisible": true,
+  "racingDecisions": [
+    200,
+    409
+  ],
+  "onlyOneDecision": true
+}

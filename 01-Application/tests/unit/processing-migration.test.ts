@@ -90,11 +90,29 @@ it('10 verifies a restorable v9 backup, keeps all prior tables and does not inve
   migrateToAftercareVersion(f.settings);
   expect(()=>openReadonlyAccessDatabase(f.settings)).toThrow();
   expect(await upgradeProcessing(f.settings,'test',9)).toMatchObject({schemaBefore:9,schemaAfter:10,restoredBackup:true,preservedTables:46,previousRowsPreserved:true,foreignKeyViolations:0});
-  const c=openReadonlyAccessDatabase(f.settings);
+  const c=openDatabase(f.settings);
   try{
    expect(c.sqlite.prepare('SELECT count(*) n FROM shift_events').get()).toEqual({n:0});
    expect(c.sqlite.prepare('SELECT code FROM pickup_tags WHERE root_id=?').get(source.lotId)).toMatchObject({code:expect.stringMatching(/^T-/)});
   }finally{c.close();}
   expect(await upgradeProcessing(f.settings,'test',9)).toEqual({schemaBefore:10,schemaAfter:10,result:'existing'});
+ }finally{f.cleanup();}
+});
+
+it('11 upgrades a populated ten, verifies a restored backup and preserves the original open shift',async()=>{
+ const f=createAccessTestRoot({schemaVersion:3});
+ try{
+  const source=await seedVersionThreeStorage(f.settings);
+  const {migrateToShiftsVersion}=await import('../../src/server/database/application-migrations');
+  migrateToShiftsVersion(f.settings);
+  const old=openDatabase(f.settings);
+  try{old.sqlite.prepare("INSERT INTO shift_events VALUES(?,1,1,'start',?,?)").run(source.actorId,1000,'aaaaaaaa-bbbb-4444-8888-111111111111');}finally{old.close();}
+  expect(await upgradeProcessing(f.settings,'test',10)).toMatchObject({schemaBefore:10,schemaAfter:11,preservedTables:47,restoredBackup:true,previousRowsPreserved:true,foreignKeyViolations:0});
+  const c=openReadonlyAccessDatabase(f.settings);
+  try{
+   expect(c.sqlite.prepare('SELECT version,kind,occurred_at FROM shift_events').all()).toEqual([{version:1,kind:'start',occurred_at:1000}]);
+   expect(c.sqlite.prepare('SELECT count(*) n FROM shift_corrections').get()).toEqual({n:0});
+  }finally{c.close();}
+  expect(await upgradeProcessing(f.settings,'test',10)).toEqual({schemaBefore:11,schemaAfter:11,result:'existing'});
  }finally{f.cleanup();}
 });

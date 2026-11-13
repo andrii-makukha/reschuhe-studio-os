@@ -1,0 +1,17 @@
+{
+  "baselineRevision": "3a4442f",
+  "checks": [
+    "date field retains focus while the new journal loads",
+    "stale close shows explicit conflict"
+  ],
+  "browsers": {
+    "chromium": {
+      "previousBuildFailed": 2,
+      "afterFixPassed": 2
+    },
+    "webkit": {
+      "previousBuildFailed": 2,
+      "afterFixPassed": 2
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "sharedWorkstation": [
+    {
+      "engine": "chromium",
+      "firstEmployeeSawOwnReason": true,
+      "loggedOutPrivateTextRemoved": true,
+      "secondEmployeePendingRequests": 0,
+      "oldReasonOnScreen": false
+    },
+    {
+      "engine": "webkit",
+      "firstEmployeeSawOwnReason": true,
+      "loggedOutPrivateTextRemoved": true,
+      "secondEmployeePendingRequests": 0,
+      "oldReasonOnScreen": false
+    }
+  ]
+}

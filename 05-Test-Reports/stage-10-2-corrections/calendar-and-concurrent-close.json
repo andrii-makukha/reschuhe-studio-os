@@ -1,0 +1,38 @@
+{
+  "timeZone": "Europe/Berlin",
+  "example": {
+    "shiftStart": "09:00",
+    "break": [
+      "12:30",
+      "13:00"
+    ],
+    "proposedEnd": "17:30",
+    "reviewedAt": "next day 09:00",
+    "workAfterMinutes": 480,
+    "days": [
+      {
+        "date": "2026-11-12",
+        "workBeforeMinutes": 870,
+        "workAfterMinutes": 480,
+        "breakBeforeMinutes": 30,
+        "breakAfterMinutes": 30
+      },
+      {
+        "date": "2026-11-13",
+        "workBeforeMinutes": 540,
+        "workAfterMinutes": 0,
+        "breakBeforeMinutes": 0,
+        "breakAfterMinutes": 0
+      }
+    ]
+  },
+  "independentProcesses": 2,
+  "race": [
+    "record ordinary end",
+    "approve retrospective end"
+  ],
+  "recordedEnds": 1,
+  "decisions": 0,
+  "winningOperation": "ordinary end",
+  "losingResponse": "CONFLICT"
+}

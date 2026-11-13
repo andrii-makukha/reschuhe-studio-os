@@ -30,6 +30,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
+  {scope:'corrections',files:['tests/browser/shift-corrections.spec.ts']},
   {scope:'shifts',files:['tests/browser/shifts.spec.ts']},
   {scope:'aftercare',files:['tests/browser/aftercare-workspace.spec.ts']},
   {scope:'quality',files:['tests/browser/processing-quality.spec.ts']},
@@ -40,7 +41,7 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
 const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));
 const results:Record<string,unknown>[]=[];
 let child:ReturnType<typeof spawn>|undefined,interrupted=false;
-const stop=()=>{interrupted=true;child?.kill('SIGTERM');};
+const stop=()=>{interrupted=true;child?.kill('SIGINT');};
 process.once('SIGINT',stop);process.once('SIGTERM',stop);
 try{
   for(const {project,scope,files} of runs){
@@ -62,6 +63,17 @@ try{
         const first=await service.login({login:employee.login,password:temporary});
         await service.changeOwnPassword(first.token,{currentPassword:temporary,newPassword:finalPassword,commandId:randomUUID()});
         credentials[name]={login:employee.login,password:finalPassword,id:employee.id};
+      }
+      if(scope==='corrections'||forwarded.some(arg=>arg.includes('shift-corrections.spec'))){
+        // Seed a missed end yesterday on the isolated browser dataset, without changing the host clock.
+        const start=Date.parse(new Date(Date.now()-86400000).toISOString().slice(0,10)+'T08:00:00Z');
+        const instance='browser-yesterday-fixture';
+        const fixtureAuth=createStaffAccess(fixture.settings,{runtimeInstanceId:instance,now:()=>start});
+        const {shiftAction}=await import('../src/server/shifts/service');
+        for(const employee of [credentials.processing!,credentials.admin!]){
+          const session=await fixtureAuth.login({login:employee.login,password:employee.password});
+          shiftAction(fixture.settings,instance,session.token,{action:'start',expectedVersion:0,commandId:randomUUID()},start);
+        }
       }
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});

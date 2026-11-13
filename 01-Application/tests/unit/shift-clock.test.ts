@@ -1,9 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createAccessTestRoot } from '../support/access-test-root';
 import { createStaffAccess } from '../../src/server/staff-access/staff-access-service';
 import { shiftAction } from '../../src/server/shifts/service';
+import { berlinChoices } from '../../src/shifts/corrections-contract';
+import type { CorrectionPage, CorrectionReceipt } from '../../src/shifts/corrections-contract';
+import { correctionAction } from '../../src/server/shifts/corrections';
 import { dayBounds } from '../../src/server/shifts/ledger';
+import * as accessDb from '../../src/server/database/access-database';
 import { openAccessDatabase } from '../../src/server/database/access-database';
 import type { ShiftAction, ShiftView } from '../../src/shifts/shift-contract';
 
@@ -80,4 +84,98 @@ it('replay returns the original instant, rejects mismatched/stale commands, roll
     expect(c.sqlite.prepare("SELECT count(*) n FROM shift_events").get()).toEqual({n:3});
   }finally{c.close();}
   for(const date of ['2026-02-30','2026-00-01','2030-01-01','invalid'])expect(()=>view(a.token,t+6*minute,date)).toThrow('INVALID_INPUT');
+});
+
+const correct=(token:string,body:Record<string,unknown>,time:number)=>correctionAction(fixture.settings,identity,token,body,time);
+function endTarget(v:ShiftView,at:number,index=0) {
+  const {first,last,revision}=v.day.shifts[index]!;
+  return {first,last,revision,date:v.day.date,at};
+}
+const submit=(token:string,target:ReturnType<typeof endTarget>,time:number,reason='TEST forgotten end')=>
+  correct(token,{action:'submit',target,reason,commandId:randomUUID()},time) as CorrectionReceipt;
+const decide=(id:number,action:'approve'|'reject',note='',confirmSelf=false)=>({id,action,note,confirmSelf,commandId:randomUUID()});
+it('preserves the open clock until approval, applies the delta, retries once and chains a second correction without changing original events',async()=>{
+  const {a,b,owner,admin}=await roster();const t=startTime,now=t+10*hour;
+  record(a.token,'start',0,t);record(a.token,'break',1,t+3.5*hour);record(a.token,'resume',2,t+4*hour);
+  const target=endTarget(view(a.token,now),t+8.5*hour);
+  expect(correct(a.token,{action:'preview',target},now)).toMatchObject({oldEnd:null,before:{workMs:9.5*hour,breakMs:0.5*hour},after:{workMs:8*hour,breakMs:0.5*hour}});
+  const request={action:'submit',target,reason:'TEST left at 17:30',commandId:randomUUID()};
+  const r=correct(a.token,request,now) as CorrectionReceipt;expect(correct(a.token,request,now+10)).toEqual(r);
+  expect(()=>submit(a.token,target,now)).toThrow('CORRECTION_PENDING');expect(view(a.token,now).state).toBe('working');
+  expect((correct(b.token,{action:'list',scope:'mine',history:false},now) as CorrectionPage).items).toEqual([]);
+  expect(()=>correct(admin.token,{action:'list',scope:'team',history:false},now)).toThrow('FORBIDDEN');
+  const approval=decide(r.id,'approve');expect(()=>correct(a.token,approval,now)).toThrow('FORBIDDEN');
+  const saved=correct(owner.token,approval,now+10);expect(correct(owner.token,approval,now+20)).toEqual(saved);
+  expect(()=>correct(owner.token,decide(r.id,'reject','late'),now+20)).toThrow('CONFLICT');
+  const closed=view(a.token,now+20);expect(closed).toMatchObject({state:'off',version:4,workMs:8*hour,breakMs:0.5*hour});
+  const second=submit(a.token,endTarget(closed,t+8*hour),now+60);
+  correct(owner.token,decide(second.id,'approve'),now+70);
+  expect(view(a.token,now+70)).toMatchObject({state:'off',workMs:7.5*hour,day:{workMs:7.5*hour}});
+  const db=openAccessDatabase(fixture.settings);
+  try{
+    expect(db.sqlite.prepare('SELECT occurred_at FROM shift_events WHERE version=4').get()).toEqual({occurred_at:t+8.5*hour});
+    expect(db.sqlite.prepare('SELECT count(*) n FROM shift_correction_decisions').get()).toEqual({n:2});
+    expect(()=>db.sqlite.exec("UPDATE shift_corrections SET reason='changed'")).toThrow('IMMUTABLE');
+  }finally{db.close();}
+  record(a.token,'start',4,now+80);expect(view(a.token,now+80).day.shifts).toHaveLength(2);
+  const history=correct(a.token,{action:'list',scope:'mine',history:true},now+90) as CorrectionPage;
+  expect(history.items.map(row=>row.status)).toEqual(['approved','approved']);expect(history.items[1]!.marks).toHaveLength(3);
+});
+it('rejection, stale approval, neighbouring shifts and a single-manager self-review all leave attributable outcomes',async()=>{
+  const {a,owner}=await roster();const t=startTime,now=t+8*hour;
+  record(a.token,'start',0,t);const target=endTarget(view(a.token,now),t+6*hour);
+  const pending=submit(a.token,target,now);
+  record(a.token,'end',1,now+10);
+  expect(()=>correct(owner.token,decide(pending.id,'approve'),now+20)).toThrow('CONFLICT');
+  correct(owner.token,decide(pending.id,'reject','Closed by worker'),now+30);
+  expect(view(a.token,now+40).workMs).toBe(8*hour+10);
+  record(a.token,'start',2,now+minute);record(a.token,'end',3,now+3*minute);
+  expect(()=>submit(a.token,endTarget(view(a.token,now+4*minute),now+2*minute),now+4*minute)).toThrow('SHIFT_OVERLAP');
+  record(owner.token,'start',0,t);record(owner.token,'end',1,now);
+  const own=submit(owner.token,endTarget(view(owner.token,now),t+7*hour),now);
+  expect(()=>correct(owner.token,decide(own.id,'approve'),now)).toThrow('SELF_REVIEW');
+  correct(owner.token,decide(own.id,'approve','Verified sole manager entry',true),now);
+  const h=correct(owner.token,{action:'list',scope:'mine',history:true},now) as CorrectionPage;
+  expect(h.items[0]).toMatchObject({selfReview:true,reviewer:'TEST Leitung',requester:'TEST Leitung',decisionNote:'Verified sole manager entry'});
+});
+it('resolves Berlin wall times on both clock changes and splits an approved change across midnight',async()=>{
+  expect(berlinChoices('2026-03-29T02:30')).toEqual([]);
+  const times=berlinChoices('2026-10-25T02:30');
+  expect(times.map(v=>new Date(v.at).toISOString())).toEqual(['2026-10-25T00:30:00.000Z','2026-10-25T01:30:00.000Z']);
+  const t=Date.parse('2026-10-24T21:30:00Z'),now=Date.parse('2026-10-25T03:00:00Z'),{a,owner}=await roster(t);
+  record(a.token,'start',0,t);
+  const proposal=submit(a.token,endTarget(view(a.token,now,'2026-10-24'),times[1]!.at),now);
+  correct(owner.token,decide(proposal.id,'approve'),now);
+  expect(view(a.token,now,'2026-10-24').day.workMs).toBe(0.5*hour);
+  expect(view(a.token,now,'2026-10-25').day.workMs).toBe(3.5*hour);
+});
+it('retains a disabled employee in the audit while a manager closes the verified open attendance',async()=>{
+  const {owner,a,b}=await roster(),t=startTime,now=t+10*minute;record(a.token,'start',0,t);record(b.token,'start',0,t);
+  const auth=createStaffAccess(fixture.settings,{runtimeInstanceId:identity,now:()=>t});
+  const person=(await auth.listEmployees(owner.token)).find(p=>p.id===a.id)!;
+  const open=endTarget(view(a.token,now),t+5*minute);
+  expect(()=>correct(owner.token,{action:'preview',target:{...open,employee:a.id}},now)).toThrow('NOT_AVAILABLE');
+  await auth.updateEmployee(owner.token,{id:a.id,displayName:person.displayName,locale:person.locale,active:false,roles:person.roles,expectedVersion:person.version,commandId:randomUUID()});
+  expect(()=>view(a.token,now)).toThrow('UNAUTHENTICATED');
+  expect(()=>correct(b.token,{action:'preview',target:{...open,employee:a.id}},now)).toThrow('FORBIDDEN');
+  const r=correct(owner.token,{action:'submit',target:{...open,employee:a.id},reason:'Verified offboarding',commandId:randomUUID()},now) as CorrectionReceipt;
+  correct(owner.token,decide(r.id,'approve','Checked with employee',true),now);
+  expect(view(owner.token,now,undefined,true).team?.map(p=>p.id)).toEqual([b.id]);
+  const h=correct(owner.token,{action:'list',scope:'team',history:true},now) as CorrectionPage;
+  expect(h.items[0]).toMatchObject({employee:'TEST master-a',requester:'TEST Leitung',selfReview:true});
+});
+
+it('rolls back a synthetic end and its version if storing the manager decision fails, then safely accepts the original retry',async()=>{
+  const {a,owner}=await roster(),t=startTime,now=t+2*hour;
+  record(a.token,'start',0,t);
+  const r=submit(a.token,endTarget(view(a.token,now),t+hour),now);
+  const approve=decide(r.id,'approve'),open=accessDb.openAccessDatabase;
+  const injected=vi.spyOn(accessDb,'openAccessDatabase').mockImplementationOnce(settings=>{
+    const c=open(settings);
+    c.sqlite.exec("CREATE TEMP TRIGGER fail_decision AFTER INSERT ON main.shift_correction_decisions BEGIN SELECT RAISE(ABORT,'TEST_DECISION_WRITE_FAILED'); END");
+    return c;
+  });
+  try{expect(()=>correct(owner.token,approve,now)).toThrow('TEST_DECISION_WRITE_FAILED');}finally{injected.mockRestore();}
+  expect(view(a.token,now)).toMatchObject({state:'working',version:1});
+  correct(owner.token,approve,now+10);expect(view(a.token,now+10)).toMatchObject({state:'off',workMs:hour,version:2});
 });
