@@ -22,7 +22,8 @@ import { CORRECTIONS_SCHEMA_SQL } from '../shifts/correction-schema';
 import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 14;
+import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
+export const CURRENT_DATABASE_SCHEMA_VERSION = 15;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -59,6 +60,7 @@ const versionElevenSql = 'UPDATE application_metadata SET schema_version=11 WHER
 const versionFourteenSql = 'UPDATE application_metadata SET schema_version=14 WHERE singleton=1;' + PHOTO_SCHEMA_SQL;
 const versionThirteenSql = 'UPDATE application_metadata SET schema_version=13 WHERE singleton=1;' + TIMESHEET_SCHEMA_SQL;
 const versionTwelveSql = 'UPDATE application_metadata SET schema_version=12 WHERE singleton=1;' + AMENDMENT_SCHEMA_SQL;
+const versionFifteenSql = 'UPDATE application_metadata SET schema_version=15 WHERE singleton=1;' + HEIC_PHOTO_SCHEMA_SQL;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
@@ -74,6 +76,7 @@ const migrations = [
   { version: 12, sql: versionTwelveSql, checksum: createHash('sha256').update(versionTwelveSql).digest('hex') },
   { version: 13, sql: versionThirteenSql, checksum: createHash('sha256').update(versionThirteenSql).digest('hex') },
   { version: 14, sql: versionFourteenSql, checksum: createHash('sha256').update(versionFourteenSql).digest('hex') },
+  { version: 15, sql: versionFifteenSql, checksum: createHash('sha256').update(versionFifteenSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -88,7 +91,7 @@ const objectsFor = (version: number) => {
   // V4 deliberately recreates order objects under their original names. Transient copy tables never survive COMMIT.
   const objects = migrations.filter(item => item.version <= version).flatMap(item =>
     [...item.sql.matchAll(/CREATE\s+(?:(UNIQUE)\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s+(\w+)/g)]
-      .filter(match => !['application_metadata_next', 'orders_next'].includes(match[3]!))
+      .filter(match => !['application_metadata_next', 'orders_next', 'visit_photos_next'].includes(match[3]!))
       .map(match => ({ type: match[2]!.toLowerCase(), name: match[3]! })),
   );
   return [...new Map(objects.map(item => [`${item.type}:${item.name}`, item])).values()];
@@ -152,7 +155,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -171,7 +174,7 @@ function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
     preflight.close(); preflight = undefined;
     connection = openDatabase(settings);
     const sqlite = connection.sqlite;
-    if (initialVersion < 4 && target >= 4) {
+    if ((initialVersion < 4 && target >= 4) || (initialVersion < 15 && target >= 15)) {
       // SQLite's documented generalized ALTER TABLE procedure requires this outside BEGIN.
       // This dedicated connection is never returned to runtime callers; every step and FK check stays in one transaction.
       sqlite.pragma('foreign_keys = OFF');
@@ -267,3 +270,5 @@ export function migrateToShiftsVersion(settings: DataSettings) { return migrateT
 export function migrateToCorrectionVersion(settings: DataSettings) { return migrateTo(settings, 11); }
 export function migrateToTimesheetVersion(settings: DataSettings) { return migrateTo(settings, 13); }
 export function migrateToAmendmentVersion(settings: DataSettings) { return migrateTo(settings, 12); }
+
+export function migrateToPassportVersion(settings: DataSettings) { return migrateTo(settings, 14); }

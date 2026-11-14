@@ -3,6 +3,10 @@ import { securityHeaders } from './src/security/security-policy';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingExcludes: { '/*': ['.env*', '.test-work/**/*', 'tests/**/*'] },
+  outputFileTracingIncludes: {
+    '/api/passport/upload': ['./.native/heic-preview'],
+    '/api/passport/device': ['./.native/heic-preview','./.native/usb-photo'],
+  },
   reactStrictMode: true,
   serverExternalPackages: ['better-sqlite3','sharp'],
   async headers() {

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>studio.reschuhe.atelier.usb-photo</string>
+<key>CFBundleName</key><string>ReSchuhe Atelier</string>
+<key>NSCameraUsageDescription</key><string>Ausgewähltes HEIC-Foto vom verbundenen Gerät in diesen Besuch übernehmen.</string>
+<key>NSPhotoLibraryUsageDescription</key><string>Ein ausgewähltes Original vom verbundenen iPhone oder iPad in diesen Besuch übernehmen.</string>
+</dict></plist>

@@ -38,3 +38,5 @@ playwright-report/
 /05-Test-Reports/*-brand-test-04.png
 /05-Test-Reports/*-brand-verify-02.png
 !/05-Test-Reports/stage-06-brand-*-brand-verify-02.png
+
+/01-Application/.native/

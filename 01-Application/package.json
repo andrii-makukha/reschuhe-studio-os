@@ -6,6 +6,10 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "photo-tools:build": "node scripts/build-photo-tools.mjs",
+    "predev": "npm run --silent photo-tools:build",
+    "prebuild": "npm run --silent photo-tools:build",
+    "pretest": "npm run --silent photo-tools:build",
     "dev": "node scripts/local-server.mjs dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "node scripts/local-server.mjs start",
@@ -23,6 +27,7 @@
     "test:access-lifecycle": "node --conditions=react-server --import tsx scripts/check-access-lifecycle.ts",
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
     "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
+    "heic:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-heic.ts",
     "passports:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-passports.ts",
     "timesheets:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-timesheets.ts",
     "amendments:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-amendments.ts",

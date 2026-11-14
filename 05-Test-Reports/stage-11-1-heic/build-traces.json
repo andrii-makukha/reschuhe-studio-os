@@ -1,0 +1,31 @@
+{
+  "device": {
+    "files": 266,
+    "helpers": [
+      "heic-preview",
+      "usb-photo"
+    ],
+    "privateOrTestFiles": 0
+  },
+  "gallery": {
+    "files": 265,
+    "helpers": [
+      "heic-preview"
+    ],
+    "privateOrTestFiles": 0
+  },
+  "photo": {
+    "files": 265,
+    "helpers": [
+      "heic-preview"
+    ],
+    "privateOrTestFiles": 0
+  },
+  "upload": {
+    "files": 265,
+    "helpers": [
+      "heic-preview"
+    ],
+    "privateOrTestFiles": 0
+  }
+}

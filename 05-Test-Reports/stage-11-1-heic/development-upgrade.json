@@ -1,0 +1,11 @@
+{
+  "schemaBefore": 14,
+  "schemaAfter": 15,
+  "result": "created",
+  "restoredBackup": true,
+  "backupManifest": "studio-database-2026-11-14T07-33-32-788Z-24eea57f-946c-4f94-8d52-665f8694a58d.sqlite.manifest.json",
+  "preservedTables": 53,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0
+}

@@ -8,7 +8,7 @@ import { createStaffAccess } from '../staff-access/staff-access-service';
 import { keys,uuid,fail,type Input } from '../processing/lot-request';
 import { agreedServices } from '../processing/accepted-scope';
 import { digest,fileColumns,photoRoot,publishPhoto,readPhotoFile,type FileRecord,type Variant } from './photo-files';
-import { preparePhoto } from './photo-image';
+import { preparePhoto, type PhotoFormat } from './photo-image';
 
 type Visit={id:string;assetId:string;orderId:string;itemId:string;kind:'B2C'|'B2B';lifecycle:string};
 type Scope={db:Sqlite;visit:Visit;actor:string;desk:boolean;authorize:(p:AccessPermission)=>void};
@@ -124,7 +124,7 @@ export function photoBytes(settings:DataSettings,instance:string,token:string,in
   if(variant!=='original'&&variant!=='display'&&variant!=='thumb')return fail('INVALID_INPUT');
   return scoped({settings,instance,token},id(input.visitId),false,({db,visit,desk})=>{
     if(variant==='original'&&!desk)return fail('FORBIDDEN');
-    const record=one<FileRecord&{original_format:'jpeg'|'png'|'webp'}>(db,'SELECT '+fileColumns+',original_format FROM visit_photos WHERE visit_id=? AND id=?',visit.id,photoId);
+    const record=one<FileRecord&{original_format:PhotoFormat}>(db,'SELECT '+fileColumns+',original_format FROM visit_photos WHERE visit_id=? AND id=?',visit.id,photoId);
     if(!record)return fail('NOT_AVAILABLE');
     const bytes=readPhotoFile(photoRoot(settings),record,variant as Variant);
     const format=variant==='original'?record.original_format:'jpeg';

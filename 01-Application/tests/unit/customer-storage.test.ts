@@ -18,7 +18,7 @@ import { hashPassword, verifyPassword } from '../../src/server/staff-access/pass
 import { createStaffAccess } from '../../src/server/staff-access/staff-access-service';
 
 const fixtures: ReturnType<typeof createAccessTestRoot>[] = [];
-function fixture(schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 = 14, migrate = true) {
+function fixture(schemaVersion: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 = 15, migrate = true) {
   const result = createAccessTestRoot({ schemaVersion, migrate });
   fixtures.push(result);
   return result;
@@ -139,8 +139,8 @@ describe('unified version-one to version-two migration', () => {
       expect(staffFingerprint(after.sqlite)).toBe(digest);
       expect(after.sqlite.prepare('SELECT dataset_id,environment,bootstrap_completed,created_at FROM application_metadata').get()).toEqual(metadata);
       expect(after.sqlite.prepare('SELECT * FROM schema_migrations WHERE version=1').get()).toEqual(firstMigration);
-      expect(after.sqlite.pragma('user_version', { simple: true })).toBe(14);
-      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 14 });
+      expect(after.sqlite.pragma('user_version', { simple: true })).toBe(15);
+      expect(after.sqlite.prepare('SELECT schema_version FROM application_metadata').get()).toEqual({ schema_version: 15 });
       expect(after.sqlite.prepare("SELECT name FROM sqlite_schema WHERE name='application_metadata_next'").get()).toBeUndefined();
       expect(after.sqlite.prepare("SELECT COUNT(*) AS total FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'").get()).toEqual({ total: 53 });
       expect(after.sqlite.pragma('integrity_check', { simple: true })).toBe('ok');
@@ -376,7 +376,7 @@ describe('native customer relational safeguards', () => {
 
   it('requires all applied customer guards and both migration checksums before runtime access', () => {
     const { settings } = fixture(); const connection = openAccessDatabase(settings);
-    expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(14);
+    expect(CURRENT_DATABASE_SCHEMA_VERSION).toBe(15);
     connection.sqlite.exec('DROP TRIGGER organization_units_cycle_update'); connection.close();
     const before = fileHash(settings.databasePath);
     expect(() => openAccessDatabase(settings)).toThrowError(expect.objectContaining({ code: 'SCHEMA_INCOMPATIBLE' }));

@@ -1,0 +1,105 @@
+{
+  "command": "npm run verify",
+  "run": "heic11-acceptance",
+  "exitCode": 0,
+  "unitSuites": 25,
+  "unitChecks": 341,
+  "browsers": {
+    "chromium": {
+      "suites": {
+        "foundation": 19,
+        "customers": 25,
+        "passports": 4,
+        "orders": 21,
+        "pricing-http": 10,
+        "pricing-ui": 19,
+        "processing": 3,
+        "responsibility": 3,
+        "treatment": 1,
+        "pickup": 2,
+        "timesheets": 2,
+        "amendments": 2,
+        "corrections": 4,
+        "shifts": 3,
+        "aftercare": 3,
+        "quality": 2,
+        "atelier": 3,
+        "branding": 8,
+        "access": 22
+      },
+      "expected": 156,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    "webkit": {
+      "suites": {
+        "foundation": 19,
+        "customers": 25,
+        "passports": 4,
+        "orders": 21,
+        "pricing-http": 10,
+        "pricing-ui": 19,
+        "processing": 3,
+        "responsibility": 3,
+        "treatment": 1,
+        "pickup": 2,
+        "timesheets": 2,
+        "amendments": 2,
+        "corrections": 4,
+        "shifts": 3,
+        "aftercare": 3,
+        "quality": 2,
+        "atelier": 3,
+        "branding": 8,
+        "access": 22
+      },
+      "expected": 156,
+      "unexpected": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  },
+  "gates": [
+    "typecheck",
+    "lint",
+    "native tests",
+    "workspace",
+    "build",
+    "browser suites",
+    "server lifecycle",
+    "loopback cookies",
+    "access restart and inaccessible/corrupt storage"
+  ],
+  "physicalDevices": {
+    "iphone": "not tested",
+    "ipad": "not tested"
+  },
+  "lifecycleEvidence": [
+    "PASS workspace path, Git boundary, ignore rules, no remote; obvious-secret patterns checked in 2080 candidate files (not a complete security audit).",
+    "PASS dev launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 1: process exited and test port released",
+    "PASS dev launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS dev stop 2: process exited and test port released",
+    "PASS start launch 1: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 1: process exited and test port released",
+    "PASS start launch 2: HTTP200, rendered DE, IPv4 loopback only",
+    "PASS start stop 2: process exited and test port released",
+    "PASS runtime checks preserved persistent studio-data bytes/mtimes and nonempty WAL; transient SHM/empty WAL excluded",
+    "PASS chromium: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS webkit: Secure+HttpOnly+SameSite=Strict cookie stored and sent over http://127.0.0.1; hidden from document.cookie",
+    "PASS explicit-only setup: migrated test dataset has no administrator and no implicit GET/bootstrap",
+    "PASS actual process restart: saved commercial draft, exact money/price/tax versions and immutable Accepted snapshot survive; employee-recorded fact and original RS/AS preserved",
+    "PASS actual process restart: saved draft/composition/calendar date, registered RS/AS/snapshots/history and exact replay persist; old session revoked",
+    "PASS actual owned server restart: old session revoked; fresh login preserves staff RU, B2C edit, B2B primary contact, department, numbers and audit links",
+    "PASS chromium: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: missing database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS chromium: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS webkit: corrupt database shows safe DE/RU unavailable UI; workspace stays closed",
+    "PASS missing and corrupt database fail closed through actual HTTP without creating or repairing a database"
+  ],
+  "upstreamLog": {
+    "webkitFoundationConnectionAborted": true,
+    "foundationUnexpected": 0
+  }
+}

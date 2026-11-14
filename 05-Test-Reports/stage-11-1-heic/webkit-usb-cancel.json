@@ -1,0 +1,8 @@
+{
+  "engine": "webkit",
+  "pickerStarted": true,
+  "overlappingPicker": "DEVICE_BUSY",
+  "cancelledInBrowser": true,
+  "nativeProcessClosed": true,
+  "photosAfterCancel": 0
+}

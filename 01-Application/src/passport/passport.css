@@ -31,3 +31,6 @@
   .pp-thumb,.pp-full { animation:pp-photo-appear var(--rs-os-motion-duration-300) var(--rs-os-motion-enter-easing) both; }
   @keyframes pp-photo-appear { from { opacity:.25; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
 }
+
+.pp-device { display: flex; flex-wrap: wrap; gap: .55rem .85rem; align-items: center; }
+.pp-device small { max-width: 52ch; }

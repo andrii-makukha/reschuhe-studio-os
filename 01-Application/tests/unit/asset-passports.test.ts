@@ -8,13 +8,15 @@ import { createStaffAccess } from '../../src/server/staff-access/staff-access-se
 import { createOrderWorkspace } from '../../src/server/order-workspace/order-service';
 import { createCustomerWorkspace } from '../../src/server/customer-workspace/customer-service';
 import { backupApplicationDatabase } from '../../src/server/database/access-backup';
-import { photoRoot,copySnapshotPhotos,readPhotoFile,type FileRecord } from '../../src/server/passport/photo-files';
+import { photoRoot,copySnapshotPhotos,readPhotoFile,publishPhoto,digest,type FileRecord } from '../../src/server/passport/photo-files';
 import { galleryAction,photoBytes,uploadPhoto } from '../../src/server/passport/service';
 import { openAccessDatabase } from '../../src/server/database/access-database';
 import { openDatabase } from '../../src/server/database/database-connection';
-import { migrateToTimesheetVersion } from '../../src/server/database/application-migrations';
+import { migrateToTimesheetVersion, migrateToPassportVersion } from '../../src/server/database/application-migrations';
 import { upgradeProcessing } from '../../scripts/upgrade-processing';
 import { seedVersionThreeStorage } from '../support/pricing-storage-fixture';
+import { importDevicePhoto, DeviceImportError } from '../../src/server/passport/usb-import';
+import { readPhotoBody } from '../../src/server/passport/upload-body';
 import { preparePhoto } from '../../src/server/passport/photo-image';
 
 const instance=randomUUID();
@@ -107,11 +109,119 @@ it('upgrades a populated v13 without inventing photos and preserves all earlier 
     const previous=openDatabase(old.settings);
     const sums=previous.sqlite.prepare('SELECT version,checksum FROM schema_migrations ORDER BY version').all();previous.close();
     expect(await upgradeProcessing(old.settings,'test',13)).toMatchObject({schemaBefore:13,schemaAfter:14,previousRowsPreserved:true,preservedTables:52,restoredBackup:true});
-    const c=openAccessDatabase(old.settings);try{
+    const c=openDatabase(old.settings);try{
       expect(c.sqlite.prepare('SELECT version,checksum FROM schema_migrations WHERE version<=13 ORDER BY version').all()).toEqual(sums);
       expect(c.sqlite.prepare('SELECT count(*) n FROM visit_photos').get()).toEqual({n:0});
       expect(c.sqlite.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     }finally{c.close();}
     expect(await upgradeProcessing(old.settings,'test',13)).toMatchObject({schemaAfter:14,result:'existing'});
   }finally{old.cleanup();}
+});
+
+const cameraFile=(name:string)=>fs.readFileSync(path.resolve('tests/fixtures/passport',name+'.heic'));
+it('preserves the Apple-encoded HEIC and rotates the ordinary JPEG copies before stripping camera metadata',async()=>{
+  const {upload,read,list}=await setup();
+  const original=cameraFile('portrait'),photo=await upload(original);
+  expect(read(photo.id)).toMatchObject({format:'heic',filename:'ReSchuhe-'+photo.id+'.heic'});
+  expect(read(photo.id).bytes).toEqual(original);
+  expect(list().photos[0]).toMatchObject({width:40,height:64});
+  for(const variant of ['thumb','display']){
+    const copy=sharp(read(photo.id,variant).bytes),meta=await copy.metadata();
+    expect(meta).toMatchObject({format:'jpeg',width:40,height:64});
+    expect(meta.exif).toBeUndefined();expect(meta.xmp).toBeUndefined();expect(meta.orientation).toBeUndefined();
+    const pixels=await copy.raw().toBuffer(),top=3*(5*40+20),bottom=3*(58*40+20);
+    expect(pixels[top]!-pixels[top+1]!).toBeGreaterThan(80);
+    expect(pixels[bottom]!).toBeLessThan(60);
+  }
+});
+it('accepts camera MIME aliases and rejects incomplete, oversized, animated or other-codec files without writing a gallery entry',async()=>{
+  const {input,list,upload,s}=await setup();
+  const original=cameraFile('first-before');
+  for(const mime of ['image/heic','image/heif','application/octet-stream']){
+    const req=new Request('http://localhost',{method:'POST',headers:{'content-type':mime,'x-visit-id':input.visitId,
+      'x-command-id':input.commandId,'x-photo-details':encodeURIComponent(JSON.stringify({stage:'before',angle:'overall'}))}});
+    expect((await readPhotoBody(req)).input).toEqual(input);
+  }
+  const largeHeader=Buffer.alloc(16);
+  largeHeader.writeUInt32BE(1);largeHeader.write('ftyp',4);largeHeader.writeBigUInt64BE(BigInt(original.readUInt32BE(0)+8),8);
+  // Brand detection accepts extended BMFF headers; actual decoding still verifies their item offsets.
+  const {hasHeicBrand}=await import('../../src/server/passport/heic');
+  expect(hasHeicBrand(Buffer.concat([largeHeader,original.subarray(8)]))).toBe(true);
+  const sequence=Buffer.from(original);sequence.write('msf1',8);
+  const avif=await sharp({create:{width:8,height:8,channels:3,background:'#3b2115'}}).avif().toBuffer();
+  const oversized=Buffer.from(original);
+  for(let i=oversized.indexOf('ispe');i>=0;i=oversized.indexOf('ispe',i+4))
+    oversized.writeUInt32BE(1000000,i+8);
+  for(const bytes of [avif,sequence,original.subarray(0,original.length/2),oversized]){
+    await expect(upload(bytes)).rejects.toMatchObject({code:'INVALID_PHOTO'});
+  }
+  expect(list().total).toBe(0);expect(fs.existsSync(photoRoot(s))).toBe(false);
+});
+it('takes only the selected USB original, validates the visit before opening the picker, and handles cancellation and competing pickers',async()=>{
+  const {s,input,token,list,read}=await setup(),signal=new AbortController().signal;
+  const original=cameraFile('first-before'),fields={...input,locale:'ru'};
+  let selections=0;
+  const pick=async()=>{selections++;return original;};
+  await expect(importDevicePhoto(s,instance,token,{...fields,visitId:randomUUID()},signal,pick)).rejects.toMatchObject({code:'NOT_AVAILABLE'});
+  expect(selections).toBe(0);
+  await expect(importDevicePhoto(s,instance,token,fields,signal,async()=>{throw new DeviceImportError('DEVICE_CANCELLED');})).rejects.toMatchObject({code:'DEVICE_CANCELLED'});
+  await expect(importDevicePhoto(s,instance,token,fields,signal,async()=>Buffer.from('Not a camera photo'))).rejects.toMatchObject({code:'INVALID_PHOTO'});
+  const cancelled=new AbortController();
+  await expect(importDevicePhoto(s,instance,token,fields,cancelled.signal,async()=>{cancelled.abort();return original;})).rejects.toMatchObject({code:'DEVICE_CANCELLED'});
+  expect(list().total).toBe(0);
+  let finish!: (bytes:Buffer)=>void;
+  const pending=new Promise<Buffer>(resolve=>{finish=resolve;});
+  const first=importDevicePhoto(s,instance,token,fields,signal,()=>pending);
+  await expect(importDevicePhoto(s,instance,token,fields,signal,pick)).rejects.toMatchObject({code:'DEVICE_BUSY'});
+  finish(original);
+  const row=await first;
+  expect(list().total).toBe(1);expect(read(row.id).bytes).toEqual(original);
+  expect(await importDevicePhoto(s,instance,token,fields,signal,pick)).toMatchObject({id:row.id,duplicate:true});
+});
+it('migrates existing v14 photo versions byte for byte, including the earlier image and its replacement',async()=>{
+  const old=createAccessTestRoot({schemaVersion:3});
+  try {
+    const source=await seedVersionThreeStorage(old.settings);
+    migrateToPassportVersion(old.settings);
+    const a=randomUUID(),b=randomUUID(),root=photoRoot(old.settings);
+    const bytes=[0,1].map(n=>fs.readFileSync(path.resolve('tests/fixtures/passport',n?'first-after.jpg':'first-before.jpg')));
+    const db=openDatabase(old.settings);
+    let expected:unknown[];
+    try {
+      for(const [i,original] of bytes.entries()){
+        const {files,format,width,height}=await preparePhoto(original),id=i?b:a;
+        const record={id,original_hash:digest(original),original_bytes:original.length,display_hash:digest(files.display),display_bytes:files.display.length,
+          thumb_hash:digest(files.thumb),thumb_bytes:files.thumb.length};
+        publishPhoto(root,record,files,i===0);
+        db.sqlite.prepare('INSERT INTO visit_photos VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+          id,source.lotId,source.individualOrderId,source.assetId,'before','overall','TEST',source.actorId,Date.now(),randomUUID(),record.original_hash,
+          record.original_bytes,format,record.display_hash,record.display_bytes,record.thumb_hash,record.thumb_bytes,width,height,i?a:null,i?'TEST replacement':'');
+      }
+      expected=db.sqlite.prepare('SELECT * FROM visit_photos ORDER BY id').all();
+    } finally{db.close();}
+    const report=await upgradeProcessing(old.settings,'test',14);
+    expect(report).toMatchObject({schemaBefore:14,schemaAfter:15,preservedTables:53,previousRowsPreserved:true,restoredBackup:true,foreignKeyViolations:0});
+    const current=openAccessDatabase(old.settings);
+    try {
+      const all=current.sqlite.prepare<[],FileRecord>('SELECT * FROM visit_photos ORDER BY id').all();
+      expect(all).toEqual(expected);
+      for(const row of all)expect(readPhotoFile(root,row,'original')).toEqual(bytes[row.id===b?1:0]);
+      expect(current.sqlite.prepare('PRAGMA foreign_key_list(visit_photos)').all()).toContainEqual(expect.objectContaining({table:'visit_photos',from:'replaces'}));
+      expect(()=>current.sqlite.exec('DELETE FROM visit_photos')).toThrow('IMMUTABLE');
+    } finally{current.close();}
+    expect(await upgradeProcessing(old.settings,'test',14)).toMatchObject({result:'existing',schemaAfter:15});
+  } finally{old.cleanup();}
+});
+it('rechecks the employee session after device selection before saving any photograph',async()=>{
+  const {s,input,token,list}=await setup(),auth=createStaffAccess(s,{runtimeInstanceId:instance});
+  const controller=new AbortController();
+  const pending=importDevicePhoto(s,instance,token,{...input,locale:'de'},controller.signal,async()=>{
+    await auth.logout(token);
+    return cameraFile('first-after');
+  });
+  await expect(pending).rejects.toMatchObject({code:'UNAUTHENTICATED'});
+  expect(()=>list()).toThrow();
+  const db=openAccessDatabase(s);
+  try {expect(db.sqlite.prepare('SELECT count(*) n FROM visit_photos').get()).toEqual({n:0});} finally{db.close();}
+  expect(fs.existsSync(photoRoot(s))).toBe(false);
 });
