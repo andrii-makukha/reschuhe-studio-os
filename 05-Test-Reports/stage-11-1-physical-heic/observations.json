@@ -1,0 +1,120 @@
+{
+  "lastCheck": "2026-11-14T09:25:10+01:00",
+  "testedCommit": "df54b96073952681b8072f15e42e0de9ac654292",
+  "status": "AWAITING_HARDWARE_OR_SELECTION",
+  "testAsset": "AS-000001",
+  "visits": [
+    {
+      "orderNumber": "RS-2026-C-0001",
+      "tag": "T-000001-95"
+    },
+    {
+      "orderNumber": "RS-2026-C-0002",
+      "tag": "T-000002-92"
+    }
+  ],
+  "emptyGalleriesAtSetup": [
+    {
+      "engine": "chromium",
+      "version": "156.0.8078.4",
+      "asset": "AS-000001",
+      "galleries": [
+        {
+          "order": "RS-2026-C-0001",
+          "photos": 0
+        },
+        {
+          "order": "RS-2026-C-0002",
+          "photos": 0
+        }
+      ]
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "asset": "AS-000001",
+      "galleries": [
+        {
+          "order": "RS-2026-C-0001",
+          "photos": 0
+        },
+        {
+          "order": "RS-2026-C-0002",
+          "photos": 0
+        }
+      ]
+    }
+  ],
+  "devices": {
+    "iPhone": {
+      "detected": true,
+      "firstDetection": "2026-11-14T09:06:42+01:00",
+      "presentAtLastCheck": true,
+      "originalsReadAndMatched": 0,
+      "verifiedStagesByBrowser": {
+        "chromium": [],
+        "webkit": []
+      }
+    },
+    "iPad": {
+      "detected": false,
+      "firstDetection": null,
+      "presentAtLastCheck": false,
+      "originalsReadAndMatched": 0,
+      "verifiedStagesByBrowser": {
+        "chromium": [],
+        "webkit": []
+      }
+    }
+  },
+  "browserTestsOnPhysicalPhotos": [
+    {
+      "engine": "chromium",
+      "version": "156.0.8078.4",
+      "images": 0,
+      "checked": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "images": 0,
+      "checked": []
+    }
+  ],
+  "usbPickerOutcomes": [
+    {
+      "at": "2026-11-14T08:10:48.266Z",
+      "result": "closedWithoutSelection",
+      "signal": null,
+      "anyBytesTransferred": false
+    },
+    {
+      "at": "2026-11-14T08:24:58.785Z",
+      "result": "interrupted",
+      "signal": "SIGKILL",
+      "anyBytesTransferred": false
+    }
+  ],
+  "operatorReportedFirstWindowNotVisible": true,
+  "testBrowserForm": {
+    "time": "2026-11-14T08:16:24.163Z",
+    "device": "iPhone",
+    "stage": "before",
+    "order": "RS-2026-C-0001",
+    "engine": "chromium",
+    "buttonInViewport": true
+  },
+  "systemPickerWindowObservations": [
+    {
+      "firstSeen": "2026-11-14T08:21:59Z",
+      "seenInFront": "2026-11-14T08:21:59Z",
+      "onScreen": true,
+      "frontmost": true
+    }
+  ],
+  "observedSelectionTimeout": {
+    "seconds": 180,
+    "browserMessage": "DEVICE_UNAVAILABLE",
+    "usbPresenceConfirmedSeparately": true
+  }
+}
