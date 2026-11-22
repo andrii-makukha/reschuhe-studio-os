@@ -19,6 +19,13 @@ export async function loginUi(page: Page, login: string, password: string, label
   await secretInput(page.getByLabel(labels.accessPassword, { exact: true }), password);
   await page.getByRole('button', { name: labels.accessSignIn, exact: true }).click();
 }
+export async function loginAfterLogout(page:Page, employee:string, labels:Dictionary=german) {
+  await expect(page).toHaveURL(/\/login$/);
+  const account=accessFixture(employee);
+  await loginUi(page,account.login,account.password,labels);
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+}
+
 export const accessOrigin = 'http://127.0.0.1:4318';
 export function accessFixture(name='owner'): {login:string;password:string;id:string} {
   const filename=process.env.RS_E2E_SECRETS_FILE;

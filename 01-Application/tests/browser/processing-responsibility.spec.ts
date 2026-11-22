@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
-import {accessOrigin,signIn,accessFixture,accessCommand} from '../support/access-browser';
+import {accessOrigin,loginAfterLogout,signIn,accessFixture,accessCommand} from '../support/access-browser';
 import {post,data,registered,agree,service,tax,price} from '../support/pricing-browser';
 import type {AccessEmployee} from '../../src/staff-access/access-contract';
 import type {QueuePage,LotCommand} from '../../src/processing/queue-contract';
@@ -132,7 +132,7 @@ test('07.5 a manager sees and reassigns work after the responsible employee lose
   expect(saved).not.toContain(order.number!);expect(saved).not.toContain(lot.id);
   await page.getByRole('button',{name:de.accessSignOut,exact:true}).click();
   await expect(page.getByTestId('access-screen')).toBeVisible();
-  await signIn(page,'processing2');await page.goto('/processing');
+  await loginAfterLogout(page,'processing2');await page.goto('/processing');
   await expect(page.getByLabel(de.queueSearch)).toHaveValue('');
  }finally{await worker.close();}
 });

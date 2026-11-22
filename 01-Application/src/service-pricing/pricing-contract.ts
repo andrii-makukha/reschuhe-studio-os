@@ -96,7 +96,10 @@ export interface AcceptedLine {
  readonly reason: string | null; readonly assignedBy: string; readonly assignedAt: number;
  readonly netCents: number; readonly taxCents: number; readonly grossCents: number;
 }
+export type ExpressFees = Readonly<Record<string,string>>;
 export interface CommercialSnapshot {
+ /** Position ID → accepted surcharge line ID. Absent on ordinary orders and earlier snapshots. */
+ readonly expressFees?: ExpressFees;
  readonly schemaVersion: 1; readonly orderId: string; readonly orderNumber: string; readonly draftId: string; readonly draftVersion: number;
  readonly orderVersion: number; readonly customer: Pick<OrderCustomerSnapshot, 'id' | 'kind' | 'number' | 'displayName'>;
  readonly items: readonly Pick<OrderItem, 'id' | 'orderId' | 'category' | 'description' | 'unit' | 'quantity' | 'assetId' | 'assetNumber' | 'dueDate'>[];
@@ -109,6 +112,7 @@ export interface OrderPricing {
 }
 export interface PricingReview { readonly pricing: OrderPricing; readonly reviewDigest: string; readonly orderVersion: number; readonly draftVersion: number; readonly policyVersion: typeof CALCULATION_POLICY_VERSION }
 export interface AcceptPricingInput extends CommercialDraftCommand {
+ readonly expressFeeLineIds?: readonly string[];
  readonly expectedOrderVersion: number; readonly reviewDigest: string; readonly agreementMethod: AgreementMethod;
  readonly agreementParty: string; readonly agreementBasis: string; readonly agreementConfirmed: boolean;
 }

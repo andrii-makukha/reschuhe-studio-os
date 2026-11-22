@@ -1,3 +1,4 @@
+import { reviewedShelves } from '../support/intake-shelves';
 import {expect,test,type Page,type APIResponse} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {randomUUID} from 'node:crypto';
@@ -6,7 +7,7 @@ import {russian} from '../../src/localization/dictionaries/russian';
 import type {CustomerMutationResult} from '../../src/customer-workspace/customer-contract';
 import type {OrderDetail,OrderMutationResult,OrderReview} from '../../src/order-workspace/order-contract';
 import type {OrderPricing,PricingMutationResult} from '../../src/service-pricing/pricing-contract';
-import {accessOrigin,sessionState,signIn} from '../support/access-browser';
+import {accessOrigin,loginAfterLogout,sessionState,signIn} from '../support/access-browser';
 const unique=()=>randomUUID().slice(0,8).toUpperCase(),field=(page:Page,key:string)=>page.getByTestId(`pricing-field-${key}`);
 async function post(page:Page,scope:string,operation:string,input:Record<string,unknown>={}){const state=await sessionState(page.request);return page.request.post(`${accessOrigin}/api/${scope}/${operation}`,{headers:{Origin:accessOrigin,'X-CSRF-Token':state.session?.csrfToken??state.loginCsrfToken},data:input});}
 const command=(page:Page,operation:string,input:Record<string,unknown>={})=>post(page,'service-pricing',operation,input);
@@ -20,8 +21,8 @@ async function catalog(page:Page,kind:'B2C'|'B2B'='B2C',basis:'NET'|'GROSS'='GRO
 async function registered(page:Page,kind:'B2C'|'B2B'='B2C',items:Record<string,unknown>[]=[{},{}]){
  const customer=await data<CustomerMutationResult>(await post(page,'customer-workspace',kind==='B2C'?'create-private':'create-organization',{commandId:randomUUID(),displayName:'TEST Pricing UI '+unique()}),201);
  let order=await data<OrderMutationResult>(await post(page,'order-workspace','create-draft',{commandId:randomUUID(),accountId:customer.accountId,kind}),201);
- for(const item of items)order=await data<OrderMutationResult>(await post(page,'order-workspace','add-item',{commandId:randomUUID(),id:order.orderId,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'TEST footwear',description:'TEST pricing item '+unique(),dueDate:'2027-01-08',...item}));
- const review=await data<OrderReview>(await post(page,'order-workspace','review-order',{id:order.orderId}));await data(await post(page,'order-workspace','register-order',{commandId:randomUUID(),id:order.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest}));
+ for(const item of items)order=await data<OrderMutationResult>(await post(page,'order-workspace','add-item',{commandId:randomUUID(),id:order.orderId,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'TEST footwear',description:'TEST pricing item '+unique(),conditionNote:'TEST intake inspection',dueDate:'2027-01-08',...item}));
+ const review=await data<OrderReview>(await post(page,'order-workspace','review-order',{id:order.orderId}));await data(await post(page,'order-workspace','register-order',{commandId:randomUUID(),id:order.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review)}));
  return{customer,order:await data<OrderDetail>(await post(page,'order-workspace','get-order',{id:order.orderId}))};
 }
 async function openTerms(page:Page,order:OrderDetail,source=''){await page.goto(`/orders/${order.id}${source}`);await expect(page.getByTestId('pricing-no-draft')).toBeVisible();await expect(page.getByTestId('pricing-totals')).toHaveCount(0);await page.getByTestId('pricing-create-draft').click();await expect(page.getByTestId('pricing-add-line')).toBeVisible();}
@@ -79,7 +80,9 @@ test('Management manual/free controls stay protected for Reception; incomplete m
 test('dirty commercial input survives Back and B2B mixed-customer origin; logout clears RAM and retains saved DB draft',async({page})=>{
  const c=await catalog(page,'B2B'),o=await registered(page,'B2B',[{}]);await page.goto('/customers');await page.getByTestId('customer-type-filter').selectOption('B2B');await page.getByTestId('customer-search').fill(o.customer.number);await page.locator(`a[href^="/organizations/${o.customer.accountId}?from=customers"]`).click();await page.getByTestId('order-row').click();await expect(page).toHaveURL(new RegExp(`/orders/${o.order.id}\\?from=customers$`));await page.getByTestId('pricing-create-draft').click();await addLine(page,o.order,0,c);await page.getByTestId('pricing-edit-line').click();await page.getByTestId('pricing-source-selection').selectOption('manual');await field(page,'amount').fill('TEST invalid private price');await field(page,'reason').fill('TEST RAM private explanation');
  await page.goBack();await expect(page.getByTestId('customer-number')).toHaveText(o.customer.number);await page.getByTestId('order-unsaved-notice').getByRole('button',{name:german.orderReturnToForm,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/orders/${o.order.id}\\?from=customers$`));await expect(field(page,'amount')).toHaveValue('TEST invalid private price');
- await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);await signIn(page,'management');await page.goto(`/orders/${o.order.id}`);await expect(page.getByTestId('pricing-line-editor')).toHaveCount(0);await expect(page.getByText('TEST RAM private explanation',{exact:true})).toHaveCount(0);const stored=await get(page,o.order.id);expect(stored.draft?.lines[0]?.unitPriceCents).toBe(1999);
+ await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);
+ await loginAfterLogout(page,'management');
+ await page.goto(`/orders/${o.order.id}`);await expect(page.getByTestId('pricing-line-editor')).toHaveCount(0);await expect(page.getByText('TEST RAM private explanation',{exact:true})).toHaveCount(0);const stored=await get(page,o.order.id);expect(stored.draft?.lines[0]?.unitPriceCents).toBe(1999);
 });
 
 test('late old-actor pricing read cannot restore private prices after logout and technical Admin login',async({page})=>{

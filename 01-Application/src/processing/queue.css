@@ -3,6 +3,7 @@
 .queue-meta h2,.queue-lot h3,.queue-lot h4,.queue-lot p {margin:0}
 .queue-meta span,.queue-term,.queue-services p {color:var(--rs-os-color-muted);font-size:.875rem}
 .queue-list {list-style:none;margin:0;padding:0 1.5rem 1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:1rem}
+.queue-express { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; margin-block:.5rem; }
 .queue-lot {overflow-wrap:anywhere;min-width:0;border:1px solid var(--rs-os-color-border);border-radius:var(--rs-os-radius-card);padding:1rem 1.125rem}
 .queue-lot .eyebrow {margin-bottom:.3rem}
 .queue-lot h3 {font-size:1.2rem;font-variant-numeric:tabular-nums}

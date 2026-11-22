@@ -1,3 +1,4 @@
+import { reviewedShelves } from './intake-shelves';
 import { randomUUID as id } from 'node:crypto';
 import { createStaffAccess } from '../../src/server/staff-access/staff-access-service';
 import { createCustomerWorkspace } from '../../src/server/customer-workspace/customer-service';
@@ -19,9 +20,9 @@ export async function seedAmendmentOrder(s:DataSettings,accounts:Record<string,{
   const customer=createCustomerWorkspace(s,opts),orders=createOrderWorkspace(s,opts),pricing=createOrderPricing(s,opts);
   const client=customer.createPrivateCustomer(token,{displayName:'TEST private',commandId:id()});
   const order=orders.createDraft(token,{accountId:client.accountId,kind:'B2C',commandId:id()});
-  orders.addItem(token,{id:order.orderId,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'Schuh',description:'TEST intake',commandId:id()});
+  orders.addItem(token,{id:order.orderId,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'Schuh',description:'TEST intake',conditionNote:'TEST intake inspection',commandId:id()});
   const review=orders.reviewOrder(token,{id:order.orderId});
-  const intake=orders.registerOrder(token,{id:order.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:id()});
+  const intake=orders.registerOrder(token,{id:order.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review),commandId:id()});
   const s1=pricing.createService(token,{nameDe:'TEST Pflege',nameRu:'TEST Уход',descriptionDe:'TEST',descriptionRu:'TEST',direction:'care',units:['pair'],categories:[],status:'active',code:'TEST_SHOE',commandId:id()});
   const tax=pricing.saveTaxConfiguration(token,{code:'TEST_TAX',expectedVersion:0,label:'TEST',mode:'vat',rate:'19',reason:'TEST fixture',active:true,commandId:id()});
   const price=pricing.publishPrice(token,{serviceId:s1.entityId,kind:'B2C',unit:'pair',amount:'9,99',basis:'GROSS',taxConfigurationId:tax.entityId,sourceNote:'TEST',active:true,expectedVersion:0,commandId:id()});

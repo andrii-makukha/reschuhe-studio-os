@@ -1,4 +1,5 @@
 import 'server-only';
+import { validIntakeShelves } from '@/order-workspace/order-contract';
 import type { CustomerKind } from '@/customer-workspace/customer-contract';
 import type { AddOrderItemInput, AssetHistoryInput, CreateDraftInput, GetAssetInput, GetOrderInput, OrderItemFieldsInput, OrderLifecycle, RegisterOrderInput, RemoveOrderItemInput, SearchAssetsInput, SearchOrdersInput, UpdateDraftInput, UpdateOrderItemInput } from '@/order-workspace/order-contract';
 import { AccessRequestError, assertBodyKeys } from '@/server/staff-access-http/request-guards';
@@ -42,7 +43,12 @@ export function parseOrderRequest(operation:string,body:Body):OrderRequest {
   case 'add-item':assertBodyKeys(body,[...draftFields,...itemFields]);return{operation,input:{...draft(body),...item(body)}};
   case 'update-item':assertBodyKeys(body,[...draftFields,...itemFields,'itemId']);return{operation,input:{...draft(body),itemId:id(body,'itemId'),...item(body)}};
   case 'remove-item':assertBodyKeys(body,[...draftFields,'itemId']);return{operation,input:{...draft(body),itemId:id(body,'itemId')}};
-  case 'register-order':assertBodyKeys(body,[...draftFields,'expectedCustomerVersion','reviewDigest']);return{operation,input:{...draft(body),expectedCustomerVersion:integer(body,'expectedCustomerVersion'),reviewDigest:text(body,'reviewDigest')}};
+  case 'register-order': {
+   assertBodyKeys(body,[...draftFields,'expectedCustomerVersion','reviewDigest','intakeShelves']);
+   if (body.intakeShelves !== undefined && !validIntakeShelves(body.intakeShelves)) throw new AccessRequestError();
+   return {operation,input:{...draft(body),expectedCustomerVersion:integer(body,'expectedCustomerVersion'),reviewDigest:text(body,'reviewDigest'),
+     ...(body.intakeShelves ? {intakeShelves:body.intakeShelves} : {})}};
+  }
   case 'search-assets':assertBodyKeys(body,['accountId','kind','query',...pageFields]);return{operation,input:{accountId:id(body,'accountId'),kind:kind(body),...query(body),...page(body)}};
   case 'get-asset':assertBodyKeys(body,['accountId','kind','id']);return{operation,input:{accountId:id(body,'accountId'),kind:kind(body),id:id(body,'id')}};
   case 'asset-history':assertBodyKeys(body,['accountId','kind','id',...pageFields]);return{operation,input:{accountId:id(body,'accountId'),kind:kind(body),id:id(body,'id'),...page(body)}};

@@ -1,3 +1,4 @@
+import { reviewedShelves } from '../support/intake-shelves';
 import {expect,test,type APIResponse,type Page} from '@playwright/test';
 import {randomUUID} from 'node:crypto';
 import type {CustomerMutationResult,CustomerAccount} from '../../src/customer-workspace/customer-contract';
@@ -13,8 +14,8 @@ async function data<T>(response:APIResponse,status=200):Promise<T>{expect(respon
 async function customer(page:Page,kind:'B2C'|'B2B'='B2C') {return data<CustomerMutationResult>(await post(page,'customer-workspace',kind==='B2C'?'create-private':'create-organization',{commandId:randomUUID(),displayName:`TEST Order ${randomUUID()}`}),201);}
 async function draft(page:Page,c:CustomerMutationResult){return data<OrderMutationResult>(await command(page,'create-draft',{commandId:randomUUID(),accountId:c.accountId,kind:c.kind}),201);}
 const get=(page:Page,id:string)=>command(page,'get-order',{id}).then(response=>data<OrderDetail>(response));
-async function add(page:Page,order:OrderMutationResult|OrderDetail,fields:Record<string,unknown>={}){return data<OrderMutationResult>(await command(page,'add-item',{commandId:randomUUID(),id:'orderId'in order?order.orderId:order.id,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'Shoes',description:'TEST same model',...fields}));}
-async function registerInput(page:Page,id:string){const review=await data<OrderReview>(await command(page,'review-order',{id}));return{commandId:randomUUID(),id,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};}
+async function add(page:Page,order:OrderMutationResult|OrderDetail,fields:Record<string,unknown>={}){return data<OrderMutationResult>(await command(page,'add-item',{commandId:randomUUID(),id:'orderId'in order?order.orderId:order.id,expectedVersion:order.version,mode:'new',unit:'pair',quantity:1,category:'Shoes',description:'TEST same model',conditionNote:'TEST intake inspection',...fields}));}
+async function registerInput(page:Page,id:string){const review=await data<OrderReview>(await command(page,'review-order',{id}));return{commandId:randomUUID(),id,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review)};}
 
 test('orders and asset HTTP require concrete role permission, valid methods and fresh scoped authorization',async({page})=>{
  expect((await command(page,'search-orders')).status()).toBe(401);

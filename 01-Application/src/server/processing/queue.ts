@@ -1,7 +1,7 @@
 import 'server-only';
-import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage, type QueueService } from '@/processing/queue-contract';
+import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage } from '@/processing/queue-contract';
 import { studioTimeZone } from '@/localization/formatting';
-import { agreedServices, lotColumns, type LotRow } from './accepted-scope';
+import { agreedWork, lotColumns, type LotRow } from './accepted-scope';
 import { leafSource, leafId, quantity, canManage, eligible } from './leaves';
 import { qualityState } from './quality-state';
 import { workOnLot } from './treatment';
@@ -49,15 +49,19 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const offset = filter.offset < total ? filter.offset : Math.max(0, Math.floor((total - 1) / filter.limit) * filter.limit);
       const rows = many<LotRow & {tag:string|null;shelf:string|null;slotId:string; leafQty:number; part:number; version:number; ownerId:string|null; assignee:string|null}>(db,
         'SELECT ' + lotColumns + ',visit_tag.code tag,(SELECT s.code FROM pickup_placements p JOIN pickup_locations s ON s.id=p.location_id WHERE p.tag_id=visit_tag.id ORDER BY p.version DESC LIMIT 1) shelf,'+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
-        ' ORDER BY i.due_date IS NULL,i.due_date,o.display_number,i.position,w.id,slot.part LIMIT ? OFFSET ?', ...args, filter.limit, offset);
-      const services = new Map<string, Map<string, QueueService[]>>();
+         ` ORDER BY (i.due_date IS NOT NULL AND i.due_date<?) DESC,
+            EXISTS(SELECT 1 FROM commercial_acceptances a WHERE a.order_id=o.id AND json_extract(a.snapshot_json,'$.expressFees."'||i.id||'"') IS NOT NULL) DESC,
+            i.due_date IS NULL,i.due_date,o.display_number,i.position,w.id,slot.part LIMIT ? OFFSET ?`, ...args, today, filter.limit, offset);
+      const services = new Map<string, ReturnType<typeof agreedWork>>();
       const lots: QueueLot[] = rows.map(row => {
-        if (!services.has(row.orderId)) services.set(row.orderId, agreedServices(db, row.orderId));
-        const scope=services.get(row.orderId)!.get(row.itemId) ?? damaged();
+        if (!services.has(row.orderId)) services.set(row.orderId, agreedWork(db, row.orderId));
+        const work=services.get(row.orderId)!;
+        const express=work.express.get(row.itemId);
+        const scope=work.services.get(row.itemId) ?? damaged();
         const quality=qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status;
         const transferable=quality.stage==='working'||quality.stage==='rework';
         const needsOwner=management&&transferable&&row.ownerId&&!one(db,'SELECT 1'+eligible+' AND a.id=?',row.ownerId);
-        return { tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        return { ...(express?{express:true as const,...(management?{expressPrice:express}:{})}:{}), tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
           unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.dueDate, services:scope };
       });

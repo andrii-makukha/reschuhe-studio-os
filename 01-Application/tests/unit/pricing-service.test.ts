@@ -1,3 +1,5 @@
+import { reviewedShelves } from '../support/intake-shelves';
+import { ensureTestShelf } from '../support/intake-shelf-fixture';
 import { randomBytes,randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -21,7 +23,7 @@ function service(extra:Partial<ServiceFields>={}){const receipt=pricing.createSe
 function tax(rate='19',code=`TEST_TAX_${id().slice(0,8)}`){const receipt=pricing.saveTaxConfiguration(token,{code,expectedVersion:0,label:'TEST synthetic VAT',mode:'vat',rate,reason:'TEST fixture only, no business tax applicability',active:true,commandId:id()});return pricing.listTaxConfigurations(token).items.find(row=>row.id===receipt.entityId)!;}
 function price(serviceId:string,kind:'B2C'|'B2B'='B2C',unit:'pair'|'piece'='pair',amount='19,99',basis:'NET'|'GROSS'='GROSS',taxId=tax().id){return pricing.publishPrice(token,{serviceId,kind,unit,amount,basis,taxConfigurationId:taxId,sourceNote:'TEST synthetic offer only',active:true,expectedVersion:0,commandId:id()});}
 function customer(kind:'B2C'|'B2B'='B2C'){const receipt=kind==='B2C'?customers.createPrivateCustomer(token,{displayName:`TEST private ${id()}`,commandId:id()}):customers.createOrganization(token,{displayName:`TEST organization ${id()}`,commandId:id()});return customers.getCustomer(token,{kind,id:receipt.accountId});}
-function registered(options:{kind?:'B2C'|'B2B';quantities?:number[];unit?:'pair'|'piece';account?:ReturnType<typeof customer>}={}){const account=options.account??customer(options.kind??'B2C'),draft=orders.createDraft(token,{accountId:account.id,kind:account.kind,commandId:id()});let current=orders.getOrder(token,{id:draft.orderId});for(const quantity of options.quantities??[1]){orders.addItem(token,{id:current.id,expectedVersion:current.version,mode:quantity===1?'new':'group',unit:options.unit??'pair',quantity,category:'footwear',description:`TEST intake quantity${quantity}`,dueDate:'2027-01-12',commandId:id()});current=orders.getOrder(token,{id:current.id});}const review=orders.reviewOrder(token,{id:current.id});const command={id:current.id,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:id()};const receipt=orders.registerOrder(token,command);return{order:orders.getOrder(token,{id:current.id}),registerCommand:command,registerReceipt:receipt};}
+function registered(options:{kind?:'B2C'|'B2B';quantities?:number[];unit?:'pair'|'piece';account?:ReturnType<typeof customer>}={}){const account=options.account??customer(options.kind??'B2C'),draft=orders.createDraft(token,{accountId:account.id,kind:account.kind,commandId:id()});let current=orders.getOrder(token,{id:draft.orderId});for(const quantity of options.quantities??[1]){orders.addItem(token,{id:current.id,expectedVersion:current.version,mode:quantity===1?'new':'group',unit:options.unit??'pair',quantity,category:'footwear',description:`TEST intake quantity${quantity}`,conditionNote:'TEST intake inspection',dueDate:'2027-01-12',commandId:id()});current=orders.getOrder(token,{id:current.id});}const review=orders.reviewOrder(token,{id:current.id});const command={id:current.id,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review,ensureTestShelf(fixture.settings,runtimeInstanceId,token,time)),commandId:id()};const receipt=orders.registerOrder(token,command);return{order:orders.getOrder(token,{id:current.id}),registerCommand:command,registerReceipt:receipt};}
 function start(order=registered().order){const receipt=pricing.createCommercialDraft(token,{orderId:order.id,expectedOrderVersion:order.version,commandId:id()});return{order,receipt};}
 function line(orderId:string,serviceId:string,priceVersionId:string|null=null,orderItemId?:string){const current=pricing.getPricing(token,{orderId});return pricing.addLine(token,{orderId,expectedVersion:current.draft!.version,orderItemId:orderItemId??current.order.items[0]!.id,serviceId,priceVersionId,commandId:id()});}
 function acceptInput(orderId:string):AcceptPricingInput{const review=pricing.reviewPricing(token,{orderId});return{orderId,expectedVersion:review.draftVersion,expectedOrderVersion:review.orderVersion,reviewDigest:review.reviewDigest,agreementMethod:'in_person',agreementParty:'TEST customer representative',agreementBasis:'TEST fact recorded by employee, not a signature',agreementConfirmed:true,commandId:id()};}
@@ -403,13 +405,13 @@ describe('08 physical custody and permanent numbering',()=>{
   const root=board(orderId).lots[0]!;
   const shelf={action:'pickup-new-location',commandId:id(),name:'Eingang · СЕВЕР · Übergröße'};
   const location=act(shelf) as {code:string};
-  for(const query of ['север','ubergrosse','p-0001'])expect(act({action:'pickup-locations',query})).toMatchObject([{code:'P-0001'}]);
+  for(const query of ['север','ubergrosse','p-0002'])expect(act({action:'pickup-locations',query})).toMatchObject([{code:'P-0002'}]);
   expect(()=>act({action:'pickup-scan',tag:'T-000001-96'})).toThrow('INVALID_TAG');
-  expect(location.code).toBe('P-0001');expect(act(shelf)).toEqual(location);
+  expect(location.code).toBe('P-0002');expect(act(shelf)).toEqual(location);
   expect(()=>act({...shelf,name:'Changed'})).toThrow('CONFLICT');
   expect(()=>act({...shelf,commandId:id()},receptionist.session.token)).toThrow('FORBIDDEN');
   expect(()=>act({action:'pickup-scan',tag:root.tag},worker.session.token)).toThrow('FORBIDDEN');
-  const place={action:'pickup-place',commandId:id(),orderId,tag:root.tag,shelf:location.code,expectedVersion:0};
+  const place={action:'pickup-place',commandId:id(),orderId,tag:root.tag,shelf:location.code,expectedVersion:root.placementVersion};
   act(place,receptionist.session.token);
   expect(root.tag).toBe('T-000001-95');
   pricing.acceptPricing(token,acceptInput(orderId));
@@ -418,7 +420,7 @@ describe('08 physical custody and permanent numbering',()=>{
   const [a,b]=board(orderId).lots;
   expect([a!.quantity,b!.quantity]).toEqual([22,8]);
   expect(new Set([root.tag,a!.tag,b!.tag]).size).toBe(3);
-  expect(a!.shelf).toEqual(b!.shelf);expect(a!.shelf?.code).toBe('P-0001');
+  expect(a!.shelf).toEqual(b!.shelf);expect(a!.shelf?.code).toBe('P-0002');
   expect(act({action:'pickup-scan',tag:root.tag})).toMatchObject({replacements:[a!.tag,b!.tag]});
   expect(()=>act({...place,expectedVersion:1,commandId:id()})).toThrow('RETIRED_TAG');
   const second=act({...shelf,name:'',commandId:id()}) as {code:string};
@@ -460,7 +462,7 @@ describe('08 physical custody and permanent numbering',()=>{
   pricing.acceptPricing(token,acceptInput(orderId));
   const [first,second]=board(orderId).lots;
   approve(visit.order.number!,first!.tag);
-  const issue={action:'pickup-issue' as const,tag:first!.tag,orderId,qualityVersion:board(orderId).lots[0]!.qualityVersion,expectedVersion:0,recipient:'TEST recipient',verified:true as const,commandId:id()};
+  const issue={action:'pickup-issue' as const,tag:first!.tag,orderId,qualityVersion:board(orderId).lots[0]!.qualityVersion,expectedVersion:first!.placementVersion,recipient:'TEST recipient',verified:true as const,commandId:id()};
   // A failed audit/receipt rolls the handover, its number and the release of the asset back together.
   const open=database.openAccessDatabase;
   vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
@@ -474,9 +476,9 @@ describe('08 physical custody and permanent numbering',()=>{
   expect(count('active_asset_visits')).toBe(1);
   expect(db(c=>c.prepare('SELECT asset_id FROM active_asset_visits').get())).toEqual({asset_id:visit.order.items[1]!.assetId});
   const next=orders.createDraft(token,{accountId:visit.order.customer.id,kind:'B2C',commandId:id()});
-  orders.addItem(token,{id:next.orderId,expectedVersion:next.version,mode:'existing',assetId:visit.order.items[0]!.assetId!,identityConfirmed:true,quantity:1,unit:'pair',category:'footwear',description:'TEST return visit',commandId:id()});
+  orders.addItem(token,{id:next.orderId,expectedVersion:next.version,mode:'existing',assetId:visit.order.items[0]!.assetId!,identityConfirmed:true,quantity:1,unit:'pair',category:'footwear',description:'TEST return visit',conditionNote:'TEST current intake',commandId:id()});
   const review=orders.reviewOrder(token,{id:next.orderId});
-  orders.registerOrder(token,{id:next.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:id()});
+  orders.registerOrder(token,{id:next.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review,ensureTestShelf(fixture.settings,runtimeInstanceId,token,time)),commandId:id()});
   const nextLot=board(next.orderId).lots[0]!;
   expect(nextLot.asset).toBe(first!.asset);expect(nextLot.tag).not.toBe(first!.tag);
   expect(()=>act({action:'pickup-scan',orderId:next.orderId,tag:first!.tag})).toThrow('WRONG_ORDER');
@@ -496,7 +498,7 @@ describe('09 visits and claims after a physical handover',()=>{
   const lot=business.board(orderId).lots[0]!;
   business.approve(order.number!,lot.tag);
   const {qualityVersion}=business.board(orderId).lots[0]!;
-  business.act({action:'pickup-issue',orderId,tag:lot.tag,expectedVersion:0,qualityVersion,recipient:'TEST Abholung',verified:true,commandId:id()});
+  business.act({action:'pickup-issue',orderId,tag:lot.tag,expectedVersion:lot.placementVersion,qualityVersion,recipient:'TEST Abholung',verified:true,commandId:id()});
   return {...business,order,orderId,tag:lot.tag};
  }
 

@@ -1,3 +1,4 @@
+import { validShelf } from '@/pickup/pickup-contract';
 import type { CustomerAddress, CustomerKind, CustomerPage } from '@/customer-workspace/customer-contract';
 import type { AccessErrorCode } from '@/staff-access/access-contract';
 
@@ -71,7 +72,14 @@ export interface OrderReview {
  readonly order: OrderDetail; readonly reviewDigest: string; readonly versions: OrderReviewVersions;
  readonly customerSnapshot: OrderCustomerSnapshot; readonly contactSnapshot: OrderContactSnapshot | null; readonly unitSnapshot: OrderUnitSnapshot | null;
 }
-export interface RegisterOrderInput extends DraftCommandInput { readonly expectedCustomerVersion: number; readonly reviewDigest: string }
+export type IntakeShelves = Readonly<Record<string, string>>;
+export function validIntakeShelves(value: unknown): value is IntakeShelves {
+ if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+ const entries = Object.entries(value);
+ return entries.length > 0 && entries.length <= ORDER_MAX_ITEMS && entries.every(([itemId, shelf]) =>
+   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId) && typeof shelf === 'string' && validShelf(shelf));
+}
+export interface RegisterOrderInput extends DraftCommandInput { readonly intakeShelves?: IntakeShelves; readonly expectedCustomerVersion: number; readonly reviewDigest: string }
 export type OrderOperation = 'create-draft' | 'update-draft' | 'add-item' | 'update-item' | 'remove-item' | 'register-order';
 /** Minimal receipt has no customer description or admission payload. Resolve orderId to refresh authorized details. */
 export interface OrderMutationResult {

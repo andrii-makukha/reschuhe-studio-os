@@ -23,7 +23,7 @@ export function assertQueueSnapshot(snapshot: CommercialSnapshot, orderId: strin
 
 // Validate the whole operational scope of each order on this page, including siblings on another page.
 // Descriptions were not duplicated in snapshot v1: its pinned immutable revision supplies them.
-export function agreedServices(db: Sqlite, orderId: string): Map<string, QueueService[]> {
+export function agreedWork(db: Sqlite, orderId: string) {
   const head = one<{ snapshot_json: string; draft_id: string; draft_version: number; order_version: number; number: string }>(db,
     'SELECT a.snapshot_json,a.draft_id,a.draft_version,a.order_version,o.display_number number FROM commercial_acceptances a JOIN orders o ON o.id=a.order_id WHERE a.order_id=?', orderId) ?? damaged();
   const snapshot: CommercialSnapshot = JSON.parse(head.snapshot_json);
@@ -37,6 +37,7 @@ export function agreedServices(db: Sqlite, orderId: string): Map<string, QueueSe
   const items = new Map(lots.map(lot => [lot.itemId, lot]));
   const pending = new Map(lines.map(line => [line.id, line]));
   const scopes = new Map<string, QueueService[]>();
+  const express = new Map<string, {surchargeCents:number; orderGrossCents:number}>();
   for (const item of snapshot.items) {
     const lot = items.get(item.id) ?? damaged();
     if (scopes.has(item.id) || item.orderId !== orderId || item.assetId !== lot.assetId || item.assetNumber !== lot.assetNumber ||
@@ -49,10 +50,20 @@ export function agreedServices(db: Sqlite, orderId: string): Map<string, QueueSe
     if (ref.itemId !== lot.itemId || ref.serviceId !== line.serviceId || ref.version !== line.serviceVersion ||
         line.unit !== lot.unit || line.quantity !== lot.quantity || ref.nameDe !== line.nameDe || ref.nameRu !== line.nameRu) damaged();
     pending.delete(line.id);
+    if (snapshot.expressFees?.[lot.itemId] === line.id) {
+      if (!lot.dueDate || !Number.isSafeInteger(line.grossCents) || line.grossCents<=0) damaged();
+      express.set(lot.itemId,{surchargeCents:line.grossCents,orderGrossCents:snapshot.calculation.grossCents});
+      continue;
+    }
     scopes.get(lot.itemId)!.push({ lineId: line.id, nameDe: line.nameDe, nameRu: line.nameRu, descriptionDe: ref.descriptionDe, descriptionRu: ref.descriptionRu });
   }
   if (pending.size || [...scopes.values()].some(services => !services.length)) damaged();
-  return scopes;
+  if (express.size !== Object.keys(snapshot.expressFees ?? {}).length) damaged();
+  return {services:scopes,express};
+}
+
+export function agreedServices(db:Sqlite,orderId:string) {
+  return agreedWork(db,orderId).services;
 }
 
 // For a reception/management order card, return only the count and common production state.

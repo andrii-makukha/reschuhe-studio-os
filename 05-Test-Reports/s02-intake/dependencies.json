@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-22",
+  "runtime": "Node.js 24.22.3",
+  "audit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 48,
+      "dev": 248,
+      "optional": 113,
+      "peer": 21,
+      "peerOptional": 0,
+      "total": 330
+    }
+  },
+  "outdated": {
+    "@types/node": {
+      "current": "24.19.2",
+      "wanted": "24.19.2",
+      "latest": "26.6.6"
+    },
+    "typescript": {
+      "current": "6.0.3",
+      "wanted": "6.0.3",
+      "latest": "7.0.2"
+    }
+  },
+  "latestTypes24": "24.19.2",
+  "typescriptParserPeerRange": ">=4.8.4 <6.1.0",
+  "compatibleVersionChanges": 0,
+  "dryRunRemovablePackages": [
+    "@tybys/wasm-util",
+    "@napi-rs/wasm-runtime",
+    "@emnapi/runtime",
+    "@emnapi/wasi-threads",
+    "@emnapi/core"
+  ],
+  "lockfileSHA256": "66300b4d42364ff4c66412fe973ed313ad167c269b7a138c374223a57fc385cc"
+}

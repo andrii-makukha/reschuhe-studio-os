@@ -41,12 +41,12 @@ test('08 Atelier numbers, prints and scans real labels; two counters hand out 22
     for(const [i,name] of ['Ausgabetheke','Regal Nord · Fach 2'].entries()){
       await desk(page).getByLabel(de.puShelfName).fill(name);
       await desk(page).getByRole('button',{name:de.puNewShelf,exact:true}).click();
-      await expect(desk(page).locator('.pu-feedback')).toContainText('P-000'+(i+1));
+      await expect(desk(page).locator('.pu-feedback')).toContainText('P-000'+(i+2));
     }
-    await desk(page).getByRole('button',{name:de.puShelfLabel+' P-0002'}).click();
-    expect(await decodeInk(page.getByTestId('print-label-preview').locator('svg'))).toBe('P-0002');
+    await desk(page).getByRole('button',{name:de.puShelfLabel+' P-0003'}).click();
+    expect(await decodeInk(page.getByTestId('print-label-preview').locator('svg'))).toBe('P-0003');
     await page.getByRole('dialog').getByRole('button',{name:de.close}).click();
-    await place(page,root,'P-0001');
+    await place(page,root,'P-0002',true);
     await scan(page,root);await expect(row(page,root)).toContainText(de.puNotReady);
     const catalog=await service(page),taxRule=await tax(page),rate=await price(page,catalog.receipt.entityId,taxRule.receipt.entityId,{kind:'B2B'});
     await agree(page,intake,catalog.receipt.entityId,rate.entityId);
@@ -59,7 +59,7 @@ test('08 Atelier numbers, prints and scans real labels; two counters hand out 22
     await scan(page,root);
     await expect(desk(page)).toContainText(de.puRetired);
     await expect(desk(page).getByRole('button',{name:de.puIssue})).toHaveCount(0);
-    await place(page,small.tag,'P-0002',true);
+    await place(page,small.tag,'P-0003',true);
     for(const lot of current)await markReady(page,worker,rs,lot);
     await row(page,large.tag).getByRole('button',{name:de.puPrintTag,exact:true}).click();
     const preview=page.getByTestId('print-label-preview');
@@ -97,7 +97,7 @@ test('08 Atelier numbers, prints and scans real labels; two counters hand out 22
     const receipt=(await responses.find(r=>r.status()===200)!.json()).data as PickupReceipt;
     await expect(desk(reception).getByTestId('pickup-counts')).toContainText(ru.puIssued+' 22 пары');
     await expect(desk(reception).getByTestId('pickup-counts')).toContainText(ru.puInStudio+' 8 пар');
-    await expect(row(reception,small.tag).locator('.pu-location')).toContainText('P-0002 · Regal Nord · Fach 2');
+    await expect(row(reception,small.tag).locator('.pu-location')).toContainText('P-0003 · Regal Nord · Fach 2');
     await expect(desk(reception).locator('[data-pickup-tag]').first()).toHaveAttribute('data-pickup-tag',small.tag);
     await scan(reception,printedCode,ru);
     await expect(desk(reception)).toContainText(ru.puAlready+' '+large.tag+' · '+receipt.code);
@@ -115,12 +115,12 @@ test('08 Atelier numbers, prints and scans real labels; two counters hand out 22
     }
     await expect(reception.getByRole('row').filter({has:reception.getByTestId('order-row').filter({hasText:rs})})).toContainText(ru.puPartial);
     await reception.goto('/orders/'+orderId);
-    await expect(row(reception,small.tag)).toContainText('P-0002 · Regal Nord · Fach 2');
+    await expect(row(reception,small.tag)).toContainText('P-0003 · Regal Nord · Fach 2');
     await expect(reception.getByTestId('order-processing-summary')).toContainText(ru.puPartial);
     await reception.setViewportSize({width:390,height:844});
     await reception.emulateMedia({reducedMotion:'reduce'});
     await scan(reception,small.tag,ru);
-    await expect(row(reception,small.tag).locator('.pu-location')).toContainText('P-0002');
+    await expect(row(reception,small.tag).locator('.pu-location')).toContainText('P-0003');
     expect(await desk(reception).evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
     const board=await readBoard(reception,orderId);
     expect(board.lots).toMatchObject([{tag:large.tag,issued:{code:receipt.code}},{tag:small.tag,issued:null}]);

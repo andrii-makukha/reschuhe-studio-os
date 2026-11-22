@@ -1,0 +1,24 @@
+{
+  "browser": "chromium",
+  "pair": "RS-2026-C-0001",
+  "asset": "AS-000001",
+  "club": "RS-2026-B-0001",
+  "due": "2026-11-27",
+  "locations": [
+    [
+      22,
+      "P-0001"
+    ],
+    [
+      8,
+      "P-0002"
+    ]
+  ],
+  "orderGrossCents": 72000,
+  "surchargeCents": 12000,
+  "distinctCurrentTags": 2,
+  "workerSeesPrices": false,
+  "testStartedUTC": "2026-11-22T20:14:44.495Z",
+  "testDurationMs": 13866.843,
+  "passed": 1
+}

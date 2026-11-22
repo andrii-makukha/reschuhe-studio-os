@@ -11,6 +11,7 @@ export interface QueueService {
   descriptionDe: string | null; descriptionRu: string | null;
 }
 export interface QueueLot {
+  express?: true; expressPrice?: {surchargeCents:number; orderGrossCents:number};
   id: string; orderNumber: string; assetNumber: string | null; position: number;
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
   observations: string | null; dueDate: string | null; unit: 'pair' | 'piece'; quantity: number;

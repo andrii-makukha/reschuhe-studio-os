@@ -1,3 +1,4 @@
+import { reviewedShelves } from '../tests/support/intake-shelves';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -149,7 +150,8 @@ try {
   const visit = await orderCommand<OrderMutationResult>(authenticatedCookie, 'create-draft', {commandId:randomUUID(),accountId:person.accountId,kind:'B2C'},201);
   await orderCommand<OrderMutationResult>(authenticatedCookie, 'add-item', {commandId:randomUUID(),id:visit.orderId,expectedVersion:visit.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST registered after restart',conditionNote:'TEST original intake'});
   const review = await orderCommand<OrderReview>(authenticatedCookie,'review-order',{id:visit.orderId});
-  const registerCommand = {commandId:randomUUID(),id:visit.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};
+  await customerCommand(authenticatedCookie,'actions',{action:'pickup-new-location',name:'TEST intake',commandId:randomUUID()},200,'processing');
+  const registerCommand = {intakeShelves:reviewedShelves(review),commandId:randomUUID(),id:visit.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};
   const registered = await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',registerCommand);
   const pricingCommand = <T,>(cookie: string, operation: string, input: Record<string, unknown>, status = 200) => customerCommand<T>(cookie, operation, input, status, 'service-pricing');
   const intakeBeforePricing = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:visit.orderId});
@@ -164,9 +166,9 @@ try {
   const acceptedBeforeRestart = await pricingCommand<OrderPricing>(authenticatedCookie,'get-pricing',{orderId:visit.orderId});
   assert.equal(acceptedBeforeRestart.order.lifecycle,'Accepted');assert.deepEqual(acceptedBeforeRestart.order.items,intakeBeforePricing.items);assert.equal(acceptedBeforeRestart.calculation?.grossCents,1999);
   const anotherDraft = await orderCommand<OrderMutationResult>(authenticatedCookie,'create-draft',{commandId:randomUUID(),accountId:person.accountId,kind:'B2C'},201);
-  await orderCommand<OrderMutationResult>(authenticatedCookie,'add-item',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherDraft.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST saved commercial draft'});
+  await orderCommand<OrderMutationResult>(authenticatedCookie,'add-item',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherDraft.version,mode:'new',unit:'pair',quantity:1,category:'TEST shoes',description:'TEST saved commercial draft',conditionNote:'TEST intake inspection'});
   const anotherReview = await orderCommand<OrderReview>(authenticatedCookie,'review-order',{id:anotherDraft.orderId});
-  await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherReview.versions.order,expectedCustomerVersion:anotherReview.versions.customer,reviewDigest:anotherReview.reviewDigest});
+  await orderCommand<OrderMutationResult>(authenticatedCookie,'register-order',{commandId:randomUUID(),id:anotherDraft.orderId,expectedVersion:anotherReview.versions.order,expectedCustomerVersion:anotherReview.versions.customer,reviewDigest:anotherReview.reviewDigest,intakeShelves:reviewedShelves(anotherReview)});
   const otherOrder = await orderCommand<OrderDetail>(authenticatedCookie,'get-order',{id:anotherDraft.orderId});
   const savedTerms = await pricingCommand<PricingMutationResult>(authenticatedCookie,'create-commercial-draft',{commandId:randomUUID(),orderId:otherOrder.id,expectedOrderVersion:otherOrder.version},201);
   await pricingCommand<PricingMutationResult>(authenticatedCookie,'add-line',{commandId:randomUUID(),orderId:otherOrder.id,expectedVersion:savedTerms.version,orderItemId:otherOrder.items[0]!.id,serviceId:testService.entityId,priceVersionId:testPrice.entityId});

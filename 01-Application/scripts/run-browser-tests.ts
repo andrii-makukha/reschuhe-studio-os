@@ -1,3 +1,4 @@
+import { ensureTestShelf } from '../tests/support/intake-shelf-fixture';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -21,11 +22,13 @@ const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
+  {scope:'intake-s02',files:['tests/browser/intake-s02.spec.ts']},
   {scope:'shared-mac',files:['tests/browser/shared-mac.spec.ts']},
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
   {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
   {scope:'passports',files:['tests/browser/asset-passport.spec.ts']},
-  {scope:'orders',files:['tests/browser/order-http.spec.ts','tests/browser/order-workspace.spec.ts']},
+  {scope:'orders',files:['tests/browser/order-http.spec.ts']},
+  {scope:'order-ui',files:['tests/browser/order-workspace.spec.ts']},
   {scope:'pricing-http',files:['tests/browser/pricing-http.spec.ts']},
   {scope:'pricing-ui',files:['tests/browser/pricing-workspace.spec.ts']},
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
@@ -53,12 +56,15 @@ try{
     // Each browser/suite owns a physical dataset. Real global rate limits remain unchanged; unrelated suites do not consume each other's budget.
     const fixture=createAccessTestRoot();
     try{
-      const service=createStaffAccess(fixture.settings,{runtimeInstanceId:randomUUID()});
+      const runtimeInstanceId=randomUUID();
+      const service=createStaffAccess(fixture.settings,{runtimeInstanceId});
       const credentials:Record<string,{login:string;password:string;id:string}>={};
       const secret=()=>randomBytes(32).toString('base64url'),password=secret();
       const owner=await service.bootstrapAdministrator({login:'test-owner',displayName:'TEST Owner',locale:'de',roles:['Admin','Management'],password});
       credentials.owner={login:owner.login,password,id:owner.id};
       const administrator=await service.login(credentials.owner);
+      // The first-run intake scenario owns an empty directory. Other suites start with a physical intake shelf.
+      if (scope!=='intake-s02' && !forwarded.some(s=>s.includes('intake-s02.spec'))) ensureTestShelf(fixture.settings,runtimeInstanceId,administrator.token);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
       if(['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){

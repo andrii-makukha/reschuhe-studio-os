@@ -14,16 +14,22 @@ async function openDraft(page:Page,kind:'B2C'|'B2B'='B2C'){const c=await custome
 const field=(page:Page,key:string)=>page.getByTestId(`order-field-${key}`);
 async function addPair(page:Page,description='TEST individual pair',extra:{group?:number;due?:string;unit?:'pair'|'piece'}={}){
  await page.getByTestId('order-item-add').click();if(extra.group){await page.getByTestId('order-item-mode').selectOption('group');await page.getByTestId('order-item-quantity').fill(String(extra.group));}if(extra.unit)await page.getByTestId('order-item-unit').selectOption(extra.unit);
- await field(page,'category').fill('TEST Shoes');await field(page,'description').fill(description);if(extra.due)await field(page,'dueDate').fill(extra.due);
+ await field(page,'category').fill('TEST Shoes');await field(page,'description').fill(description);await field(page,'conditionNote').fill('TEST intake inspection');if(extra.due)await field(page,'dueDate').fill(extra.due);
  await expect(field(page,'category')).toHaveValue('TEST Shoes');
  await expect(field(page,'description')).toHaveValue(description);
  await page.getByTestId('order-item-save').click();await expect(page.getByTestId('order-editor')).toHaveCount(0);await expect(page.getByTestId('order-composition')).toContainText(description);
 }
-async function register(page:Page){await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toBeVisible();await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-[CB]-\d{4,}$/);}
+async function register(page:Page){await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toBeVisible();await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-[CB]-\d{4,}$/);}
 async function capture(page:Page,name:string,project:string){await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await page.screenshot({path:`../05-Test-Reports/stage-06-order-${name}-${project}${process.env.RS_BROWSER_RUN?`-${process.env.RS_BROWSER_RUN}`:''}.png`,fullPage:true,animations:'disabled'});}
 const orderId=(page:Page)=>new URL(page.url()).pathname.split('/').at(-1)!;
 
-test.beforeEach(async({page})=>{await signIn(page,'owner');});
+async function chooseShelves(page:Page) {
+ await page.getByTestId('intake-shelf-1').waitFor();
+ for (const input of await page.locator('[data-testid^="intake-shelf-"]').all()) await input.fill('P-0001');
+}
+test.beforeEach(async({page})=>{
+ await signIn(page,'owner');
+});
 
 test('B2C UI saves draft, retains DE/RU forms, reviews two pairs, registers RS/AS and reopens actual history',async({page},info)=>{
  const c=await openDraft(page);expect(await page.getByTestId('order-number').count()).toBe(0);await expect(page.getByTestId('order-review')).toBeDisabled();
@@ -40,14 +46,14 @@ test('B2C UI saves draft, retains DE/RU forms, reviews two pairs, registers RS/A
 
 test('B2B explicit group30 produces no AS, keeps pair/piece totals separate and discloses commercial boundary',async({page},info)=>{
  const c=await openDraft(page,'B2B');await addPair(page,'TEST anonymous30',{group:30,due:'2027-01-10'});await addPair(page,'TEST two pieces',{group:2,unit:'piece'});
- await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toContainText(german.orderCommercialUnset);await capture(page,'b2b-group-de',info.project.name);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-B-\d{4,}$/);await expect(page.getByTestId('asset-number')).toHaveCount(0);
+ await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toContainText(german.orderCommercialUnset);await capture(page,'b2b-group-de',info.project.name);await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-B-\d{4,}$/);await expect(page.getByTestId('asset-number')).toHaveCount(0);
  const stored=await data<OrderDetail>(await command(page,'get-order',{id:orderId(page)}));expect(stored.customer.number).toBe(c.number);expect(stored.totals.pair).toBe(30);expect(stored.totals.piece).toBe(2);expect(stored.items.every(item=>!item.assetId)).toBe(true);
 });
 
 test('lost response after actual registration commit stays unknown and retries exact immutable command without new AS',async({page},info)=>{
  await openDraft(page);await addPair(page,'TEST unknown registration');const id=orderId(page);let calls=0;const bodies:unknown[]=[];
  await page.route('**/api/order-workspace/register-order',async route=>{calls++;bodies.push(route.request().postDataJSON());if(calls===1){const response=await route.fetch();expect(response.status()).toBe(200);await route.abort('failed');}else await route.continue();});
- await page.getByTestId('order-review').click();await page.getByTestId('order-register').click();await expect(page.getByTestId('order-unknown-result')).toBeVisible();await expect(page.getByTestId('order-register')).toBeDisabled();
+ await page.getByTestId('order-review').click();await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-unknown-result')).toBeVisible();await expect(page.getByTestId('order-register')).toBeDisabled();
  const committed=await data<OrderDetail>(await command(page,'get-order',{id}));expect(committed.lifecycle).toBe('Registered');expect(committed.items).toHaveLength(1);await capture(page,'unknown-de',info.project.name);
  await page.getByRole('button',{name:german.russianLanguage,exact:true}).click();await expect(page.getByTestId('order-unknown-result')).toContainText(russian.orderUnknownTitle);await page.getByTestId('order-retry-command').click();await expect(page.getByTestId('order-number')).toHaveText(committed.number!);expect(calls).toBe(2);expect(bodies[1]).toEqual(bodies[0]);expect((await data<OrderDetail>(await command(page,'get-order',{id}))).items).toEqual(committed.items);
 });
@@ -55,7 +61,7 @@ test('lost response after actual registration commit stays unknown and retries e
 test('stale customer review blocks registration, reloads deliberate review and never shows a false commit',async({page},info)=>{
  const c=await openDraft(page);await addPair(page,'TEST conflict pair');await page.getByTestId('order-review').click();
  const live=await data<CustomerAccount>(await post(page,'customer-workspace','get',{kind:c.kind,id:c.accountId}));await data(await post(page,'customer-workspace','update-private',{commandId:randomUUID(),id:c.accountId,expectedVersion:live.version,displayName:`TEST updated before registration ${randomUUID()}`}));
- await page.getByTestId('order-register').click();await expect(page.getByTestId('order-conflict')).toBeVisible();await expect(page.getByTestId('order-number')).toHaveCount(0);await expect(page.getByTestId('order-registration-confirmation')).toHaveCount(0);await capture(page,'conflict-de',info.project.name);
+ await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-conflict')).toBeVisible();await expect(page.getByTestId('order-number')).toHaveCount(0);await expect(page.getByTestId('order-registration-confirmation')).toHaveCount(0);await capture(page,'conflict-de',info.project.name);
  await page.getByTestId('order-conflict').getByRole('button',{name:german.orderReload,exact:true}).click();await expect(page.getByTestId('order-review')).toBeVisible();await register(page);await expect(page.getByTestId('asset-number')).toHaveCount(1);
 });
 
@@ -102,7 +108,7 @@ test('DEMO order views do not mutate persistent drafts or expose them as demonst
 test('unknown registration remains recoverable after internal navigation without restoring a local review panel',async({page})=>{
  await openDraft(page);await addPair(page,'TEST unknown navigation');const id=orderId(page),bodies:unknown[]=[];
  await page.route('**/api/order-workspace/register-order',async route=>{bodies.push(route.request().postDataJSON());if(bodies.length===1){const response=await route.fetch();expect(response.status()).toBe(200);await route.abort('failed');}else await route.continue();});
- await page.getByTestId('order-review').click();await page.getByTestId('order-register').click();await expect(page.getByTestId('order-unknown-result')).toBeVisible();
+ await page.getByTestId('order-review').click();await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-unknown-result')).toBeVisible();
  await page.getByRole('navigation',{name:german.navigationLabel,exact:true}).locator('a[href="/orders"]').click();const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();await dialog.getByRole('button').last().click();
  await expect(page.getByTestId('order-search')).toBeVisible();await expect(page.getByTestId('order-unsaved-notice')).toBeVisible();await page.getByTestId('order-unsaved-notice').getByRole('button',{name:german.orderReturnToForm,exact:true}).click();await expect(page).toHaveURL(new RegExp(`/orders/${id}$`));
  await expect(page.getByTestId('order-unknown-result')).toBeVisible();await page.getByTestId('order-retry-command').click();await expect(page.getByTestId('order-unknown-result')).toHaveCount(0);expect(bodies).toHaveLength(2);expect(bodies[1]).toEqual(bodies[0]);await expect(page.getByTestId('asset-number')).toHaveCount(1);
@@ -111,7 +117,7 @@ test('unknown registration remains recoverable after internal navigation without
 test('held review locks the saved composition until response so RAM edits cannot be hidden by confirmation',async({page})=>{
  await openDraft(page);await addPair(page,'TEST held review');let release!:()=>void,reached!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{reached=resolve;});
  await page.route('**/api/order-workspace/review-order',async route=>{const response=await route.fetch();reached();await held;await route.fulfill({response});});
- await page.getByTestId('order-review').click();await intercepted;await expect(page.getByTestId('order-item-add')).toBeDisabled();await expect(page.getByTestId('order-edit-metadata')).toBeDisabled();await expect(page.getByTestId('order-item-edit')).toBeDisabled();await expect(page.getByTestId('order-item-remove')).toBeDisabled();release();await expect(page.getByTestId('order-review-panel')).toBeVisible();await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-/);await expect(page.getByTestId('order-editor')).toHaveCount(0);
+ await page.getByTestId('order-review').click();await intercepted;await expect(page.getByTestId('order-item-add')).toBeDisabled();await expect(page.getByTestId('order-edit-metadata')).toBeDisabled();await expect(page.getByTestId('order-item-edit')).toBeDisabled();await expect(page.getByTestId('order-item-remove')).toBeDisabled();release();await expect(page.getByTestId('order-review-panel')).toBeVisible();await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-/);await expect(page.getByTestId('order-editor')).toHaveCount(0);
 });
 
 test('B2B metadata selects only related contact and unit, saves notes and seals selected snapshots at registration',async({page})=>{
@@ -120,5 +126,5 @@ test('B2B metadata selects only related contact and unit, saves notes and seals 
  const contact=await data<CustomerMutationResult>(await post(page,'customer-workspace','create-contact',{commandId:randomUUID(),organizationId:c.accountId,expectedAccountVersion:unit.accountVersion,displayName:'TEST selected contact',unitId:unit.entityId,isPrimary:false}),201);
  await page.getByTestId('order-edit-metadata').click();await page.getByTestId('order-contact').selectOption(contact.entityId);await page.getByTestId('organization-unit-selection').selectOption(unit.entityId);await field(page,'notes').fill('TEST visit notes only');await expect(page.getByTestId('order-editor')).toContainText(german.orderContactScope);await page.getByTestId('order-save').click();await expect(page.getByTestId('order-editor')).toHaveCount(0);
  await page.reload();const stored=await data<OrderDetail>(await command(page,'get-order',{id}));expect(stored.contactId).toBe(contact.entityId);expect(stored.unitId).toBe(unit.entityId);expect(stored.notes).toBe('TEST visit notes only');
- await addPair(page,'TEST department group',{group:3});await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toContainText('TEST selected department');await expect(page.getByTestId('order-review-panel')).toContainText('TEST selected contact');await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-B-/);const registered=await data<OrderDetail>(await command(page,'get-order',{id}));expect(registered.contactSnapshot?.id).toBe(contact.entityId);expect(registered.unitSnapshot?.id).toBe(unit.entityId);
+ await addPair(page,'TEST department group',{group:3});await page.getByTestId('order-review').click();await expect(page.getByTestId('order-review-panel')).toContainText('TEST selected department');await expect(page.getByTestId('order-review-panel')).toContainText('TEST selected contact');await chooseShelves(page);await page.getByTestId('order-register').click();await expect(page.getByTestId('order-number')).toHaveText(/^RS-\d{4}-B-/);const registered=await data<OrderDetail>(await command(page,'get-order',{id}));expect(registered.contactSnapshot?.id).toBe(contact.entityId);expect(registered.unitSnapshot?.id).toBe(unit.entityId);
 });

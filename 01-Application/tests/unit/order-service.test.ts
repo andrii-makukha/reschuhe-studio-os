@@ -1,3 +1,5 @@
+import { reviewedShelves } from '../support/intake-shelves';
+import { ensureTestShelf } from '../support/intake-shelf-fixture';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -16,8 +18,8 @@ function db<T>(action:(sqlite:ReturnType<typeof openAccessDatabase>['sqlite'])=>
 function count(table:string) {if(!['orders','order_items','assets','work_lots','active_asset_visits','order_commands','order_events'].includes(table))throw Error('Unexpected test table');return db(sqlite=>(sqlite.prepare(`SELECT count(*) AS n FROM ${table}`).get() as {n:number}).n);}
 function customer(kind:'B2C'|'B2B'='B2C') {const receipt=kind==='B2C'?customers.createPrivateCustomer(token,{displayName:`TEST customer ${id()}`,commandId:id()}):customers.createOrganization(token,{displayName:`TEST organization ${id()}`,commandId:id()});return customers.getCustomer(token,{kind,id:receipt.accountId});}
 function draft(account=customer()) {const created=orders.createDraft(token,{accountId:account.id,kind:account.kind,commandId:id()});return orders.getOrder(token,{id:created.orderId});}
-function add(orderId:string,extra:Partial<OrderItemFieldsInput>={}) {const current=orders.getOrder(token,{id:orderId});return orders.addItem(token,{id:orderId,expectedVersion:current.version,commandId:id(),mode:'new',unit:'pair',quantity:1,category:'footwear',description:'TEST identical shoe model',...extra});}
-function registerInput(orderId:string):RegisterOrderInput {const review=orders.reviewOrder(token,{id:orderId});return {id:orderId,commandId:id(),expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest};}
+function add(orderId:string,extra:Partial<OrderItemFieldsInput>={}) {const current=orders.getOrder(token,{id:orderId});return orders.addItem(token,{id:orderId,expectedVersion:current.version,commandId:id(),mode:'new',unit:'pair',quantity:1,category:'footwear',description:'TEST identical shoe model',conditionNote:'TEST intake inspection',...extra});}
+function registerInput(orderId:string):RegisterOrderInput {const review=orders.reviewOrder(token,{id:orderId});return {id:orderId,commandId:id(),expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review,ensureTestShelf(fixture.settings,runtimeInstanceId,token,time))};}
 function register(orderId:string) {return orders.registerOrder(token,registerInput(orderId));}
 async function employee(login:string,roles:readonly AccessRole[]) {const temporary=secret(),final=secret();await auth.createEmployee(token,{login,displayName:`TEST ${login}`,locale:'de',roles,password:temporary,commandId:id()});const access=await auth.login({login,password:temporary});await auth.changeOwnPassword(access.token,{currentPassword:temporary,newPassword:final,commandId:id()});return auth.login({login,password:final});}
 async function childProcess(calls:{method:string;input:unknown}[],childToken=token) {
@@ -38,6 +40,23 @@ beforeEach(async()=>{fixture=createAccessTestRoot();time=Date.parse('2026-11-04T
 afterEach(()=>{vi.restoreAllMocks();fixture.cleanup();});
 
 describe('persistent drafts and transactional registration',()=>{
+ it('rolls back all placements and numbers when a later item has an unknown shelf',()=>{
+  const order=draft(); add(order.id); add(order.id);
+  const initial=registerInput(order.id);
+  const items=orders.getOrder(token,{id:order.id}).items;
+  const second=items[1]!.id;
+  const invalid={...initial,intakeShelves:{...initial.intakeShelves,[second]:'P-9999'}};
+  expect(()=>orders.registerOrder(token,invalid)).toThrow('INVALID_INPUT');
+  expect(orders.getOrder(token,{id:order.id})).toMatchObject({lifecycle:'Draft',number:null});
+  expect(count('assets')).toBe(0);
+  expect(count('work_lots')).toBe(0);
+  expect(db(c=>c.prepare('SELECT count(*) AS n FROM pickup_placements').get())).toEqual({n:0});
+  const saved=orders.registerOrder(token,initial);
+  expect(saved.number).toBe('RS-2026-C-0001');
+  expect(orders.getOrder(token,{id:order.id}).items.map(item=>item.assetNumber)).toEqual(['AS-000001','AS-000002']);
+  expect(db(c=>c.prepare('SELECT count(*) AS n FROM pickup_placements').get())).toEqual({n:2});
+  expect(()=>orders.registerOrder(token,{...invalid,commandId:id()})).toThrow('CONFLICT');
+ });
  it('persists two distinct new pairs without RS/AS until commit and returns immutable registration',()=>{const order=draft();expect(order.number).toBeNull();add(order.id);add(order.id);expect(count('assets')).toBe(0);expect(orders.getOrder(token,{id:order.id}).items.map(item=>item.assetNumber)).toEqual([null,null]);const input=registerInput(order.id),receipt=orders.registerOrder(token,input),saved=orders.getOrder(token,{id:order.id});expect(receipt.number).toBe('RS-2026-C-0001');expect(saved.lifecycle).toBe('Registered');expect(saved.items.map(item=>item.assetNumber)).toEqual(['AS-000001','AS-000002']);expect(saved.totals).toEqual({pair:2,piece:0,positions:2,individual:2,groups:0});expect(count('work_lots')).toBe(2);expect(count('active_asset_visits')).toBe(2);expect(orders.registerOrder(token,input)).toEqual({...receipt,replayed:true});expect(()=>orders.updateDraft(token,{id:order.id,expectedVersion:saved.version,notes:'TEST forbidden mutation',commandId:id()})).toThrowError('IMMUTABLE_ORDER');expect(count('assets')).toBe(2);});
  it('keeps saved edits, clears explicit null, checks aggregate version and nested item ownership',()=>{const first=draft(),second=draft();const item=add(first.id,{dueDate:'2028-02-29',observations:'TEST note'});const saved=orders.getOrder(token,{id:first.id});expect(()=>orders.updateItem(token,{id:second.id,expectedVersion:second.version,itemId:item.itemId!,commandId:id(),mode:'new',unit:'pair',quantity:1,category:'footwear',description:'TEST forged'})).toThrowError('NOT_FOUND');expect(()=>orders.updateDraft(token,{id:first.id,expectedVersion:first.version,notes:'TEST stale',commandId:id()})).toThrowError('CONFLICT');const changed=orders.updateDraft(token,{id:first.id,expectedVersion:saved.version,notes:'TEST saved notes',commandId:id()});expect(orders.getOrder(token,{id:first.id}).notes).toBe('TEST saved notes');orders.updateDraft(token,{id:first.id,expectedVersion:changed.version,notes:null,commandId:id()});expect(orders.getOrder(token,{id:first.id}).notes).toBeNull();expect(saved.items[0]?.dueDate).toBe('2028-02-29');expect(()=>register(second.id)).toThrowError('EMPTY_ORDER');});
  it('distinguishes groups, individuals and units for organization30, mixed5+25 and next20',()=>{const account=customer('B2B'),individual=draft(account);for(let index=0;index<30;index++)add(individual.id);register(individual.id);expect(count('assets')).toBe(30);const group=draft(account);add(group.id,{mode:'group',quantity:30});register(group.id);expect(count('assets')).toBe(30);const mixed=draft(account);for(let index=0;index<5;index++)add(mixed.id);add(mixed.id,{mode:'group',quantity:25});add(mixed.id,{mode:'group',quantity:2,unit:'piece'});register(mixed.id);expect(count('assets')).toBe(35);expect(orders.getOrder(token,{id:mixed.id}).totals).toEqual({pair:30,piece:2,individual:5,groups:2,positions:7});const next=draft(account);add(next.id,{mode:'group',quantity:20});expect(register(next.id).number).toBe('RS-2026-B-0004');expect(count('orders')).toBe(4);});

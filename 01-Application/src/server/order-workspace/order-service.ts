@@ -1,7 +1,7 @@
 import 'server-only';
 import { orderProcessingSummary } from '../processing/accepted-scope';
 import { createHash, randomUUID } from 'node:crypto';
-import { ORDER_COMMAND_REPLAY_MS, ORDER_MAX_OFFSET, type AddOrderItemInput, type AssetHistoryInput, type AssetVisit, type CreateDraftInput, type DraftCommandInput, type GetAssetInput, type GetOrderInput, type OrderContactSnapshot, type OrderErrorCode, type OrderMutationResult, type OrderOperation, type OrderPage, type OrderReview, type OrderUnitSnapshot, type RegisterOrderInput, type RemoveOrderItemInput, type SearchAssetsInput, type SearchOrdersInput, type UpdateDraftInput, type UpdateOrderItemInput } from '@/order-workspace/order-contract';
+import { validIntakeShelves, ORDER_COMMAND_REPLAY_MS, ORDER_MAX_OFFSET, type AddOrderItemInput, type AssetHistoryInput, type AssetVisit, type CreateDraftInput, type DraftCommandInput, type GetAssetInput, type GetOrderInput, type OrderContactSnapshot, type OrderErrorCode, type OrderMutationResult, type OrderOperation, type OrderPage, type OrderReview, type OrderUnitSnapshot, type RegisterOrderInput, type RemoveOrderItemInput, type SearchAssetsInput, type SearchOrdersInput, type UpdateDraftInput, type UpdateOrderItemInput } from '@/order-workspace/order-contract';
 import type { AccessPermission, OrderPermission } from '@/staff-access/access-contract';
 import type { CustomerKind } from '@/customer-workspace/customer-contract';
 import type { DataSettings } from '../config/data-settings';
@@ -48,6 +48,7 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
   return safe(()=>database(false,(db,datasetId)=>db.transaction(()=>{
    const actor=authorize(db,datasetId,token,permission),hash=digest({operation,payload});
    if(operation==='add-item'||operation==='update-item'||operation==='register-order')authorize(db,datasetId,token,'assets:select');
+   if (operation === 'register-order' && payload && typeof payload === 'object' && 'intakeShelves' in payload) authorize(db,datasetId,token,'pickup:place');
    const scope=(kind:CustomerKind)=>{authorize(db,datasetId,token,customerPermission(kind));};
    const previous=r.one<CommandRow>(db,'SELECT * FROM order_commands WHERE actor_id=? AND command_id=?',actor.employeeId,commandId);
    const time=now();
@@ -135,16 +136,39 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
  function removeItem(token:string,input:RemoveOrderItemInput) {v.keys(input,['id','expectedVersion','commandId','itemId']);const command=draftInput(input),itemId=v.id(input.itemId);return mutation(token,'orders:update','remove-item',command.commandId,{...command,itemId},(db,actor,time,scope)=>{const row=r.orderRow(db,command.id);scope(row.kind);draft(row);expected(row,command.expectedVersion);relations(db,row,true);if(r.run(db,'DELETE FROM order_items WHERE id=? AND order_id=?',itemId,row.id).changes!==1)v.fail('NOT_FOUND');r.items(db,row.id).forEach((item,index)=>{if(item.position!==index+1)r.run(db,'UPDATE order_items SET position=?,version=version+1,updated_at=? WHERE id=? AND order_id=?',index+1,time,item.id,row.id);});bump(db,row,actor,time);event(db,row.id,actor,time,'item-removed',itemId,row.version,row.version+1,[]);return result(r.orderRow(db,row.id),itemId);});}
  function reviewOrder(token:string,input:GetOrderInput) {v.keys(input,['id']);const id=v.id(input.id);return read(token,'orders:register',(db,scope)=>{const row=r.orderRow(db,id);scope(row.kind);return review(db,row);});}
  function registerOrder(token:string,input:RegisterOrderInput) {
-  v.keys(input,['id','expectedVersion','commandId','reviewDigest','expectedCustomerVersion']);const command=draftInput(input),reviewDigest=v.digest(input.reviewDigest),expectedCustomerVersion=v.version(input.expectedCustomerVersion);
-  return mutation(token,'orders:register','register-order',command.commandId,{...command,reviewDigest,expectedCustomerVersion},(db,actor,time,scope)=>{const row=r.orderRow(db,command.id);scope(row.kind);if(row.lifecycle!=='Draft')return result(row,null,true);expected(row,command.expectedVersion);const checked=review(db,row);if(expectedCustomerVersion!==checked.versions.customer||reviewDigest!==checked.reviewDigest)v.fail('REVIEW_REQUIRED');
+  v.keys(input,['id','expectedVersion','commandId','reviewDigest','expectedCustomerVersion','intakeShelves']);
+  if (input.intakeShelves !== undefined && !validIntakeShelves(input.intakeShelves)) v.fail('INVALID_INPUT');
+  const shelves = input.intakeShelves;
+  const command=draftInput(input),reviewDigest=v.digest(input.reviewDigest),expectedCustomerVersion=v.version(input.expectedCustomerVersion);
+  return mutation(token,'orders:register','register-order',command.commandId,{...command,reviewDigest,expectedCustomerVersion,...(shelves ? {intakeShelves:Object.fromEntries(Object.entries(shelves).sort(([a],[b])=>a.localeCompare(b)))} : {})},(db,actor,time,scope)=>{const row=r.orderRow(db,command.id);scope(row.kind);
+   if(row.lifecycle!=='Draft') {
+    if (shelves) {
+     const placements = r.many<{itemId:string;code:string}>(db,`SELECT w.order_item_id itemId,s.code FROM work_lots w
+       JOIN pickup_tags t ON t.root_id=w.id AND t.part=0 JOIN pickup_placements p ON p.tag_id=t.id AND p.version=1
+       JOIN pickup_locations s ON s.id=p.location_id WHERE w.order_id=?`,row.id);
+     if (placements.length!==Object.keys(shelves).length || placements.some(p=>shelves[p.itemId]!==p.code)) v.fail('CONFLICT');
+    }
+    return result(row,null,true);
+   }expected(row,command.expectedVersion);const checked=review(db,row);if(expectedCustomerVersion!==checked.versions.customer||reviewDigest!==checked.reviewDigest)v.fail('REVIEW_REQUIRED');
    const year=Number(new Intl.DateTimeFormat('en',{timeZone:'Europe/Berlin',year:'numeric'}).format(time));if(year<1900||year>9999)v.fail('LIMIT_REACHED');const segment=row.kind==='B2C'?'C':'B',number=`RS-${year}-${segment}-${String(sequence(db,`order:${year}:${segment}`)).padStart(4,'0')}`;
-   for(const item of r.items(db,row.id)) {
+   const items = r.items(db,row.id);
+   // Return visits have their own physical handoff. Direct intake uses the configured shelf directory.
+   if (!shelves && !transaction && r.one(db,"SELECT 1 FROM sqlite_schema WHERE type='table' AND name='pickup_locations'")) v.fail('INVALID_INPUT');
+   if (shelves && (Object.keys(shelves).length !== items.length || items.some(item => !shelves[item.id] || !item.condition_note?.trim()))) v.fail('INVALID_INPUT');
+   for(const item of items) {
     let assetId=item.asset_id;
     if(item.mode==='new') {assetId=randomUUID();const assetNumber=`AS-${String(sequence(db,'asset')).padStart(6,'0')}`;
      r.run(db,'INSERT INTO assets(id,account_id,kind,display_number,version,unit,category,description,brand,model,size,color,material,identifying_marks,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,1,?,?,?,?,?,?,?,?,?,?,?,?,?)',assetId,row.account_id,row.kind,assetNumber,item.unit,item.category,item.description,item.brand,item.model,item.size,item.color,item.material,item.identifying_marks,time,time,actor,actor);
      r.run(db,'UPDATE order_items SET asset_id=? WHERE id=? AND order_id=?',assetId,item.id,row.id);
     }
     const lotId=randomUUID();r.run(db,'INSERT INTO work_lots(id,order_id,order_item_id,asset_id,mode,unit,quantity,lifecycle,created_at,created_by) VALUES(?,?,?,?,?,?,?,\'Registered\',?,?)',lotId,row.id,item.id,assetId,item.mode==='group'?'group':'individual',item.unit,item.quantity,time,actor);
+    if (shelves) {
+     const location = r.one<{id:number}>(db,'SELECT id FROM pickup_locations WHERE code=?',shelves[item.id]!);
+     if (!location) v.fail('INVALID_INPUT');
+     const placement = r.run(db,`INSERT INTO pickup_placements(tag_id,version,location_id,actor_id,occurred_at,source)
+       SELECT id,1,?,?,?,'place' FROM pickup_tags WHERE root_id=? AND part=0`,location.id,actor,time,lotId);
+     if (placement.changes !== 1) v.fail('STORAGE_UNAVAILABLE');
+    }
     if(assetId)r.run(db,'INSERT INTO active_asset_visits(asset_id,order_id,work_lot_id,started_at) VALUES(?,?,?,?)',assetId,row.id,lotId,time);
    }
    r.run(db,"UPDATE orders SET lifecycle='Registered',display_number=?,version=version+1,customer_snapshot_json=?,contact_snapshot_json=?,unit_snapshot_json=?,updated_at=?,updated_by=?,registered_at=?,registered_by=? WHERE id=? AND version=? AND lifecycle='Draft'",number,JSON.stringify(checked.customerSnapshot),checked.contactSnapshot?JSON.stringify(checked.contactSnapshot):null,checked.unitSnapshot?JSON.stringify(checked.unitSnapshot):null,time,actor,time,actor,row.id,row.version);

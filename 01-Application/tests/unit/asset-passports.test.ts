@@ -1,3 +1,5 @@
+import { reviewedShelves } from '../support/intake-shelves';
+import { ensureTestShelf } from '../support/intake-shelf-fixture';
 import { randomBytes,randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,9 +32,9 @@ async function setup() {
   const c=createCustomerWorkspace(s,options).createPrivateCustomer(token,{displayName:'TEST Kundenkarte',commandId:randomUUID()});
   const orders=createOrderWorkspace(s,options);
   const d=orders.createDraft(token,{kind:'B2C',accountId:c.accountId,commandId:randomUUID()});
-  orders.addItem(token,{id:d.orderId,expectedVersion:d.version,mode:'new',unit:'pair',quantity:1,category:'Schuh',description:'TEST',commandId:randomUUID()});
+  orders.addItem(token,{id:d.orderId,expectedVersion:d.version,mode:'new',unit:'pair',quantity:1,category:'Schuh',description:'TEST',conditionNote:'TEST intake inspection',commandId:randomUUID()});
   const review=orders.reviewOrder(token,{id:d.orderId});
-  orders.registerOrder(token,{id:d.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:randomUUID()});
+  orders.registerOrder(token,{id:d.orderId,expectedVersion:review.versions.order,expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,intakeShelves:reviewedShelves(review,ensureTestShelf(s,instance,token)),commandId:randomUUID()});
   const asset=orders.getOrder(token,{id:d.orderId}).items[0]!;
   const visit=orders.assetHistory(token,{id:asset.assetId!,accountId:c.accountId,kind:'B2C'}).items[0]!;
   const input={visitId:visit.visitId,commandId:randomUUID(),stage:'before',angle:'overall'};

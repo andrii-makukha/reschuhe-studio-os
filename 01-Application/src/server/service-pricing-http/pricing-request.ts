@@ -63,7 +63,10 @@ export function parsePricingRequest(operation:string,body:Body):PricingRequest{
   }
   case 'remove-line':assertBodyKeys(body,[...commercialFields,'lineId']);return{operation,input:{...commercial(body),lineId:id(body,'lineId')}};
   case 'accept-pricing':{
-   assertBodyKeys(body,[...commercialFields,'expectedOrderVersion','reviewDigest','agreementMethod','agreementParty','agreementBasis','agreementConfirmed']);if(body.agreementMethod!=='in_person'&&body.agreementMethod!=='phone'&&body.agreementMethod!=='external')throw new AccessRequestError();return{operation,input:{...commercial(body),expectedOrderVersion:integer(body,'expectedOrderVersion'),reviewDigest:text(body,'reviewDigest'),agreementMethod:body.agreementMethod,agreementParty:text(body,'agreementParty'),agreementBasis:text(body,'agreementBasis'),agreementConfirmed:flag(body,'agreementConfirmed')}};
+   assertBodyKeys(body,[...commercialFields,'expectedOrderVersion','reviewDigest','agreementMethod','agreementParty','agreementBasis','agreementConfirmed','expressFeeLineIds']);
+   const fees = body.expressFeeLineIds;
+   if (fees !== undefined && (!Array.isArray(fees) || fees.length>100 || !fees.every(value=>typeof value==='string' && uuid.test(value)))) throw new AccessRequestError();
+   if(body.agreementMethod!=='in_person'&&body.agreementMethod!=='phone'&&body.agreementMethod!=='external')throw new AccessRequestError();return{operation,input:{...commercial(body),expectedOrderVersion:integer(body,'expectedOrderVersion'),reviewDigest:text(body,'reviewDigest'),agreementMethod:body.agreementMethod,agreementParty:text(body,'agreementParty'),agreementBasis:text(body,'agreementBasis'),agreementConfirmed:flag(body,'agreementConfirmed'),...(fees?{expressFeeLineIds:fees}:{})}};
   }
   default:throw new AccessRequestError(404);
  }

@@ -1,4 +1,5 @@
 "use client";
+import { formatCents } from '@/service-pricing/pricing-presentation';
 import { useState } from 'react';
 import { VisitPhotos } from '@/passport/visit-gallery';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
@@ -23,6 +24,9 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
     <header><div><p className="eyebrow">{lot.orderNumber} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
       <h3>{lot.assetNumber ?? m.orderGroupNoAsset}</h3><span className="technical-id">{lot.tag}{lot.shelf&&' · '+lot.shelf}</span></div><Badge tone={lot.assignee?'success':'neutral'}>{lot.assignee?m.queueAssigned+' · '+lot.assignee:m.queueWaiting}</Badge></header>
     <p className="queue-scope"><strong>{format(lot.quantity,locale)}</strong> · {lot.category}{lot.material && <> · {lot.material}</>}</p>
+    {lot.express && <div className="queue-express" data-testid="queue-express"><Badge tone="warning">{m.expressPriority}</Badge>
+      {lot.expressPrice && <span data-testid="queue-express-price">{m.expressOrderTotal} <strong>{formatCents(lot.expressPrice.orderGrossCents,locale)}</strong>
+        {' · '}{m.expressIncludedFee} {formatCents(lot.expressPrice.surchargeCents,locale)}</span>}</div>}
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
     {lot.reassignmentRequired&&<p className="inline-notice" role="status">{m.qReassignment}</p>}

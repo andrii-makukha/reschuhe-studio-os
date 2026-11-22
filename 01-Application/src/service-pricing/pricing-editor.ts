@@ -5,7 +5,7 @@ export interface PricingValues {
  pair: boolean; piece: boolean; categories: string; active: boolean; kind: string; unit: string;
  amount: string; basis: string; taxConfigurationId: string; sourceNote: string; basisChangeConfirmed: boolean;
  taxMode: string; rate: string; label: string; reason: string; orderItemId: string; serviceId: string; priceVersionId: string;
- source: 'catalog' | 'manual' | 'free'; agreementMethod: string; agreementParty: string; agreementBasis: string; agreementConfirmed: boolean;
+ expressFeeLineIds: readonly string[]; source: 'catalog' | 'manual' | 'free'; agreementMethod: string; agreementParty: string; agreementBasis: string; agreementConfirmed: boolean;
 }
 export interface PricingEditorDraft {
  readonly key: string; readonly type: 'service' | 'price' | 'tax' | 'line' | 'agreement'; readonly origin: string; readonly orderId: string | null;
@@ -13,7 +13,7 @@ export interface PricingEditorDraft {
  readonly lineAction?: 'override' | 'refresh'; readonly review: PricingReview | null; readonly values: PricingValues; readonly baseline: string;
 }
 export interface PendingPricingCommand { readonly key: string; readonly operation: PricingOperation; readonly body: Readonly<Record<string, unknown>>; readonly state: 'pending' | 'unknown'; readonly origin: string }
-export const emptyPricingValues = (): PricingValues => ({code:'',nameDe:'',nameRu:'',descriptionDe:'',descriptionRu:'',direction:'',pair:false,piece:false,categories:'',active:true,kind:'',unit:'',amount:'',basis:'',taxConfigurationId:'',sourceNote:'',basisChangeConfirmed:false,taxMode:'',rate:'',label:'',reason:'',orderItemId:'',serviceId:'',priceVersionId:'',source:'catalog',agreementMethod:'',agreementParty:'',agreementBasis:'',agreementConfirmed:false});
+export const emptyPricingValues = (): PricingValues => ({code:'',nameDe:'',nameRu:'',descriptionDe:'',descriptionRu:'',direction:'',pair:false,piece:false,categories:'',active:true,kind:'',unit:'',amount:'',basis:'',taxConfigurationId:'',sourceNote:'',basisChangeConfirmed:false,taxMode:'',rate:'',label:'',reason:'',orderItemId:'',serviceId:'',priceVersionId:'',expressFeeLineIds:[],source:'catalog',agreementMethod:'',agreementParty:'',agreementBasis:'',agreementConfirmed:false});
 export function centsInput(value: number): string { const cents=BigInt(value);return `${cents/100n},${String(cents%100n).padStart(2,'0')}`; }
 function editor(type:PricingEditorDraft['type'],key:string,origin:string,values:PricingValues,record:Partial<PricingEditorDraft>={}):PricingEditorDraft {return{type,key,origin,orderId:null,expectedVersion:0,service:null,tax:null,line:null,review:null,values,baseline:'',...record};}
 export function serviceEditor(service?:CatalogService):PricingEditorDraft {const values=service?{...emptyPricingValues(),code:service.code,nameDe:service.nameDe,nameRu:service.nameRu,descriptionDe:service.descriptionDe??'',descriptionRu:service.descriptionRu??'',direction:service.direction,pair:service.units.includes('pair'),piece:service.units.includes('piece'),categories:service.categories.join('\n'),active:service.status==='active'}:emptyPricingValues();return editor('service',`service:${service?.serviceId??'new'}`,'/settings/services',values,{service:service??null,expectedVersion:service?.version??0,baseline:service?JSON.stringify(values):''});}
