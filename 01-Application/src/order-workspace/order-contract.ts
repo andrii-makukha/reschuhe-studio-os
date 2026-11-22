@@ -29,6 +29,8 @@ export interface AssetCharacteristics {
  readonly size: string | null; readonly color: string | null; readonly material: string | null; readonly identifyingMarks: string | null;
 }
 export interface OrderItemFieldsInput {
+ readonly defectZone?: import('./defect-location').DefectZone | null;
+ readonly defectSide?: import('./defect-location').DefectSide | null;
  readonly mode: OrderItemMode; readonly unit: OrderUnit; readonly quantity: number;
  readonly assetId?: string | null; readonly identityConfirmed?: boolean;
  readonly category: string; readonly description: string; readonly brand?: string | null; readonly model?: string | null;
@@ -38,6 +40,8 @@ export interface OrderItemFieldsInput {
  readonly dueDate?: string | null;
 }
 export interface OrderItem extends AssetCharacteristics {
+ readonly defectZone?: import('./defect-location').DefectZone;
+ readonly defectSide?: import('./defect-location').DefectSide;
  readonly id: string; readonly orderId: string; readonly position: number; readonly mode: OrderItemMode;
  readonly unit: OrderUnit; readonly quantity: number; readonly assetId: string | null; readonly assetNumber: string | null;
  readonly identityConfirmed: boolean; readonly conditionNote: string | null; readonly observations: string | null;

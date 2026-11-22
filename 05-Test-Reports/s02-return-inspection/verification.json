@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-22",
+  "data": "isolated synthetic browser fixtures on macOS",
+  "unit": 343,
+  "browserTotals": {
+    "chromium": 158,
+    "webkit": 158
+  },
+  "browserSuites": {
+    "chromium": {
+      "access": 22,
+      "aftercare": 3,
+      "amendments": 2,
+      "atelier": 3,
+      "branding": 8,
+      "corrections": 4,
+      "customers": 25,
+      "foundation": 19,
+      "intake-s02": 1,
+      "order-ui": 13,
+      "orders": 8,
+      "passports": 4,
+      "pickup": 2,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "quality": 2,
+      "responsibility": 3,
+      "shared-mac": 1,
+      "shifts": 3,
+      "timesheets": 2,
+      "treatment": 1
+    },
+    "webkit": {
+      "access": 22,
+      "aftercare": 3,
+      "amendments": 2,
+      "atelier": 3,
+      "branding": 8,
+      "corrections": 4,
+      "customers": 25,
+      "foundation": 19,
+      "intake-s02": 1,
+      "order-ui": 13,
+      "orders": 8,
+      "passports": 4,
+      "pickup": 2,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "quality": 2,
+      "responsibility": 3,
+      "shared-mac": 1,
+      "shifts": 3,
+      "timesheets": 2,
+      "treatment": 1
+    }
+  },
+  "skipped": 0,
+  "flaky": 0,
+  "unexpected": 0,
+  "typecheck": true,
+  "lint": true,
+  "build": true,
+  "workspace": true,
+  "lifecycle": true,
+  "cookies": true,
+  "accessLifecycle": true,
+  "developmentUpgrade": {
+    "schemaBefore": 15,
+    "schemaAfter": 16,
+    "result": "created",
+    "restoredBackup": true,
+    "preservedTables": 53,
+    "previousRowsPreserved": true,
+    "integrity": "ok",
+    "foreignKeyViolations": 0
+  },
+  "repeatUpgrade": {
+    "schemaBefore": 16,
+    "schemaAfter": 16,
+    "result": "existing"
+  },
+  "dependencyAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "dependencyExceptions": {
+    "@types/node": {
+      "current": "24.19.2",
+      "wanted": "24.19.2",
+      "latest": "26.6.6"
+    },
+    "typescript": {
+      "current": "6.0.3",
+      "wanted": "6.0.3",
+      "latest": "7.0.2"
+    }
+  },
+  "indexedBuildFocused": {
+    "chromium": 8,
+    "webkit": 8,
+    "suites": [
+      "intake-s02",
+      "passports",
+      "aftercare"
+    ]
+  }
+}

@@ -28,6 +28,7 @@
     "customers:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-workspace.ts",
     "orders:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-workspace.ts",
     "heic:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-heic.ts",
+    "inspections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-inspections.ts",
     "passports:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-passports.ts",
     "timesheets:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-timesheets.ts",
     "amendments:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-amendments.ts",

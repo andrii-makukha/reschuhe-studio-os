@@ -506,8 +506,12 @@ describe('09 visits and claims after a physical handover',()=>{
   const {act,order,orderId,tag,board}=await issued([1,1]);
   const other=await employee('return-desk',['Reception']);
   const snapshot=pricing.getPricing(token,{orderId}).acceptance;
-  const visit={action:'aftercare-visit' as const,tag,orderId,commandId:id(),verified:true as const,latestTag:tag,condition:'TEST new condition',claim:null};
+  const visit={action:'aftercare-visit' as const,tag,orderId,commandId:id(),verified:true as const,latestTag:tag,condition:'TEST new condition',claim:null,shelf:'P-0001',defectZone:'heel' as const,defectSide:'left' as const};
   expect(()=>act({...visit,verified:false})).toThrow('INVALID_INPUT');
+  expect(()=>act({...visit,shelf:undefined})).toThrow('INVALID_INPUT');
+  expect(()=>act({...visit,shelf:'P-9999'})).toThrow('INVALID_SHELF');
+  expect(()=>act({...visit,defectSide:'invalid'})).toThrow('INVALID_INPUT');
+  expect(()=>act({...visit,defectSide:null})).toThrow('INVALID_INPUT');
   const actual=database.openAccessDatabase;
   vi.spyOn(database,'openAccessDatabase').mockImplementationOnce(settings=>{
    const c=actual(settings);c.sqlite.exec("CREATE TEMP TRIGGER stop_link BEFORE INSERT ON main.return_visits BEGIN SELECT RAISE(ABORT,'TEST_LINK_FAILURE'); END");return c;
@@ -519,11 +523,17 @@ describe('09 visits and claims after a physical handover',()=>{
   const results=await race.concurrentProcessing(fixture.settings,runtimeInstanceId,time,[{token,input:visit},{token:other.session.token,input:parallel}]);
   expect(results.map(r=>r.ok).sort()).toEqual([false,true]);
   expect(results.find(r=>!r.ok)?.code).toBe('ASSET_ACTIVE');
-  const saved=act(results[0]!.ok?visit:parallel,results[0]!.ok?token:other.session.token) as import('../../src/pickup/pickup-contract').PickupReceipt;
+  const winningCommand=results[0]!.ok?visit:parallel;
+  const winningToken=results[0]!.ok?token:other.session.token;
+  expect(()=>act({...winningCommand,defectSide:'right'},winningToken)).toThrow('CONFLICT');
+  expect(()=>act({...winningCommand,shelf:'P-0002'},winningToken)).toThrow('CONFLICT');
+  const saved=act(winningCommand,winningToken) as import('../../src/pickup/pickup-contract').PickupReceipt;
   expect(count('orders')).toBe(2);expect(count('assets')).toBe(2);expect(count('active_asset_visits')).toBe(2);
   expect(saved.visit?.number).toBe('RS-2026-C-0002');expect(saved.visit?.tag).toBe('T-000003-89');
   const next=orders.getOrder(token,{id:saved.visit!.orderId});
   expect(next.items[0]).toMatchObject({mode:'existing',assetId:order.items[0]!.assetId,assetNumber:'AS-000001',conditionNote:'TEST new condition',dueDate:null});
+  expect(next.items[0]).toMatchObject({defectZone:'heel',defectSide:'left'});
+  expect(board(next.id).lots[0]).toMatchObject({shelf:{code:'P-0001'},placementVersion:1});
   expect(board(next.id).lots[0]!.origin).toEqual({orderId,number:order.number,tag,handover:'H-000001',claim:null});
   expect(act({action:'pickup-scan',tag})).toMatchObject({orderId,number:order.number});
   expect(pricing.getPricing(token,{orderId}).acceptance).toEqual(snapshot);
@@ -557,7 +567,7 @@ describe('09 visits and claims after a physical handover',()=>{
   const {act,orderId,tag,board}=await issued();
   const claim={action:'aftercare-claim',orderId,tag,commandId:id(),reason:'TEST Naht',quantity:1,expectedCount:0};
   act(claim);
-  const visit={action:'aftercare-visit',orderId,tag,commandId:id(),latestTag:tag,claim:'RK-000001',verified:true,condition:'TEST Ferse'};
+  const visit={action:'aftercare-visit',orderId,tag,commandId:id(),latestTag:tag,claim:'RK-000001',verified:true,condition:'TEST Ferse',shelf:'P-0001',defectZone:'heel',defectSide:'both'};
   const saved=act(visit) as import('../../src/pickup/pickup-contract').PickupReceipt;
   expect(act(visit)).toEqual(saved);
   const expected=act({action:'aftercare-get',tag,orderId});

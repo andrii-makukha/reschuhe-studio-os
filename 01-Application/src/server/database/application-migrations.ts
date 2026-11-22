@@ -23,7 +23,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 15;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 16;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -61,6 +61,15 @@ const versionFourteenSql = 'UPDATE application_metadata SET schema_version=14 WH
 const versionThirteenSql = 'UPDATE application_metadata SET schema_version=13 WHERE singleton=1;' + TIMESHEET_SCHEMA_SQL;
 const versionTwelveSql = 'UPDATE application_metadata SET schema_version=12 WHERE singleton=1;' + AMENDMENT_SCHEMA_SQL;
 const versionFifteenSql = 'UPDATE application_metadata SET schema_version=15 WHERE singleton=1;' + HEIC_PHOTO_SCHEMA_SQL;
+// Null means this visit has no recorded location. Never infer one from old notes.
+const versionSixteenSql = `
+UPDATE application_metadata SET schema_version=16 WHERE singleton=1;
+ALTER TABLE order_items ADD COLUMN defect_zone TEXT
+  CHECK (defect_zone IS NULL OR defect_zone IN ('toe','heel','sole','quarter','seam','lining'));
+ALTER TABLE order_items ADD COLUMN defect_side TEXT
+  CHECK ((defect_zone IS NULL) = (defect_side IS NULL) AND
+    (defect_side IS NULL OR defect_side IN ('left','right','both')));
+`;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
@@ -77,6 +86,7 @@ const migrations = [
   { version: 13, sql: versionThirteenSql, checksum: createHash('sha256').update(versionThirteenSql).digest('hex') },
   { version: 14, sql: versionFourteenSql, checksum: createHash('sha256').update(versionFourteenSql).digest('hex') },
   { version: 15, sql: versionFifteenSql, checksum: createHash('sha256').update(versionFifteenSql).digest('hex') },
+  { version: 16, sql: versionSixteenSql, checksum: createHash('sha256').update(versionSixteenSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -155,7 +165,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -271,4 +281,5 @@ export function migrateToCorrectionVersion(settings: DataSettings) { return migr
 export function migrateToTimesheetVersion(settings: DataSettings) { return migrateTo(settings, 13); }
 export function migrateToAmendmentVersion(settings: DataSettings) { return migrateTo(settings, 12); }
 
+export function migrateToHeicVersion(settings: DataSettings) { return migrateTo(settings, 15); }
 export function migrateToPassportVersion(settings: DataSettings) { return migrateTo(settings, 14); }

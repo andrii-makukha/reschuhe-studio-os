@@ -1,7 +1,8 @@
 import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AftercareAction, VisitReference } from '@/pickup/aftercare-contract';
-import { validTag, type PickupReceipt } from '@/pickup/pickup-contract';
+import { defectFields } from '../order-workspace/order-validation';
+import { validShelf, validTag, type PickupReceipt } from '@/pickup/pickup-contract';
 import type { AccessPermission } from '@/staff-access/access-contract';
 import type { DataSettings } from '../config/data-settings';
 import { accountRow, one, run, type Sqlite } from '../customer-workspace/customer-repository';
@@ -41,7 +42,7 @@ function getOpenClaim(db:Sqlite,source:HandedSource,code:string,now:number) {
 
 type Connection={sqlite:Sqlite;environment:{datasetId:string}};
 function registerVisit(settings:DataSettings,runtimeInstanceId:string,connection:Connection,token:string,actor:string,now:number,
-  source:HandedSource,latestTag:string,condition:string,claim:string|null):VisitReference {
+  source:HandedSource,latestTag:string,condition:string,claim:string|null,shelf:string,location:ReturnType<typeof defectFields>):VisitReference {
   const db=connection.sqlite;
   const latest=latestVisit(db,source);
   if(latest.issuedAt===null) return fail('ASSET_ACTIVE');
@@ -54,10 +55,11 @@ function registerVisit(settings:DataSettings,runtimeInstanceId:string,connection
   const orders=createOrderWorkspace(settings,{runtimeInstanceId,now:()=>now},connection);
   const draft=orders.createDraft(token,{accountId:source.accountId,kind:source.kind,commandId:randomUUID()});
   orders.addItem(token,{id:draft.orderId,expectedVersion:draft.version,mode:'existing',assetId:passport.id,
-    quantity:1,unit:passport.unit,identityConfirmed:true,...characteristics(passport),conditionNote:condition||null,commandId:randomUUID()});
+    quantity:1,unit:passport.unit,identityConfirmed:true,...characteristics(passport),...location,conditionNote:condition,commandId:randomUUID()});
   const review=orders.reviewOrder(token,{id:draft.orderId});
   const visit=orders.registerOrder(token,{id:draft.orderId,expectedVersion:review.versions.order,
-    expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:randomUUID()});
+    expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,
+    intakeShelves:{[review.order.items[0]!.id]:shelf},commandId:randomUUID()});
   const tag=one<{id:number;code:string}>(db,`SELECT t.id,t.code FROM pickup_tags t JOIN work_lots w ON w.id=t.root_id
     WHERE w.order_id=? AND w.asset_id=? AND t.part=0`,visit.orderId,passport.id);
   if(!visit.number || !tag) throw Error('INCOMPLETE_VISIT');
@@ -77,8 +79,8 @@ export function aftercareAction(settings:DataSettings,runtimeInstanceId:string,t
       const authorize=(p:AccessPermission)=>auth.authorizeInTransaction(db,connection.environment.datasetId,token,p);
       const actor=authorize(action==='aftercare-close'?'aftercare:resolve':read?'pickup:read':'aftercare:open').employeeId;
       authorize('orders:read');
-      if(action==='aftercare-visit') for(const p of ['orders:create','orders:update','orders:register','assets:select'] as const) authorize(p);
-      const extra={ 'aftercare-get':['before'], 'aftercare-visit':['commandId','latestTag','verified','condition','claim'],
+      if(action==='aftercare-visit') for(const p of ['orders:create','orders:update','orders:register','assets:select','pickup:place'] as const) authorize(p);
+      const extra={ 'aftercare-get':['before'], 'aftercare-visit':['commandId','latestTag','verified','condition','claim','shelf','defectZone','defectSide'],
         'aftercare-claim':['commandId','reason','quantity','expectedCount'], 'aftercare-close':['commandId','claim','outcome'] };
       keys(input,['action','orderId','tag',...extra[action]]);
       if(typeof input.orderId!=='string'||!uuid.test(input.orderId)) return fail('INVALID_INPUT');
@@ -102,13 +104,19 @@ export function aftercareAction(settings:DataSettings,runtimeInstanceId:string,t
       const latest=action==='aftercare-visit'?input.latestTag:'';
       if(typeof latest!=='string'||(action==='aftercare-visit'&&(!validTag(latest)||input.verified!==true))) return fail('INVALID_INPUT');
       if(action==='aftercare-claim' && (quantity<1||quantity>source.quantity)) return fail('INVALID_INPUT');
-      const fingerprint=createHash('sha256').update(JSON.stringify([action,source.orderId,tag.code,reason,outcome,quantity,expected,claim,condition,latest])).digest('hex');
+      const terms:unknown[]=[action,source.orderId,tag.code,reason,outcome,quantity,expected,claim,condition,latest];
+      const location=action==='aftercare-visit'?defectFields(input):{};
+      if(action==='aftercare-visit' && ('shelf' in input || 'defectZone' in input || 'defectSide' in input))
+        terms.push(input.shelf,location.defectZone??null,location.defectSide??null);
+      const fingerprint=createHash('sha256').update(JSON.stringify(terms)).digest('hex');
       const prior=priorPickupCommand(db,actor,id,fingerprint,now);
       if(prior) return prior;
       if(now<source.issuedAt) return fail('CLOCK_CONFLICT');
       const receipt:PickupReceipt={action,commandId:id,orderId:source.orderId,tag:tag.code,code:''};
       if(action==='aftercare-visit') {
-        receipt.visit=registerVisit(settings,runtimeInstanceId,connection,token,actor,now,source,latest,condition,claim);
+        if(!condition || typeof input.shelf!=='string' || !validShelf(input.shelf))return fail('INVALID_INPUT');
+        if(!one(db,'SELECT 1 FROM pickup_locations WHERE code=?',input.shelf))return fail('INVALID_SHELF');
+        receipt.visit=registerVisit(settings,runtimeInstanceId,connection,token,actor,now,source,latest,condition,claim,input.shelf,location);
         receipt.code=receipt.visit.number;
       } else if(action==='aftercare-claim') {
         if(claimCount(db,source.handoverId)!==expected) return fail('CONFLICT');

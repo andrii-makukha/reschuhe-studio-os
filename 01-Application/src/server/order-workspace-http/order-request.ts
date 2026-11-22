@@ -1,11 +1,12 @@
 import 'server-only';
+import {defectFields} from '../order-workspace/order-validation';
 import { validIntakeShelves } from '@/order-workspace/order-contract';
 import type { CustomerKind } from '@/customer-workspace/customer-contract';
 import type { AddOrderItemInput, AssetHistoryInput, CreateDraftInput, GetAssetInput, GetOrderInput, OrderItemFieldsInput, OrderLifecycle, RegisterOrderInput, RemoveOrderItemInput, SearchAssetsInput, SearchOrdersInput, UpdateDraftInput, UpdateOrderItemInput } from '@/order-workspace/order-contract';
 import { AccessRequestError, assertBodyKeys } from '@/server/staff-access-http/request-guards';
 type Body = Record<string, unknown>;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const itemFields=['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','conditionNote','observations','dueDate'];
+const itemFields=['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','defectZone','defectSide','conditionNote','observations','dueDate'];
 const draftFields=['commandId','id','expectedVersion'];
 const pageFields=['limit','offset'];
 function text(body:Body,key:string):string {const value=body[key];if(typeof value!=='string'||Buffer.byteLength(value,'utf8')>8_000)throw new AccessRequestError();return value;}
@@ -21,7 +22,7 @@ function item(body:Body):OrderItemFieldsInput {
  if(body.mode!=='new'&&body.mode!=='existing'&&body.mode!=='group')throw new AccessRequestError();
  if(body.unit!=='pair'&&body.unit!=='piece')throw new AccessRequestError();
  if(body.identityConfirmed!==undefined&&typeof body.identityConfirmed!=='boolean')throw new AccessRequestError();
- return{mode:body.mode,unit:body.unit,quantity:integer(body,'quantity'),category:text(body,'category'),description:text(body,'description'),...optionalId(body,'assetId'),...(body.identityConfirmed===undefined?{}:{identityConfirmed:body.identityConfirmed}),...strings(body,['brand','model','size','color','material','identifyingMarks','conditionNote','observations','dueDate'])};
+ return{...defectFields(body),mode:body.mode,unit:body.unit,quantity:integer(body,'quantity'),category:text(body,'category'),description:text(body,'description'),...optionalId(body,'assetId'),...(body.identityConfirmed===undefined?{}:{identityConfirmed:body.identityConfirmed}),...strings(body,['brand','model','size','color','material','identifyingMarks','conditionNote','observations','dueDate'])};
 }
 export type OrderRequest =
  |{operation:'search-orders';input:SearchOrdersInput}|{operation:'get-order'|'review-order';input:GetOrderInput}

@@ -1,0 +1,20 @@
+{
+  "browser": "chromium",
+  "asset": "AS-000001",
+  "first": {
+    "rs": "RS-2026-C-0001",
+    "tag": "T-000001-95",
+    "shelf": "P-0001",
+    "zone": "toe",
+    "side": "right"
+  },
+  "second": {
+    "rs": "RS-2026-C-0002",
+    "tag": "T-000002-92",
+    "shelf": "P-0002",
+    "zone": "heel",
+    "side": "left"
+  },
+  "unchangedFirstVisit": true,
+  "focusedBrowserScenarios": 3
+}

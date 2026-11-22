@@ -1,6 +1,9 @@
 "use client";
 import Link from 'next/link';
-import { useState } from 'react';
+import type {DefectSelection} from '@/order-workspace/defect-location';
+import {DefectLocationFields} from '@/order-workspace/defect-location-fields';
+import {validShelf,type Shelf} from './pickup-contract';
+import { useId,useState } from 'react';
 import { Badge, Button, Checkbox, Dialog, FormField, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import { formatDate, formatPairQuantity, formatPieceQuantity } from '@/localization/formatting';
@@ -23,13 +26,17 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
   const [text,setText]=useState(''),[quantity,setQuantity]=useState('1'),[verified,setVerified]=useState(false);
   const [submitted,setSubmitted]=useState<string|null>(null);
   const isVisit=form.kind==='visit',isClaim=form.kind==='claim';
+  const [shelf,setShelf]=useState('');
+  const [location,setLocation]=useState<DefectSelection>({defectZone:'',defectSide:''});
+  const shelfList=useId();
+  const directory=usePickupRead<Shelf[]>(isVisit?{action:'pickup-locations',query:shelf}:null,{delay:80});
   const own=!!submitted && pickupIntent?.commandId===submitted;
   const waiting=feedback==='pending'||feedback==='unknown';
   const ownError=own&&feedback!=='pending'&&feedback!=='done'?feedback:null;
   const validQuantity=/^[1-9]\d*$/.test(quantity)&&Number(quantity)<=lot.quantity;
   const currentClaim=form.claim && (view.claims.find(c=>c.code===form.claim?.code)??form.claim);
   const claimUnavailable=!!currentClaim?.resolution||(isVisit&&!!currentClaim?.visit);
-  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
+  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!text.trim()||!validShelf(shelf)||Boolean(location.defectZone&&!location.defectSide)||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
   const title=isVisit?m.acVisit:isClaim?m.acClaim:m.acClose;
   const qty=(lot.unit==='pair'?formatPairQuantity:formatPieceQuantity)(lot.quantity,locale);
 
@@ -38,7 +45,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
     const commandId=crypto.randomUUID();
     const source={commandId,orderId:order.orderId,tag:lot.tag};
     let command:AftercareCommand;
-    if(isVisit) command={...source,action:'aftercare-visit',latestTag:ownError==='conflict'&&view.asset?view.asset.latest.tag:form.latestTag,condition:text.trim(),verified:true,claim:form.claim?.code??null};
+    if(isVisit) command={...source,action:'aftercare-visit',latestTag:ownError==='conflict'&&view.asset?view.asset.latest.tag:form.latestTag,condition:text.trim(),shelf,...(location.defectZone&&location.defectSide?{defectZone:location.defectZone,defectSide:location.defectSide}:{}),verified:true,claim:form.claim?.code??null};
     else if(isClaim) command={...source,action:'aftercare-claim',reason:text.trim(),quantity:Number(quantity),
       expectedCount:ownError==='conflict'?view.claimCount:form.expectedCount};
     else command={...source,action:'aftercare-close',claim:form.claim!.code,outcome:text.trim()};
@@ -56,7 +63,12 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
     {isVisit&&currentClaim?.visit&&<p><VisitLink visit={currentClaim.visit} label={m.acRelatedVisit}/></p>}
     <form className="pu-dialog-form" onSubmit={e=>{e.preventDefault();void confirm();}}>
       {isVisit&&view.asset&&<><p>{view.asset.description}</p><p className="field-help">{view.asset.features.join(' · ')}</p>
-        <FormField label={m.acCondition}>{id=><TextInput id={id} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
+        <FormField label={m.intakeShelf} help={m.intakeShelfHelp}>{(id,hint)=><TextInput id={id} aria-describedby={hint}
+          data-testid="return-shelf" list={shelfList} autoComplete="off" maxLength={14} value={shelf} required disabled={waiting}
+          onChange={e=>setShelf(e.target.value.trim().toUpperCase())}/>}</FormField>
+        <datalist id={shelfList}>{directory.value?.map(row=><option key={row.code} value={row.code}>{row.name??row.code}</option>)}</datalist>
+        <DefectLocationFields {...location} onChange={setLocation} disabled={waiting}/>
+        <FormField label={m.acCondition}>{id=><TextInput id={id} required disabled={waiting} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
         <Checkbox label={m.acIdentity} checked={verified} required onChange={e=>setVerified(e.target.checked)}/>
         <p className="field-help">{m.acVisitInfo}</p></>}
       {isClaim&&lot.quantity>1&&<FormField label={m.acQuantity} help={qty}>{(id,hint)=><TextInput id={id} type="number" min={1} max={lot.quantity}
@@ -65,7 +77,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
         <FormField label={isClaim?m.acReason:m.acOutcome}>{id=><textarea id={id} className="input ac-text" rows={3} required maxLength={1000}
           value={text} onChange={e=>setText(e.target.value)}/>}</FormField></>}
       {ownError&&<div role="status" className="inline-notice">{ownError==='unknown'?m.qUnknown:ownError==='activeVisit'?m.acBusy:
-        ownError==='archived'?m.acArchived:ownError==='claimClosed'?m.acAlreadyClosed:ownError==='invalid'?m.qInvalid:m.acChanged}
+        ownError==='archived'?m.acArchived:ownError==='claimClosed'?m.acAlreadyClosed:ownError==='invalid'?m.qInvalid:ownError==='shelf'?m.puShelfMissing:m.acChanged}
         {ownError==='unknown'&&<Button variant="secondary" onClick={()=>void retry().then(saved=>{if(saved)close();})}>{m.retry}</Button>}
         {ownError==='conflict'&&isClaim&&view.claims[0]&&<p>{view.claims[0].code} · {view.claims[0].reason}</p>}
       </div>}
@@ -85,7 +97,7 @@ export function AftercarePanel({order,lot}:Scope) {
   const date=(at:number)=>formatDate(at,locale,{dateStyle:'short',timeStyle:'short'});
   if(error)return <p role="alert">{m.queueTry}</p>;
   if(!view)return <p role="status">{m.stateLoading}</p>;
-  const canVisit=!!view.asset&&!view.asset.inStudio&&view.account.active&&hasPermission('aftercare:open');
+  const canVisit=!!view.asset&&!view.asset.inStudio&&view.account.active&&hasPermission('aftercare:open')&&hasPermission('pickup:place');
   function open(kind:Form['kind'],claim:AftercareClaim|null=null){
     if(!view||busy)return;
     clear();setForm({kind,claim,latestTag:view.asset?.latest.tag??'',expectedCount:view.claimCount});

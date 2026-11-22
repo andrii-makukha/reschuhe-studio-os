@@ -203,7 +203,7 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     } finally{db.close();}
     const report=await upgradeProcessing(old.settings,'test',14);
     expect(report).toMatchObject({schemaBefore:14,schemaAfter:15,preservedTables:53,previousRowsPreserved:true,restoredBackup:true,foreignKeyViolations:0});
-    const current=openAccessDatabase(old.settings);
+    const current=openDatabase(old.settings);
     try {
       const all=current.sqlite.prepare<[],FileRecord>('SELECT * FROM visit_photos ORDER BY id').all();
       expect(all).toEqual(expected);
@@ -212,6 +212,9 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
       expect(()=>current.sqlite.exec('DELETE FROM visit_photos')).toThrow('IMMUTABLE');
     } finally{current.close();}
     expect(await upgradeProcessing(old.settings,'test',14)).toMatchObject({result:'existing',schemaAfter:15});
+    const inspected=await upgradeProcessing(old.settings,'test',15);
+    expect(inspected).toMatchObject({schemaBefore:15,schemaAfter:16,previousRowsPreserved:true,restoredBackup:true,foreignKeyViolations:0});
+    expect(await upgradeProcessing(old.settings,'test',15)).toMatchObject({result:'existing',schemaAfter:16});
   } finally{old.cleanup();}
 });
 it('rechecks the employee session after device selection before saving any photograph',async()=>{

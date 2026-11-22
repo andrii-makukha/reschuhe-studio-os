@@ -11,6 +11,7 @@ export function versionThreeSnapshot(sqlite: Database.Database, metadataVersion 
  return Object.fromEntries(VERSION_THREE_TABLES.map(table => [table, sqlite.prepare(
   table === 'schema_migrations' ? 'SELECT * FROM schema_migrations WHERE version<=3'
    : table === 'application_metadata' && !metadataVersion ? 'SELECT singleton,dataset_id,environment,bootstrap_completed,created_at FROM application_metadata'
+    : table === 'order_items' ? 'SELECT id,order_id,position,mode,unit,quantity,asset_id,identity_confirmed,category,description,brand,model,size,color,material,identifying_marks,condition_note,observations,due_date,version,created_at,updated_at FROM order_items'
     : `SELECT * FROM ${table}`,
  ).all().map(row => JSON.stringify(row)).sort()]));
 }

@@ -28,7 +28,11 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
   }
   await page.getByTestId('order-field-category').fill('Кроссовки');
   await page.getByTestId('order-field-description').fill(kind==='B2C'?'Беговая пара':'Партия клуба');
-  if (kind==='B2C') await page.getByTestId('order-field-conditionNote').fill(condition);
+  if (kind==='B2C') {
+    await page.getByTestId('order-field-conditionNote').fill(condition);
+    await page.getByTestId('defect-zone').selectOption('toe');
+    await page.getByTestId('defect-side').selectOption('right');
+  }
   await page.getByTestId('order-field-dueDate').fill(kind==='B2C'?ordinaryDue:due);
   await page.getByTestId('order-item-save').click();
   await page.getByTestId('order-review').click();
@@ -82,7 +86,7 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
   expect(board.lots).toHaveLength(1);
   expect(board.lots[0]).toMatchObject({quantity:kind==='B2C'?1:30,shelf:{code:shelf},placementVersion:1});
   expect(saved.items[0]?.conditionNote).toBe(condition);
-  if (kind==='B2C') expect(saved.items[0]?.assetNumber).toMatch(/^AS-/);
+  if (kind==='B2C') {expect(saved.items[0]?.assetNumber).toMatch(/^AS-/); expect(saved.items[0]).toMatchObject({defectZone:'toe',defectSide:'right'});}
   else expect(saved.items[0]?.assetNumber).toBeNull();
   return saved;
 }

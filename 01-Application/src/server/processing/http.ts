@@ -34,12 +34,12 @@ export function guardedBody<T>(request:NextRequest,read:(request:NextRequest)=>P
     return authorized(request,launch,async(s,i,t)=>handle(s,i,t,await read(request)));
   } catch(error) {return failure(error);}
 }
-export async function guardedPost(request:NextRequest,handle:AuthorizedHandler<Record<string,unknown>>) {
+export async function guardedPost(request:NextRequest,handle:AuthorizedHandler<Record<string,unknown>>,maxKeys=8) {
   // Preserve validation order for established JSON endpoints, including their anonymous input errors.
   try {
     const launch=getAccessRuntime();
     assertAccessRequest(request,launch.origin,true);
-    const input=await readAccessBody(request,{maxKeys:8});
+    const input=await readAccessBody(request,{maxKeys});
     return await authorized(request,launch,(s,i,t)=>handle(s,i,t,input));
   } catch(error) {return failure(error);}
 }

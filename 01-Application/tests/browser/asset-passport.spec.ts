@@ -85,7 +85,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
       expectedVersion:latest.placementVersion,qualityVersion:latest.qualityVersion,verified:true,recipient:'TEST handover'}));
     expect((await raw(worker,a.visitId,old.id,'thumb')).status()).toBe(403);
     const next=await data<PickupReceipt>(await act(desk,{action:'aftercare-visit',orderId:intake.id,tag:lot.tag,latestTag:lot.tag,commandId:randomUUID(),
-      verified:true,condition:'TEST Neuer Abrieb an der Spitze'}));
+      verified:true,shelf:'P-0001',defectZone:'toe',defectSide:'right',condition:'TEST Neuer Abrieb an der Spitze'}));
     const [b,prior]=(await visits()).items;
     expect(prior?.visitId).toBe(a.visitId);expect(b!.orderNumber).toBe(next.visit!.number);expect(b!.orderId).not.toBe(a.orderId);
     expect(b!.item.assetId).toBe(asset.assetId);expect(b!.tag).not.toBe(lot.tag);

@@ -1,4 +1,5 @@
 import 'server-only';
+import {isDefectZone,isDefectSide} from '@/order-workspace/defect-location';
 import { ORDER_FIELD_LIMITS, ORDER_MAX_ITEMS, ORDER_MAX_QUANTITY, ORDER_MAX_OFFSET, ORDER_MAX_PAGE_LIMIT, ORDER_PAGE_LIMIT, type OrderItemFieldsInput, type OrderLifecycle } from '@/order-workspace/order-contract';
 import * as customer from '../customer-workspace/customer-validation';
 import { OrderError } from './order-error';
@@ -10,7 +11,7 @@ export const optionalId = (value: unknown) => checked(() => customer.optionalId(
 export const version = (value: unknown) => checked(() => customer.version(value));
 export const text = (value: unknown, max: number, required = false) => checked(() => customer.text(value,max,required));
 export const kind = (value: unknown) => checked(() => customer.kind(value));
-export const itemKeys = ['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','conditionNote','observations','dueDate'];
+export const itemKeys = ['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','defectZone','defectSide','conditionNote','observations','dueDate'];
 export function page(input: { limit?: unknown; offset?: unknown }) {
  const limit = input.limit ?? ORDER_PAGE_LIMIT, offset = input.offset ?? 0;
  if (typeof limit !== 'number' || !Number.isSafeInteger(limit) || limit < 1 || limit > ORDER_MAX_PAGE_LIMIT || typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0 || offset > ORDER_MAX_OFFSET) fail('INVALID_INPUT');
@@ -24,6 +25,12 @@ export function dueDate(value: unknown): string | null {
  return value;
 }
 export function lifecycle(value: unknown): 'all' | OrderLifecycle { return value === undefined ? 'all' : value === 'all' || value === 'Draft' || value === 'Registered' || value === 'Accepted' || value === 'HandedOver' ? value : fail('INVALID_INPUT'); }
+export function defectFields(input:Record<string,unknown>) {
+ if (!Object.hasOwn(input,'defectZone') && !Object.hasOwn(input,'defectSide')) return {};
+ if (input.defectZone===null && input.defectSide===null) return {defectZone:null,defectSide:null};
+ if (!isDefectZone(input.defectZone) || !isDefectSide(input.defectSide)) return fail('INVALID_INPUT');
+ return {defectZone:input.defectZone,defectSide:input.defectSide};
+}
 export function item(input: Record<string,unknown>) {
  const mode = input.mode === 'new' || input.mode === 'existing' || input.mode === 'group' ? input.mode : fail('INVALID_INPUT');
  const unit = input.unit === 'pair' || input.unit === 'piece' ? input.unit : fail('INVALID_INPUT');
@@ -31,7 +38,8 @@ export function item(input: Record<string,unknown>) {
  if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > ORDER_MAX_QUANTITY || (mode !== 'group' && quantity !== 1)) fail('INVALID_INPUT');
  const assetId = optionalId(input.assetId), identityConfirmed = input.identityConfirmed === undefined ? false : checked(() => customer.bool(input.identityConfirmed));
  if ((mode === 'existing') !== (assetId !== null) || (mode === 'existing' && !identityConfirmed) || (mode !== 'existing' && identityConfirmed)) fail('INVALID_INPUT');
- return { mode, unit, quantity, assetId, identityConfirmed, category: text(input.category,ORDER_FIELD_LIMITS.category,true)!, description: text(input.description,ORDER_FIELD_LIMITS.description,true)!, brand: text(input.brand,200), model: text(input.model,200), size: text(input.size,200), color: text(input.color,200), material: text(input.material,200), identifyingMarks: text(input.identifyingMarks,200), conditionNote: text(input.conditionNote,2000), observations: text(input.observations,2000), dueDate: dueDate(input.dueDate) } satisfies Required<OrderItemFieldsInput>;
+ const location = defectFields(input);
+ return { ...location, mode, unit, quantity, assetId, identityConfirmed, category: text(input.category,ORDER_FIELD_LIMITS.category,true)!, description: text(input.description,ORDER_FIELD_LIMITS.description,true)!, brand: text(input.brand,200), model: text(input.model,200), size: text(input.size,200), color: text(input.color,200), material: text(input.material,200), identifyingMarks: text(input.identifyingMarks,200), conditionNote: text(input.conditionNote,2000), observations: text(input.observations,2000), dueDate: dueDate(input.dueDate) } satisfies OrderItemFieldsInput;
 }
 export function metadata(input: Record<string,unknown>) { return { contactId: optionalId(input.contactId), unitId: optionalId(input.unitId), notes: text(input.notes,2000) }; }
 export function metadataPatch(input: Record<string,unknown>) {

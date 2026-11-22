@@ -20,8 +20,7 @@ for(let index=0;index<args.length;index++){
 }
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
-const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
-const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
+const suites=[
   {scope:'intake-s02',files:['tests/browser/intake-s02.spec.ts']},
   {scope:'shared-mac',files:['tests/browser/shared-mac.spec.ts']},
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
@@ -45,6 +44,14 @@ const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
   {scope:'branding',files:['tests/browser/brand-identity.spec.ts']},
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
 ];
+const fileArgs=forwarded.filter(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
+const knownFiles=new Set(suites.flatMap(suite=>suite.files));
+// Explicitly combining suites must preserve each suite's original data and storage directory.
+const useSuiteFixtures=fileArgs.length>1 && fileArgs.every(file=>knownFiles.has(file));
+const bundles=useSuiteFixtures
+  ? suites.map(suite=>({...suite,files:suite.files.filter(file=>fileArgs.includes(file))})).filter(suite=>suite.files.length)
+  : fileArgs.length?[{scope:'selected',files:[]}]:suites;
+const options=useSuiteFixtures?forwarded.filter(arg=>!knownFiles.has(arg)):forwarded;
 const runs=projects.flatMap(project=>bundles.map(bundle=>({project,...bundle})));
 const results:Record<string,unknown>[]=[];
 let child:ReturnType<typeof spawn>|undefined,interrupted=false;
@@ -64,9 +71,9 @@ try{
       credentials.owner={login:owner.login,password,id:owner.id};
       const administrator=await service.login(credentials.owner);
       // The first-run intake scenario owns an empty directory. Other suites start with a physical intake shelf.
-      if (scope!=='intake-s02' && !forwarded.some(s=>s.includes('intake-s02.spec'))) ensureTestShelf(fixture.settings,runtimeInstanceId,administrator.token);
+      if (scope!=='intake-s02' && !options.some(s=>s.includes('intake-s02.spec'))) ensureTestShelf(fixture.settings,runtimeInstanceId,administrator.token);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
-      if(['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
@@ -74,7 +81,7 @@ try{
         await service.changeOwnPassword(first.token,{currentPassword:temporary,newPassword:finalPassword,commandId:randomUUID()});
         credentials[name]={login:employee.login,password:finalPassword,id:employee.id};
       }
-      if(scope==='corrections'||forwarded.some(arg=>arg.includes('shift-corrections.spec'))){
+      if(scope==='corrections'||options.some(arg=>arg.includes('shift-corrections.spec'))){
         // Seed a missed end yesterday on the isolated browser dataset, without changing the host clock.
         const start=Date.parse(new Date(Date.now()-86400000).toISOString().slice(0,10)+'T08:00:00Z');
         const instance='browser-yesterday-fixture';
@@ -85,17 +92,17 @@ try{
           shiftAction(fixture.settings,instance,session.token,{action:'start',expectedVersion:0,commandId:randomUUID()},start);
         }
       }
-      if(scope==='timesheets'||forwarded.some(arg=>arg.includes('timesheets.spec'))){
+      if(scope==='timesheets'||options.some(arg=>arg.includes('timesheets.spec'))){
         const {seedTimesheetHistory}=await import('../tests/support/timesheet-history');
         seedTimesheetHistory(fixture.settings,credentials);
       }
-      if(scope==='amendments'||forwarded.some(arg=>arg.includes('shift-amendments.spec'))){
+      if(scope==='amendments'||options.some(arg=>arg.includes('shift-amendments.spec'))){
         const {seedAmendmentOrder}=await import('../tests/support/amendment-order');
         await seedAmendmentOrder(fixture.settings,credentials);
       }
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
-      child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...forwarded],{
+      child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
         cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});

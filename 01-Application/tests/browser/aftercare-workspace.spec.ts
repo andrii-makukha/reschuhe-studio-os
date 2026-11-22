@@ -20,7 +20,7 @@ async function issuedPair(manager:Page,browser:Browser) {
     await signIn(manager,'management',{navigate:false});
     await signIn(worker,'processing',{navigate:false});
     const {intake}=await registered(manager,'B2C',[{description:'Glattleder-Sneaker',category:'Sneaker',brand:'TEST Atelier',
-      size:'42',identifyingMarks:'Naht an der linken Ferse',conditionNote:'TEST Erstbesuch'}]);
+      size:'42',identifyingMarks:'Naht an der linken Ferse',conditionNote:'Царапина на носке правой полупары',defectZone:'toe',defectSide:'right'}]);
     const catalog=await service(manager),taxRule=await tax(manager),rate=await price(manager,catalog.receipt.entityId,taxRule.receipt.entityId);
     await agree(manager,intake,catalog.receipt.entityId,rate.entityId);
     const lot=(await readQueue(manager,intake.number!)).lots[0]!;
@@ -68,6 +68,19 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(dlg.getByRole('button',{name:ru.acReceive})).toBeDisabled();
     const condition='Левая пятка, шов открыт на 8 мм.';
     await dlg.getByLabel(ru.acCondition).fill(condition);await dlg.getByLabel(ru.acIdentity).check();
+    await dlg.getByTestId('defect-zone').selectOption('heel');
+    await dlg.getByTestId('defect-side').selectOption('left');
+    const register=dlg.getByRole('button',{name:ru.acReceive,exact:true});
+    await expect(register).toBeDisabled();
+    const shelf=await data<PickupReceipt>(await act(page,{action:'pickup-new-location',commandId:randomUUID(),name:'Повторная приёмка'}));
+    await dlg.getByTestId('return-shelf').fill('P-9999');
+    await register.click();
+    await expect(dlg.getByRole('status')).toContainText(ru.puShelfMissing);
+    expect((await view(reception,intake.id,oldTag)).asset?.inStudio).toBe(false);
+    await dlg.getByTestId('return-shelf').fill(shelf.code);
+    await dlg.getByTestId('defect-side').selectOption('');
+    await expect(register).toBeDisabled();
+    await dlg.getByTestId('defect-side').selectOption('left');
     await dlg.getByRole('button',{name:ru.acReceive}).click();
     const nextLink=desk(reception).getByRole('link',{name:new RegExp(ru.acOpenVisit)});
     await expect(nextLink).toBeVisible();
@@ -79,6 +92,9 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(newLot.getByRole('link',{name:ru.acOrigin+' · '+intake.number})).toHaveAttribute('href','/orders/'+intake.id);
     await expect(newLot).toContainText(code);await expect(reception.getByTestId('order-composition')).toContainText(condition);
     const repeat=await detail(reception,linked.orderId);
+    expect(repeat.items[0]).toMatchObject({defectZone:'heel',defectSide:'left',conditionNote:condition});
+    expect((await readBoard(reception,linked.orderId)).lots[0]).toMatchObject({shelf:{code:shelf.code},placementVersion:1});
+    expect((await readBoard(reception,intake.id)).lots[0]?.shelf?.code).toBe('P-0001');
     expect(repeat.items[0]!.assetId).toBe(intake.items[0]!.assetId);expect(repeat.customer.id).toBe(intake.customer.id);
     const original=await detail(reception,intake.id);expect(original.items).toEqual(intake.items);
     expect((await get(page,intake.id)).acceptance).toEqual(acceptance);
@@ -96,6 +112,16 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     const history=reception.getByTestId('asset-history');
     await expect(history).toContainText(intake.number!);await expect(history).toContainText(linked.number);
     await expect(history).toContainText(oldTag);await expect(history).toContainText(linked.tag);
+    await reception.reload();
+    const oldInspection=history.locator('[data-visit]').filter({hasText:oldTag}).locator('.pp-condition');
+    const newInspection=history.locator('[data-visit]').filter({hasText:linked.tag}).locator('.pp-condition');
+    await expect(oldInspection).toContainText('Царапина на носке правой полупары');
+    await expect(oldInspection.getByTestId('defect-location')).toHaveText(ru.defectToe+' · '+ru.defectRight);
+    await expect(newInspection).toContainText(condition);
+    await expect(newInspection.getByTestId('defect-location')).toHaveText(ru.defectHeel+' · '+ru.defectLeft);
+    await writeFile(info.outputPath('visit-inspections.json'),JSON.stringify({browser:info.project.name,asset:repeat.items[0]!.assetNumber,
+      first:{rs:intake.number,tag:oldTag,shelf:'P-0001',zone:'toe',side:'right'},
+      second:{rs:linked.number,tag:linked.tag,shelf:shelf.code,zone:'heel',side:'left'},unchangedFirstVisit:true},null,2)+'\n');
     await history.screenshot({path:info.outputPath('asset-visits-ru.png'),animations:'disabled'});
     await page.goto('/orders');await scan(page,oldTag);
     const caseRow=after(page).locator('[data-claim="'+code+'"]');
@@ -123,6 +149,8 @@ test('09 a normal return after a lost reply recovers the same visit, with no cla
   await page.goto('/orders');await scan(page,oldTag);
   await after(page).getByRole('button',{name:de.acVisit,exact:true}).click();
   const dialog=page.getByRole('dialog');
+  await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
+  await dialog.getByTestId('return-shelf').fill('P-0001');
   await dialog.getByLabel(de.acIdentity).check();
   const attempts:Record<string,unknown>[]=[],saved:PickupReceipt[]=[];
   await page.route('**/api/processing/actions',async route=>{
@@ -155,9 +183,11 @@ test('09 an old label can open a third visit only after reception sees the inter
     await reception.goto('/orders');await scan(reception,oldTag);
     await after(reception).getByRole('button',{name:de.acVisit,exact:true}).click();
     const dialog=reception.getByRole('dialog'),confirm=dialog.getByRole('button',{name:de.acReceive});
-    await dialog.getByLabel(de.acIdentity).check();
+    await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
+  await dialog.getByTestId('return-shelf').fill('P-0001');
+  await dialog.getByLabel(de.acIdentity).check();
     const second=(await data<PickupReceipt>(await act(page,{action:'aftercare-visit',orderId:intake.id,tag:oldTag,
-      latestTag:oldTag,claim:null,condition:'TEST zweiter Termin',verified:true,commandId:randomUUID()}))).visit!;
+      latestTag:oldTag,claim:null,shelf:'P-0001',condition:'TEST zweiter Termin',verified:true,commandId:randomUUID()}))).visit!;
     const secondOrder=await detail(page,second.orderId);
     const catalog=await service(page),taxRule=await tax(page),rate=await price(page,catalog.receipt.entityId,taxRule.receipt.entityId);
     await agree(page,secondOrder,catalog.receipt.entityId,rate.entityId);
