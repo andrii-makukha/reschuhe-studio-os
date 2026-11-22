@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-22",
+  "node": "24.22.3",
+  "unit": 344,
+  "selectedBrowserCounts": {
+    "chromium": 29,
+    "webkit": 29
+  },
+  "browserSuites": {
+    "chromium": {
+      "intake-s02": 1,
+      "orders": 8,
+      "order-ui": 13,
+      "passports": 4,
+      "aftercare": 3
+    },
+    "webkit": {
+      "intake-s02": 1,
+      "orders": 8,
+      "order-ui": 13,
+      "passports": 4,
+      "aftercare": 3
+    }
+  },
+  "skipped": 0,
+  "unexpected": 0,
+  "flaky": 0,
+  "build": "passed",
+  "types": "passed",
+  "lint": "passed",
+  "workspace": "passed",
+  "developmentMigration": {
+    "schemaBefore": 16,
+    "schemaAfter": 17,
+    "result": "created",
+    "restoredBackup": true,
+    "preservedTables": 53,
+    "previousRowsPreserved": true,
+    "integrity": "ok",
+    "foreignKeyViolations": 0
+  },
+  "repeatMigration": {
+    "schemaBefore": 17,
+    "schemaAfter": 17,
+    "result": "existing"
+  },
+  "dependencyAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "versions": {
+    "@types/node": {
+      "current": "24.19.2",
+      "wanted": "24.19.2",
+      "latest": "26.6.6"
+    },
+    "typescript": {
+      "current": "6.0.3",
+      "wanted": "6.0.3",
+      "latest": "7.0.2"
+    }
+  }
+}

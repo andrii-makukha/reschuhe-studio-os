@@ -6,7 +6,7 @@ import type { AddOrderItemInput, AssetHistoryInput, CreateDraftInput, GetAssetIn
 import { AccessRequestError, assertBodyKeys } from '@/server/staff-access-http/request-guards';
 type Body = Record<string, unknown>;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const itemFields=['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','defectZone','defectSide','conditionNote','observations','dueDate'];
+const itemFields=['mode','unit','quantity','assetId','identityConfirmed','category','description','brand','model','size','color','material','identifyingMarks','defectZone','defectSide','defects','conditionNote','observations','dueDate'];
 const draftFields=['commandId','id','expectedVersion'];
 const pageFields=['limit','offset'];
 function text(body:Body,key:string):string {const value=body[key];if(typeof value!=='string'||Buffer.byteLength(value,'utf8')>8_000)throw new AccessRequestError();return value;}

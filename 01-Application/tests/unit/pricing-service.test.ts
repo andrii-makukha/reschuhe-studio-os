@@ -506,7 +506,8 @@ describe('09 visits and claims after a physical handover',()=>{
   const {act,order,orderId,tag,board}=await issued([1,1]);
   const other=await employee('return-desk',['Reception']);
   const snapshot=pricing.getPricing(token,{orderId}).acceptance;
-  const visit={action:'aftercare-visit' as const,tag,orderId,commandId:id(),verified:true as const,latestTag:tag,condition:'TEST new condition',claim:null,shelf:'P-0001',defectZone:'heel' as const,defectSide:'left' as const};
+  const selected=[{kind:'scratch',zone:'toe',side:'right'},{kind:'crack',zone:'sole',side:'both'}] as const;
+  const visit={defects:selected,action:'aftercare-visit' as const,tag,orderId,commandId:id(),verified:true as const,latestTag:tag,condition:'TEST new condition',claim:null,shelf:'P-0001',defectZone:'heel' as const,defectSide:'left' as const};
   expect(()=>act({...visit,verified:false})).toThrow('INVALID_INPUT');
   expect(()=>act({...visit,shelf:undefined})).toThrow('INVALID_INPUT');
   expect(()=>act({...visit,shelf:'P-9999'})).toThrow('INVALID_SHELF');
@@ -519,12 +520,17 @@ describe('09 visits and claims after a physical handover',()=>{
   expect(()=>act(visit)).toThrow('TEST_LINK_FAILURE');
   expect(count('orders')).toBe(1);expect(count('assets')).toBe(2);expect(count('active_asset_visits')).toBe(1);
   const race=await import('../support/processing-race');
+  for (const bad of [[{zone:'toe',side:'left'}],[{...selected[0],kind:'unknown'}],[{...selected[0],side:'middle'}],
+    [{...selected[0],zone:'tongue'}],Array(33).fill(selected[0])]) {
+   expect(()=>act({...visit,defects:bad})).toThrow('INVALID_INPUT');
+  }
   const parallel={...visit,commandId:id()};
   const results=await race.concurrentProcessing(fixture.settings,runtimeInstanceId,time,[{token,input:visit},{token:other.session.token,input:parallel}]);
   expect(results.map(r=>r.ok).sort()).toEqual([false,true]);
   expect(results.find(r=>!r.ok)?.code).toBe('ASSET_ACTIVE');
   const winningCommand=results[0]!.ok?visit:parallel;
   const winningToken=results[0]!.ok?token:other.session.token;
+  expect(()=>act({...winningCommand,defects:[selected[1]]},winningToken)).toThrow('CONFLICT');
   expect(()=>act({...winningCommand,defectSide:'right'},winningToken)).toThrow('CONFLICT');
   expect(()=>act({...winningCommand,shelf:'P-0002'},winningToken)).toThrow('CONFLICT');
   const saved=act(winningCommand,winningToken) as import('../../src/pickup/pickup-contract').PickupReceipt;
@@ -532,6 +538,7 @@ describe('09 visits and claims after a physical handover',()=>{
   expect(saved.visit?.number).toBe('RS-2026-C-0002');expect(saved.visit?.tag).toBe('T-000003-89');
   const next=orders.getOrder(token,{id:saved.visit!.orderId});
   expect(next.items[0]).toMatchObject({mode:'existing',assetId:order.items[0]!.assetId,assetNumber:'AS-000001',conditionNote:'TEST new condition',dueDate:null});
+  expect(next.items[0]!.defects).toEqual(selected);
   expect(next.items[0]).toMatchObject({defectZone:'heel',defectSide:'left'});
   expect(board(next.id).lots[0]).toMatchObject({shelf:{code:'P-0001'},placementVersion:1});
   expect(board(next.id).lots[0]!.origin).toEqual({orderId,number:order.number,tag,handover:'H-000001',claim:null});

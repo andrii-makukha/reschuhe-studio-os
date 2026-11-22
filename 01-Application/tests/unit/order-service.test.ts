@@ -72,6 +72,29 @@ describe('bounded positions and minimal durable receipts',()=>{
 });
 
 describe('asset identity, scoped history and review guards',()=>{
+ it('edits ordered defects only on their draft and freezes them at registration',()=>{
+  const order=draft();
+  const first={kind:'scratch',zone:'heel',side:'left'} as const;
+  const second={kind:'scuff',zone:'sole',side:'both'} as const;
+  add(order.id,{defects:[first,second]});
+  const read=()=>orders.getOrder(token,{id:order.id});
+  const itemId=read().items[0]!.id;
+  const edit=(fields:Partial<OrderItemFieldsInput>)=>orders.updateItem(token,{
+    id:order.id,itemId,expectedVersion:read().version,commandId:id(),mode:'new',unit:'pair',quantity:1,
+    category:'footwear',description:'TEST inspection',conditionNote:'TEST draft observation',...fields});
+  edit({});
+  expect(read().items[0]!.defects).toEqual([first,second]);
+  edit({defects:[]});
+  expect(read().items[0]!.defects??[]).toEqual([]);
+  edit({defects:[second,first]});
+  register(order.id);
+  expect(read().items[0]!.defects).toEqual([second,first]);
+  db(sqlite=>{
+   expect(()=>sqlite.prepare('DELETE FROM visit_defects WHERE order_item_id=?').run(itemId)).toThrow('IMMUTABLE_VISIT');
+   expect(()=>sqlite.prepare("UPDATE visit_defects SET side='right' WHERE order_item_id=?").run(itemId)).toThrow('IMMUTABLE_VISIT');
+   expect(()=>sqlite.prepare("INSERT INTO visit_defects VALUES(?,3,'scratch','heel','left')").run(itemId)).toThrow('IMMUTABLE_VISIT');
+  });
+ });
  it('reuses a historical handed-over AS in a new visit without rewriting admission snapshots',()=>{const historical=historicalFixture(),order=draft(historical.account);add(order.id,{mode:'existing',assetId:historical.assetId,identityConfirmed:true,description:'TEST new admission',conditionNote:'TEST new condition',dueDate:'2026-12-01'});register(order.id);expect(orders.getOrder(token,{id:order.id}).items[0]?.assetNumber).toBe('AS-900001');const history=orders.assetHistory(token,{accountId:historical.account.id,kind:historical.account.kind,id:historical.assetId});expect(history.items.map(visit=>visit.item.description)).toEqual(['TEST new admission','TEST historical admission']);expect(history.items.map(visit=>visit.lifecycle)).toEqual(['Registered','HandedOver']);expect(orders.getAsset(token,{accountId:historical.account.id,kind:historical.account.kind,id:historical.assetId}).description).toBe('TEST current characteristics');expect(count('assets')).toBe(1);});
  it('prevents foreign assets, duplicate references, changed review versions and simultaneous active visits',()=>{const historical=historicalFixture(),foreign=customer(),wrong=draft(foreign);expect(()=>add(wrong.id,{mode:'existing',assetId:historical.assetId,identityConfirmed:true})).toThrowError('NOT_FOUND');const order=draft(historical.account);add(order.id,{mode:'existing',assetId:historical.assetId,identityConfirmed:true});expect(()=>add(order.id,{mode:'existing',assetId:historical.assetId,identityConfirmed:true})).toThrowError('DUPLICATE_ASSET');const input=registerInput(order.id);db(sqlite=>sqlite.prepare('UPDATE assets SET description=?,version=version+1 WHERE id=?').run('TEST changed current characteristics',historical.assetId));expect(()=>orders.registerOrder(token,input)).toThrowError('REVIEW_REQUIRED');register(order.id);const second=draft(historical.account);add(second.id,{mode:'existing',assetId:historical.assetId,identityConfirmed:true});expect(()=>orders.reviewOrder(token,{id:second.id})).toThrowError('ASSET_ACTIVE');expect(()=>orders.assetHistory(token,{accountId:foreign.id,kind:'B2C',id:historical.assetId})).toThrowError('NOT_FOUND');});
  it('searches only authorized RS/AS/K/ORG associations with bounded stable pagination',()=>{const order=draft();add(order.id);register(order.id);const saved=orders.getOrder(token,{id:order.id});for(const query of [saved.number!,saved.customer.number,saved.items[0]!.assetNumber!])expect(orders.searchOrders(token,{query}).items[0]?.id).toBe(order.id);expect(orders.searchAssets(token,{accountId:saved.customer.id,kind:'B2C',query:saved.items[0]!.assetNumber!}).items[0]?.id).toBe(saved.items[0]?.assetId);expect(orders.searchOrders(token,{query:"%' OR 1=1--"}).items).toHaveLength(0);expect(()=>orders.searchOrders(token,{limit:51})).toThrowError('INVALID_INPUT');expect(()=>orders.searchOrders(token,{offset:10001})).toThrowError('INVALID_INPUT');});

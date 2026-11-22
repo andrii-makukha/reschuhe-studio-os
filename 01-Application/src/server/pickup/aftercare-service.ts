@@ -80,7 +80,7 @@ export function aftercareAction(settings:DataSettings,runtimeInstanceId:string,t
       const actor=authorize(action==='aftercare-close'?'aftercare:resolve':read?'pickup:read':'aftercare:open').employeeId;
       authorize('orders:read');
       if(action==='aftercare-visit') for(const p of ['orders:create','orders:update','orders:register','assets:select','pickup:place'] as const) authorize(p);
-      const extra={ 'aftercare-get':['before'], 'aftercare-visit':['commandId','latestTag','verified','condition','claim','shelf','defectZone','defectSide'],
+      const extra={ 'aftercare-get':['before'], 'aftercare-visit':['commandId','latestTag','verified','condition','claim','shelf','defectZone','defectSide','defects'],
         'aftercare-claim':['commandId','reason','quantity','expectedCount'], 'aftercare-close':['commandId','claim','outcome'] };
       keys(input,['action','orderId','tag',...extra[action]]);
       if(typeof input.orderId!=='string'||!uuid.test(input.orderId)) return fail('INVALID_INPUT');
@@ -105,9 +105,10 @@ export function aftercareAction(settings:DataSettings,runtimeInstanceId:string,t
       if(typeof latest!=='string'||(action==='aftercare-visit'&&(!validTag(latest)||input.verified!==true))) return fail('INVALID_INPUT');
       if(action==='aftercare-claim' && (quantity<1||quantity>source.quantity)) return fail('INVALID_INPUT');
       const terms:unknown[]=[action,source.orderId,tag.code,reason,outcome,quantity,expected,claim,condition,latest];
-      const location=action==='aftercare-visit'?defectFields(input):{};
+      const location:ReturnType<typeof defectFields>=action==='aftercare-visit'?defectFields(input):{};
       if(action==='aftercare-visit' && ('shelf' in input || 'defectZone' in input || 'defectSide' in input))
         terms.push(input.shelf,location.defectZone??null,location.defectSide??null);
+      if (location.defects!==undefined) terms.push(location.defects);
       const fingerprint=createHash('sha256').update(JSON.stringify(terms)).digest('hex');
       const prior=priorPickupCommand(db,actor,id,fingerprint,now);
       if(prior) return prior;

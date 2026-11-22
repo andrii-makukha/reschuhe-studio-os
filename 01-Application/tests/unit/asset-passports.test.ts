@@ -215,6 +215,19 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     const inspected=await upgradeProcessing(old.settings,'test',15);
     expect(inspected).toMatchObject({schemaBefore:15,schemaAfter:16,previousRowsPreserved:true,restoredBackup:true,foreignKeyViolations:0});
     expect(await upgradeProcessing(old.settings,'test',15)).toMatchObject({result:'existing',schemaAfter:16});
+    const legacy=openDatabase(old.settings);
+    try {
+      legacy.sqlite.prepare("UPDATE order_items SET defect_zone='toe',defect_side='left' WHERE id=?").run(source.draftItemId);
+    } finally {legacy.close();}
+    const typed=await upgradeProcessing(old.settings,'test',16);
+    expect(typed).toMatchObject({schemaBefore:16,schemaAfter:17,previousRowsPreserved:true,restoredBackup:true,preservedTables:53});
+    const upgraded=openAccessDatabase(old.settings);
+    try {
+      expect(upgraded.sqlite.prepare('SELECT count(*) n FROM visit_defects').get()).toEqual({n:0});
+      expect(upgraded.sqlite.prepare('SELECT defect_zone,defect_side FROM order_items WHERE id=?').get(source.draftItemId))
+        .toEqual({defect_zone:'toe',defect_side:'left'});
+    } finally {upgraded.close();}
+    expect(await upgradeProcessing(old.settings,'test',16)).toMatchObject({result:'existing',schemaAfter:17});
   } finally{old.cleanup();}
 });
 it('rechecks the employee session after device selection before saving any photograph',async()=>{

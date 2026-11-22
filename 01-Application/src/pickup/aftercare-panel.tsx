@@ -1,7 +1,7 @@
 "use client";
 import Link from 'next/link';
-import type {DefectSelection} from '@/order-workspace/defect-location';
-import {DefectLocationFields} from '@/order-workspace/defect-location-fields';
+import {completedDefects,type DraftDefect} from '@/order-workspace/defect-location';
+import {DefectFields} from '@/order-workspace/defect-location-fields';
 import {validShelf,type Shelf} from './pickup-contract';
 import { useId,useState } from 'react';
 import { Badge, Button, Checkbox, Dialog, FormField, TextInput } from '@/components/ui/controls';
@@ -27,7 +27,8 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
   const [submitted,setSubmitted]=useState<string|null>(null);
   const isVisit=form.kind==='visit',isClaim=form.kind==='claim';
   const [shelf,setShelf]=useState('');
-  const [location,setLocation]=useState<DefectSelection>({defectZone:'',defectSide:''});
+  const [rows,setRows]=useState<DraftDefect[]>([]);
+  const defects=completedDefects(rows);
   const shelfList=useId();
   const directory=usePickupRead<Shelf[]>(isVisit?{action:'pickup-locations',query:shelf}:null,{delay:80});
   const own=!!submitted && pickupIntent?.commandId===submitted;
@@ -36,7 +37,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
   const validQuantity=/^[1-9]\d*$/.test(quantity)&&Number(quantity)<=lot.quantity;
   const currentClaim=form.claim && (view.claims.find(c=>c.code===form.claim?.code)??form.claim);
   const claimUnavailable=!!currentClaim?.resolution||(isVisit&&!!currentClaim?.visit);
-  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!text.trim()||!validShelf(shelf)||Boolean(location.defectZone&&!location.defectSide)||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
+  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!text.trim()||!validShelf(shelf)||!defects||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
   const title=isVisit?m.acVisit:isClaim?m.acClaim:m.acClose;
   const qty=(lot.unit==='pair'?formatPairQuantity:formatPieceQuantity)(lot.quantity,locale);
 
@@ -45,8 +46,10 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
     const commandId=crypto.randomUUID();
     const source={commandId,orderId:order.orderId,tag:lot.tag};
     let command:AftercareCommand;
-    if(isVisit) command={...source,action:'aftercare-visit',latestTag:ownError==='conflict'&&view.asset?view.asset.latest.tag:form.latestTag,condition:text.trim(),shelf,...(location.defectZone&&location.defectSide?{defectZone:location.defectZone,defectSide:location.defectSide}:{}),verified:true,claim:form.claim?.code??null};
-    else if(isClaim) command={...source,action:'aftercare-claim',reason:text.trim(),quantity:Number(quantity),
+    if(isVisit) {
+      if(!defects)return;
+      command={...source,action:'aftercare-visit',latestTag:ownError==='conflict'&&view.asset?view.asset.latest.tag:form.latestTag,condition:text.trim(),shelf,defects,verified:true,claim:form.claim?.code??null};
+    } else if(isClaim) command={...source,action:'aftercare-claim',reason:text.trim(),quantity:Number(quantity),
       expectedCount:ownError==='conflict'?view.claimCount:form.expectedCount};
     else command={...source,action:'aftercare-close',claim:form.claim!.code,outcome:text.trim()};
     setSubmitted(commandId);
@@ -67,7 +70,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
           data-testid="return-shelf" list={shelfList} autoComplete="off" maxLength={14} value={shelf} required disabled={waiting}
           onChange={e=>setShelf(e.target.value.trim().toUpperCase())}/>}</FormField>
         <datalist id={shelfList}>{directory.value?.map(row=><option key={row.code} value={row.code}>{row.name??row.code}</option>)}</datalist>
-        <DefectLocationFields {...location} onChange={setLocation} disabled={waiting}/>
+        <DefectFields rows={rows} onChange={setRows} disabled={waiting}/>
         <FormField label={m.acCondition}>{id=><TextInput id={id} required disabled={waiting} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
         <Checkbox label={m.acIdentity} checked={verified} required onChange={e=>setVerified(e.target.checked)}/>
         <p className="field-help">{m.acVisitInfo}</p></>}

@@ -1,3 +1,4 @@
+import type {VisitDefect} from './defect-location';
 import { validShelf } from '@/pickup/pickup-contract';
 import type { CustomerAddress, CustomerKind, CustomerPage } from '@/customer-workspace/customer-contract';
 import type { AccessErrorCode } from '@/staff-access/access-contract';
@@ -29,6 +30,7 @@ export interface AssetCharacteristics {
  readonly size: string | null; readonly color: string | null; readonly material: string | null; readonly identifyingMarks: string | null;
 }
 export interface OrderItemFieldsInput {
+ readonly defects?: readonly VisitDefect[];
  readonly defectZone?: import('./defect-location').DefectZone | null;
  readonly defectSide?: import('./defect-location').DefectSide | null;
  readonly mode: OrderItemMode; readonly unit: OrderUnit; readonly quantity: number;
@@ -40,6 +42,7 @@ export interface OrderItemFieldsInput {
  readonly dueDate?: string | null;
 }
 export interface OrderItem extends AssetCharacteristics {
+ readonly defects?: readonly VisitDefect[];
  readonly defectZone?: import('./defect-location').DefectZone;
  readonly defectSide?: import('./defect-location').DefectSide;
  readonly id: string; readonly orderId: string; readonly position: number; readonly mode: OrderItemMode;

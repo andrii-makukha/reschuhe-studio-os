@@ -36,7 +36,7 @@ export interface AftercareView {
 
 type Source = { commandId: string; orderId: string; tag: string };
 export type AftercareCommand =
-  | (Source & {action:'aftercare-visit'; latestTag:string; verified:true; shelf:string; defectZone?:import('../order-workspace/defect-location').DefectZone|null; defectSide?:import('../order-workspace/defect-location').DefectSide|null; condition:string; claim:string|null})
+  | (Source & {action:'aftercare-visit'; latestTag:string; verified:true; shelf:string; defects?:readonly import('../order-workspace/defect-location').VisitDefect[]; defectZone?:import('../order-workspace/defect-location').DefectZone|null; defectSide?:import('../order-workspace/defect-location').DefectSide|null; condition:string; claim:string|null})
   | (Source & {action:'aftercare-claim'; quantity:number; reason:string; expectedCount:number})
   | (Source & {action:'aftercare-close'; claim:string; outcome:string});
 export type AftercareAction = AftercareCommand['action'] | 'aftercare-get';

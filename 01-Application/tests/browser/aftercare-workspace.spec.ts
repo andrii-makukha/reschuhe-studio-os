@@ -1,8 +1,8 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { accessOrigin, signIn } from '../support/access-browser';
-import { agree, data, get, post, price, registered, service, tax } from '../support/pricing-browser';
+import { agree, data, get, post, price, service, tax } from '../support/pricing-browser';
 import { act, decodeInk, desk, markReady, readBoard, readQueue, row, scan } from '../support/pickup-browser';
 import type { PickupReceipt } from '../../src/pickup/pickup-contract';
 import type { OrderDetail } from '../../src/order-workspace/order-contract';
@@ -14,13 +14,45 @@ const after=(p:Page)=>desk(p).getByTestId('aftercare-panel');
 const detail=(p:Page,id:string)=>post(p,'order-workspace','get-order',{id}).then(r=>data<OrderDetail>(r));
 const view=(p:Page,orderId:string,tag:string)=>act(p,{action:'aftercare-get',orderId,tag}).then(r=>data<AftercareView>(r));
 
+const firstDefects=[
+  {kind:'scratch',zone:'toe',side:'right'},{kind:'scuff',zone:'sole',side:'both'},
+] as const;
+const secondDefects=[
+  {kind:'openSeam',zone:'heel',side:'left'},{kind:'discoloration',zone:'lining',side:'right'},
+] as const;
+
+async function addDefect(form:Locator,defect:{kind:string;zone:string;side:string}) {
+  await form.getByTestId('defect-add').click();
+  const row=form.getByTestId('defect-row').last();
+  await expect(row.getByTestId('defect-kind')).toBeFocused();
+  await row.getByTestId('defect-kind').selectOption(defect.kind);
+  await row.getByTestId('defect-zone').selectOption(defect.zone);
+  await row.getByTestId('defect-side').selectOption(defect.side);
+}
+
 async function issuedPair(manager:Page,browser:Browser) {
   const worker=await browser.newPage({baseURL:accessOrigin});
   try {
     await signIn(manager,'management',{navigate:false});
     await signIn(worker,'processing',{navigate:false});
-    const {intake}=await registered(manager,'B2C',[{description:'Glattleder-Sneaker',category:'Sneaker',brand:'TEST Atelier',
-      size:'42',identifyingMarks:'Naht an der linken Ferse',conditionNote:'Царапина на носке правой полупары',defectZone:'toe',defectSide:'right'}]);
+    const client=await data<{accountId:string}>(await post(manager,'customer-workspace','create-private',
+      {commandId:randomUUID(),displayName:'TEST Mehrfachbefund '+randomUUID().slice(0,8)}),201);
+    const draft=await data<{orderId:string}>(await post(manager,'order-workspace','create-draft',
+      {commandId:randomUUID(),accountId:client.accountId,kind:'B2C'}),201);
+    await manager.goto('/orders/'+draft.orderId);
+    await manager.getByTestId('order-item-add').click();
+    const editor=manager.getByTestId('order-editor');
+    await editor.getByTestId('order-field-category').fill('Sneaker');
+    await editor.getByTestId('order-field-description').fill('Glattleder-Sneaker');
+    await editor.getByTestId('order-field-conditionNote').fill('Царапина на носке правой полупары');
+    for (const defect of firstDefects) await addDefect(editor,defect);
+    await editor.getByTestId('order-item-save').click();
+    await manager.getByTestId('order-review').click();
+    await manager.getByTestId('intake-shelf-1').fill('P-0001');
+    await manager.getByTestId('order-register').click();
+    await expect(manager.getByTestId('order-number')).toHaveText(/^RS-/);
+    const intake=await detail(manager,draft.orderId);
+    expect(intake.items[0]?.defects).toEqual(firstDefects);
     const catalog=await service(manager),taxRule=await tax(manager),rate=await price(manager,catalog.receipt.entityId,taxRule.receipt.entityId);
     await agree(manager,intake,catalog.receipt.entityId,rate.entityId);
     const lot=(await readQueue(manager,intake.number!)).lots[0]!;
@@ -68,8 +100,11 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(dlg.getByRole('button',{name:ru.acReceive})).toBeDisabled();
     const condition='Левая пятка, шов открыт на 8 мм.';
     await dlg.getByLabel(ru.acCondition).fill(condition);await dlg.getByLabel(ru.acIdentity).check();
-    await dlg.getByTestId('defect-zone').selectOption('heel');
-    await dlg.getByTestId('defect-side').selectOption('left');
+    for (const defect of secondDefects) await addDefect(dlg,defect);
+    await dlg.getByTestId('defect-add').click();
+    await dlg.getByRole('button',{name:ru.damageRemove+' 3',exact:true}).click();
+    await expect(dlg.getByTestId('defect-row')).toHaveCount(2);
+    await expect(dlg.getByTestId('defect-add')).toBeFocused();
     const register=dlg.getByRole('button',{name:ru.acReceive,exact:true});
     await expect(register).toBeDisabled();
     const shelf=await data<PickupReceipt>(await act(page,{action:'pickup-new-location',commandId:randomUUID(),name:'Повторная приёмка'}));
@@ -78,9 +113,9 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(dlg.getByRole('status')).toContainText(ru.puShelfMissing);
     expect((await view(reception,intake.id,oldTag)).asset?.inStudio).toBe(false);
     await dlg.getByTestId('return-shelf').fill(shelf.code);
-    await dlg.getByTestId('defect-side').selectOption('');
+    await dlg.getByTestId('defect-side').first().selectOption('');
     await expect(register).toBeDisabled();
-    await dlg.getByTestId('defect-side').selectOption('left');
+    await dlg.getByTestId('defect-side').first().selectOption('left');
     await dlg.getByRole('button',{name:ru.acReceive}).click();
     const nextLink=desk(reception).getByRole('link',{name:new RegExp(ru.acOpenVisit)});
     await expect(nextLink).toBeVisible();
@@ -92,7 +127,7 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(newLot.getByRole('link',{name:ru.acOrigin+' · '+intake.number})).toHaveAttribute('href','/orders/'+intake.id);
     await expect(newLot).toContainText(code);await expect(reception.getByTestId('order-composition')).toContainText(condition);
     const repeat=await detail(reception,linked.orderId);
-    expect(repeat.items[0]).toMatchObject({defectZone:'heel',defectSide:'left',conditionNote:condition});
+    expect(repeat.items[0]).toMatchObject({defects:secondDefects,conditionNote:condition});
     expect((await readBoard(reception,linked.orderId)).lots[0]).toMatchObject({shelf:{code:shelf.code},placementVersion:1});
     expect((await readBoard(reception,intake.id)).lots[0]?.shelf?.code).toBe('P-0001');
     expect(repeat.items[0]!.assetId).toBe(intake.items[0]!.assetId);expect(repeat.customer.id).toBe(intake.customer.id);
@@ -116,12 +151,14 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     const oldInspection=history.locator('[data-visit]').filter({hasText:oldTag}).locator('.pp-condition');
     const newInspection=history.locator('[data-visit]').filter({hasText:linked.tag}).locator('.pp-condition');
     await expect(oldInspection).toContainText('Царапина на носке правой полупары');
-    await expect(oldInspection.getByTestId('defect-location')).toHaveText(ru.defectToe+' · '+ru.defectRight);
+    await expect(oldInspection.getByRole('listitem')).toHaveText([
+      [ru.damageScratch,ru.defectToe,ru.defectRight].join(' · '),[ru.damageScuff,ru.defectSole,ru.defectBoth].join(' · ')]);
     await expect(newInspection).toContainText(condition);
-    await expect(newInspection.getByTestId('defect-location')).toHaveText(ru.defectHeel+' · '+ru.defectLeft);
+    await expect(newInspection.getByRole('listitem')).toHaveText([
+      [ru.damageOpenSeam,ru.defectHeel,ru.defectLeft].join(' · '),[ru.damageDiscoloration,ru.defectLining,ru.defectRight].join(' · ')]);
     await writeFile(info.outputPath('visit-inspections.json'),JSON.stringify({browser:info.project.name,asset:repeat.items[0]!.assetNumber,
-      first:{rs:intake.number,tag:oldTag,shelf:'P-0001',zone:'toe',side:'right'},
-      second:{rs:linked.number,tag:linked.tag,shelf:shelf.code,zone:'heel',side:'left'},unchangedFirstVisit:true},null,2)+'\n');
+      first:{rs:intake.number,tag:oldTag,shelf:'P-0001',defects:original.items[0]!.defects},
+      second:{rs:linked.number,tag:linked.tag,shelf:shelf.code,defects:repeat.items[0]!.defects},unchangedFirstVisit:true},null,2)+'\n');
     await history.screenshot({path:info.outputPath('asset-visits-ru.png'),animations:'disabled'});
     await page.goto('/orders');await scan(page,oldTag);
     const caseRow=after(page).locator('[data-claim="'+code+'"]');

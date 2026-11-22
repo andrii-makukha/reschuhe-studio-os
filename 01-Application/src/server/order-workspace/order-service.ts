@@ -130,6 +130,11 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
    } else {const composition=r.items(db,row.id);v.assertItemCount(composition.length);const position=(composition.at(-1)?.position??0)+1;
     r.run(db,'INSERT INTO order_items(id,order_id,position,mode,unit,quantity,asset_id,identity_confirmed,category,description,brand,model,size,color,material,identifying_marks,defect_zone,defect_side,condition_note,observations,due_date,version,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?)',id,row.id,position,fields.mode,fields.unit,fields.quantity,fields.assetId,Number(fields.identityConfirmed),fields.category,fields.description,fields.brand,fields.model,fields.size,fields.color,fields.material,fields.identifyingMarks,fields.defectZone??null,fields.defectSide??null,fields.conditionNote,fields.observations,fields.dueDate,time,time);
    }
+   if (fields.defects!==undefined) {
+    if (update) r.run(db,'DELETE FROM visit_defects WHERE order_item_id=?',id);
+    const insert=db.prepare('INSERT INTO visit_defects(order_item_id,position,kind,zone,side) VALUES(?,?,?,?,?)');
+    fields.defects.forEach(({kind,zone,side},index)=>insert.run(id,index+1,kind,zone,side));
+   }
    bump(db,row,actor,time);event(db,row.id,actor,time,update?'item-updated':'item-added',id,row.version,row.version+1,v.itemKeys);return result(r.orderRow(db,row.id),id);
   });
  }
@@ -183,7 +188,7 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
   return read(token,'assets:read',(db,scope)=>{
    scope(fields.kind);r.assetRow(db,fields.accountId,fields.kind,fields.id);
    type VisitRow=r.ItemRow & {visit_id:string;order_number:string;lifecycle:AssetVisit['lifecycle'];registered_at:number;tag:string|null;handover:string|null};
-   const rows=r.many<VisitRow>(db,`SELECT i.*,w.id visit_id,a.display_number asset_number,o.display_number order_number,o.lifecycle,o.registered_at,t.code tag,h.code handover
+   const rows=r.many<VisitRow>(db,`SELECT i.*,${r.visitDefectsSelect},w.id visit_id,a.display_number asset_number,o.display_number order_number,o.lifecycle,o.registered_at,t.code tag,h.code handover
     FROM work_lots w JOIN order_items i ON i.id=w.order_item_id AND i.order_id=w.order_id JOIN orders o ON o.id=w.order_id
     LEFT JOIN assets a ON a.id=w.asset_id LEFT JOIN pickup_tags t ON t.root_id=w.id AND t.part=0
     LEFT JOIN pickup_handovers h ON h.tag_id=t.id WHERE w.asset_id=? AND o.account_id=? AND o.kind=? AND o.lifecycle<>'Draft'

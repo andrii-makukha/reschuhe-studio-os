@@ -1,0 +1,39 @@
+{
+  "browser": "webkit",
+  "asset": "AS-000001",
+  "first": {
+    "rs": "RS-2026-C-0001",
+    "tag": "T-000001-95",
+    "shelf": "P-0001",
+    "defects": [
+      {
+        "kind": "scratch",
+        "zone": "toe",
+        "side": "right"
+      },
+      {
+        "kind": "scuff",
+        "zone": "sole",
+        "side": "both"
+      }
+    ]
+  },
+  "second": {
+    "rs": "RS-2026-C-0002",
+    "tag": "T-000002-92",
+    "shelf": "P-0002",
+    "defects": [
+      {
+        "kind": "openSeam",
+        "zone": "heel",
+        "side": "left"
+      },
+      {
+        "kind": "discoloration",
+        "zone": "lining",
+        "side": "right"
+      }
+    ]
+  },
+  "unchangedFirstVisit": true
+}

@@ -23,7 +23,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 16;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 17;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -70,6 +70,25 @@ ALTER TABLE order_items ADD COLUMN defect_side TEXT
   CHECK ((defect_zone IS NULL) = (defect_side IS NULL) AND
     (defect_side IS NULL OR defect_side IN ('left','right','both')));
 `;
+const versionSeventeenSql = `
+UPDATE application_metadata SET schema_version=17 WHERE singleton=1;
+CREATE TABLE visit_defects (
+  order_item_id TEXT NOT NULL REFERENCES order_items(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL CHECK(position BETWEEN 1 AND 32),
+  kind TEXT NOT NULL CHECK(kind IN ('soiling','scuff','scratch','crack','delamination','discoloration','priorRepair','openSeam')),
+  zone TEXT NOT NULL CHECK(zone IN ('toe','heel','sole','quarter','seam','lining')),
+  side TEXT NOT NULL CHECK(side IN ('left','right','both')),
+  PRIMARY KEY(order_item_id,position)
+) STRICT;
+CREATE TRIGGER visit_defects_draft_insert BEFORE INSERT ON visit_defects
+WHEN NOT EXISTS(SELECT 1 FROM order_items i JOIN orders o ON o.id=i.order_id WHERE i.id=NEW.order_item_id AND o.lifecycle='Draft')
+BEGIN SELECT RAISE(ABORT,'IMMUTABLE_VISIT'); END;
+CREATE TRIGGER visit_defects_no_update BEFORE UPDATE ON visit_defects
+BEGIN SELECT RAISE(ABORT,'IMMUTABLE_VISIT'); END;
+CREATE TRIGGER visit_defects_draft_delete BEFORE DELETE ON visit_defects
+WHEN EXISTS(SELECT 1 FROM order_items i JOIN orders o ON o.id=i.order_id WHERE i.id=OLD.order_item_id AND o.lifecycle<>'Draft')
+BEGIN SELECT RAISE(ABORT,'IMMUTABLE_VISIT'); END;
+`;
 const migrations = [
   { version: 1, sql: STAFF_ACCESS_MIGRATION_SQL, checksum: STAFF_ACCESS_MIGRATION_CHECKSUM },
   { version: 2, sql: METADATA_VERSION_TWO_SQL + METADATA_VERSION_TWO_SWAP_SQL + CUSTOMER_WORKSPACE_SCHEMA_SQL, checksum: CUSTOMER_MIGRATION_CHECKSUM },
@@ -87,6 +106,7 @@ const migrations = [
   { version: 14, sql: versionFourteenSql, checksum: createHash('sha256').update(versionFourteenSql).digest('hex') },
   { version: 15, sql: versionFifteenSql, checksum: createHash('sha256').update(versionFifteenSql).digest('hex') },
   { version: 16, sql: versionSixteenSql, checksum: createHash('sha256').update(versionSixteenSql).digest('hex') },
+  { version: 17, sql: versionSeventeenSql, checksum: createHash('sha256').update(versionSeventeenSql).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -165,7 +185,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -281,5 +301,6 @@ export function migrateToCorrectionVersion(settings: DataSettings) { return migr
 export function migrateToTimesheetVersion(settings: DataSettings) { return migrateTo(settings, 13); }
 export function migrateToAmendmentVersion(settings: DataSettings) { return migrateTo(settings, 12); }
 
+export function migrateToSingleInspectionVersion(settings: DataSettings) { return migrateTo(settings, 16); }
 export function migrateToHeicVersion(settings: DataSettings) { return migrateTo(settings, 15); }
 export function migrateToPassportVersion(settings: DataSettings) { return migrateTo(settings, 14); }
