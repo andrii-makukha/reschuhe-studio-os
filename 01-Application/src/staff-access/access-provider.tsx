@@ -21,7 +21,7 @@ export function accessErrorCode(error: unknown): AccessErrorCode | "INVALID_REQU
   return error instanceof AccessRequestError ? error.code : "STORAGE_UNAVAILABLE";
 }
 type Operation = "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "activity";
-type Resource = "employees" | "security-events";
+type Resource = "employees" | "operators" | "security-events";
 export type AccessNotice = "expired" | "signedOut" | "passwordChanged" | "localeSaved" | null;
 type AccessState = {
   session: AccessSession | null;
@@ -295,6 +295,18 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     setStatus("loading");
     await refresh();
   }, [broadcast, invalidate, refresh]);
+
+  const sessionContext = session?.contextId;
+  useEffect(() => {
+    if (!sessionContext) return;
+    const events = new EventSource(`/api/staff-access/watch?context=${encodeURIComponent(sessionContext)}`);
+    const recheck = () => {
+      if (sessionRef.current?.contextId === sessionContext) void refresh();
+    };
+    events.onmessage = recheck;
+    events.onerror = recheck;
+    return () => events.close();
+  }, [sessionContext, refresh]);
 
   const changeLocale = useCallback(async (locale: AccessLocale) => {
     if (historyRevalidationPending.current) return;

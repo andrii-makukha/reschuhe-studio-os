@@ -1,8 +1,24 @@
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import type { AccessSession } from '../../src/staff-access/access-contract';
 
+import { german, type Dictionary } from '../../src/localization/dictionaries/german';
+
+/** Keep real fixture secrets out of Playwright fill-call diagnostics and screenshots. */
+export async function secretInput(locator: Locator, secret: string) {
+  await locator.evaluate((node, value) => {
+    if (!(node instanceof HTMLInputElement)) throw new Error('Expected password input');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(node, value);
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  }, secret);
+}
+export async function loginUi(page: Page, login: string, password: string, labels: Dictionary = german) {
+  await expect(page.getByRole('heading', { name: labels.accessLoginTitle, exact: true })).toBeVisible();
+  await page.getByLabel(labels.accessLogin, { exact: true }).fill(login);
+  await secretInput(page.getByLabel(labels.accessPassword, { exact: true }), password);
+  await page.getByRole('button', { name: labels.accessSignIn, exact: true }).click();
+}
 export const accessOrigin = 'http://127.0.0.1:4318';
 export function accessFixture(name='owner'): {login:string;password:string;id:string} {
   const filename=process.env.RS_E2E_SECRETS_FILE;

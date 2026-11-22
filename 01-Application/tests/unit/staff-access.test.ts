@@ -226,6 +226,28 @@ describe("employee hierarchy and transactional mutations", () => {
       await expect(service.createEmployee(worker.token,{login:`forbidden_${index}`,displayName:"Synthetic denied",locale:"de",roles:["Admin"],password:secret(),commandId:commandId()})).rejects.toMatchObject({code:"FORBIDDEN"});
     }
   });
+  it("limits supervisor changes to operational accounts and roles, then revokes the old session", async () => {
+    const owner = await bootstrap();
+    const manager = await createReadyEmployee(owner.token, "supervisor", ["Management"]);
+    const worker = await createReadyEmployee(owner.token, "master", ["Reception", "ProcessingEmployee"]);
+    expect((await service.listEmployees(manager.token, "operators")).map(item => item.id)).toEqual([worker.employee.id]);
+    await expect(service.listEmployees(worker.token, "operators")).rejects.toMatchObject({code:"FORBIDDEN"});
+    for (const [target, change] of [
+      [owner.employee, {active:false}], [manager.employee, {roles:["Reception"]}],
+      [worker.employee, {roles:["Admin"]}], [worker.employee, {roles:["Management"]}],
+      [worker.employee, {displayName:"Changed profile"}],
+    ] as const) {
+      await expect(service.updateEmployee(manager.token, updateInput(target, change))).rejects.toMatchObject({code:"FORBIDDEN"});
+    }
+    const revoke = updateInput(worker.employee, {roles:["ProcessingEmployee"]});
+    const receipt = await service.updateEmployee(manager.token, revoke);
+    expect(await service.updateEmployee(manager.token, revoke)).toEqual(receipt);
+    expect(service.getSession(worker.token)).toBeNull();
+    expect(service.getSession(manager.token)?.employee.id).toBe(manager.employee.id);
+    expect(await service.listSecurityEvents(owner.token)).toContainEqual(expect.objectContaining({
+      event:"EmployeeChanged", actorId:manager.employee.id, targetId:worker.employee.id,
+    }));
+  });
   it("requires a temporary password to change before normal permissions are available", async () => {
     const owner=await bootstrap(), initial=secret(), replacement=secret();
     const employee=await service.createEmployee(owner.token,{login:"new_admin",displayName:"Synthetic temporary",locale:"de",roles:["Admin"],password:initial,commandId:commandId()});

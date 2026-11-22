@@ -1,0 +1,19 @@
+{
+  "engine": "chromium",
+  "shifts": 3,
+  "remainingShifts": 2,
+  "timers": [
+    {
+      "performer": "TEST processing",
+      "start": 1795375232324
+    },
+    {
+      "performer": "TEST processing2",
+      "start": 1795375235666
+    }
+  ],
+  "foreignPauseStatus": 409,
+  "photoHiddenMs": 453,
+  "revokedSessionHTTP": 401,
+  "restrictedSessionHTTP": 403
+}

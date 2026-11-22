@@ -1,28 +1,14 @@
-import { expect, request as isolatedRequest, test, type Locator, type Page } from '@playwright/test';
+import { expect, request as isolatedRequest, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { german, type Dictionary } from '../../src/localization/dictionaries/german';
+import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
 import type { AccessEmployee } from '../../src/staff-access/access-contract';
-import { accessCommand, accessFixture, accessOrigin, sessionState, signIn } from '../support/access-browser';
+import { accessCommand, loginUi, secretInput, accessFixture, accessOrigin, sessionState, signIn } from '../support/access-browser';
 
 const randomPassword = () => randomBytes(32).toString('base64url');
 const randomLogin = (prefix: string) => `${prefix}-${randomUUID().slice(0, 12)}`;
 
-/** Keep real fixture secrets out of Playwright fill-call diagnostics and screenshots. */
-async function secretInput(locator: Locator, secret: string) {
-  await locator.evaluate((node, value) => {
-    if (!(node instanceof HTMLInputElement)) throw new Error('Expected password input');
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(node, value);
-    node.dispatchEvent(new Event('input', { bubbles: true }));
-  }, secret);
-}
-async function loginUi(page: Page, login: string, password: string, labels: Dictionary = german) {
-  await expect(page.getByRole('heading', { name: labels.accessLoginTitle, exact: true })).toBeVisible();
-  await page.getByLabel(labels.accessLogin, { exact: true }).fill(login);
-  await secretInput(page.getByLabel(labels.accessPassword, { exact: true }), password);
-  await page.getByRole('button', { name: labels.accessSignIn, exact: true }).click();
-}
 async function noAccessibilityViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(results.violations.map(item => ({ id: item.id, impact: item.impact }))).toEqual([]);

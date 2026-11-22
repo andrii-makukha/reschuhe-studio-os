@@ -1,0 +1,19 @@
+{
+  "engine": "webkit",
+  "shifts": 3,
+  "remainingShifts": 2,
+  "timers": [
+    {
+      "performer": "TEST processing",
+      "start": 1795375263088
+    },
+    {
+      "performer": "TEST processing2",
+      "start": 1795375265494
+    }
+  ],
+  "foreignPauseStatus": 409,
+  "photoHiddenMs": 214,
+  "revokedSessionHTTP": 401,
+  "restrictedSessionHTTP": 403
+}

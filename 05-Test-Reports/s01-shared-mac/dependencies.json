@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-22",
+  "node": "24.22.3",
+  "npm": "11.19.1",
+  "next": "16.4.6",
+  "registry": "https://registry.npmjs.org/-/npm/v1/security/advisories/bulk",
+  "lockfileSha256": "66300b4d42364ff4c66412fe973ed313ad167c269b7a138c374223a57fc385cc",
+  "directPackages": 28,
+  "changes": {
+    "@next/env": [
+      "16.4.1",
+      "16.4.6"
+    ],
+    "better-sqlite3": [
+      "13.0.3",
+      "13.2.0"
+    ],
+    "next": [
+      "16.4.1",
+      "16.4.6"
+    ],
+    "@axe-core/playwright": [
+      "4.13.0",
+      "4.14.0"
+    ],
+    "@playwright/test": [
+      "1.64.1",
+      "1.65.1"
+    ],
+    "@tailwindcss/postcss": [
+      "4.3.3",
+      "4.3.5"
+    ],
+    "eslint": [
+      "10.12.0",
+      "10.15.0"
+    ],
+    "tailwindcss": [
+      "4.3.3",
+      "4.3.5"
+    ],
+    "typescript-eslint": [
+      "8.71.2",
+      "8.73.0"
+    ],
+    "vitest": [
+      "5.0.4",
+      "5.1.1"
+    ]
+  },
+  "override": {
+    "minimatch": [
+      "11.0.1",
+      "11.0.9"
+    ]
+  },
+  "currentDirectPackagesWithNewerMajor": {
+    "@types/node": {
+      "current": "24.19.2",
+      "latest": "26.6.6"
+    },
+    "typescript": {
+      "current": "6.0.3",
+      "latest": "7.0.2"
+    }
+  },
+  "compatibility": {
+    "@types/node": "Типы соответствуют выбранной поддерживаемой ветке Node.js 24.",
+    "typescript": "typescript-eslint 8.73.0: >=4.8.4 <6.1.0."
+  },
+  "transitive": "Обновлены в пределах требований издателей. npm outdated --all также видит версии, поставляемые внутри необязательных WASM-сборок, и несовместимые старшие ветки.",
+  "browsers": [
+    {
+      "name": "chromium",
+      "revision": "1255",
+      "browserVersion": "159.0.8154.6"
+    },
+    {
+      "name": "webkit",
+      "revision": "2388",
+      "browserVersion": "27.2"
+    }
+  ],
+  "audit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 48,
+      "dev": 248,
+      "optional": 113,
+      "peer": 21,
+      "peerOptional": 0,
+      "total": 330
+    }
+  },
+  "cleanInstall": {
+    "platform": "macOS arm64",
+    "packages": 227,
+    "offline": true,
+    "normalInstallScriptsPolicy": true,
+    "tested": [
+      "SQLite in-memory",
+      "Argon2 hash and verify",
+      "Sharp PNG encoding"
+    ]
+  }
+}

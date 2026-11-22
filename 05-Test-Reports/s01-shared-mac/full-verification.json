@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-22",
+  "command": "npm run verify",
+  "node": "24.22.3",
+  "unitPassed": 342,
+  "browserPassed": {
+    "chromium": 157,
+    "webkit": 157
+  },
+  "countsBySuite": {
+    "chromium": {
+      "shared-mac": 1,
+      "foundation": 19,
+      "customers": 25,
+      "passports": 4,
+      "orders": 21,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "responsibility": 3,
+      "treatment": 1,
+      "pickup": 2,
+      "timesheets": 2,
+      "amendments": 2,
+      "corrections": 4,
+      "shifts": 3,
+      "aftercare": 3,
+      "quality": 2,
+      "atelier": 3,
+      "branding": 8,
+      "access": 22
+    },
+    "webkit": {
+      "shared-mac": 1,
+      "foundation": 19,
+      "customers": 25,
+      "passports": 4,
+      "orders": 21,
+      "pricing-http": 10,
+      "pricing-ui": 19,
+      "processing": 3,
+      "responsibility": 3,
+      "treatment": 1,
+      "pickup": 2,
+      "timesheets": 2,
+      "amendments": 2,
+      "corrections": 4,
+      "shifts": 3,
+      "aftercare": 3,
+      "quality": 2,
+      "atelier": 3,
+      "branding": 8,
+      "access": 22
+    }
+  },
+  "skipped": 0,
+  "flaky": 0,
+  "failed": 0,
+  "ownerAcceptance": "pending"
+}

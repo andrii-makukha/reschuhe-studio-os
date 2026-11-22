@@ -641,6 +641,8 @@ export const german = {
   accessLocaleSaved: "Die Sprache wurde gespeichert.",
   accessConflict: "Die Angaben wurden inzwischen geändert. Laden Sie die aktuellen Daten neu, bevor Sie speichern.",
   accessReload: "Aktuelle Daten laden",
+  accessOperatorsHeading: "Zugriff für Annahme und Werkstatt",
+  accessOperatorsHelp: "Hier können Sie Arbeitsrollen ändern oder ein Konto sperren. Geöffnete Sitzungen schließen bei einer Änderung der Zugriffsrechte.",
   accessStaffHeading: "Mitarbeiter",
   accessStaffDescription: "Persönliche Konten und klar begrenzte Zugriffsrechte. Geschäftsfunktionen bleiben im vorgesehenen Entwicklungsstand.",
   accessCreateEmployee: "Konto erstellen",

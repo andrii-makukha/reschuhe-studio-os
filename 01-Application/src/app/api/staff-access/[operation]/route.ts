@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { accessRoles, type AccessErrorCode, type AccessRole, type AccessLocale } from '@/staff-access/access-contract';
+import { watchAccess, notifyAccessChanged } from '@/server/staff-access-http/access-notifications';
 import { staffAccessRuntime } from '@/server/staff-access-http/access-runtime';
 import { AccessRequestError, SESSION_COOKIE, LOGIN_COOKIE, accessCookieOptions, assertAccessRequest, readAccessBody, assertBodyKeys, loginChallenge, assertLoginCsrf, constantTimeTextEqual, getAccessRuntime } from '@/server/staff-access-http/request-guards';
 
@@ -65,6 +66,11 @@ export async function GET(request: NextRequest, context: Context) {
       return result;
     }
     const { service } = staffAccessRuntime(); const current = token(request);
+    if (operation === 'watch') {
+      const session = service.getSession(current);
+      return watchAccess(request.signal, session?.contextId === request.nextUrl.searchParams.get('context') ? session?.employee.id : undefined);
+    }
+    if (operation === 'operators') return response({ employees: await service.listEmployees(current, 'operators') });
     if (operation === 'employees') return response({ employees: await service.listEmployees(current) });
     if (operation === 'security-events') return response({ events: await service.listSecurityEvents(current, { limit: 100 }) });
     return failure(new AccessRequestError(404));
@@ -111,7 +117,9 @@ export async function POST(request: NextRequest, context: Context) {
     if (operation === 'update-employee') {
       assertBodyKeys(body,['id','displayName','locale','roles','active','expectedVersion','commandId']);
       if (typeof body.active !== 'boolean') throw new AccessRequestError();
-      return response({employee:await service.updateEmployee(current,{id:text(body,'id'),displayName:text(body,'displayName'),locale:locale(body),roles:roles(body),active:body.active,expectedVersion:version(body),commandId:text(body,'commandId')})});
+      const employee = await service.updateEmployee(current,{id:text(body,'id'),displayName:text(body,'displayName'),locale:locale(body),roles:roles(body),active:body.active,expectedVersion:version(body),commandId:text(body,'commandId')});
+      notifyAccessChanged(employee.id);
+      return response({ employee });
     }
     return failure(new AccessRequestError(404));
   } catch (error) { return failure(error); }

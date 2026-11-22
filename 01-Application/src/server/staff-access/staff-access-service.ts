@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
-import { accessRoles, permissionsForRoles, type AccessEmployee, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessRole, type AccessSession, type SecurityEventView } from "@/staff-access/access-contract";
+import { accessRoles, hasOnlyOperatorRoles, permissionsForRoles, type AccessEmployee, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessRole, type AccessSession, type SecurityEventView } from "@/staff-access/access-contract";
 import type { DataSettings } from "../config/data-settings";
 import { openAccessDatabase, openReadonlyAccessDatabase } from "../database/access-database";
 import { AccessError } from "./access-error";
@@ -311,9 +311,10 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         return sessionView(db, token, requireContext(db, datasetId, token, "profile:write", true));
       }).immediate());
     }),
-    listEmployees: (token: string) => safe(() => readonlyDatabase((db, datasetId) => db.transaction(() => {
-      requireContext(db, datasetId, token, "staff:read");
-      return many<EmployeeRow>(db, `${employeeSql} ORDER BY a.login`).map(row => employeeView(db, row));
+    listEmployees: (token: string, scope: "all" | "operators" = "all") => safe(() => readonlyDatabase((db, datasetId) => db.transaction(() => {
+      requireContext(db, datasetId, token, scope === "all" ? "staff:read" : "staff:operator-access");
+      const employees = many<EmployeeRow>(db, `${employeeSql} ORDER BY a.login`).map(row => employeeView(db, row));
+      return scope === "all" ? employees : employees.filter(employee => hasOnlyOperatorRoles(employee.roles));
     }).deferred())),
     createEmployee: (token: string, input: CreateEmployeeInput) => safe(async () => {
       const normalized = { login: loginName(input.login), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles) };
@@ -353,12 +354,17 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       if (typeof normalized.active !== "boolean") return fail("INVALID_INPUT");
       const id = commandId(input.commandId), fingerprint = digest(JSON.stringify(normalized));
       return database((db, datasetId) => db.transaction(() => {
-        const current = requireContext(db, datasetId, token, "staff:manage", false, true);
+        const current = requireContext(db, datasetId, token, undefined, false, true);
+        const fullAccess = current.permissions.includes("staff:manage");
+        if (!fullAccess && !current.permissions.includes("staff:operator-access")) return fail("FORBIDDEN");
+        const target = employeeById(db, normalized.id);
+        if (!target) return fail(fullAccess ? "CONFLICT" : "FORBIDDEN");
+        const previousRoles = employeeRoles(db, target.id);
+        if (!fullAccess && (!hasOnlyOperatorRoles(previousRoles) || !hasOnlyOperatorRoles(normalized.roles)
+          || normalized.displayName !== target.display_name || normalized.locale !== target.locale)) return fail("FORBIDDEN");
         const previous = storedCommand(db, current.employee.id, "update", id, fingerprint);
         if (previous) return JSON.parse(previous.response_json) as AccessEmployee;
-        const target = employeeById(db, normalized.id);
-        if (!target || target.version !== normalized.expectedVersion) return fail("CONFLICT");
-        const previousRoles = employeeRoles(db, target.id);
+        if (target.version !== normalized.expectedVersion) return fail("CONFLICT");
         const accessChanged = target.active !== Number(normalized.active) || JSON.stringify(previousRoles) !== JSON.stringify(normalized.roles);
         if (target.active === 1 && target.must_change === 0 && previousRoles.includes("Admin") && (!normalized.active || !normalized.roles.includes("Admin"))) {
           const remaining = one<{ count: number }>(db, `SELECT COUNT(DISTINCT a.id) AS count FROM employee_accounts a JOIN employee_roles r ON r.employee_id=a.id JOIN password_credentials c ON c.employee_id=a.id WHERE a.active=1 AND c.must_change=0 AND r.role='Admin' AND a.id<>?`, target.id)?.count ?? 0;

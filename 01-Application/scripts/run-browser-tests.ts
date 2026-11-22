@@ -21,6 +21,7 @@ const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const selectedFiles=forwarded.some(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const bundles=selectedFiles?[{scope:'selected',files:[] as string[]}]:[
+  {scope:'shared-mac',files:['tests/browser/shared-mac.spec.ts']},
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
   {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
   {scope:'passports',files:['tests/browser/asset-passport.spec.ts']},
@@ -59,7 +60,7 @@ try{
       credentials.owner={login:owner.login,password,id:owner.id};
       const administrator=await service.login(credentials.owner);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
-      if(['responsibility','treatment','quality','shifts','amendments'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||forwarded.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
