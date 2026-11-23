@@ -7,6 +7,8 @@ import { formatDate } from '@/localization/formatting';
 import { useEnterMotion } from '@/motion/use-enter-motion';
 import { PHOTO_ACCEPT,PHOTO_MAX_BYTES,PHOTO_PAGE_SIZE,photoAngles,photoStages,type PhotoAngle,type PhotoStage,type VisitGallery,type VisitPhoto } from './photo-contract';
 import { usePhotoRequest,type PhotoRequest } from './photo-client';
+import { PrivateImage } from './private-image';
+import { PhotoRequests } from './photo-requests';
 import './passport.css';
 
 const stageKey={before:'ppBefore',defect:'ppDefect',after:'ppAfter'} as const;
@@ -15,21 +17,6 @@ const err=(m:Dictionary,code:string)=>code==='CAPTURE_UNAVAILABLE'?m.ppCaptureUn
   code==='PHOTO_DECODER_UNAVAILABLE'?m.ppDecoderUnavailable:code==='INVALID_PHOTO'?m.ppBadPhoto:code==='PHOTO_UNAVAILABLE'?m.ppUnreadable:
   code==='CONFLICT'||code==='NOT_AVAILABLE'?m.ppChanged:code==='PRIVATE'?m.ppAccessLost:m.ppFailure;
 
-function PrivateImage({photo,visit,request,full=false}:{photo:VisitPhoto;visit:string;request:PhotoRequest;full?:boolean}) {
-  const {messages:m}=useLocalization();
-  const [url,setUrl]=useState(''),[failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
-  useEffect(()=>{
-    const c=new AbortController();let local='';
-    void request('photo',{visitId:visit,photoId:photo.id,variant:full?'display':'thumb'},c.signal).then(r=>r.blob()).then(blob=>{
-      if(c.signal.aborted)return;
-      local=URL.createObjectURL(blob);setUrl(local);setFailed(false);
-    }).catch(()=>{if(!c.signal.aborted)setFailed(true);});
-    return ()=>{c.abort();if(local)URL.revokeObjectURL(local);};
-  },[photo.id,visit,full,request,attempt]);
-  if(failed)return <span className="pp-missing" role="status">{m.ppFileUnavailable}<Button variant="ghost" onClick={()=>setAttempt(n=>n+1)}>{m.retry}</Button></span>;
-  // Private object URLs are short-lived and never sent to Next's image optimizer.
-  return url?<img className={full?'pp-full':'pp-thumb'} src={url} alt={photo.caption||m[stageKey[photo.stage]]+' · '+m[angleKey[photo.angle]]}/>:<span className="pp-image-wait" role="status">{m.stateLoading}</span>;
-}
 function PhotoForm({visit,request,initialStage,replace,cancel,onSaved}:{visit:string;request:PhotoRequest;initialStage:PhotoStage;replace:VisitPhoto|null;cancel:()=>void;onSaved:(duplicate:boolean)=>void}) {
   const {locale,messages:m}=useLocalization(),[stage,setStage]=useState<PhotoStage>(initialStage),[angle,setAngle]=useState<PhotoAngle>(replace?.angle??'overall');
   const [caption,setCaption]=useState(replace?.caption??''),[reason,setReason]=useState(''),[file,setFile]=useState<File|null>(null);
@@ -145,6 +132,7 @@ export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;
           {photo.replaces&&<small>{m.ppEarlier} · {photo.reason}</small>}<Button variant="ghost" onClick={()=>setChosen(photo)}>{m.ppEnlarge}</Button></figcaption></figure>)}</section>;
     })}</div>}
     {(page.more||offset>0)&&<div className="pp-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(i=>Math.max(0,i-PHOTO_PAGE_SIZE))}>{m.customerPreviousPage}</Button><span>{offset+1}–{offset+page.photos.length} / {page.total}</span><Button variant="secondary" disabled={!page.more} onClick={()=>setOffset(i=>i+PHOTO_PAGE_SIZE)}>{m.customerNextPage}</Button></div>}</>}
+    {desk&&page&&<PhotoRequests key={visit} visit={visit} hasPhotos={page.total>0}/>}
     <Dialog open={!!chosen} title={chosen?m[stageKey[chosen.stage]]+' · '+m[angleKey[chosen.angle]]:m.ppPhotos} closeLabel={m.close} onClose={()=>setChosen(null)}>
       {chosen&&<><PrivateImage key={chosen.id} photo={chosen} visit={visit} request={request} full/>
         <p>{chosen.caption}</p><div className="pp-actions">{desk&&<Button variant="secondary" onClick={()=>void original(chosen)}>{m.ppOriginal}</Button>}

@@ -69,3 +69,10 @@
 .pp-stage-options label:has(:checked) { border-color: currentColor; background: var(--rs-os-color-subtle); }
 .pp-stage-choice:disabled label { cursor: default; }
 .pp-stage-options label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.privacy-panel { margin-block-start: 1rem; }
+.privacy-panel summary { cursor: pointer; }
+.privacy-case { padding-block: 1rem; border-block-start: 1px solid currentColor; }
+.privacy-case p, .privacy-case li { overflow-wrap: anywhere; }
+.privacy-decision { display: grid; gap: .75rem; margin-block: .75rem; }
+.privacy-decision label { display: grid; gap: .35rem; }

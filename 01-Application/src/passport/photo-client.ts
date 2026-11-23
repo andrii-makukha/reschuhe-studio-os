@@ -2,7 +2,7 @@
 import { useCallback } from 'react';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
-export type PhotoRequest=(op:'gallery'|'photo'|'upload'|'device'|'capture',payload:Record<string,unknown>,signal:AbortSignal,file?:File)=>Promise<Response>;
+export type PhotoRequest=(op:'privacy'|'gallery'|'photo'|'upload'|'device'|'capture',payload:Record<string,unknown>,signal:AbortSignal,file?:File)=>Promise<Response>;
 export function usePhotoRequest():PhotoRequest {
   const {session,refresh}=useStaffAccess(),csrf=session?.csrfToken;
   return useCallback<PhotoRequest>(async(op,payload,signal,file)=>{

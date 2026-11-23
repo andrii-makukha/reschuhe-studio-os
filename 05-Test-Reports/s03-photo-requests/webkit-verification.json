@@ -1,0 +1,19 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "formats": [
+    "heic",
+    "jpeg"
+  ],
+  "testedInTwoVisitScenario": [
+    "reception request scoped to visit and version set",
+    "master and technical admin denied",
+    "manager reviewed a protected image and open claim",
+    "claim prevented approval",
+    "deferred decision and reason recorded",
+    "last closed claim enabled reconsideration",
+    "stale version rejected",
+    "older restore candidate refused",
+    "fresh restored decision and four originals verified"
+  ]
+}

@@ -1,3 +1,4 @@
+import { privacyAction } from '../../src/server/passport/privacy-service';
 import { reviewedShelves } from '../support/intake-shelves';
 import { ensureTestShelf } from '../support/intake-shelf-fixture';
 import { randomBytes,randomUUID } from 'node:crypto';
@@ -232,6 +233,8 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     expect(await upgradeProcessing(old.settings,'test',18)).toMatchObject({schemaAfter:19,result:'existing'});
     expect(await upgradeProcessing(old.settings,'test',19)).toMatchObject({schemaAfter:20,preservedTables:58,previousRowsPreserved:true,restoredBackup:true});
     expect(await upgradeProcessing(old.settings,'test',19)).toMatchObject({schemaAfter:20,result:'existing'});
+    expect(await upgradeProcessing(old.settings,'test',20)).toMatchObject({schemaAfter:21,preservedTables:59,previousRowsPreserved:true,restoredBackup:true});
+    expect(await upgradeProcessing(old.settings,'test',20)).toMatchObject({result:'existing',schemaAfter:21});
     const upgraded=openAccessDatabase(old.settings);
     try {
       expect(upgraded.sqlite.prepare('SELECT count(*) n FROM work_reviews').get()).toEqual({n:0});
@@ -253,4 +256,21 @@ it('rechecks the employee session after device selection before saving any photo
   const db=openAccessDatabase(s);
   try {expect(db.sqlite.prepare('SELECT count(*) n FROM visit_photos').get()).toEqual({n:0});} finally{db.close();}
   expect(fs.existsSync(photoRoot(s))).toBe(false);
+});
+
+it('freezes the visit photo list, retries the same decision and preserves the files after a retention decision',async()=>{
+  const {s,upload,input,token,read,bytes}=await setup();
+  const request=(payload:Record<string,unknown>)=>privacyAction(s,instance,token,{visitId:input.visitId,...payload});
+  const open={action:'open',commandId:randomUUID()};
+  expect(()=>request(open)).toThrow('NOT_AVAILABLE');
+  const photo=await upload();
+  expect(request(open)).toEqual({id:open.commandId});
+  await upload(bytes,{commandId:randomUUID(),stage:'after'});
+  expect(request({action:'list'})).toMatchObject([{photos:[{id:photo.id}]}]);
+  const decision={action:'decide',decision:'retain',reason:'TEST evidence',version:0,commandId:randomUUID(),requestId:open.commandId};
+  expect(request(decision)).toEqual({id:open.commandId});
+  expect(request(decision)).toEqual({id:open.commandId});
+  expect(()=>request({...decision,reason:'Different'})).toThrow('CONFLICT');
+  expect(()=>request({...decision,commandId:randomUUID(),version:1})).toThrow('CONFLICT');
+  expect(read(photo.id).bytes).toEqual(bytes);
 });

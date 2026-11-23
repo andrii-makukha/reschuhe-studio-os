@@ -1,6 +1,22 @@
 import type { Dictionary } from "./german";
 
 export const russian = {
+  privacyTitle: "Запросы по фотографиям визита",
+  privacyQueue: "Запросы по фото на рассмотрении",
+  privacyHelp: "Запрос охватывает все сохранённые к этому моменту фото визита, включая предыдущие версии. Решение записывается в журнал. Файлы сохраняются до отдельного исполнения.",
+  privacyEmpty: "Запросов пока нет.",
+  privacyOpen: "Зарегистрировать запрос на удаление фото визита",
+  privacyPending: "На рассмотрении",
+  privacyClaims: "Открытые претензии",
+  privacyDecision: "Решение руководителя",
+  privacyReason: "Основание решения",
+  privacyDefer: "Отложить до закрытия претензии",
+  privacyApprove: "Одобрить удаление",
+  privacyRetain: "Сохранить фотографии",
+  privacyDeferred: "Отложено из-за претензии",
+  privacyApproved: "Удаление одобрено",
+  privacyRetained: "Принято решение о хранении",
+  privacyRecheck: "Претензия закрыта · требуется повторное рассмотрение",
   cameraDevices: "Телефоны студии",
   cameraExpired: "Срок сертификата истёк",
   cameraEmpty: "Привязанных телефонов пока нет.",

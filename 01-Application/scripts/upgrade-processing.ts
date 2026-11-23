@@ -3,6 +3,7 @@ import Database from 'better-sqlite3';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { privacyTables } from '../src/server/passport/privacy-schema';
 import { photoTables } from '../src/server/passport/schema';
 import { timesheetTables } from '../src/server/shifts/timesheet-schema';
 import { amendmentTables } from '../src/server/shifts/amendment-schema';
@@ -13,14 +14,14 @@ import { pickupTables } from '../src/server/pickup/schema';
 import { getDataSettings, type DataSettings } from '../src/server/config/data-settings';
 import { readAccessEnvironment, assertAccessEnvironmentLocation } from '../src/server/config/data-environment';
 import { backupApplicationDatabase } from '../src/server/database/access-backup';
-import { assertCompatibleApplicationSchema, migrateApplicationDatabase, migrateToWorkReviewVersion, migrateToCapacityVersion, migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion } from '../src/server/database/application-migrations';
+import { assertCompatibleApplicationSchema, migrateApplicationDatabase, migrateToCameraVersion, migrateToWorkReviewVersion, migrateToCapacityVersion, migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion } from '../src/server/database/application-migrations';
 
-function baseline(settings:DataSettings, from:4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19,verifyNewFields=false) {
+function baseline(settings:DataSettings, from:4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20,verifyNewFields=false) {
  const env=readAccessEnvironment(settings),db=new Database(settings.databasePath,{readonly:true,fileMustExist:true});
  try{return db.transaction(()=>{
   const version=assertCompatibleApplicationSchema(db,env);
   if(![from,from+1].includes(version)||db.pragma('integrity_check',{simple:true})!=='ok'||db.prepare('PRAGMA foreign_key_check').all().length)throw Error('INCOMPATIBLE_BASELINE');
-  const added=from===19?['camera_devices']:from===18?['work_reviews']:from===17?['express_norms','express_windows','express_bookings']:from===16?['visit_defects']:from>=14?[]:from===13?photoTables:from===12?timesheetTables:from===11?amendmentTables:from===10?correctionTables:from===9?shiftTables:from===8?aftercareTables:from===7?pickupTables:[from===4?'processing_events':from===5?'treatment_events':'quality_events'];
+  const added=from===20?privacyTables:from===19?['camera_devices']:from===18?['work_reviews']:from===17?['express_norms','express_windows','express_bookings']:from===16?['visit_defects']:from>=14?[]:from===13?photoTables:from===12?timesheetTables:from===11?amendmentTables:from===10?correctionTables:from===9?shiftTables:from===8?aftercareTables:from===7?pickupTables:[from===4?'processing_events':from===5?'treatment_events':'quality_events'];
   if (from===16 && version===17 && verifyNewFields && db.prepare('SELECT 1 FROM visit_defects LIMIT 1').get()) throw Error('EXISTING_INSPECTION_CHANGED');
   const placeholders=added.map(()=>'?').join(',');
   const tables=db.prepare<string[],{name:string}>(`SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN (${placeholders}) ORDER BY name`).all(...added);
@@ -39,14 +40,14 @@ function baseline(settings:DataSettings, from:4|5|6|7|8|9|10|11|12|13|14|15|16|1
   return {version,digest:hash.digest('hex'),counts};
  }).deferred();}finally{db.close();}
 }
-export async function upgradeProcessing(settings:DataSettings,kind:'development'|'test', from:4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19=4){
+export async function upgradeProcessing(settings:DataSettings,kind:'development'|'test', from:4|5|6|7|8|9|10|11|12|13|14|15|16|17|18|19|20=4){
  assertAccessEnvironmentLocation(settings,kind);
  if(readAccessEnvironment(settings).environment!==kind)throw Error('WRONG_ENVIRONMENT');
  const before=baseline(settings,from);
  if(before.version===from+1)return {schemaBefore:before.version,schemaAfter:before.version,result:'existing'};
  const backup=await backupApplicationDatabase(settings);
  if(!backup.restoreVerified||backup.schemaVersion!==from||backup.datasetId!==readAccessEnvironment(settings).datasetId)throw Error('BACKUP_NOT_VERIFIED');
- const result=from===4?migrateToResponsibilityVersion(settings):from===5?migrateToTreatmentVersion(settings):from===6?migrateToQualityVersion(settings):from===7?migrateToPickupVersion(settings):from===8?migrateToAftercareVersion(settings):from===9?migrateToShiftsVersion(settings):from===10?migrateToCorrectionVersion(settings):from===11?migrateToAmendmentVersion(settings):from===12?migrateToTimesheetVersion(settings):from===13?migrateToPassportVersion(settings):from===14?migrateToHeicVersion(settings):from===15?migrateToSingleInspectionVersion(settings):from===16?migrateToDefectListsVersion(settings):from===17?migrateToCapacityVersion(settings):from===18?migrateToWorkReviewVersion(settings):migrateApplicationDatabase(settings),after=baseline(settings,from,true);
+ const result=from===4?migrateToResponsibilityVersion(settings):from===5?migrateToTreatmentVersion(settings):from===6?migrateToQualityVersion(settings):from===7?migrateToPickupVersion(settings):from===8?migrateToAftercareVersion(settings):from===9?migrateToShiftsVersion(settings):from===10?migrateToCorrectionVersion(settings):from===11?migrateToAmendmentVersion(settings):from===12?migrateToTimesheetVersion(settings):from===13?migrateToPassportVersion(settings):from===14?migrateToHeicVersion(settings):from===15?migrateToSingleInspectionVersion(settings):from===16?migrateToDefectListsVersion(settings):from===17?migrateToCapacityVersion(settings):from===18?migrateToWorkReviewVersion(settings):from===19?migrateToCameraVersion(settings):migrateApplicationDatabase(settings),after=baseline(settings,from,true);
  if(after.version!==from+1||before.digest!==after.digest)throw Error('PRESERVATION_FAILED');
  return {schemaBefore:before.version,schemaAfter:after.version,result,restoredBackup:backup.restoreVerified,backupManifest:path.basename(backup.manifestPath),
   preservedTables:Object.keys(after.counts).length,previousRowsPreserved:true,integrity:'ok',foreignKeyViolations:0};

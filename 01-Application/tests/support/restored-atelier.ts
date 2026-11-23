@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import path from 'node:path';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { expect, type Browser, type Page } from '@playwright/test';
@@ -11,6 +12,10 @@ export function takeAtelierBackup() {
 
 // Each restored process gets a fresh runtime identity and its own loopback listener.
 export async function openRestoredAtelier(browser:Browser, root:string) {
+  const source=process.env.RS_DATA_ROOT;
+  if(!source)throw Error('Isolated source required');
+  const database=(dir:string)=>path.join(dir,'Database','reschuhe-studio.sqlite');
+  execFileSync(process.execPath,['--import','tsx','scripts/check-photo-request-restore.ts',database(source),database(root)],{stdio:'pipe'});
   const probe = createServer();
   probe.listen(0, '127.0.0.1');
   await once(probe, 'listening');

@@ -1,0 +1,57 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "camera-devices",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T14:43:38.507Z",
+        "duration": 3371.083,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "passports",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T14:43:45.144Z",
+        "duration": 41712.725,
+        "expected": 5,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "camera-devices",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T14:44:30.230Z",
+        "duration": 4824.5869999999995,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "passports",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T14:44:38.418Z",
+        "duration": 45102.285,
+        "expected": 5,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

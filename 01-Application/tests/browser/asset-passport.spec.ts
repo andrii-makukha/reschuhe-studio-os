@@ -1,3 +1,5 @@
+import { checkPhotoReview } from '../support/photo-request-browser';
+import type { PhotoRequestRecord } from '../../src/passport/privacy-contract';
 import { randomUUID,createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -159,6 +161,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const photosB=(await gallery(page,b!.visitId)).photos;expect(photosB).toHaveLength(2);
     const wrongVisit=await raw(desk,b!.visitId,old.id,'display');expect(wrongVisit.status()).toBe(409);
     expect(wrongVisit.headers()['content-type']).toContain('application/json');
+    if(format==='jpeg')await checkPhotoReview(browser,page,desk,worker,admin,aPanel,a.visitId,b!.visitId,intake.id,lot.tag,photosA.map(p=>p.id));
     // Decode the visible image and download the original from every card, even when every upload had the same camera filename.
     for (const [panel,rows,visit,other,base] of [[aPanel,photosA,a,b!,0],[bPanel,photosB,b!,a,2]] as const) {
       for (const photo of rows) {
@@ -201,6 +204,13 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     try {
       const viewer=await restored.page();await restored.login(viewer,'reception');await viewer.goto(restored.origin+new URL(url).pathname+new URL(url).search);
       await expect(viewer.getByTestId('asset-record')).toContainText(asset.assetNumber!);
+      if(format==='jpeg'){
+        const read=(visitId:string)=>restored.read<PhotoRequestRecord[]>(viewer,'passport','privacy',{action:'list',visitId});
+        const records=await read(a.visitId);expect(records).toHaveLength(1);
+        expect(records[0]!.decisions.map(d=>d.action)).toEqual(['defer','approve']);
+        expect(records[0]!.photos.map(p=>p.id).sort()).toEqual(photosA.map(p=>p.id).sort());
+        expect(await read(b!.visitId)).toEqual([]);
+      }
       for(const [rows,v,base] of [[photosA,a,0],[photosB,b!,2]] as const){
         for(const photo of rows){
           const original=await raw(viewer,v.visitId,photo.id,'original',restored.origin);
