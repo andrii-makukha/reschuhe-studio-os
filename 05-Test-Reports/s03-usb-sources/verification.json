@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-23",
+  "physicalCheck": "deferred by owner; no physical import performed",
+  "nativeSimulation": true,
+  "browsers": {
+    "chromium": {
+      "asset": "AS-000001",
+      "visits": [
+        "RS-2026-C-0001",
+        "RS-2026-C-0002"
+      ],
+      "originalHashes": {
+        "first-before.heic": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb",
+        "first-after.heic": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309",
+        "second-before.heic": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f",
+        "second-after.heic": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+      },
+      "passportScenarios": 4,
+      "twoSourceScenario": 1,
+      "interruptedReadCreatedPhotos": 0
+    },
+    "webkit": {
+      "asset": "AS-000001",
+      "visits": [
+        "RS-2026-C-0001",
+        "RS-2026-C-0002"
+      ],
+      "originalHashes": {
+        "first-before.heic": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb",
+        "first-after.heic": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309",
+        "second-before.heic": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f",
+        "second-after.heic": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+      },
+      "passportScenarios": 4,
+      "twoSourceScenario": 1,
+      "interruptedReadCreatedPhotos": 0
+    }
+  },
+  "unitTests": 347,
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "workspace": "passed"
+}

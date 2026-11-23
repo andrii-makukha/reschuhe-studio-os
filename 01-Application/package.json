@@ -16,6 +16,7 @@
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
+    "test:usb-sources": "node tests/native/run-usb-sources.mjs",
     "test:e2e": "node --conditions=react-server --import tsx scripts/run-browser-tests.ts",
     "storage:init": "node --conditions=react-server --import tsx scripts/initialize-storage.ts",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:workspace && npm run build && npm run test:e2e && npm run test:lifecycle && npm run test:cookies && npm run test:access-lifecycle",

@@ -1,5 +1,6 @@
 import { randomUUID,createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { readFile,writeFile } from 'node:fs/promises';
 import { test,expect,type Locator,type Page } from '@playwright/test';
 import sharp from 'sharp';
@@ -18,7 +19,7 @@ async function image(color:string,orientation=1) {
   return sharp({create:{width:96,height:64,channels:3,background:color}}).withMetadata({orientation}).png().toBuffer();
 }
 const gallery=(page:Page,visitId:string,history=false)=>post(page,'passport','gallery',{visitId,history}).then(r=>data<VisitGallery>(r));
-async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffer,caption:string,format:'jpeg'|'heic') {
+async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffer,caption:string,format:'jpeg'|'heic',phone:1|2) {
   await panel.getByRole('button',{name:m.ppAdd,exact:true}).click();
   const form=panel.locator('form');
   await form.getByLabel(m.ppStage,{exact:true}).selectOption(stage);
@@ -26,9 +27,24 @@ async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffe
   await expect(picker).toHaveAttribute('accept',/image\/\*/);
   await expect(picker).toHaveAttribute('accept',/image\/heic/);
   await expect(form.getByRole('button',{name:m.ppDeviceImport})).toBeVisible();
-  await picker.setInputFiles({name:'IMG_0001.'+(format==='heic'?'HEIC':'jpg'),mimeType:format==='heic'&&stage==='after'?'':('image/'+format),buffer:bytes});
   await form.getByLabel(m.ppCaption,{exact:true}).fill(caption);
-  await form.getByRole('button',{name:m.ppSave,exact:true}).click();
+  if(format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'){
+    const root=process.env.RS_DATA_ROOT;
+    if(!root||!root.split(path.sep).includes('.test-work'))throw Error('USB simulation requires an isolated test dataset');
+    const select=async(disconnect:boolean)=>{
+      await writeFile(path.join(root,'usb-test-selection.json'),JSON.stringify({source:phone,stage,disconnect}));
+      await form.getByRole('button',{name:m.ppDeviceImport}).click();
+    };
+    if(phone===1&&stage==='before'){
+      await select(true);
+      await expect(form.getByRole('alert')).toHaveText(m.ppDeviceUnavailable);
+      await expect(panel.locator('figure')).toHaveCount(0);
+    }
+    await select(false);
+  }else{
+    await picker.setInputFiles({name:'IMG_0001.'+(format==='heic'?'HEIC':'jpg'),mimeType:format==='heic'&&stage==='after'?'':('image/'+format),buffer:bytes});
+    await form.getByRole('button',{name:m.ppSave,exact:true}).click();
+  }
   await expect(form).toHaveCount(0);await expect(panel.getByRole('img',{name:caption,exact:true})).toBeVisible();
 }
 for (const format of ['jpeg','heic'] as const) {
@@ -51,8 +67,8 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const url=desk.url(),aPanel=desk.locator('[data-visit="'+a.visitId+'"]');
     await expect(aPanel.locator('.pp-condition')).toContainText('TEST Kratzer');
     await aPanel.getByRole('button',{name:de.ppOpen}).click();
-    await add(aPanel,de,'before',originals[0]!,'V1 · vor der Pflege',format);
-    await add(aPanel,de,'after',originals[1]!,'V1 · nach der Pflege',format);
+    await add(aPanel,de,'before',originals[0]!,'V1 · vor der Pflege',format,1);
+    await add(aPanel,de,'after',originals[1]!,'V1 · nach der Pflege',format,1);
     const photosA=(await gallery(desk,a.visitId)).photos;
     expect(photosA).toHaveLength(2);
     const old=photosA.find(p=>p.stage==='before')!;
@@ -94,7 +110,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const bPanel=desk.locator('[data-visit="'+b!.visitId+'"]');
     await expect(bPanel.locator('.pp-condition')).toContainText('TEST Neuer Abrieb');
     await bPanel.getByRole('button',{name:ru.ppOpen}).click();await expect(bPanel).toContainText(ru.ppEmpty);
-    await add(bPanel,ru,'before',originals[2]!,'V2 · до работ',format);await add(bPanel,ru,'after',originals[3]!,'V2 · после работ',format);
+    await add(bPanel,ru,'before',originals[2]!,'V2 · до работ',format,2);await add(bPanel,ru,'after',originals[3]!,'V2 · после работ',format,2);
     await aPanel.getByRole('button',{name:ru.ppOpen}).click();await expect(aPanel.getByRole('img',{name:'V1 · vor der Pflege'})).toBeVisible();
     await expect(aPanel.locator('figure')).toHaveCount(2);await expect(bPanel.locator('figure')).toHaveCount(2);
     await expect(bPanel.getByText('V1 · vor der Pflege',{exact:false})).toHaveCount(0);
@@ -165,7 +181,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
       visits:[{RS:a.orderNumber,tag:a.tag,handover:h.code,condition:a.item.conditionNote,phases:photosA.map(i=>i.stage).sort()},
         {RS:b!.orderNumber,tag:b!.tag,condition:b!.item.conditionNote,phases:photosB.map(i=>i.stage).sort()}],
       format,downloads,originalsCheckedAfterRestore:4,displayAndThumbsCheckedAfterRestore:8,mismatchedVisitStatus:409,workerBeforeAssignment:403,
-      assignedWorkerCanView:true,workerOriginal:403,workerAfterHandover:403,technicalAdmin:403,anonymous:401,metadataStripped:true,syntheticImages:true,mobileWidth:390},null,2));
+      assignedWorkerCanView:true,workerOriginal:403,workerAfterHandover:403,technicalAdmin:403,anonymous:401,metadataStripped:true,syntheticImages:true,inputSource:format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'?'native-picker-simulated-two-iphones':'file',mobileWidth:390},null,2));
   }finally{await worker.close();await admin.close();await desk.close();}
 });
 }

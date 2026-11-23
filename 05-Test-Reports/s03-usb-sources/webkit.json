@@ -1,0 +1,66 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "AS": "AS-000001",
+  "visits": [
+    {
+      "RS": "RS-2026-C-0001",
+      "tag": "T-000001-95",
+      "handover": "H-000001",
+      "condition": "TEST Kratzer an der Ferse",
+      "phases": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "RS": "RS-2026-C-0002",
+      "tag": "T-000002-92",
+      "condition": "TEST Neuer Abrieb an der Spitze",
+      "phases": [
+        "after",
+        "before"
+      ]
+    }
+  ],
+  "format": "heic",
+  "downloads": [
+    {
+      "visit": "RS-2026-C-0001",
+      "stage": "after",
+      "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309",
+      "extension": "heic"
+    },
+    {
+      "visit": "RS-2026-C-0001",
+      "stage": "before",
+      "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb",
+      "extension": "heic"
+    },
+    {
+      "visit": "RS-2026-C-0002",
+      "stage": "after",
+      "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2",
+      "extension": "heic"
+    },
+    {
+      "visit": "RS-2026-C-0002",
+      "stage": "before",
+      "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f",
+      "extension": "heic"
+    }
+  ],
+  "originalsCheckedAfterRestore": 4,
+  "displayAndThumbsCheckedAfterRestore": 8,
+  "mismatchedVisitStatus": 409,
+  "workerBeforeAssignment": 403,
+  "assignedWorkerCanView": true,
+  "workerOriginal": 403,
+  "workerAfterHandover": 403,
+  "technicalAdmin": 403,
+  "anonymous": 401,
+  "metadataStripped": true,
+  "syntheticImages": true,
+  "inputSource": "native-picker-simulated-two-iphones",
+  "mobileWidth": 390
+}

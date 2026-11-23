@@ -17,7 +17,7 @@ import { openDatabase } from '../../src/server/database/database-connection';
 import { migrateToTimesheetVersion, migrateToPassportVersion } from '../../src/server/database/application-migrations';
 import { upgradeProcessing } from '../../scripts/upgrade-processing';
 import { seedVersionThreeStorage } from '../support/pricing-storage-fixture';
-import { importDevicePhoto, DeviceImportError } from '../../src/server/passport/usb-import';
+import { importDevicePhoto, DeviceImportError, pickUsbOriginal } from '../../src/server/passport/usb-import';
 import { readPhotoBody } from '../../src/server/passport/upload-body';
 import { preparePhoto } from '../../src/server/passport/photo-image';
 
@@ -158,6 +158,11 @@ it('accepts camera MIME aliases and rejects incomplete, oversized, animated or o
     await expect(upload(bytes)).rejects.toMatchObject({code:'INVALID_PHOTO'});
   }
   expect(list().total).toBe(0);expect(fs.existsSync(photoRoot(s))).toBe(false);
+});
+it('distinguishes an expired native picking window from employee cancellation',async()=>{
+  const active=new AbortController().signal;
+  await expect(pickUsbOriginal('de',active,AbortSignal.timeout(10))).rejects.toMatchObject({code:'DEVICE_TIMEOUT'});
+  await expect(pickUsbOriginal('ru',AbortSignal.abort(),active)).rejects.toMatchObject({code:'DEVICE_CANCELLED'});
 });
 it('takes only the selected USB original, validates the visit before opening the picker, and handles cancellation and competing pickers',async()=>{
   const {s,input,token,list,read}=await setup(),signal=new AbortController().signal;

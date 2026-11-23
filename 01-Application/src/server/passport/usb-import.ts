@@ -9,21 +9,24 @@ import { InvalidPhoto } from './photo-image';
 import { uploadPhoto } from './service';
 
 export class DeviceImportError extends Error {
-  constructor(readonly code: 'DEVICE_BUSY' | 'DEVICE_UNAVAILABLE' | 'DEVICE_CANCELLED') { super(code); }
+  constructor(readonly code: 'DEVICE_BUSY' | 'DEVICE_UNAVAILABLE' | 'DEVICE_CANCELLED' | 'DEVICE_TIMEOUT') { super(code); }
 }
 type Picker = (locale:'de'|'ru',signal:AbortSignal)=>Promise<Buffer>;
 let pickerOpen = false;
-const pickOriginal: Picker = (locale,signal) => new Promise((resolve,reject) => {
+export function pickUsbOriginal(locale:'de'|'ru', signal:AbortSignal, deadline=AbortSignal.timeout(180000)):Promise<Buffer> {
   const program = path.join(process.cwd(),'.native','usb-photo');
-  execFile(program,[locale],{encoding:'buffer',signal,timeout:180000,killSignal:'SIGKILL',maxBuffer:PHOTO_MAX_BYTES},(error,stdout) => {
-    if (!error && stdout.length) resolve(stdout);
-    else if (error?.code === 3 || signal.aborted) reject(new DeviceImportError('DEVICE_CANCELLED'));
-    else reject(new DeviceImportError('DEVICE_UNAVAILABLE'));
+  return new Promise((resolve,reject)=>{
+    execFile(program,[locale],{encoding:'buffer',signal:AbortSignal.any([signal,deadline]),killSignal:'SIGKILL',maxBuffer:PHOTO_MAX_BYTES},(error,stdout)=>{
+      if (signal.aborted || error?.code===3) reject(new DeviceImportError('DEVICE_CANCELLED'));
+      else if (deadline.aborted) reject(new DeviceImportError('DEVICE_TIMEOUT'));
+      else if (error || !stdout.length) reject(new DeviceImportError('DEVICE_UNAVAILABLE'));
+      else resolve(stdout);
+    });
   });
-});
+}
 
 // The source callback runs only after write-scope validation. uploadPhoto rechecks the assignment after selection.
-export function importDevicePhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,pick:Picker=pickOriginal) {
+export function importDevicePhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,pick:Picker=pickUsbOriginal) {
   const {locale,...details} = input;
   if (locale !== 'ru' && locale !== 'de') throw new InvalidPhoto();
   return uploadPhoto(settings,instance,token,details,async() => {

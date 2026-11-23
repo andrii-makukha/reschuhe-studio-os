@@ -10,7 +10,7 @@ mkdirSync(output,{recursive:true,mode:0o700});
 const compiler = '/usr/bin/xcrun';
 const targets = {
   'heic-preview':['Foundation','CoreGraphics','ImageIO','UniformTypeIdentifiers'],
-  'usb-photo':['AppKit','ImageCaptureCore','Quartz'],
+  'usb-photo':['AppKit','ImageCaptureCore'],
 };
 for (const [name, frameworks] of Object.entries(targets)) {
   const source = resolve(app,'native',name+'.m'), binary = resolve(output,name);
