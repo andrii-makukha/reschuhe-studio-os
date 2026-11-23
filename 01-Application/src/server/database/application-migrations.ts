@@ -1,4 +1,5 @@
 import 'server-only';
+import { workReviewSchema } from '../processing/work-review-schema';
 
 import { createHash } from 'node:crypto';
 import Database from 'better-sqlite3';
@@ -23,7 +24,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 18;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 19;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -128,6 +129,7 @@ const migrations = [
   { version: 16, sql: versionSixteenSql, checksum: createHash('sha256').update(versionSixteenSql).digest('hex') },
   { version: 17, sql: versionSeventeenSql, checksum: createHash('sha256').update(versionSeventeenSql).digest('hex') },
   { version: 18, sql: versionEighteenSql, checksum: createHash('sha256').update(versionEighteenSql).digest('hex') },
+  { version: 19, sql: workReviewSchema, checksum: createHash('sha256').update(workReviewSchema).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -206,7 +208,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -322,6 +324,7 @@ export function migrateToCorrectionVersion(settings: DataSettings) { return migr
 export function migrateToTimesheetVersion(settings: DataSettings) { return migrateTo(settings, 13); }
 export function migrateToAmendmentVersion(settings: DataSettings) { return migrateTo(settings, 12); }
 
+export function migrateToCapacityVersion(settings: DataSettings) { return migrateTo(settings, 18); }
 export function migrateToDefectListsVersion(settings: DataSettings) { return migrateTo(settings, 17); }
 export function migrateToSingleInspectionVersion(settings: DataSettings) { return migrateTo(settings, 16); }
 export function migrateToHeicVersion(settings: DataSettings) { return migrateTo(settings, 15); }

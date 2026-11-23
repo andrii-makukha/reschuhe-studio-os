@@ -9,16 +9,17 @@ import { openAccessDatabase, openReadonlyAccessDatabase } from '../database/acce
 import { address, indexed, fail, uuid, keys, type Input } from './lot-request';
 import { agreedServices } from './accepted-scope';
 import { canManage } from './leaves';
+import { assertReviewAllowsWork, recordReviewStop, reviewSteps } from './work-review';
 import { openTreatmentPredicate } from './treatment-schema';
 
 import { shiftHead } from '../shifts/ledger';
 import { stateAfter } from '@/shifts/shift-contract';
 import {qualityHead,pendingRedo} from './quality-state';
 
-type Operation = TreatmentAction | 'work-history';
+type Operation = TreatmentAction | 'stop-review' | 'work-history';
 type EventRow = { attempt:number; version:number; kind:TreatmentAction; occurred_at:number; worker_id:string };
 export function isTreatmentAction(value:unknown): value is Operation {
-  return value==='start'||value==='pause'||value==='resume'||value==='finish'||value==='work-history';
+  return value==='stop-review'||value==='start'||value==='pause'||value==='resume'||value==='finish'||value==='work-history';
 }
 export function runningOnLot(db:Sqlite, root:string, part:number) {
   return one(db,`SELECT 1 FROM treatment_events t WHERE t.root_id=? AND t.part=? AND ${openTreatmentPredicate} LIMIT 1`,root,part);
@@ -58,10 +59,15 @@ function serviceHistory(db:Sqlite,root:string,part:number,lineId:string,before:u
     t.credit_ms creditMs,t.reason,t.quantity,t.attempt FROM treatment_events t
     JOIN employee_accounts a ON a.id=t.actor_id JOIN employee_accounts w ON w.id=t.worker_id
     WHERE t.root_id=? AND t.part=? AND t.line_id=? AND t.version<?`+where+' ORDER BY t.version DESC LIMIT 30',
-    root,part,lineId,before,...(scope?[scope,scope]:[]));
+    root,part,lineId,before,...(scope?[scope,scope]:[])).map(fact=>{
+      if(fact.action!=='pause')return fact;
+      const review=reviewSteps(db,root,part,lineId,fact.version);
+      return review.length?{...fact,review}:fact;
+    });
 }
 export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,op:Operation,clock?:number) {
   const history=op==='work-history';
+  const pausing=op==='pause'||op==='stop-review';
   const connection=history?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
   try {
     const db=connection.sqlite, dataset=connection.environment.datasetId;
@@ -70,7 +76,7 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       const auth=createStaffAccess(settings,{runtimeInstanceId,now:()=>now});
       const actor=auth.authorizeInTransaction(db,dataset,token,history?'processing:read':'processing:work').employeeId;
       keys(input,history?['action','lotId','lineId','before']:
-        ['action','lotId','lineId','commandId','expectedVersion','assignmentVersion',...(op==='pause'?['reason']:[])]);
+        ['action','lotId','lineId','commandId','expectedVersion','assignmentVersion',...(pausing?['reason']:[])]);
       const {root,part,lotId}=address(input.lotId);
       const lineId=input.lineId;
       if(typeof lineId!=='string'||!uuid.test(lineId))return fail('INVALID_INPUT');
@@ -86,8 +92,8 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       const expected=input.expectedVersion, assignment=input.assignmentVersion, cmd=input.commandId;
       if(typeof expected!=='number'||!Number.isSafeInteger(expected)||expected<0||expected>=Number.MAX_SAFE_INTEGER||
         typeof assignment!=='number'||!Number.isSafeInteger(assignment)||assignment<1||typeof cmd!=='string'||!uuid.test(cmd))return fail('INVALID_INPUT');
-      const reason=op==='pause'&&typeof input.reason==='string'?input.reason.trim():null;
-      if(op==='pause'&&(!reason||reason.length>400))return fail('INVALID_INPUT');
+      const reason=pausing&&typeof input.reason==='string'?input.reason.trim():null;
+      if(pausing&&(!reason||reason.length>400))return fail('INVALID_INPUT');
       const fingerprint=createHash('sha256').update(JSON.stringify([op,lotId,lineId,assignment,expected,reason])).digest('hex');
       if(one(db,'SELECT 1 FROM processing_events WHERE actor_id=? AND command_id=? UNION ALL SELECT 1 FROM quality_events WHERE actor_id=? AND command_id=?',actor,cmd,actor,cmd))return fail('CONFLICT');
       const previous=one<{fingerprint:string;version:number;occurred_at:number}>(db,
@@ -98,6 +104,8 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
         if(now<previous.occurred_at||now-previous.occurred_at>=PRICING_REPLAY_MS)return fail('COMMAND_EXPIRED');
         return receipt;
       }
+      if(one(db,"SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?",actor,cmd))return fail('CONFLICT');
+      assertReviewAllowsWork(db,root,part,now);
       const last=one<EventRow>(db,'SELECT attempt,version,kind,occurred_at,worker_id FROM treatment_events WHERE root_id=? AND part=? AND line_id=? ORDER BY version DESC LIMIT 1',root,part,lineId);
       if(assignment!==leaf.version||expected!==(last?.version??0))return fail('NOT_AVAILABLE');
       const opening=op==='start'||op==='resume';
@@ -122,7 +130,8 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       const worker=opening?actor:last!.worker_id;
       run(db,`INSERT INTO treatment_events(root_id,part,assignment_version,line_id,version,attempt,kind,actor_id,worker_id,
         occurred_at,credit_ms,quantity,reason,command_id,fingerprint) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-        root,part,assignment,lineId,expected+1,redo?last!.attempt+1:(last?.attempt??1),op,actor,worker,now,opening?0:now-last!.occurred_at,qty,reason,cmd,fingerprint);
+        root,part,assignment,lineId,expected+1,redo?last!.attempt+1:(last?.attempt??1),pausing?'pause':op,actor,worker,now,opening?0:now-last!.occurred_at,qty,reason,cmd,fingerprint);
+      if(op==='stop-review')recordReviewStop(db,root,part,lineId,expected+1,actor,now,reason!,cmd,fingerprint);
       return receipt;
     });
     return history?transaction.deferred():transaction.immediate();

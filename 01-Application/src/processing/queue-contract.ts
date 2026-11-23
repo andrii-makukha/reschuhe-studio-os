@@ -1,6 +1,6 @@
 export const queueDueFilters = ['all', 'overdue', 'today', 'later', 'undated'] as const;
 export type QueueDue = typeof queueDueFilters[number];
-export type QueueState = 'all' | 'waiting' | 'assigned';
+export type QueueState = 'all' | 'waiting' | 'assigned' | 'review-stop';
 export type QueueScope = 'all' | 'mine' | 'available';
 export type QueueQuery = { query: string; scope:QueueScope; due: QueueDue; state: QueueState; offset: number; limit: number };
 export const initialQueueQuery: QueueQuery = { query: '', scope:'all', due: 'all', state: 'all', offset: 0, limit: 12 };
@@ -16,6 +16,7 @@ export interface QueueLot {
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
   observations: string | null; dueDate: string | null; unit: 'pair' | 'piece'; quantity: number;
   tag:string; shelf:string|null; reassignmentRequired?: true;
+  review?: WorkReview;
   quality: QualityStatus; services: QueueService[]; treatments: Record<string,TreatmentStatus>;
 }
 export type QualityAction = 'qc-submit'|'qc-pass'|'qc-return';
@@ -43,15 +44,20 @@ export type ResponsibilityEvent = {version:number; action:LotAction; at:number; 
 
 export type TreatmentAction = 'start' | 'pause' | 'resume' | 'finish';
 export type TreatmentCommand = {
-  action:TreatmentAction; lotId:string; lineId:string; assignmentVersion:number;
+  action:TreatmentAction | 'stop-review'; lotId:string; lineId:string; assignmentVersion:number;
   expectedVersion:number; commandId:string; reason?:string;
 };
-export type ProcessingCommand = LotCommand | TreatmentCommand | QualityCommand;
+export type WorkReviewDecision = 'await-client' | 'release';
+export interface WorkReviewStep { kind:'stopped'|WorkReviewDecision; note:string; actor:string; at:number }
+export interface WorkReview { id:number; lineId:string; kind:WorkReviewStep['kind']; requestedByMe:boolean; steps:WorkReviewStep[] }
+export type ReviewCommand = {action:'decide-stop'; lotId:string; reviewId:number; decision:WorkReviewDecision; note:string; commandId:string};
+export type ProcessingCommand = LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
   state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];
 }
 export interface TreatmentFact {
   version:number; action:TreatmentAction; at:number; actor:string; performer:string;
+  review?:WorkReviewStep[];
   creditMs:number; reason:string|null; quantity:number; attempt:number;
 }

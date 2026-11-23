@@ -1,0 +1,21 @@
+{
+  "engine": "webkit",
+  "order": "RS-2026-C-0001",
+  "asset": "AS-000001",
+  "creditedMs": 2671,
+  "waitingMs": 25552,
+  "elapsedMs": 28223,
+  "decisions": [
+    "stopped",
+    "await-client",
+    "release",
+    "stopped",
+    "release"
+  ],
+  "blockedActions": [
+    "resume",
+    "finish",
+    "start-other-service"
+  ],
+  "workerDecisionStatus": 403
+}

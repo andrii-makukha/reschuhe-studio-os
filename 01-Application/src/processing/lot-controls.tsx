@@ -43,7 +43,7 @@ export function LotControls({lot}:{lot:QueueLot}){
  const {messages:m}=useLocalization(),{hasPermission}=useStaffAccess(),{send,feedback,clear}=useResponsibility();
  // Freeze the displayed lot version when opening a form. Polling must not silently retarget consent.
  const [editor,setEditor]=useState<{mode:Mode;lot:QueueLot}|null>(null);
- const locked=feedback==='pending'||feedback==='unknown';
+ const locked=(!!lot.review&&lot.review.kind!=='release')||feedback==='pending'||feedback==='unknown';
  const running=Object.values(lot.treatments).some(work=>work.state==='running');
  const open=(mode:Mode)=>{clear();setEditor({mode,lot});};
  const label:Partial<Record<LotAction,string>>={claim:m.qClaim,assign:m.qAssign,transfer:m.qTransfer,split:m.qSplit};

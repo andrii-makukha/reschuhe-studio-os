@@ -30,6 +30,7 @@
     "heic:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-heic.ts",
     "inspections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-inspections.ts",
     "defects:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-defect-lists.ts",
+    "reviews:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-work-reviews.ts",
     "capacity:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-express-capacity.ts",
     "passports:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-passports.ts",
     "timesheets:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-timesheets.ts",

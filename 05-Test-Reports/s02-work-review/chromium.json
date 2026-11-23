@@ -1,0 +1,21 @@
+{
+  "engine": "chromium",
+  "order": "RS-2026-C-0001",
+  "asset": "AS-000001",
+  "creditedMs": 2537,
+  "waitingMs": 25384,
+  "elapsedMs": 27921,
+  "decisions": [
+    "stopped",
+    "await-client",
+    "release",
+    "stopped",
+    "release"
+  ],
+  "blockedActions": [
+    "resume",
+    "finish",
+    "start-other-service"
+  ],
+  "workerDecisionStatus": 403
+}

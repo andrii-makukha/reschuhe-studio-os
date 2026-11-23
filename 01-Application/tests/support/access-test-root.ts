@@ -4,10 +4,10 @@ import { getDataSettings } from '../../src/server/config/data-settings';
 import { assertPrivateAccessDirectory, initializeAccessEnvironment } from '../../src/server/config/data-environment';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
 import { migrateStaffAccess } from '../../src/server/database/access-migrations';
-import { migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
+import { migrateToCapacityVersion, migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
 
 /** Synthetic fixtures are physically separated from the default development dataset. */
-export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 } = {}) {
+export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 } = {}) {
   const applicationRoot = fs.realpathSync.native(process.cwd());
   const testParent = path.join(path.dirname(applicationRoot), '.test-work');
   try { fs.mkdirSync(testParent, { mode: 0o700 }); }
@@ -38,6 +38,7 @@ export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion
       else if (options.schemaVersion === 15) migrateToHeicVersion(settings);
       else if (options.schemaVersion === 16) migrateToSingleInspectionVersion(settings);
       else if (options.schemaVersion === 17) migrateToDefectListsVersion(settings);
+      else if (options.schemaVersion === 18) migrateToCapacityVersion(settings);
       else migrateStaffAccess(settings);
     }
     return { settings, root, cleanup: () => fs.rmSync(root, { recursive: true, force: true }) };

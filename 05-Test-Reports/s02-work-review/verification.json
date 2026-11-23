@@ -1,0 +1,357 @@
+{
+  "date": "2026-11-23",
+  "localMac": true,
+  "syntheticTestOrders": true,
+  "units": 346,
+  "scopedBrowserChecks": {
+    "chromium": {
+      "work-review": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "treatment": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "quality": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      }
+    },
+    "webkit": {
+      "work-review": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "treatment": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "quality": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      }
+    }
+  },
+  "localDatabaseUpgrade": {
+    "schemaBefore": 18,
+    "schemaAfter": 19,
+    "result": "created",
+    "restoredBackup": true,
+    "preservedTables": 57,
+    "previousRowsPreserved": true,
+    "integrity": "ok",
+    "foreignKeyViolations": 0
+  },
+  "fullBrowserChecks": {
+    "chromium": {
+      "work-review": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "express-capacity": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "intake-s02": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "shared-mac": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "foundation": {
+        "expected": 19,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "customers": {
+        "expected": 25,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "passports": {
+        "expected": 4,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "orders": {
+        "expected": 8,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "order-ui": {
+        "expected": 13,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pricing-http": {
+        "expected": 10,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pricing-ui": {
+        "expected": 19,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "processing": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "responsibility": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "treatment": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pickup": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "timesheets": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "amendments": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "corrections": {
+        "expected": 4,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "shifts": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "aftercare": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "quality": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "atelier": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "branding": {
+        "expected": 8,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "access": {
+        "expected": 22,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      }
+    },
+    "webkit": {
+      "work-review": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "express-capacity": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "intake-s02": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "shared-mac": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "foundation": {
+        "expected": 19,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "customers": {
+        "expected": 25,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "passports": {
+        "expected": 4,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "orders": {
+        "expected": 8,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "order-ui": {
+        "expected": 13,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pricing-http": {
+        "expected": 10,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pricing-ui": {
+        "expected": 19,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "processing": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "responsibility": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "treatment": {
+        "expected": 1,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "pickup": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "timesheets": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "amendments": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "corrections": {
+        "expected": 4,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "shifts": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "aftercare": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "quality": {
+        "expected": 2,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "atelier": {
+        "expected": 3,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "branding": {
+        "expected": 8,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      },
+      "access": {
+        "expected": 22,
+        "unexpected": 0,
+        "skipped": 0,
+        "flaky": 0
+      }
+    }
+  },
+  "fullBrowserTotals": {
+    "chromium": 160,
+    "webkit": 160
+  },
+  "fullVerification": "passed"
+}

@@ -4,6 +4,7 @@ import { studioTimeZone } from '@/localization/formatting';
 import { agreedWork, lotColumns, type LotRow } from './accepted-scope';
 import { leafSource, leafId, quantity, canManage, eligible } from './leaves';
 import { qualityState } from './quality-state';
+import { readWorkReview } from './work-review';
 import { workOnLot } from './treatment';
 import { createStaffAccess } from '../staff-access/staff-access-service';
 import { openReadonlyAccessDatabase } from '../database/access-database';
@@ -19,7 +20,7 @@ export function parseQueueQuery(input: Record<string, unknown>): QueueQuery {
   if (Object.keys(input).some(k => !Object.hasOwn(initialQueueQuery, k))) invalid();
   const value = { ...initialQueueQuery, ...input } as QueueQuery;
   if (typeof value.query !== 'string' || value.query.length > 32 || !/^[a-zA-Z0-9 -]*$/.test(value.query) ||
-      !queueDueFilters.includes(value.due) || !['all', 'waiting','assigned'].includes(value.state) || !['all','mine','available'].includes(value.scope) ||
+      !queueDueFilters.includes(value.due) || !['all', 'waiting','assigned','review-stop'].includes(value.state) || !['all','mine','available'].includes(value.scope) ||
       !Number.isSafeInteger(value.offset) || value.offset < 0 ||
       !Number.isSafeInteger(value.limit) || value.limit < 1 || value.limit > 30) invalid();
   return { ...value, query: value.query.trim().toUpperCase() };
@@ -44,6 +45,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       if (!management) { clauses.push('(e.to_id IS NULL OR e.to_id=?)'); args.push(actor.employeeId); }
       if (filter.scope==='mine') { clauses.push('e.to_id=?'); args.push(actor.employeeId); }
       if (filter.scope==='available' || filter.state==='waiting') clauses.push('e.to_id IS NULL');
+      if (filter.state==='review-stop') clauses.push("(SELECT kind FROM work_reviews WHERE root_id=w.id AND part=slot.part ORDER BY id DESC LIMIT 1) IN ('stopped','await-client')");
       if (filter.state==='assigned') clauses.push('e.to_id IS NOT NULL');
       const source = leafSource + (clauses.length ? ' AND ' + clauses.join(' AND ') : '');
       const total = one<{n:number}>(db, 'SELECT COUNT(*) n' + source, ...args)!.n;
@@ -62,7 +64,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
         const quality=qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status;
         const transferable=quality.stage==='working'||quality.stage==='rework';
         const needsOwner=management&&transferable&&row.ownerId&&!one(db,'SELECT 1'+eligible+' AND a.id=?',row.ownerId);
-        return { ...(express?{express:true as const,...(management?{expressPrice:express}:{})}:{}), tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        return { review:readWorkReview(db,row.id,row.part,actor.employeeId), ...(express?{express:true as const,...(management?{expressPrice:express}:{})}:{}), tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
           unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.promisedDay, services:scope };
       });

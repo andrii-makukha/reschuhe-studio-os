@@ -223,8 +223,11 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     expect(typed).toMatchObject({schemaBefore:16,schemaAfter:17,previousRowsPreserved:true,restoredBackup:true,preservedTables:53});
     expect(await upgradeProcessing(old.settings,'test',16)).toMatchObject({result:'existing',schemaAfter:17});
     expect(await upgradeProcessing(old.settings,'test',17)).toMatchObject({schemaAfter:18,preservedTables:54,previousRowsPreserved:true,restoredBackup:true});
+    expect(await upgradeProcessing(old.settings,'test',18)).toMatchObject({schemaAfter:19,preservedTables:57,previousRowsPreserved:true,restoredBackup:true});
+    expect(await upgradeProcessing(old.settings,'test',18)).toMatchObject({schemaAfter:19,result:'existing'});
     const upgraded=openAccessDatabase(old.settings);
     try {
+      expect(upgraded.sqlite.prepare('SELECT count(*) n FROM work_reviews').get()).toEqual({n:0});
       expect(upgraded.sqlite.prepare('SELECT count(*) n FROM visit_defects').get()).toEqual({n:0});
       expect(upgraded.sqlite.prepare('SELECT defect_zone,defect_side FROM order_items WHERE id=?').get(source.draftItemId))
         .toEqual({defect_zone:'toe',defect_side:'left'});

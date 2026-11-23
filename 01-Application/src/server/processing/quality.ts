@@ -8,6 +8,7 @@ import {openAccessDatabase,openReadonlyAccessDatabase} from '../database/access-
 import {createStaffAccess} from '../staff-access/staff-access-service';
 import {address,indexed,fail,keys,uuid,type Input} from './lot-request';
 import {agreedServices} from './accepted-scope';
+import {reviewPending} from './work-review';
 import {qualityState} from './quality-state';
 
 const note=(v:unknown)=>typeof v==='string'&&v.trim()&&v.trim().length<=400?v.trim():fail('INVALID_INPUT');
@@ -49,6 +50,8 @@ export function qualityAction(settings:DataSettings,runtimeInstanceId:string,tok
     if(now<old.at||now-old.at>=PRICING_REPLAY_MS)return fail('COMMAND_EXPIRED');
     return receipt;
    }
+   if(one(db,'SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+   if(reviewPending(db,root,part))return fail('REVIEW_REQUIRED');
    const scope=agreedServices(db,leaf.orderId).get(leaf.itemId)??fail('NOT_AVAILABLE');
    const {status,results,at}=qualityState(db,root,part,scope,actor);
    if(assignment!==leaf.version||key!==status.scopeKey||expected!==status.version)return fail('CONFLICT');

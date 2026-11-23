@@ -10,6 +10,7 @@ import { agreedServices, orderProcessingSummary } from './accepted-scope';
 import { keys, uuid, address, indexed, fail, type Input } from './lot-request';
 import { treatmentAction, isTreatmentAction, runningOnLot } from './treatment';
 import { qualityAction } from './quality';
+import { decideWorkReview, reviewPending } from './work-review';
 import { qualityHead } from './quality-state';
 import { isAftercareAction } from '@/pickup/aftercare-contract';
 import { aftercareAction } from '../pickup/aftercare-service';
@@ -19,6 +20,7 @@ import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(op==='decide-stop')return decideWorkReview(settings,runtimeInstanceId,token,input,clock);
  if(isAftercareAction(op))return aftercareAction(settings,runtimeInstanceId,token,input,op,clock);
  if(isPickupAction(op))return pickupAction(settings,runtimeInstanceId,token,input,op,clock);
  if(op==='qc-history'||op==='qc-submit'||op==='qc-pass'||op==='qc-return')return qualityAction(settings,runtimeInstanceId,token,input,op,clock);
@@ -84,6 +86,8 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    agreedServices(db,leaf.orderId);
    const qc=qualityHead(db,root,part);
    if(op==='transfer' && qc && (qc.kind!=='qc-return'||now<qc.occurred_at))return fail('CONFLICT');
+   if(one(db,'SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+   if(reviewPending(db,root,part))return fail('REVIEW_REQUIRED');
    if(op==='transfer' && runningOnLot(db,root,part))return fail('PAUSE_REQUIRED');
    if(op==='split'){
     if(part!==0||leaf.mode!=='group'||leaf.owner||leaf.version!==0||Number(first)+Number(second)!==leaf.quantity)return fail('SPLIT_NOT_ALLOWED');

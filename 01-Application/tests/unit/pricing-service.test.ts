@@ -308,6 +308,45 @@ it('07.3 two agreed services on one physical lot cannot run together; the saved 
  expect(orders.getOrder(token,{id:visit.order.id}).processing?.work).toEqual({required:2,finished:1,paused:0,running:1});
 });
 
+it('F49: independent supervisor decisions race once, retries keep the same result and a clock rollback cannot credit waiting',async()=>{
+ const {processingAction}=await import('../../src/server/processing/responsibility');
+ const {readProcessingQueue}=await import('../../src/server/processing/queue');
+ const {concurrentProcessing}=await import('../support/processing-race');
+ const senior=await employee('review-supervisor',['Management']);
+ const other=await employee('review-other',['Management']);
+ startShift();
+ const {order}=ready();
+ pricing.acceptPricing(token,acceptInput(order.id));
+ const current=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
+ const lot=current();
+ const act=(session:string,body:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,session,body,time);
+ act(token,{action:'claim',lotId:lot.id,commandId:id(),expectedVersion:0});
+ const line={lotId:lot.id,lineId:lot.services[0]!.lineId,assignmentVersion:1};
+ act(token,{...line,action:'start',expectedVersion:0,commandId:id()});
+ time+=12000;
+ const stop={...line,action:'stop-review',expectedVersion:1,reason:'Material reaction',commandId:id()};
+ expect(act(token,stop)).toEqual(act(token,stop));
+ const review=current().review!;
+ const decision={action:'decide-stop',lotId:lot.id,reviewId:review.id,decision:'release',note:'Use a dry brush',commandId:id()} as const;
+ expect(()=>act(token,decision)).toThrow('SELF_REVIEW');
+ const resume={...line,action:'resume',expectedVersion:2,commandId:id()};
+ expect(()=>act(token,resume)).toThrow('REVIEW_REQUIRED');
+ time+=240000;
+ const contenders=[{token:senior.session.token,input:decision},{token:other.session.token,input:{...decision,commandId:id()}}];
+ const results=await concurrentProcessing(fixture.settings,runtimeInstanceId,time,contenders);
+ expect(results.filter(r=>r.ok)).toHaveLength(1);
+ const winner=contenders[results.findIndex(r=>r.ok)]!;
+ expect(act(winner.token,winner.input)).toMatchObject({reviewId:review.id,decision:'release'});
+ expect(current().review!.steps).toHaveLength(2);
+ time-=1;
+ expect(()=>act(token,resume)).toThrow('CLOCK_CONFLICT');
+ time+=1;
+ act(token,resume);
+ time+=5000;
+ act(token,{...line,action:'finish',expectedVersion:3,commandId:id()});
+ expect(current().treatments[line.lineId]!.workers[0]!.closedMs).toBe(17000);
+},20000);
+
 it('07.4 freezes actual contributors after transfer, requires explicit self-review, commits one decision on competing screens',async()=>{
  const {processingAction}=await import('../../src/server/processing/responsibility');
  const {readProcessingQueue}=await import('../../src/server/processing/queue');

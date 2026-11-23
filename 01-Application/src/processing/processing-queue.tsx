@@ -10,6 +10,7 @@ import { MotionRegion } from '@/motion/motion-region';
 import { initialQueueQuery, queueDueFilters, type QueueLot, type QueueQuery } from './queue-contract';
 import { useQueue } from './use-queue';
 import {useResponsibility} from './responsibility-provider';
+import { WorkReviewCard } from './work-review-card';
 import { TreatmentCard } from './treatment-card';
 import {QualityCard} from './quality-card';
 import {LotControls} from './lot-controls';
@@ -30,6 +31,7 @@ function Lot({ lot, today, observedAt }: { lot: QueueLot; today: string; observe
     <p className="queue-term"><span>{m.queueDue}</span>{' '}{lot.dueDate ? <time dateTime={lot.dueDate}>{formatDate(new Date(lot.dueDate+'T12:00:00Z'),locale)}</time> : m.queueUndated}
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
     {lot.reassignmentRequired&&<p className="inline-notice" role="status">{m.qReassignment}</p>}
+    {lot.review&&<WorkReviewCard key={lot.review.id} lotId={lot.id} review={lot.review} service={lot.services.find(s=>s.lineId===lot.review?.lineId)?.[locale==='ru'?'nameRu':'nameDe']??''}/>}
     <QualityCard lot={lot}/>
     <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
       <TreatmentCard lot={lot} service={service} observedAt={observedAt}/>
@@ -49,7 +51,7 @@ export function ProcessingQueue() {
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
+  const feedbackText={reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
@@ -62,7 +64,7 @@ export function ProcessingQueue() {
       <form className="table-toolbar"  onSubmit={e => { e.preventDefault(); setFilter({...filter,query:search.trim(),offset:0}); }}>
         <FormField label={m.queueSearch}>{id=><TextInput id={id} type="search" maxLength={32} pattern="[A-Za-z0-9 \-]*" title={m.queueSearch} placeholder="RS-… / AS-…" value={search} onChange={e=>updateView({search:e.target.value})}/>}</FormField>
         <FormField label={m.queueDue}>{id=><Select id={id} value={filter.due} onChange={e=>setFilter({...filter,due:e.target.value as QueueQuery['due'],offset:0})}>{queueDueFilters.map(d=><option value={d} key={d}>{labels[d]}</option>)}</Select>}</FormField>
-        <FormField label={m.workflow}>{id=><Select id={id} value={filter.state} onChange={e=>setFilter({...filter,state:e.target.value as QueueQuery['state'],offset:0})}><option value="all">{m.filterAll}</option><option value="waiting">{m.queueWaiting}</option><option value="assigned">{m.queueAssigned}</option></Select>}</FormField>
+        <FormField label={m.workflow}>{id=><Select id={id} value={filter.state} onChange={e=>setFilter({...filter,state:e.target.value as QueueQuery['state'],offset:0})}><option value="all">{m.filterAll}</option><option value="waiting">{m.queueWaiting}</option><option value="assigned">{m.queueAssigned}</option><option value="review-stop">{m.reviewFilter}</option></Select>}</FormField>
         <Button type="submit" variant="secondary">{m.queueFind}</Button>
       </form>
       {!page ? <StatePanel kind={error ? 'error':'loading'} title={error ? m.queueError : m.stateLoading} description={error ? m.queueTry : m.queueLoading} action={error && <Button onClick={reload}>{m.retry}</Button>}/> :
