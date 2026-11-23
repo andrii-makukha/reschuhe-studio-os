@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReSchuhe Studio · Проверка карточек на iPhone</title>
+<style>
+:root{color-scheme:light;font:16px system-ui,sans-serif;background:#f7f9f7;color:#171c1a}body{margin:0;min-height:100svh;display:grid;place-items:center}main{max-width:34rem;padding:2rem}small{color:#357a66}h1{font-size:1.6rem}img{display:block;width:min(17rem,72vw);height:auto;image-rendering:pixelated;margin:1.5rem auto}button{font:inherit;border:0;background:#064e3b;color:white;padding:.65rem 1rem;border-radius:.6rem}button:disabled{opacity:.35}nav{display:flex;align-items:center;justify-content:space-between;gap:1rem}p{line-height:1.5}
+</style><main><small>ReSchuhe Studio · Учебная проверка</small><h1>Карточка визита на iPhone</h1><p>Откройте команду ReSchuhe Studio на iPhone и наведите камеру на QR. Сверьте три строки на телефоне.</p><img id="qr" alt="QR выбранной учебной карточки"><p id="status" aria-live="polite"></p><nav><button id="back">Назад</button><span id="count"></span><button id="next">Далее</button></nav></main>
+<script>
+const cards=[
+ ['first-before-card.png','AS-000001 · RS-2026-C-0001 · Vorher (до работ)'],
+ ['first-after-card.png','AS-000001 · RS-2026-C-0001 · Nachher (после работ)'],
+ ['second-before-card.png','AS-000001 · RS-2026-C-0002 · До работ'],
+ ['second-after-card.png','AS-000001 · RS-2026-C-0002 · После работ']
+];
+let position=0;
+const el=id=>document.getElementById(id);
+function show(){el('qr').src=cards[position][0];el('status').textContent=cards[position][1];el('count').textContent=(position+1)+' / '+cards.length;el('back').disabled=position===0;el('next').disabled=position===cards.length-1}
+el('back').onclick=()=>{position--;show()};el('next').onclick=()=>{position++;show()};show();
+</script></html>

@@ -22,7 +22,7 @@ try {
   }
   run('/bin/cp', ['-cR', path.join(app, 'node_modules'), path.join(copy, 'node_modules')]);
   run('npm', ['run', 'build']);
-  const target = capture ? ['-framework','CoreGraphics','-framework','ImageIO','-framework','UniformTypeIdentifiers',
+  const target = capture ? ['-framework','CoreImage','-framework','CoreGraphics','-framework','ImageIO','-framework','UniformTypeIdentifiers',
     'tests/native/visit-camera-simulation.m','-o','.native/ReSchuhe Studio Camera.app/Contents/MacOS/visit-camera'] :
     ['-framework','ImageCaptureCore','tests/native/usb-picker-simulation.m','-o','.native/usb-photo'];
   run('/usr/bin/xcrun', ['clang', '-fobjc-arc', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',

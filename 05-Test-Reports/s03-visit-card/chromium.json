@@ -1,0 +1,66 @@
+{
+  "engine": "chromium",
+  "version": "159.0.8154.6",
+  "AS": "AS-000001",
+  "visits": [
+    {
+      "RS": "RS-2026-C-0001",
+      "tag": "T-000001-95",
+      "handover": "H-000001",
+      "condition": "TEST Kratzer an der Ferse",
+      "phases": [
+        "after",
+        "before"
+      ]
+    },
+    {
+      "RS": "RS-2026-C-0002",
+      "tag": "T-000002-92",
+      "condition": "TEST Neuer Abrieb an der Spitze",
+      "phases": [
+        "after",
+        "before"
+      ]
+    }
+  ],
+  "format": "jpeg",
+  "downloads": [
+    {
+      "visit": "RS-2026-C-0001",
+      "stage": "after",
+      "sha256": "4deb46f2e16b91fe92889781242921b60cbab66491cdbd29ed961fd4bf08343d",
+      "extension": "jpg"
+    },
+    {
+      "visit": "RS-2026-C-0001",
+      "stage": "before",
+      "sha256": "baa94ec9d1dc5a9c9472d2cd76f917e23320cfb05ff3caa1975dbb30815a1eef",
+      "extension": "jpg"
+    },
+    {
+      "visit": "RS-2026-C-0002",
+      "stage": "after",
+      "sha256": "15001a7e20061dbb998dd298302c0e32456391057cfbd4db684b5cabc827e133",
+      "extension": "jpg"
+    },
+    {
+      "visit": "RS-2026-C-0002",
+      "stage": "before",
+      "sha256": "96c7cb418cae096100f68a24faa6b240ad85364f3fa02c151b859185557b3349",
+      "extension": "jpg"
+    }
+  ],
+  "originalsCheckedAfterRestore": 4,
+  "displayAndThumbsCheckedAfterRestore": 8,
+  "mismatchedVisitStatus": 409,
+  "workerBeforeAssignment": 403,
+  "assignedWorkerCanView": true,
+  "workerOriginal": 403,
+  "workerAfterHandover": 403,
+  "technicalAdmin": 403,
+  "anonymous": 401,
+  "metadataStripped": true,
+  "syntheticImages": true,
+  "inputSource": "direct-capture-two-simulated-iphones",
+  "mobileWidth": 390
+}

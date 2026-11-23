@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #import <ImageIO/ImageIO.h>
+#import <CoreImage/CoreImage.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 static const NSUInteger maxBytes = 20 * 1024 * 1024;
@@ -7,21 +8,46 @@ static NSArray<NSString *> *originalTypes(void) {
     return @[@"public.heic", @"public.heif", @"public.jpeg", @"public.png"];
 }
 
+// The phone reads a local text card optically. No account, address, token or URL travels in the QR.
+static NSImage *visitCardImage(NSString *context, BOOL russian) {
+    NSArray<NSString *> *parts = [context componentsSeparatedByString:@" · "];
+    if (parts.count != 3) return nil;
+    NSString *card = [NSString stringWithFormat:russian
+        ? @"ReSchuhe Studio\n\nПара: %@\nЗаказ: %@\nЭтап: %@"
+        : @"ReSchuhe Studio\n\nPaar: %@\nAuftrag: %@\nPhase: %@", parts[0],parts[1],parts[2]];
+    CIFilter *qr = [CIFilter filterWithName:@"CIQRCodeGenerator"];
+    [qr setValue:[card dataUsingEncoding:NSUTF8StringEncoding] forKey:@"inputMessage"];
+    [qr setValue:@"M" forKey:@"inputCorrectionLevel"];
+    CIImage *symbol = qr.outputImage;
+    if (!symbol) return nil;
+    // Four white modules on every side. Integer scaling keeps edges crisp on the Mac display.
+    CGRect bounds = CGRectInset(symbol.extent,-4,-4);
+    CIImage *white = [[CIImage imageWithColor:CIColor.whiteColor] imageByCroppingToRect:bounds];
+    CIImage *image = [[symbol imageByCompositingOverImage:white] imageByApplyingTransform:CGAffineTransformMakeScale(4,4)];
+    CGImageRef rendered = [[CIContext contextWithOptions:nil] createCGImage:image fromRect:image.extent];
+    if (!rendered) return nil;
+    NSImage *result = [[NSImage alloc] initWithCGImage:rendered size:image.extent.size];
+    CGImageRelease(rendered);
+    return result;
+}
+
 // Receive only a service delivery to this window. Never poll the system clipboard.
 @interface CaptureView : NSView <NSServicesMenuRequestor>
 @property BOOL delivered;
+@property BOOL cardConfirmed;
 @end
 
 @implementation CaptureView
 - (BOOL)acceptsFirstResponder { return YES; }
 
 - (id)validRequestorForSendType:(NSPasteboardType)send returnType:(NSPasteboardType)type {
+    if (!self.cardConfirmed) return nil;
     if (!self.delivered && !send && ([originalTypes() containsObject:type] || [type isEqual:NSPasteboardTypeTIFF])) return self;
     return [super validRequestorForSendType:send returnType:type];
 }
 
 - (BOOL)readSelectionFromPasteboard:(NSPasteboard *)board {
-    if (self.delivered || [board.name isEqual:NSPasteboardNameGeneral]) return NO;
+    if (!self.cardConfirmed || self.delivered || [board.name isEqual:NSPasteboardNameGeneral]) return NO;
     NSString *type = [board availableTypeFromArray:originalTypes()];
     NSData *bytes = type ? [board dataForType:type] : nil;
     // Some macOS versions hand over a TIFF representation. Encode that single frame in memory.
@@ -72,26 +98,37 @@ static NSArray<NSString *> *originalTypes(void) {
     NSApp.mainMenu = bar;
 }
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
-    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,540,225)
+    self.window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,640,335)
         styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskClosable backing:NSBackingStoreBuffered defer:NO];
     self.window.title = self.russian ? @"ReSchuhe Studio · Съёмка на iPhone" : @"ReSchuhe Studio · Aufnahme am iPhone";
     self.window.delegate = self;
-    self.window.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace;
-    self.receiver = [[CaptureView alloc] initWithFrame:NSMakeRect(0,0,540,225)];
+    // The browser can occupy a full-screen Space while this helper launches in another one.
+    self.window.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+    self.window.level = NSFloatingWindowLevel;
+    self.receiver = [[CaptureView alloc] initWithFrame:NSMakeRect(0,0,640,335)];
     self.window.contentView = self.receiver;
     NSTextField *title = [NSTextField labelWithString:self.context];
-    title.frame = NSMakeRect(22,169,496,34);
+    title.frame = NSMakeRect(22,279,596,34);
     title.font = [NSFont boldSystemFontOfSize:18];
     [self.receiver addSubview:title];
-    NSString *hint = self.russian ? @"Выберите «Снять фото» у нужного iPhone. На телефоне нажмите затвор и подтвердите «Использовать фото»." : @"Beim gewünschten iPhone „Foto aufnehmen“ wählen. Auf dem iPhone auslösen und „Foto benutzen“ bestätigen.";
+    NSImageView *card = [[NSImageView alloc] initWithFrame:NSMakeRect(18,50,220,220)];
+    card.image = visitCardImage(self.context,self.russian);
+    if (!card.image) exit(4);
+    card.imageScaling = NSImageScaleNone;
+    card.toolTip = self.context;
+    [self.receiver addSubview:card];
+    NSString *hint = self.russian
+        ? @"Откройте команду ReSchuhe Studio на iPhone и наведите камеру на QR. Сверьте пару, заказ и этап на телефоне. Закройте карточку, затем выберите этот же iPhone для съёмки."
+        : @"Auf dem iPhone den Kurzbefehl ReSchuhe Studio öffnen und den QR-Code scannen. Paar, Auftrag und Phase am iPhone prüfen. Karte schließen und dasselbe iPhone für die Aufnahme auswählen.";
     NSTextField *instructions = [NSTextField wrappingLabelWithString:hint];
-    instructions.frame = NSMakeRect(22,83,496,80);
+    instructions.frame = NSMakeRect(255,84,357,162);
+    instructions.font = [NSFont systemFontOfSize:16];
     [self.receiver addSubview:instructions];
-    NSButton *choose = [NSButton buttonWithTitle:self.russian ? @"Выбрать iPhone…" : @"iPhone auswählen …" target:self action:@selector(choose:)];
-    choose.frame = NSMakeRect(18,24,236,40);
+    NSButton *choose = [NSButton buttonWithTitle:self.russian ? @"Карточка сверена · выбрать iPhone…" : @"Karte geprüft · iPhone auswählen …" target:self action:@selector(choose:)];
+    choose.frame = NSMakeRect(16,11,330,37);
     [self.receiver addSubview:choose];
     NSButton *cancel = [NSButton buttonWithTitle:self.russian ? @"Отмена" : @"Abbrechen" target:self action:@selector(cancel:)];
-    cancel.frame = NSMakeRect(387,24,132,40);
+    cancel.frame = NSMakeRect(488,11,132,37);
     cancel.keyEquivalent = @"\033";
     [self.receiver addSubview:cancel];
     [self.window center];
@@ -101,6 +138,7 @@ static NSArray<NSString *> *originalTypes(void) {
     [self.window orderFrontRegardless];
 }
 - (void)choose:(NSButton *)button {
+    self.receiver.cardConfirmed = YES;
     [self.window makeFirstResponder:self.receiver];
     NSMenu *menu = [NSMenu new];
     [NSMenu popUpContextMenu:menu withEvent:NSApp.currentEvent forView:self.receiver];

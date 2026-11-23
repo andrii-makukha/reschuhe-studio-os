@@ -1,7 +1,7 @@
 import { randomUUID,createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { readFile,writeFile } from 'node:fs/promises';
+import { copyFile,readFile,writeFile } from 'node:fs/promises';
 import { test,expect,type Locator,type Page } from '@playwright/test';
 import sharp from 'sharp';
 import { accessOrigin,signIn,sessionState } from '../support/access-browser';
@@ -33,8 +33,10 @@ async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffe
   if(directCapture){
     const root=process.env.RS_DATA_ROOT;
     if(!root?.split(path.sep).includes('.test-work'))throw Error('Camera simulation requires an isolated dataset');
-    const context=[assetNumber,orderNumber,stage==='before'?m.ppBefore:m.ppAfter].join(' · ');
-    const plan=(action:string)=>writeFile(path.join(root,'capture-plan.json'),JSON.stringify({phone,stage,context,action}));
+    const phase=stage==='before'?m.ppBefore:m.ppAfter;
+    const context=[assetNumber,orderNumber,phase].join(' · ');
+    const card=m===ru?`ReSchuhe Studio\n\nПара: ${assetNumber}\nЗаказ: ${orderNumber}\nЭтап: ${phase}`:`ReSchuhe Studio\n\nPaar: ${assetNumber}\nAuftrag: ${orderNumber}\nPhase: ${phase}`;
+    const plan=(action:string)=>writeFile(path.join(root,'capture-plan.json'),JSON.stringify({phone,stage,context,card,action}));
     const shutter=form.getByRole('button',{name:m.ppCapture,exact:true});
     if(phone===1&&stage==='before'){
       await plan('disconnect');await shutter.click();
@@ -98,7 +100,11 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     await aPanel.getByRole('button',{name:de.ppOpen}).click();
     async function addVisitPhoto(panel:Locator,m:Dictionary,index:number,caption:string,visit:AssetVisit,phone:1|2){
       const captured=await add(panel,m,index%2?'after':'before',originals[index]!,caption,format,phone,asset.assetNumber!,visit.orderNumber);
-      if(captured){originals[index]=captured;references[index]=captured;}
+      if(captured){
+        originals[index]=captured;references[index]=captured;
+        const stage=index%2?'after':'before';
+        await copyFile(path.join(process.env.RS_DATA_ROOT!,`card-${phone}-${stage}.png`),info.outputPath(stems[index]+'-card.png'));
+      }
     }
     await addVisitPhoto(aPanel,de,0,'V1 · vor der Pflege',a,1);
     await addVisitPhoto(aPanel,de,1,'V1 · nach der Pflege',a,1);

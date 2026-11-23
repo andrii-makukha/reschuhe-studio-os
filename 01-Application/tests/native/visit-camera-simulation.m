@@ -30,11 +30,25 @@ int main(int argc,const char *argv[]) {
         if ([plan[@"action"] isEqual:@"cancel"]) return 3;
         if (![plan[@"action"] isEqual:@"shutter"]) return 70;
         [NSApplication sharedApplication];
+        NSImage *card=visitCardImage([NSString stringWithUTF8String:argv[2]],strcmp(argv[1],"ru")==0);
+        if (!card || card.size.width>220 || card.size.height>220) return 70;
+        NSData *bitmap=card.TIFFRepresentation;
+        CIImage *qr=[CIImage imageWithData:bitmap];
+        CIDetector *reader=[CIDetector detectorOfType:CIDetectorTypeQRCode context:nil
+            options:@{CIDetectorAccuracy:CIDetectorAccuracyHigh}];
+        CIQRCodeFeature *decoded=(CIQRCodeFeature *)[reader featuresInImage:qr].firstObject;
+        if (!decoded.messageString || ![decoded.messageString isEqual:plan[@"card"]]) return 70;
+        NSData *png=[[NSBitmapImageRep imageRepWithData:bitmap] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+        NSString *cardName=[NSString stringWithFormat:@"card-%ld-%@.png",(long)phone,stage];
+        if (![png writeToFile:[root stringByAppendingPathComponent:cardName] atomically:YES]) return 70;
         CaptureView *receiver=[CaptureView new];
         NSPasteboard *delivery=[NSPasteboard pasteboardWithUniqueName];
         NSData *frame=exposeFrame(phone,[stage isEqual:@"after"]);
-        if (![receiver validRequestorForSendType:nil returnType:@"public.jpeg"] ||
-            ![delivery setData:frame forType:@"public.jpeg"]) return 70;
+        if (![delivery setData:frame forType:@"public.jpeg"]) return 70;
+        if ([receiver validRequestorForSendType:nil returnType:@"public.jpeg"] ||
+            [receiver readSelectionFromPasteboard:delivery]) return 70;
+        receiver.cardConfirmed=YES;
+        if (![receiver validRequestorForSendType:nil returnType:@"public.jpeg"]) return 70;
         NSString *reference=[NSString stringWithFormat:@"camera-%ld-%@.jpg",(long)phone,stage];
         if (![frame writeToFile:[root stringByAppendingPathComponent:reference] atomically:YES]) return 70;
         BOOL received=[receiver readSelectionFromPasteboard:delivery];

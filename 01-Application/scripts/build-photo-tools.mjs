@@ -10,7 +10,7 @@ mkdirSync(output,{recursive:true,mode:0o700});
 const compiler = '/usr/bin/xcrun';
 const targets = {
   'heic-preview':['Foundation','CoreGraphics','ImageIO','UniformTypeIdentifiers'],
-  'visit-camera':['AppKit','ImageIO','UniformTypeIdentifiers','CoreGraphics'],
+  'visit-camera':['AppKit','CoreImage','ImageIO','UniformTypeIdentifiers','CoreGraphics'],
   'usb-photo':['AppKit','ImageCaptureCore'],
 };
 for (const [name, frameworks] of Object.entries(targets)) {
