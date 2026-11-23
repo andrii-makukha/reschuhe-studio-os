@@ -53,19 +53,28 @@ function PhotoForm({visit,request,replace,cancel,onSaved}:{visit:string;request:
     finally{inFlight.current=false;if(!c.signal.aborted)setBusy(null);}
   }
   return <form ref={form} className="pp-form" onSubmit={e=>{e.preventDefault();void save('file');}}><fieldset disabled={!!busy}><legend>{replace?m.ppReplace:m.ppAdd}</legend>
+    <div className="pp-form-grid">
     <div className="pp-fields"><FormField label={m.ppStage}>{id=><Select id={id} disabled={!!replace} value={stage} onChange={e=>{setStage(e.target.value as PhotoStage);change();}}>{photoStages.map(s=><option key={s} value={s}>{m[stageKey[s]]}</option>)}</Select>}</FormField>
       <FormField label={m.ppAngle}>{id=><Select id={id} disabled={!!replace} value={angle} onChange={e=>{setAngle(e.target.value as PhotoAngle);change();}}>{photoAngles.map(a=><option key={a} value={a}>{m[angleKey[a]]}</option>)}</Select>}</FormField></div>
-    <FormField label={m.ppChoose} help={m.ppRules}>{(id,help)=><TextInput id={id} aria-describedby={help} type="file" required accept={PHOTO_ACCEPT} onChange={e=>{setFile(e.target.files?.[0]??null);change();}}/>}</FormField>
     <FormField label={m.ppCaption}>{id=><TextInput id={id} value={caption} maxLength={300} onChange={e=>{setCaption(e.target.value);change();}}/>}</FormField>
     {replace&&<FormField label={m.ppReason}>{id=><TextInput id={id} required value={reason} maxLength={300} onChange={e=>{setReason(e.target.value);change();}}/>}</FormField>}
-    <div className="pp-device"><Button type="button" variant="secondary" disabled={!!replace&&!reason.trim()} onClick={()=>void save('device')}>{m.ppDeviceImport}</Button>
-      <small>{m.ppDeviceHint}</small></div>
-    <div className="pp-device"><Button type="button" variant="secondary" disabled={!!replace&&!reason.trim()} onClick={()=>void save('capture')}>{m.ppCapture}</Button><small>{m.ppCaptureHint}</small></div>
-    {busy==='capture'&&<p role="status">{m.ppCaptureWaiting}</p>}
-    {busy==='device'&&<p role="status">{m.ppDeviceWaiting}</p>}
+    <div className="pp-source-list">
+      <div className="pp-source">
+        <Button type="button" disabled={!!replace&&!reason.trim()} onClick={()=>void save('capture')}>{m.ppCapture}</Button>
+        <p className="field-help">{busy==='capture'?<span role="status">{m.ppCaptureWaiting}</span>:m.ppCaptureHint}</p>
+      </div>
+      <div className="pp-source">
+        <Button type="button" variant="secondary" disabled={!!replace&&!reason.trim()} onClick={()=>void save('device')}>{m.ppDeviceImport}</Button>
+        <p className="field-help">{busy==='device'?<span role="status">{m.ppDeviceWaiting}</span>:m.ppDeviceHint}</p>
+      </div>
+    </div>
+    <div className="pp-file-source">
+      <FormField label={m.ppChoose} help={m.ppRules}>{(id,help)=><TextInput id={id} aria-describedby={help} type="file" required accept={PHOTO_ACCEPT} onChange={e=>{setFile(e.target.files?.[0]??null);change();}}/>}</FormField>
+      <Button type="submit" variant="secondary" disabled={!file||!!replace&&!reason.trim()}>{busy==='file'?m.qSaving:m.ppSave}</Button>
+    </div>
     {error&&<p className="field-error" role="alert">{err(m,error)}</p>}
-    <div className="pp-actions"><Button type="submit" disabled={!file||!!replace&&!reason.trim()}>{busy==='file'?m.qSaving:m.ppSave}</Button>{!busy&&<Button variant="ghost" onClick={cancel}>{m.cancel}</Button>}</div>
-  </fieldset>{busy&&busy!=='file'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
+    </div>
+  </fieldset>{busy!=='file'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
 }
 export function OrderItemPhotos({visit,number}:{visit:string;number:string}) {
   const {messages}=useLocalization();

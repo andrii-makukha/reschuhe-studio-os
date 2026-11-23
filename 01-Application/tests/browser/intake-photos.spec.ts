@@ -44,6 +44,40 @@ test('reception registers two pairs with an empty catalog and photographs each f
     const form=item.locator('form');
     await expect(form.getByLabel(m.ppStage,{exact:true})).toHaveValue('before');
     await expect(form.getByRole('button',{name:m.ppCapture,exact:true})).toBeEnabled();
+    if(index===0){
+      const capture=form.getByRole('button',{name:m.ppCapture,exact:true});
+      const usb=form.getByRole('button',{name:m.ppDeviceImport,exact:true});
+      const file=form.getByLabel(m.ppChoose,{exact:true});
+      const size=page.viewportSize()!;
+      for(const width of [1440,390]){
+        await page.setViewportSize({width,height:900});
+        await form.scrollIntoViewIfNeeded();
+        const [cameraBox,usbBox,fileBox,hintBox]=await Promise.all([
+          capture.boundingBox(),usb.boundingBox(),file.boundingBox(),form.getByText(m.ppCaptureHint,{exact:true}).boundingBox()
+        ]);
+        expect(usbBox!.y-cameraBox!.y-cameraBox!.height).toBeGreaterThanOrEqual(15);
+        expect(fileBox!.y-usbBox!.y-usbBox!.height).toBeGreaterThanOrEqual(15);
+        expect(Math.abs(cameraBox!.x-usbBox!.x)).toBeLessThan(1);
+        expect(Math.abs(cameraBox!.width-usbBox!.width)).toBeLessThan(1);
+        expect(cameraBox!.height).toBeGreaterThanOrEqual(44);
+        if(width===390){
+          expect(hintBox!.y-cameraBox!.y-cameraBox!.height).toBeGreaterThanOrEqual(7);
+          expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+        }else{
+          expect(hintBox!.x-cameraBox!.x-cameraBox!.width).toBeGreaterThanOrEqual(15);
+        }
+        await form.screenshot({path:info.outputPath('photo-actions-'+width+'.png'),animations:'disabled'});
+      }
+      await page.setViewportSize(size);
+      // Exercise the action wiring without opening a device picker on the test operator's Mac.
+      for(const [button,endpoint] of [[capture,'capture'],[usb,'device']] as const){
+        const url='**/api/passport/'+endpoint;
+        await page.route(url,route=>route.fulfill({status:409,json:{error:'DEVICE_CANCELLED'}}));
+        const sent=page.waitForRequest(request=>request.url().endsWith('/api/passport/'+endpoint));
+        await button.click();await sent;await expect(button).toBeEnabled();
+        await page.unroute(url);
+      }
+    }
     await form.getByLabel(m.ppCaption,{exact:true}).fill(pair);
     await form.getByLabel(m.ppChoose,{exact:true}).setInputFiles('tests/fixtures/passport/'+(index?'second':'first')+'-before.jpg');
     await form.getByRole('button',{name:m.ppSave,exact:true}).click();
