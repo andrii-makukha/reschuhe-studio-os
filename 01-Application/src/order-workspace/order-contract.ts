@@ -46,7 +46,7 @@ export interface OrderItem extends AssetCharacteristics {
  readonly defectZone?: import('./defect-location').DefectZone;
  readonly defectSide?: import('./defect-location').DefectSide;
  readonly id: string; readonly orderId: string; readonly position: number; readonly mode: OrderItemMode;
- readonly unit: OrderUnit; readonly quantity: number; readonly assetId: string | null; readonly assetNumber: string | null;
+ readonly unit: OrderUnit; readonly quantity: number; readonly assetId: string | null; readonly assetNumber: string | null; readonly photoVisitId?: string;
  readonly identityConfirmed: boolean; readonly conditionNote: string | null; readonly observations: string | null;
  readonly dueDate: string | null; readonly version: number; readonly createdAt: number; readonly updatedAt: number;
 }

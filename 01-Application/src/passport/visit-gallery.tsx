@@ -67,11 +67,19 @@ function PhotoForm({visit,request,replace,cancel,onSaved}:{visit:string;request:
     <div className="pp-actions"><Button type="submit" disabled={!file||!!replace&&!reason.trim()}>{busy==='file'?m.qSaving:m.ppSave}</Button>{!busy&&<Button variant="ghost" onClick={cancel}>{m.cancel}</Button>}</div>
   </fieldset>{busy&&busy!=='file'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
 }
-export function VisitPhotos({visit,number,desk}:{visit:string;number:string;desk:boolean}) {
+export function OrderItemPhotos({visit,number}:{visit:string;number:string}) {
+  const {messages}=useLocalization();
+  const [opened,setOpened]=useState(false);
+  return opened
+    ? <VisitPhotos visit={visit} number={number} desk startAdding/>
+    : <Button variant="secondary" onClick={()=>setOpened(true)}>{messages.ppAdd}</Button>;
+}
+
+export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;number:string;desk:boolean;startAdding?:boolean}) {
   const {locale,messages:m}=useLocalization(),request=usePhotoRequest();
   const [data,setData]=useState<{key:string;value:VisitGallery}|null>(null),[history,setHistory]=useState(false),[offset,setOffset]=useState(0);
   const [revision,refresh]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[angle,setAngle]=useState<PhotoAngle|'all'>('all');
-  const [form,setForm]=useState<'add'|VisitPhoto|null>(null),[chosen,setChosen]=useState<VisitPhoto|null>(null);
+  const [form,setForm]=useState<'add'|VisitPhoto|null>(startAdding?'add':null),[chosen,setChosen]=useState<VisitPhoto|null>(null);
   const action=useRef<AbortController|null>(null),wrap=useRef<HTMLDivElement>(null);useEnterMotion(wrap,'panel');
   const key=JSON.stringify([visit,offset,history,angle]),page=data?.key===key?data.value:null;
   useEffect(()=>()=>action.current?.abort(),[]);

@@ -28,6 +28,7 @@ const suites=[
   {scope:'shared-mac',files:['tests/browser/shared-mac.spec.ts']},
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},
   {scope:'customers',files:['tests/browser/customer-http.spec.ts','tests/browser/customer-workspace.spec.ts']},
+  {scope:'intake-photos',files:['tests/browser/intake-photos.spec.ts']},
   {scope:'passports',files:['tests/browser/asset-passport.spec.ts']},
   {scope:'orders',files:['tests/browser/order-http.spec.ts']},
   {scope:'order-ui',files:['tests/browser/order-workspace.spec.ts']},
