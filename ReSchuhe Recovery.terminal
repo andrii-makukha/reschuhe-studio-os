@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CommandString</key>
+	<string>/bin/zsh -fc ${HOME}/Desktop/ReSchuhe-Studio-OS/01-Application/scripts/start-owner-recovery</string>
+	<key>ProfileCurrentVersion</key>
+	<real>2.06</real>
+	<key>RunCommandAsShell</key>
+	<true/>
+	<key>ShellExitAction</key>
+	<integer>1</integer>
+	<key>name</key>
+	<string>ReSchuhe Studio Recovery</string>
+	<key>type</key>
+	<string>Window Settings</string>
+</dict>
+</plist>

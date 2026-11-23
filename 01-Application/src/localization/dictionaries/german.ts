@@ -706,7 +706,7 @@ export const german = {
   accessRecoveryStaffTitle: "Zugang für Mitarbeitende wiederherstellen",
   accessRecoveryStaff: "Wenden Sie sich an die Studio-Administration. Nach Prüfung Ihrer Identität erhalten Sie ein vorläufiges Passwort. Melden Sie sich mit Ihrem Anmeldenamen an und legen Sie Ihr eigenes Passwort fest.",
   accessRecoveryOwnerTitle: "Ich bin der Studioinhaber",
-  accessRecoveryOwner: "Öffnen Sie auf dem Studio-Mac im Finder den Schreibtisch und dort den Ordner ReSchuhe-Studio-OS. Starten Sie ReSchuhe Recovery.command per Doppelklick und bestätigen Sie Ihre macOS-Administratorberechtigung. Danach zeigt das Programm den Anmeldenamen des Inhabers an und fragt zweimal nach dem neuen Passwort.",
+  accessRecoveryOwner: "Öffnen Sie auf dem Studio-Mac im Finder den Schreibtisch und dort den Ordner ReSchuhe-Studio-OS. Starten Sie ReSchuhe Recovery.terminal per Doppelklick und bestätigen Sie Ihre macOS-Administratorberechtigung. Danach zeigt das Programm den Anmeldenamen des Inhabers an und fragt zweimal nach dem neuen Passwort.",
   accessReturnLogin: "Zurück zur Anmeldung",
   accessIssuePassword: "Vorläufiges Passwort vergeben",
   accessResetTip: "Prüfen Sie zuerst die Identität der Person. Übergeben Sie das vorläufige Passwort persönlich. Beim Speichern enden deren bisherige Sitzungen.",

@@ -15,5 +15,5 @@ export async function revealRecoveryLauncher() {
       readAccessEnvironment(settings).environment!=='development')throw new AccessError('FORBIDDEN');
   if(Date.now()<nextReveal)throw new AccessError('RATE_LIMITED');
   nextReveal=Date.now()+30_000;
-  await run('/usr/bin/open',['-R',path.resolve(/* turbopackIgnore: true */ process.cwd(),'..','ReSchuhe Recovery.command')],{timeout:5000});
+  await run('/usr/bin/open',['-R',path.resolve(/* turbopackIgnore: true */ process.cwd(),'..','ReSchuhe Recovery.terminal')],{timeout:5000});
 }
