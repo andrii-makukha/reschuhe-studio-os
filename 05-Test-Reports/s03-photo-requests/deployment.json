@@ -1,0 +1,11 @@
+{
+  "schemaBefore": 20,
+  "schemaAfter": 21,
+  "result": "created",
+  "restoredBackup": true,
+  "preservedTables": 59,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "loginHttpStatus": 200
+}
