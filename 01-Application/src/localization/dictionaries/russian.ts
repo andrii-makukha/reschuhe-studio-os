@@ -15,6 +15,7 @@ export const russian = {
   ppSole: "Подошва",
   ppDetail: "Крупный план",
   ppCaption: "Описание (необязательно)",
+  ppAddAfter: "Добавить фото после работ",
   ppAdd: "Добавить фото",
   ppChoose: "Файл фотографии",
   ppRules: "HEIC (iPhone и iPad), JPEG, PNG или WebP · до 20 МиБ и 50 мегапикселей",

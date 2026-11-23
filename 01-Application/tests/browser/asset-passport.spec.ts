@@ -24,7 +24,7 @@ async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffe
   let captured:Buffer|undefined;
   await panel.getByRole('button',{name:m.ppAdd,exact:true}).click();
   const form=panel.locator('form');
-  await form.getByLabel(m.ppStage,{exact:true}).selectOption(stage);
+  await form.getByRole('radio',{name:stage==='before'?m.ppBefore:m.ppAfter,exact:true}).check();
   const picker=form.getByLabel(m.ppChoose,{exact:true});
   await expect(picker).toHaveAttribute('accept',/image\/\*/);
   await expect(picker).toHaveAttribute('accept',/image\/heic/);
@@ -130,7 +130,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     await expect(queueItem.getByRole('img',{name:'V1 · vor der Pflege'})).toBeVisible();
     await queueItem.getByRole('button',{name:de.ppAdd,exact:true}).click();
     const workerForm=queueItem.locator('form');
-    await workerForm.getByLabel(de.ppStage,{exact:true}).selectOption('after');
+    await workerForm.getByRole('radio',{name:de.ppAfter,exact:true}).check();
     await workerForm.getByLabel(de.ppCaption,{exact:true}).fill('V1 · nach der Pflege');
     await workerForm.getByLabel(de.ppChoose,{exact:true}).setInputFiles({name:'IMG_0001.'+extension,mimeType:'image/'+format,buffer:originals[1]!});
     await workerForm.getByRole('button',{name:de.ppSave,exact:true}).click();

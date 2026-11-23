@@ -13,6 +13,7 @@ export const german = {
   ppSole: "Sohle",
   ppDetail: "Detail",
   ppCaption: "Beschreibung (optional)",
+  ppAddAfter: "Nachher-Foto hinzufügen",
   ppAdd: "Foto hinzufügen",
   ppChoose: "Bilddatei",
   ppRules: "HEIC (iPhone und iPad), JPEG, PNG oder WebP · bis 20 MiB und 50 Megapixel",

@@ -56,3 +56,16 @@
   .pp-source { grid-template-columns: 17rem minmax(0,1fr); gap: var(--rs-os-space-4); }
   .pp-file-source { grid-template-columns: minmax(0,1fr) auto; gap: var(--rs-os-space-4); }
 }
+
+.pp-form .pp-stage-choice { min-width: 0; padding: 0; border: 0; }
+.pp-form .pp-stage-choice legend { padding: 0; margin-bottom: var(--rs-os-space-2); }
+.pp-stage-options { display: flex; flex-wrap: wrap; gap: var(--rs-os-space-2); }
+.pp-stage-options label {
+  display: inline-flex; align-items: center; gap: var(--rs-os-space-2);
+  min-height: var(--rs-os-control-height); padding: 0 var(--rs-os-space-3);
+  border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-control); cursor: pointer;
+}
+.pp-stage-options input { margin: 0; }
+.pp-stage-options label:has(:checked) { border-color: currentColor; background: var(--rs-os-color-subtle); }
+.pp-stage-choice:disabled label { cursor: default; }
+.pp-stage-options label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }

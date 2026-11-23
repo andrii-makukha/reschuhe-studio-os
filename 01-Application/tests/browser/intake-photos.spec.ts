@@ -42,7 +42,7 @@ test('reception registers two pairs with an empty catalog and photographs each f
     const item=composition.getByTestId('order-item').filter({has:page.getByRole('heading',{name:pair,exact:true})});
     await item.getByRole('button',{name:m.ppAdd,exact:true}).click();
     const form=item.locator('form');
-    await expect(form.getByLabel(m.ppStage,{exact:true})).toHaveValue('before');
+    await expect(form.getByRole('radio',{name:m.ppBefore,exact:true})).toBeChecked();
     await expect(form.getByRole('button',{name:m.ppCapture,exact:true})).toBeEnabled();
     if(index===0){
       const capture=form.getByRole('button',{name:m.ppCapture,exact:true});
@@ -83,12 +83,24 @@ test('reception registers two pairs with an empty catalog and photographs each f
     await form.getByRole('button',{name:m.ppSave,exact:true}).click();
     await expect(item.getByRole('img',{name:pair,exact:true})).toBeVisible();
     await expect(item.getByRole('img',{name:pairs[1-index]!,exact:true})).toHaveCount(0);
+    if(index===0){
+      await item.getByRole('button',{name:m.ppAddAfter,exact:true}).click();
+      await expect(form.getByRole('radio',{name:m.ppAfter,exact:true})).toBeChecked();
+      await form.getByRole('radio',{name:m.ppBefore,exact:true}).check();
+      await form.getByRole('radio',{name:m.ppAfter,exact:true}).check();
+      await form.getByLabel(m.ppCaption,{exact:true}).fill('TEST after');
+      await form.getByLabel(m.ppChoose,{exact:true}).setInputFiles('tests/fixtures/passport/first-after.jpg');
+      await form.getByRole('button',{name:m.ppSave,exact:true}).click();
+      await expect(item.locator('[data-phase="after"]').getByRole('img',{name:'TEST after'})).toBeVisible();
+      await expect(item.locator('[data-phase="before"]').getByRole('img',{name:pair,exact:true})).toBeVisible();
+    }
   }
   for(const [index,pair] of pairs.entries()){
     await composition.getByTestId('asset-number').nth(index).click();
     await page.getByRole('button',{name:m.ppOpen,exact:true}).click();
     const gallery=page.getByTestId('visit-gallery');
-    await expect(gallery.locator('figure')).toHaveCount(1);
+    await expect(gallery.locator('figure')).toHaveCount(index===0?2:1);
+    if(index===0)await expect(gallery.locator('[data-phase="after"] img')).toHaveJSProperty('naturalWidth',480);
     await expect(gallery.getByRole('img',{name:pair,exact:true})).toHaveJSProperty('naturalWidth',480);
     await page.goto('/orders/'+draft.orderId);
   }

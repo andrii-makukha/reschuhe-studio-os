@@ -1,0 +1,31 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "selected",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T13:14:14.769Z",
+        "duration": 16132.860999999999,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "selected",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T13:14:33.795Z",
+        "duration": 16923.984,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}
