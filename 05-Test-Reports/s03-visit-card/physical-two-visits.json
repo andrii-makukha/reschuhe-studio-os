@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-23",
+  "physicalDevice": "owner-iPhone",
+  "as": "AS-000001",
+  "visits": [
+    "RS-2026-C-0001",
+    "RS-2026-C-0002"
+  ],
+  "phase": "готово",
+  "shots": [
+    {
+      "order": "RS-2026-C-0001",
+      "stage": "before"
+    },
+    {
+      "order": "RS-2026-C-0001",
+      "stage": "after"
+    },
+    {
+      "order": "RS-2026-C-0002",
+      "stage": "before"
+    },
+    {
+      "order": "RS-2026-C-0002",
+      "stage": "after"
+    }
+  ],
+  "checks": [
+    {
+      "browser": "Chromium",
+      "order": "RS-2026-C-0001",
+      "stage": "after",
+      "hash": "4467542c0b25c9e6ed3276cab44ad2d1c2397f794b128be4e5723857278e7c98",
+      "width": 1440,
+      "originalBytes": 1028631,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "Chromium",
+      "order": "RS-2026-C-0001",
+      "stage": "before",
+      "hash": "70ccce1e96def0c257517b5b478bcc1832fe326fd589cd0bb4ee3b40a6c79b2d",
+      "width": 1440,
+      "originalBytes": 1010334,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "Chromium",
+      "order": "RS-2026-C-0002",
+      "stage": "after",
+      "hash": "2d7ff1058d9d345abf5d7a5a973756d37f34988c7a3ae9f258434f9b4a89ba4a",
+      "width": 1440,
+      "originalBytes": 532504,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "Chromium",
+      "order": "RS-2026-C-0002",
+      "stage": "before",
+      "hash": "cc72d1f9a9ac93dbe1059defd35dc11d53a8d1b091c4fb0e9a8f295f971bf76b",
+      "width": 1440,
+      "originalBytes": 631889,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "WebKit",
+      "order": "RS-2026-C-0001",
+      "stage": "after",
+      "hash": "4467542c0b25c9e6ed3276cab44ad2d1c2397f794b128be4e5723857278e7c98",
+      "width": 1440,
+      "originalBytes": 1028631,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "WebKit",
+      "order": "RS-2026-C-0001",
+      "stage": "before",
+      "hash": "70ccce1e96def0c257517b5b478bcc1832fe326fd589cd0bb4ee3b40a6c79b2d",
+      "width": 1440,
+      "originalBytes": 1010334,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "WebKit",
+      "order": "RS-2026-C-0002",
+      "stage": "after",
+      "hash": "2d7ff1058d9d345abf5d7a5a973756d37f34988c7a3ae9f258434f9b4a89ba4a",
+      "width": 1440,
+      "originalBytes": 532504,
+      "blockedCrossVisit": 409
+    },
+    {
+      "browser": "WebKit",
+      "order": "RS-2026-C-0002",
+      "stage": "before",
+      "hash": "cc72d1f9a9ac93dbe1059defd35dc11d53a8d1b091c4fb0e9a8f295f971bf76b",
+      "width": 1440,
+      "originalBytes": 631889,
+      "blockedCrossVisit": 409
+    }
+  ],
+  "full": true,
+  "observation": "Владелец подтвердил первый снимок без кабеля, и студия получила его. Первый запрос истёк до передачи кадра. В первом браузерном сценарии сменился язык профиля при входе из второго браузера. Проверку повторили в свежих сеансах с одинаковым языком на тех же четырёх фотографиях."
+}
