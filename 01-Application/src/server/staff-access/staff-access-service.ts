@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
+import { bindCamera, listCameras, revokeCamera } from '../passport/camera-registry';
 import { replacePassword } from "./replace-password";
 import { recoveryOwnerId } from "./recovery-owner";
 import { accessRoles, hasOnlyOperatorRoles, permissionsForRoles, type AccessEmployee, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessRole, type AccessSession, type SecurityEventView } from "@/staff-access/access-contract";
@@ -200,7 +201,22 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     if (command.secret_verifier && (password === undefined || !await nativeWork(() => verifyPassword(command.secret_verifier!, password)))) fail("CONFLICT");
   }
 
+  function cameraScope(current:SessionContext) {
+    const full=current.permissions.includes('staff:manage');
+    if(!full && !current.permissions.includes('staff:operator-access'))return fail('FORBIDDEN');
+    return full;
+  }
   return {
+    cameraDevices:(token:string)=>safe(()=>readonlyDatabase((db,datasetId)=>db.transaction(()=>{
+      return listCameras(db,cameraScope(requireContext(db,datasetId,token)));
+    }).deferred())),
+    changeCamera:(token:string,input:{employee:string;label:string;pem:string}|{fingerprint:string})=>safe(()=>database((db,datasetId)=>db.transaction(()=>{
+      const current=requireContext(db,datasetId,token,undefined,false,true);
+      const full=cameraScope(current);
+      if('pem' in input)bindCamera(db,full,current.employee.id,now(),input.employee,input.label,input.pem);
+      else revokeCamera(db,full,current.employee.id,now(),input.fingerprint);
+      return listCameras(db,full);
+    }).immediate())),
     /** Shared business guard: authorization is part of the caller's existing SQLite transaction. */
     authorizeInTransaction: (db: Sqlite, datasetId: string, token: string, permission: AccessPermission) => safeSync(() => {
       if (!db.inTransaction) return fail("STORAGE_UNAVAILABLE");
@@ -407,6 +423,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         execute(db, "UPDATE employee_accounts SET display_name=?,locale=?,active=?,version=version+1,auth_version=auth_version+?,updated_at=? WHERE id=? AND version=?", normalized.displayName, normalized.locale, Number(normalized.active), accessChanged ? 1 : 0, now(), target.id, normalized.expectedVersion);
         roleWrite(db, target.id, normalized.roles);
         if (accessChanged) revokeEmployeeSessions(db, target.id);
+        if (!normalized.active) execute(db,"UPDATE camera_devices SET revoked_at=?,revoked_by=? WHERE employee_id=? AND revoked_at IS NULL",now(),current.employee.id,target.id);
         const updated = employeeById(db, target.id) ?? fail("STORAGE_UNAVAILABLE"), view = employeeView(db, updated);
         saveCommand(db, current.employee.id, "update", id, fingerprint, view);
         audit(db, "EmployeeChanged", current.employee.id, target.id, `${accessChanged ? "ACCESS_CHANGED" : "PROFILE_CHANGED"}_VERSION_${updated.version}`);

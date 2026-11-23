@@ -11,6 +11,9 @@ export type CustomerPermission = `${"customers" | "organizations"}:${"read" | "c
 export type OrderPermission = `orders:${"read" | "create" | "update" | "register"}` | `assets:${"read" | "select"}`;
 export type PricingPermission = "catalog:read" | "catalog:manage" | "pricing:read" | "pricing:write" | "pricing:override" | "pricing:accept";
 export type AccessPermission = `workspace:${AccessWorkspace}` | "shifts:self" | "shifts:team" | "shifts:review" | "profile:write" | "staff:read" | "staff:manage" | "staff:operator-access" | "security:read" | CustomerPermission | OrderPermission | `pickup:${"read" | "place" | "issue" | "manage-locations"}` | `aftercare:${"open" | "resolve"}` | PricingPermission | `processing:${"read" | "claim" | "assign" | "transfer" | "split" | "work" | "pause-others" | "review-stop" | "quality" | "self-quality"}`;
+export interface CameraDevice {
+  fingerprint:string; employeeId:string; label:string; expiresAt:number; revokedAt:number|null;
+}
 export interface AccessEmployee {
   readonly id: string; readonly login: string; readonly displayName: string;
   readonly locale: AccessLocale; readonly roles: readonly AccessRole[];

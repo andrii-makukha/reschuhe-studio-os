@@ -71,6 +71,7 @@ export async function GET(request: NextRequest, context: Context) {
       const session = service.getSession(current);
       return watchAccess(request.signal, session?.contextId === request.nextUrl.searchParams.get('context') ? session?.employee.id : undefined);
     }
+    if (operation === 'camera-devices') return response(await service.cameraDevices(current));
     if (operation === 'operators') return response({ employees: await service.listEmployees(current, 'operators') });
     if (operation === 'employees') return response({ employees: await service.listEmployees(current) });
     if (operation === 'security-events') return response({ events: await service.listSecurityEvents(current, { limit: 100 }) });
@@ -102,6 +103,15 @@ export async function POST(request: NextRequest, context: Context) {
     if (!session) throw { code: 'UNAUTHENTICATED' };
     const csrf = request.headers.get('x-csrf-token');
     if (!csrf || !constantTimeTextEqual(csrf, session.csrfToken)) throw new AccessRequestError(403);
+    if (operation === 'bind-camera') {
+      assertBodyKeys(body,['employee','label','pem']);
+      if(typeof body.pem!=='string')throw new AccessRequestError();
+      return response(await service.changeCamera(current,{employee:text(body,'employee'),label:text(body,'label'),pem:body.pem}));
+    }
+    if (operation === 'revoke-camera') {
+      assertBodyKeys(body,['fingerprint']);
+      return response(await service.changeCamera(current,{fingerprint:text(body,'fingerprint')}));
+    }
     if (operation === 'logout') {
       assertBodyKeys(body,[]); await service.logout(current);
       const result = response(null); result.cookies.set(SESSION_COOKIE,'',{...accessCookieOptions,maxAge:0}); return result;

@@ -91,6 +91,12 @@ function savedCommand(db:Sqlite,actor:string,meta:ReturnType<typeof metadata>,ro
     }
     return null;
 }
+export function checkCameraAccess(settings:DataSettings,instance:string,token:string,visitId:unknown) {
+  scoped({settings,instance,token},id(visitId),false,({desk,authorize})=>{
+    if(desk)authorize('orders:update');
+  });
+}
+
 type PhotoSource=Buffer|(()=>Promise<Buffer>)|{capture:(visit:CameraVisit)=>Promise<Buffer>;signal:AbortSignal};
 export async function uploadPhoto(settings:DataSettings,instance:string,token:string,input:Input,source:PhotoSource) {
   const meta=metadata(input),runtime={settings,instance,token};

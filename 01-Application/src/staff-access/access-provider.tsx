@@ -20,8 +20,8 @@ export class AccessRequestError extends Error {
 export function accessErrorCode(error: unknown): AccessErrorCode | "INVALID_REQUEST" {
   return error instanceof AccessRequestError ? error.code : "STORAGE_UNAVAILABLE";
 }
-type Operation = "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "reset-staff-password" | "activity";
-type Resource = "employees" | "operators" | "security-events";
+type Operation = "bind-camera" | "revoke-camera" | "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "reset-staff-password" | "activity";
+type Resource = "camera-devices" | "employees" | "operators" | "security-events";
 export type AccessNotice = "expired" | "signedOut" | "passwordChanged" | "localeSaved" | null;
 type AccessState = {
   session: AccessSession | null;

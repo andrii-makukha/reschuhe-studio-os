@@ -4,7 +4,7 @@ import path from 'node:path';
 import { copyFile,readFile,writeFile } from 'node:fs/promises';
 import { test,expect,type Locator,type Page } from '@playwright/test';
 import sharp from 'sharp';
-import { accessOrigin,signIn,sessionState } from '../support/access-browser';
+import { accessCommand,accessOrigin,signIn,sessionState } from '../support/access-browser';
 import { data,post,registered,service,tax,price,agree } from '../support/pricing-browser';
 import { act,readBoard,readQueue,markReady } from '../support/pickup-browser';
 import { openRestoredAtelier,takeAtelierBackup } from '../support/restored-atelier';
@@ -281,4 +281,37 @@ test('opens the visit-scoped USB picker and lets the employee cancel without cre
   await expect.poll(pickers).not.toContain(pickerPid);
   expect((await gallery(page,visitId!)).total).toBe(0);
   await writeFile(info.outputPath('usb-cancel.json'),JSON.stringify({engine:info.project.name,pickerStarted:true,overlappingPicker:'DEVICE_BUSY',cancelledInBrowser:true,nativeProcessClosed:true,photosAfterCancel:0},null,2));
+});
+
+
+test('revoking an employee closes a waiting iPhone capture and releases the camera',async({page,browser},info)=>{
+  const chief=await browser.newPage({baseURL:accessOrigin});
+  try {
+    await signIn(chief,'owner',{navigate:false});
+    const {employee,csrfToken}=await signIn(page,'reception',{navigate:false});
+    const {intake}=await registered(chief,'B2C',[{}]);
+    const visitId=intake.items[0]!.photoVisitId!;
+    expect(visitId).toBeTruthy();
+    const command={visitId,stage:'before',angle:'overall',locale:'de',commandId:randomUUID()};
+    // Keep the sender page independent of UI sign-out so only the server can cancel its native window.
+    await page.goto('/brand/reschuhe-rs.svg');
+    const pending=page.evaluate(async({command,csrfToken})=>{
+      const r=await fetch('/api/passport/capture',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+        body:JSON.stringify(command)});
+      return {status:r.status,body:await r.json()};
+    },{command,csrfToken});
+    const camera=()=>execFileSync('/bin/ps',['-axo','command='],{encoding:'utf8'}).split('\n')
+      .some(line=>line.includes(process.cwd()+'/.native/ReSchuhe Studio Camera.app/Contents/MacOS/visit-camera de'));
+    await expect.poll(camera).toBe(true);
+    const change={id:employee.id,displayName:employee.displayName,roles:employee.roles,locale:employee.locale};
+    await data(await accessCommand(chief,'update-employee',{...change,active:false,expectedVersion:employee.version,commandId:randomUUID()}));
+    await expect.poll(camera,{timeout:5000}).toBe(false);
+    expect(await pending).toMatchObject({status:401,body:{error:'UNAUTHENTICATED'}});
+    expect((await gallery(chief,visitId)).total).toBe(0);
+    expect((await post(page,'passport','capture',command)).status()).toBe(401);
+    await data(await accessCommand(chief,'update-employee',{...change,active:true,expectedVersion:employee.version+1,commandId:randomUUID()}));
+    await writeFile(info.outputPath('capture-revocation.json'),JSON.stringify({
+      browser:info.project.name,windowClosed:true,waitingCapture:401,retry:401,photos:0
+    }));
+  } finally { await chief.close(); }
 });

@@ -1,6 +1,19 @@
 import type { Dictionary } from "./german";
 
 export const russian = {
+  cameraDevices: "Телефоны студии",
+  cameraExpired: "Срок сертификата истёк",
+  cameraEmpty: "Привязанных телефонов пока нет.",
+  cameraRegistryHelp: "Реестр для камеры Wi-Fi студии. Выберите сотрудника и открытый сертификат его телефона. Отзыв отключает этот сертификат. Съёмка через меню Apple использует права сотрудника на Mac.",
+  cameraEmployee: "Сотрудник",
+  cameraChooseEmployee: "Выберите сотрудника",
+  cameraDeviceName: "Название телефона",
+  cameraCertificate: "Открытый сертификат телефона (PEM)",
+  cameraBadCert: "Выберите действующий открытый клиентский сертификат в формате PEM.",
+  cameraBind: "Привязать телефон",
+  cameraRevoke: "Отозвать доступ",
+  cameraConfirmRevoke: "Подтвердить отзыв",
+  cameraRevoked: "Доступ отозван",
   ppTitle: "Паспорт пары",
   ppPhotos: "Фотодосье",
   ppOpen: "Открыть фото и историю визита",

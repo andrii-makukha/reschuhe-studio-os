@@ -6,7 +6,7 @@ import type { DataSettings } from '../config/data-settings';
 import type { Input } from '../processing/lot-request';
 import { hasHeicBrand } from './heic';
 import { InvalidPhoto } from './photo-image';
-import { uploadPhoto,type CameraVisit } from './service';
+import { checkCameraAccess, uploadPhoto,type CameraVisit } from './service';
 
 export class DeviceImportError extends Error {
   constructor(readonly code:'DEVICE_BUSY'|'DEVICE_UNAVAILABLE'|'DEVICE_CANCELLED'|'DEVICE_TIMEOUT') {super(code);}
@@ -45,10 +45,28 @@ async function receive(settings:DataSettings,instance:string,token:string,input:
     if(mac.reSchuhePhotoPickerOpen)throw new DeviceImportError('DEVICE_BUSY');
     mac.reSchuhePhotoPickerOpen=true;
     ownsPicker=true;
-    const bytes=await source(language,signal,visit);
-    if(signal.aborted)throw new DeviceImportError('DEVICE_CANCELLED');
-    if(heicOnly&&!hasHeicBrand(bytes))throw new InvalidPhoto();
-    return bytes;
+    const access = new AbortController();
+    const active = AbortSignal.any([signal,access.signal]);
+    const monitor = setInterval(()=>{
+      try {
+        // The native window can outlive the browser screen that opened it.
+        checkCameraAccess(settings,instance,token,details.visitId);
+      } catch (error) {
+        access.abort(error);
+      }
+    },1000);
+    try {
+      const bytes=await source(language,active,visit);
+      access.signal.throwIfAborted();
+      if(signal.aborted)throw new DeviceImportError('DEVICE_CANCELLED');
+      if(heicOnly&&!hasHeicBrand(bytes))throw new InvalidPhoto();
+      return bytes;
+    } catch (error) {
+      access.signal.throwIfAborted();
+      throw error;
+    } finally {
+      clearInterval(monitor);
+    }
   }
   try {
     return await uploadPhoto(settings,instance,token,details,{signal,capture});
