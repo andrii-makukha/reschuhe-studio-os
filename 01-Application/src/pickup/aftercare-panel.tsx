@@ -2,8 +2,10 @@
 import Link from 'next/link';
 import {completedDefects,type DraftDefect} from '@/order-workspace/defect-location';
 import {DefectFields} from '@/order-workspace/defect-location-fields';
-import {validShelf,type Shelf} from './pickup-contract';
-import { useId,useState } from 'react';
+import { ShelfSelector } from './shelf-selector';
+import { validShelfChoice } from './reception-shelves';
+import type {Shelf} from './pickup-contract';
+import { useState } from 'react';
 import { Badge, Button, Checkbox, Dialog, FormField, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import { formatDate, formatPairQuantity, formatPieceQuantity } from '@/localization/formatting';
@@ -29,7 +31,6 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
   const [shelf,setShelf]=useState('');
   const [rows,setRows]=useState<DraftDefect[]>([]);
   const defects=completedDefects(rows);
-  const shelfList=useId();
   const directory=usePickupRead<Shelf[]>(isVisit?{action:'pickup-locations',query:shelf}:null,{delay:80});
   const own=!!submitted && pickupIntent?.commandId===submitted;
   const waiting=feedback==='pending'||feedback==='unknown';
@@ -37,7 +38,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
   const validQuantity=/^[1-9]\d*$/.test(quantity)&&Number(quantity)<=lot.quantity;
   const currentClaim=form.claim && (view.claims.find(c=>c.code===form.claim?.code)??form.claim);
   const claimUnavailable=!!currentClaim?.resolution||(isVisit&&!!currentClaim?.visit);
-  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!text.trim()||!validShelf(shelf)||!defects||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
+  const disabled=waiting||claimUnavailable||(isVisit?(!verified||!text.trim()||!validShelfChoice(shelf)||!defects||!view.account.active||!!view.asset?.inStudio):!text.trim())||(isClaim&&!validQuantity);
   const title=isVisit?m.acVisit:isClaim?m.acClaim:m.acClose;
   const qty=(lot.unit==='pair'?formatPairQuantity:formatPieceQuantity)(lot.quantity,locale);
 
@@ -66,10 +67,7 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
     {isVisit&&currentClaim?.visit&&<p><VisitLink visit={currentClaim.visit} label={m.acRelatedVisit}/></p>}
     <form className="pu-dialog-form" onSubmit={e=>{e.preventDefault();void confirm();}}>
       {isVisit&&view.asset&&<><p>{view.asset.description}</p><p className="field-help">{view.asset.features.join(' · ')}</p>
-        <FormField label={m.intakeShelf} help={m.intakeShelfHelp}>{(id,hint)=><TextInput id={id} aria-describedby={hint}
-          data-testid="return-shelf" list={shelfList} autoComplete="off" maxLength={14} value={shelf} required disabled={waiting}
-          onChange={e=>setShelf(e.target.value.trim().toUpperCase())}/>}</FormField>
-        <datalist id={shelfList}>{directory.value?.map(row=><option key={row.code} value={row.code}>{row.name??row.code}</option>)}</datalist>
+        <ShelfSelector label={m.intakeShelf} testId="return-shelf" shelves={directory.value} disabled={waiting} value={shelf} onChange={setShelf}/>
         <DefectFields rows={rows} onChange={setRows} disabled={waiting}/>
         <FormField label={m.acCondition}>{id=><TextInput id={id} required disabled={waiting} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
         <Checkbox label={m.acIdentity} checked={verified} required onChange={e=>setVerified(e.target.checked)}/>

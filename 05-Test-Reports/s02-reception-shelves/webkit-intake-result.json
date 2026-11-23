@@ -1,0 +1,21 @@
+{
+  "browser": "webkit",
+  "pair": "RS-2026-C-0001",
+  "asset": "AS-000001",
+  "club": "RS-2026-B-0001",
+  "due": "2026-11-28",
+  "locations": [
+    [
+      22,
+      "A-15"
+    ],
+    [
+      8,
+      "B-16"
+    ]
+  ],
+  "orderGrossCents": 72000,
+  "surchargeCents": 12000,
+  "distinctCurrentTags": 2,
+  "workerSeesPrices": false
+}

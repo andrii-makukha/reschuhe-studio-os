@@ -4,7 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { german as de } from '../../src/localization/dictionaries/german';
 import type { CustomerMutationResult } from '../../src/customer-workspace/customer-contract';
 import type { OrderDetail, OrderMutationResult, OrderReview } from '../../src/order-workspace/order-contract';
-import type { PickupOrder, PickupReceipt } from '../../src/pickup/pickup-contract';
+import type { PickupOrder } from '../../src/pickup/pickup-contract';
 import type { QueuePage } from '../../src/processing/queue-contract';
 import { accessFixture, accessOrigin, signIn } from '../support/access-browser';
 import { act, desk, readBoard, readQueue, row } from '../support/pickup-browser';
@@ -41,14 +41,13 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
   const register = page.getByTestId('order-register');
   const shelfInput = page.getByTestId('intake-shelf-1');
   if (setup) {
-    await expect(page.getByText(de.intakeNoShelves,{exact:true})).toBeVisible();
+    await expect(page.getByLabel(de.shelfZone)).toBeVisible();
     await expect(register).toBeDisabled();
     const emptyReview = await data<OrderReview>(await post(page,'order-workspace','review-order',{id}));
     const withoutShelf = await post(page,'order-workspace','register-order',{id,expectedVersion:emptyReview.versions.order,
       expectedCustomerVersion:emptyReview.versions.customer,reviewDigest:emptyReview.reviewDigest,commandId:randomUUID()});
     expect(withoutShelf.status()).toBe(400);
     await setup();
-    await page.getByTestId('order-review-panel').getByRole('button',{name:de.retry,exact:true}).click();
   }
   await expect(shelfInput).toBeVisible();
   await expect(register).toBeDisabled();
@@ -74,11 +73,26 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
     expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:randomUUID(),
     intakeShelves:{[before.items[0]!.id]:'P-9999'}});
   expect(invalid.status()).toBe(400);
+  for (const unknown of ['A-16','B-17','A-00','B-1']) {
+    const response = await post(page,'order-workspace','register-order',{id,expectedVersion:review.versions.order,
+      expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:randomUUID(),
+      intakeShelves:{[before.items[0]!.id]:unknown}});
+    expect(response.status()).toBe(400);
+  }
   const missing = await post(page,'order-workspace','register-order',{id,expectedVersion:review.versions.order,
     expectedCustomerVersion:review.versions.customer,reviewDigest:review.reviewDigest,commandId:randomUUID()});
   expect(missing.status()).toBe(400);
   expect((await order()).number).toBeNull();
-  await shelfInput.fill(shelf);
+  await page.getByLabel(de.shelfZone).selectOption('A');
+  const number = page.getByLabel(de.shelfNumber);
+  await expect(number.locator('option')).toHaveCount(16);
+  await number.selectOption('A-15');
+  await page.getByLabel(de.shelfZone).selectOption('B');
+  await expect(number).toHaveValue('');
+  await expect(register).toBeDisabled();
+  await expect(number.locator('option')).toHaveCount(17);
+  await page.getByLabel(de.shelfZone).selectOption(shelf[0]!);
+  await number.selectOption(shelf);
   const request = page.waitForRequest(req=>req.url().endsWith('/register-order'));
   await register.click();
   await expect(page.getByTestId('order-number')).toHaveText(/^RS-/);
@@ -86,7 +100,7 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
   const saved = await order();
   const board = await readBoard(page,id);
   expect(board.lots).toHaveLength(1);
-  expect(board.lots[0]).toMatchObject({quantity:kind==='B2C'?1:30,shelf:{code:shelf},placementVersion:1});
+  expect(board.lots[0]).toMatchObject({quantity:kind==='B2C'?1:30,shelf:{name:shelf},placementVersion:1});
   expect(saved.items[0]?.conditionNote).toBe(condition);
   if (kind==='B2C') {expect(saved.items[0]?.assetNumber).toMatch(/^AS-/); expect(saved.items[0]).toMatchObject({defects:[{kind:'scratch',zone:'toe',side:'right'}]});}
   else expect(saved.items[0]?.assetNumber).toBeNull();
@@ -101,16 +115,20 @@ test('S02 intake assigns a shelf and condition, routes paid express, and moves e
   try {
     await signIn(reception,'reception',{navigate:false});
     await signIn(worker,'processing',{navigate:false});
-    const shelf = async (name:string) => (await data<PickupReceipt>(await act(page,{action:'pickup-new-location',name,commandId:randomUUID()}))).code;
-    const original = 'P-0001';
-    const pair = await intake(reception,'B2C','Потёртость на носке правой полупары',original,async()=>{
+    const original = 'A-15';
+    const pair = await intake(reception,'B2C','Потёртость на носке правой полупары','B-16',async()=>{
       await page.goto('/orders');
       await desk(page).locator('summary').filter({hasText:de.puShelves}).click();
+      await desk(page).getByText(de.shelfStandard+' · '+de.shelfLeft+' (15)',{exact:true}).click();
+      await desk(page).getByRole('button',{name:de.puShelfLabel+' A-15',exact:true}).click();
+      await expect(page.getByTestId('print-label-preview')).toContainText('A-15');
+      await expect(page.getByTestId('print-label-preview')).toContainText(de.shelfLeft);
+      await page.getByRole('dialog').getByRole('button',{name:de.close,exact:true}).click();
       await desk(page).getByLabel(de.puShelfName).fill('Приёмка');
       await desk(page).getByRole('button',{name:de.puNewShelf,exact:true}).click();
-      await expect(desk(page).locator('.pu-feedback')).toContainText(original);
+      await expect(desk(page).locator('.pu-feedback')).toContainText('P-0001');
     });
-    const next = await shelf('Стол защиты');
+    const next = 'B-16';
     const group = await intake(reception,'B2B','Следы грунта на подошвах, потёртости на коже',original);
     const normal = await service(page,{nameDe:'Lederreinigung',nameRu:'Чистка кожи',descriptionRu:'Очистка верха и подошвы'});
     const extra = await service(page,{nameDe:'Expresszuschlag',nameRu:'Доплата за экспресс'});
@@ -162,6 +180,7 @@ test('S02 intake assigns a shelf and condition, routes paid express, and moves e
     await expect(workCard.locator('time')).toHaveAttribute('datetime',due);
     await expect(workCard.getByTestId('queue-express-price')).toHaveCount(0);
     const projected = (await readQueue(worker,group.number!)).lots[0]!;
+    expect(projected.shelf).toBe(original);
     expect(projected.express).toBe(true);
     expect(projected.expressPrice).toBeUndefined();
     expect(JSON.stringify(projected)).not.toMatch(/grossCents|surchargeCents|orderGrossCents|72000|12000/);
@@ -169,12 +188,13 @@ test('S02 intake assigns a shelf and condition, routes paid express, and moves e
     const root = first.lots[0]!;
     await data(await act(page,{action:'split',lotId:root.id,commandId:randomUUID(),expectedVersion:root.version,first:22,second:8}));
     const split = await readBoard(reception,group.id);
-    expect(split.lots.map(l=>[l.quantity,l.shelf?.code])).toEqual([[22,original],[8,original]]);
+    expect(split.lots.map(l=>[l.quantity,l.shelf?.name])).toEqual([[22,original],[8,original]]);
     const small = split.lots[1]!;
     await reception.reload();
     await row(reception,small.tag).getByRole('button',{name:de.puMove,exact:true}).click();
     const dialog = reception.getByRole('dialog');
-    await dialog.getByLabel(de.puPickShelf).fill(next);
+    await dialog.getByLabel(de.shelfZone).selectOption('B');
+    await dialog.getByLabel(de.shelfNumber).selectOption(next);
     await dialog.getByRole('button',{name:de.qConfirm,exact:true}).click();
     await expect(row(reception,small.tag).locator('.pu-location')).toContainText(next);
     const stale = await act(reception,{action:'pickup-place',commandId:randomUUID(),orderId:group.id,tag:small.tag,
@@ -182,8 +202,9 @@ test('S02 intake assigns a shelf and condition, routes paid express, and moves e
     expect(stale.status()).toBe(409);
     await reception.reload();
     const board = await readBoard(reception,group.id);
-    const locations = board.lots.map(l=>[l.quantity,l.shelf?.code]);
+    const locations = board.lots.map(l=>[l.quantity,l.shelf?.name]);
     expect(locations).toEqual([[22,original],[8,next]]);
+    expect(board.lots[1]!.shelf?.code).toBe((await readBoard(reception,pair.id)).lots[0]!.shelf?.code);
     const scanned = await data<PickupOrder>(await act(reception,{action:'pickup-scan',tag:root.tag,orderId:group.id}));
     expect(scanned.replacements.sort()).toEqual(board.lots.map(l=>l.tag).sort());
     await reception.getByRole('button',{name:de.russianLanguage,exact:true}).click();

@@ -1,11 +1,13 @@
 "use client";
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { Button, Dialog, FormField, TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { useResponsibility } from '@/processing/responsibility-provider';
 import { usePickupRead } from './use-pickup-read';
-import { validShelf, type PickupLot, type Shelf } from './pickup-contract';
+import { ShelfSelector } from './shelf-selector';
+import { validShelfChoice, shelfDescription, shelfZones, zoneOf } from './reception-shelves';
+import type { PickupLot, Shelf } from './pickup-contract';
 import type { StockLabelData } from './stock-label';
 
 export function ShelfDirectory({print}:{print:(label:StockLabelData)=>void}) {
@@ -14,13 +16,20 @@ export function ShelfDirectory({print}:{print:(label:StockLabelData)=>void}) {
   const {send,feedback}=useResponsibility();
   const [open,setOpen]=useState(false),[name,setName]=useState(''),[query,setQuery]=useState('');
   const shelves=usePickupRead<Shelf[]>(open?{action:'pickup-locations',query}:null,{delay:100});
-  return <details className="pu-directory" onToggle={e=>setOpen(e.currentTarget.open)}>
+  return <details className="pu-directory" onToggle={e=>{if(e.target===e.currentTarget)setOpen(e.currentTarget.open);}}>
     <summary>{m.puShelves}</summary>
     {open&&<><FormField label={m.puShelfLookup}>{id=><TextInput id={id} maxLength={80} value={query} onChange={e=>setQuery(e.target.value)}/>}</FormField>
       {shelves.error?<p role="alert">{m.queueTry}</p>:!shelves.value?<p>{m.stateLoading}</p>:shelves.value.length
-        ?<ul>{shelves.value.map(s=><li key={s.code}><span><b>{s.code}</b>{s.name&&' · '+s.name}</span>
-          <Button variant="ghost" aria-label={m.puShelfLabel+' '+s.code} onClick={()=>print({code:s.code,title:m.puShelfLabel,detail:s.name??''})}>{m.puShelfLabel}</Button></li>)}</ul>:<p>{m.puNoShelves}</p>}
-      {shelves.value?.length===50&&<p>{m.puShelfMore}</p>}
+        ? <>{[...shelfZones.map(zone=>({zone,items:shelves.value!.filter(s=>zoneOf(s.name)===zone)})),
+              {zone:null,items:shelves.value.filter(s=>!zoneOf(s.name))}].map(({zone,items})=>{
+            if(!items.length)return null;
+            const list=<ul>{items.map(s=><li key={s.code}><span>{zone?s.name:shelfDescription(s,m)}</span>
+              <Button variant="ghost" aria-label={m.puShelfLabel+' '+(zone?s.name:s.code)} onClick={()=>print({
+                code:zone?s.name!:s.code,title:m.puShelfLabel,detail:zone?m[zone.location]:s.name??''
+              })}>{m.puShelfLabel}</Button></li>)}</ul>;
+            return zone?<details key={zone.id} open={query.trim()?true:undefined}><summary>{m[zone.label]} · {m[zone.location]} ({items.length})</summary>{list}</details>:<div key="other">{list}</div>;
+          })}</>:<p>{m.puNoShelves}</p>}
+      {(shelves.value?.length??0)>=50&&<p>{m.puShelfMore}</p>}
       {hasPermission('pickup:manage-locations')&&<form onSubmit={e=>{
         e.preventDefault();void send({action:'pickup-new-location',commandId:crypto.randomUUID(),name:name.trim()});setName('');setQuery('');
       }}>
@@ -35,23 +44,20 @@ export function PlaceDialog({lot,orderId,number,close}:{lot:PickupLot;orderId:st
   const {messages:m}=useLocalization();
   const {send,feedback}=useResponsibility();
   const [input,setInput]=useState('');
-  const list=useId();
   const code=input.trim().toUpperCase();
   const shelves=usePickupRead<Shelf[]>({action:'pickup-locations',query:input.trim()},{delay:90});
+  const unchanged=!!lot.shelf && (lot.shelf.code===code || (zoneOf(lot.shelf.name) && lot.shelf.name===code));
   return <Dialog open onClose={close} title={lot.shelf?m.puMove:m.puPlace} closeLabel={m.close}>
     <p><strong>{lot.tag}</strong> · {number}</p>
     <form className="pu-dialog-form" onSubmit={event=>{
       event.preventDefault();
-      if(!validShelf(code)||code===lot.shelf?.code)return;
+      if(!validShelfChoice(code)||!!unchanged)return;
       void send({action:'pickup-place',commandId:crypto.randomUUID(),orderId,tag:lot.tag,expectedVersion:lot.placementVersion,shelf:code});close();
     }}>
-      <FormField label={m.puPickShelf} help={m.puPlaceNote}>{(id,hint)=><TextInput id={id} list={list} aria-describedby={hint} autoComplete="off" maxLength={80} value={input} onChange={e=>setInput(e.target.value)}/>}</FormField>
-      <datalist id={list}>{shelves.value?.map(s=><option key={s.code} value={s.code}>{s.name??s.code}</option>)}</datalist>
+      <ShelfSelector label={m.puLocation} value={input} onChange={setInput} shelves={shelves.value}/>
+      <p className="field-help">{m.puPlaceNote}</p>
       {shelves.error&&<p role="alert">{m.queueTry}</p>}
-      <div className="pu-shelf-options">{shelves.value?.slice(0,6).map(s=><button type="button" key={s.code} aria-pressed={code===s.code}
-        onClick={()=>setInput(s.code)}>{s.code}{s.name&&' · '+s.name}</button>)}</div>
-      {shelves.value?.length===0&&<p>{m.puNoShelves}</p>}
-      <Button type="submit" disabled={!validShelf(code)||code===lot.shelf?.code||feedback==='pending'||feedback==='unknown'}>{m.qConfirm}</Button>
+      <Button type="submit" disabled={!validShelfChoice(code)||!!unchanged||feedback==='pending'||feedback==='unknown'}>{m.qConfirm}</Button>
     </form>
   </Dialog>;
 }

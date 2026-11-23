@@ -107,12 +107,12 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(dlg.getByTestId('defect-add')).toBeFocused();
     const register=dlg.getByRole('button',{name:ru.acReceive,exact:true});
     await expect(register).toBeDisabled();
-    const shelf=await data<PickupReceipt>(await act(page,{action:'pickup-new-location',commandId:randomUUID(),name:'Повторная приёмка'}));
     await dlg.getByTestId('return-shelf').fill('P-9999');
     await register.click();
     await expect(dlg.getByRole('status')).toContainText(ru.puShelfMissing);
     expect((await view(reception,intake.id,oldTag)).asset?.inStudio).toBe(false);
-    await dlg.getByTestId('return-shelf').fill(shelf.code);
+    await dlg.getByLabel(ru.shelfZone).selectOption('B');
+    await dlg.getByLabel(ru.shelfNumber).selectOption('B-01');
     await dlg.getByTestId('defect-side').first().selectOption('');
     await expect(register).toBeDisabled();
     await dlg.getByTestId('defect-side').first().selectOption('left');
@@ -128,7 +128,7 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await expect(newLot).toContainText(code);await expect(reception.getByTestId('order-composition')).toContainText(condition);
     const repeat=await detail(reception,linked.orderId);
     expect(repeat.items[0]).toMatchObject({defects:secondDefects,conditionNote:condition});
-    expect((await readBoard(reception,linked.orderId)).lots[0]).toMatchObject({shelf:{code:shelf.code},placementVersion:1});
+    expect((await readBoard(reception,linked.orderId)).lots[0]).toMatchObject({shelf:{name:'B-01'},placementVersion:1});
     expect((await readBoard(reception,intake.id)).lots[0]?.shelf?.code).toBe('P-0001');
     expect(repeat.items[0]!.assetId).toBe(intake.items[0]!.assetId);expect(repeat.customer.id).toBe(intake.customer.id);
     const original=await detail(reception,intake.id);expect(original.items).toEqual(intake.items);
@@ -158,7 +158,7 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
       [ru.damageOpenSeam,ru.defectHeel,ru.defectLeft].join(' · '),[ru.damageDiscoloration,ru.defectLining,ru.defectRight].join(' · ')]);
     await writeFile(info.outputPath('visit-inspections.json'),JSON.stringify({browser:info.project.name,asset:repeat.items[0]!.assetNumber,
       first:{rs:intake.number,tag:oldTag,shelf:'P-0001',defects:original.items[0]!.defects},
-      second:{rs:linked.number,tag:linked.tag,shelf:shelf.code,defects:repeat.items[0]!.defects},unchangedFirstVisit:true},null,2)+'\n');
+      second:{rs:linked.number,tag:linked.tag,shelf:'B-01',defects:repeat.items[0]!.defects},unchangedFirstVisit:true},null,2)+'\n');
     await history.screenshot({path:info.outputPath('asset-visits-ru.png'),animations:'disabled'});
     await page.goto('/orders');await scan(page,oldTag);
     const caseRow=after(page).locator('[data-claim="'+code+'"]');

@@ -2,7 +2,8 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 import type { AftercareAction, VisitReference } from '@/pickup/aftercare-contract';
 import { defectFields } from '../order-workspace/order-validation';
-import { validShelf, validTag, type PickupReceipt } from '@/pickup/pickup-contract';
+import { validShelfChoice, zoneOf } from '@/pickup/reception-shelves';
+import { validTag, type PickupReceipt } from '@/pickup/pickup-contract';
 import type { AccessPermission } from '@/staff-access/access-contract';
 import type { DataSettings } from '../config/data-settings';
 import { accountRow, one, run, type Sqlite } from '../customer-workspace/customer-repository';
@@ -115,8 +116,8 @@ export function aftercareAction(settings:DataSettings,runtimeInstanceId:string,t
       if(now<source.issuedAt) return fail('CLOCK_CONFLICT');
       const receipt:PickupReceipt={action,commandId:id,orderId:source.orderId,tag:tag.code,code:''};
       if(action==='aftercare-visit') {
-        if(!condition || typeof input.shelf!=='string' || !validShelf(input.shelf))return fail('INVALID_INPUT');
-        if(!one(db,'SELECT 1 FROM pickup_locations WHERE code=?',input.shelf))return fail('INVALID_SHELF');
+        if(!condition || typeof input.shelf!=='string' || !validShelfChoice(input.shelf))return fail('INVALID_INPUT');
+        if(!zoneOf(input.shelf) && !one(db,'SELECT 1 FROM pickup_locations WHERE code=?',input.shelf))return fail('INVALID_SHELF');
         receipt.visit=registerVisit(settings,runtimeInstanceId,connection,token,actor,now,source,latest,condition,claim,input.shelf,location);
         receipt.code=receipt.visit.number;
       } else if(action==='aftercare-claim') {

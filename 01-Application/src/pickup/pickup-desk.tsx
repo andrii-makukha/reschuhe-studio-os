@@ -1,4 +1,5 @@
 "use client";
+import { shelfDescription } from './reception-shelves';
 import Link from 'next/link';
 import { AftercarePanel, VisitLink } from './aftercare-panel';
 import { createElement, useRef, useState } from 'react';
@@ -115,7 +116,7 @@ export function PickupDesk({orderId}:{orderId?:string}){
           <div className="pu-lot-head"><b>{quantity}</b><Badge tone={lot.issued?'neutral':lot.ready?'success':'info'}>{lot.issued?m.puIssued:lot.ready?m.qcReady:m.puInStudio}</Badge></div>
           <p className="pu-identity"><strong>{lot.tag}</strong>{' · '+(lot.asset??lot.category)} · {m.queuePosition} {lot.position}{lot.part?'.'+lot.part:''}</p>
           {lot.origin&&<p className="ac-visit"><VisitLink visit={lot.origin} label={m.acOrigin}/> · {lot.origin.tag} · {lot.origin.handover}{lot.origin.claim&&' · '+lot.origin.claim}</p>}
-          <p className="pu-location"><span>{lot.issued?m.puCurrentShelf:m.puLocation}</span><strong>{lot.shelf?[lot.shelf.code,lot.shelf.name].filter(Boolean).join(' · '):m.puNoPlace}</strong></p>
+          <p className="pu-location"><span>{lot.issued?m.puCurrentShelf:m.puLocation}</span><strong>{lot.shelf?shelfDescription(lot.shelf,m):m.puNoPlace}</strong></p>
           {lot.issued?<details className="pu-issued"><summary>{m.puHistory} · {lot.issued.code}</summary>
             <p>{formatDate(lot.issued.at,locale,{dateStyle:'short',timeStyle:'short'})} · {m.puRecipient}: {lot.issued.recipient} · {m.puEmployee}: {lot.issued.employee}</p></details>:
           <div className="pu-actions">

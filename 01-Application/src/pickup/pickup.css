@@ -1,5 +1,5 @@
 .pu-desk {min-width:0;display:grid;gap:1rem}
-.pu-head,.pu-lot-head,.pu-actions,.pu-shelf-options,.pu-label-top {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem}
+.pu-head,.pu-lot-head,.pu-actions,.pu-label-top {display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem}
 .pu-head,.pu-lot-head,.pu-label-top {justify-content:space-between}
 .pu-head h2,.pu-dialog-count {font:italic 400 clamp(1.65rem,3vw,2.65rem)/1.12 Georgia,serif;color:var(--atelier-bone)}
 .pu-head strong,.pu-identity strong,.pu-counts b {font-variant-numeric:tabular-nums}
@@ -18,8 +18,8 @@
 .pu-directory {border-top:1px solid var(--rs-os-color-border);padding-top:.35rem}.pu-directory summary,.pu-issued summary {cursor:pointer;min-height:44px;align-content:center}
 .pu-directory li {display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .pu-directory>div,.pu-directory ul {margin-block:.5rem}.pu-dialog-form {display:grid;gap:.85rem;margin-top:1rem}
-.pu-shelf-options button {min-height:44px;border:1px solid var(--rs-os-color-border);border-radius:1rem;padding:.4rem .8rem;color:inherit}
-.pu-shelf-options button[aria-pressed="true"] {background:var(--atelier-bone);color:#19372a}
+
+
 .pu-label {display:grid;gap:.25rem;width:100%;max-width:22rem;margin:.9rem 0;padding:.85rem 1rem;border-radius:.65rem;background:#fff;color:#102219;overflow-wrap:anywhere;color-scheme:light}
 .pu-label-top {font-weight:650;font-size:.8rem}.pu-label>strong {font:700 1.35rem/1.2 monospace;letter-spacing:.055em}
 .pu-label>p {font-size:.85rem}.pu-barcode {display:block;width:100%;height:auto}.pu-print-sheet {display:none}
@@ -48,3 +48,8 @@
 .ac-decision {border-top:1px solid var(--rs-os-color-border);margin-top:.65rem;padding-top:.5rem}
 .ac-text {height:auto;resize:vertical;min-height:5.5rem}
 @media(prefers-reduced-motion:no-preference){.ac-panel{animation:pu-arrive var(--rs-os-motion-panel) var(--rs-os-motion-enter-easing)}}
+
+.pu-shelf-selector {min-inline-size:0; margin:1rem 0; padding:1rem; border:1px solid var(--rs-os-color-border); border-radius:.85rem}
+.pu-shelf-selector legend {padding:0 .35rem; font-weight:600}
+.pu-shelf-fields {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); align-items:start; gap:1rem}
+.pu-shelf-fields .input {min-height:44px; min-width:0; width:100%}

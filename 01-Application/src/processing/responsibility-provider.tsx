@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useWorkspace } from '@/workspaces/workspace-provider';
+import { validShelfChoice } from '@/pickup/reception-shelves';
 import { isPickupCommand, validShelf, validTag, type PickupCommand, type PickupReceipt } from '@/pickup/pickup-contract';
 import { initialQueueQuery, type QueueQuery, type ProcessingCommand } from './queue-contract';
 
@@ -77,9 +78,9 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
          if(!/^RK-\d{6,12}$/.test(r.code)||(body.action==='aftercare-close'&&r.code!==body.claim))throw Error('UNKNOWN');
          break;
         case 'pickup-issue': if(!/^H-[0-9]{6,12}$/.test(r.code))throw Error('UNKNOWN');break;
+        case 'pickup-place': if(!validShelfChoice(r.code)||r.code!==body.shelf)throw Error('UNKNOWN');break;
         default: if(!validShelf(r.code))throw Error('UNKNOWN');
        }
-       if(body.action==='pickup-place'&&body.shelf!==r.code)throw Error('UNKNOWN');
        setPickupReceipt(r as PickupReceipt);
      }else if(body.action==='decide-stop'){
        if(r.lotId!==body.lotId||r.reviewId!==body.reviewId||r.decision!==body.decision)throw Error('UNKNOWN');

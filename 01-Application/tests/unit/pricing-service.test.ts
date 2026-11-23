@@ -519,7 +519,7 @@ describe('08 physical custody and permanent numbering',()=>{
    token,input:{action:'pickup-new-location' as const,commandId:id(),name},
   })));
   expect(results.map(r=>r.ok)).toEqual([true,true]);
-  expect(act({action:'pickup-locations'})).toMatchObject([{code:'P-0001'},{code:'P-0002'}]);
+  expect(act({action:'pickup-locations',query:'P-'})).toMatchObject([{code:'P-0001'},{code:'P-0002'}]);
   const admin=await employee('access-admin',['Admin']);
   for(const tag of ['T-000001-95','T-000999-11'])expect(()=>act({action:'pickup-scan',tag},admin.session.token)).toThrow('FORBIDDEN');
  },20000);

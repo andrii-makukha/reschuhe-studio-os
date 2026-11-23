@@ -1,4 +1,6 @@
 import 'server-only';
+import { resolveShelf } from '../pickup/reception-shelves';
+import { zoneOf } from '@/pickup/reception-shelves';
 import { orderProcessingSummary } from '../processing/accepted-scope';
 import { createHash, randomUUID } from 'node:crypto';
 import { validIntakeShelves, ORDER_COMMAND_REPLAY_MS, ORDER_MAX_OFFSET, type AddOrderItemInput, type AssetHistoryInput, type AssetVisit, type CreateDraftInput, type DraftCommandInput, type GetAssetInput, type GetOrderInput, type OrderContactSnapshot, type OrderErrorCode, type OrderMutationResult, type OrderOperation, type OrderPage, type OrderReview, type OrderUnitSnapshot, type RegisterOrderInput, type RemoveOrderItemInput, type SearchAssetsInput, type SearchOrdersInput, type UpdateDraftInput, type UpdateOrderItemInput } from '@/order-workspace/order-contract';
@@ -148,10 +150,10 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
   return mutation(token,'orders:register','register-order',command.commandId,{...command,reviewDigest,expectedCustomerVersion,...(shelves ? {intakeShelves:Object.fromEntries(Object.entries(shelves).sort(([a],[b])=>a.localeCompare(b)))} : {})},(db,actor,time,scope)=>{const row=r.orderRow(db,command.id);scope(row.kind);
    if(row.lifecycle!=='Draft') {
     if (shelves) {
-     const placements = r.many<{itemId:string;code:string}>(db,`SELECT w.order_item_id itemId,s.code FROM work_lots w
+     const placements = r.many<{itemId:string;code:string;name:string|null}>(db,`SELECT w.order_item_id itemId,s.code,s.name FROM work_lots w
        JOIN pickup_tags t ON t.root_id=w.id AND t.part=0 JOIN pickup_placements p ON p.tag_id=t.id AND p.version=1
        JOIN pickup_locations s ON s.id=p.location_id WHERE w.order_id=?`,row.id);
-     if (placements.length!==Object.keys(shelves).length || placements.some(p=>shelves[p.itemId]!==p.code)) v.fail('CONFLICT');
+     if (placements.length!==Object.keys(shelves).length || placements.some(p=>shelves[p.itemId]!==p.code && !(zoneOf(p.name) && shelves[p.itemId]===p.name))) v.fail('CONFLICT');
     }
     return result(row,null,true);
    }expected(row,command.expectedVersion);const checked=review(db,row);if(expectedCustomerVersion!==checked.versions.customer||reviewDigest!==checked.reviewDigest)v.fail('REVIEW_REQUIRED');
@@ -167,7 +169,7 @@ export function createOrderWorkspace(settings:DataSettings,options:OrderWorkspac
     }
     const lotId=randomUUID();r.run(db,'INSERT INTO work_lots(id,order_id,order_item_id,asset_id,mode,unit,quantity,lifecycle,created_at,created_by) VALUES(?,?,?,?,?,?,?,\'Registered\',?,?)',lotId,row.id,item.id,assetId,item.mode==='group'?'group':'individual',item.unit,item.quantity,time,actor);
     if (shelves) {
-     const location = r.one<{id:number}>(db,'SELECT id FROM pickup_locations WHERE code=?',shelves[item.id]!);
+     const location = resolveShelf(db,shelves[item.id]!,actor,time);
      if (!location) v.fail('INVALID_INPUT');
      const placement = r.run(db,`INSERT INTO pickup_placements(tag_id,version,location_id,actor_id,occurred_at,source)
        SELECT id,1,?,?,?,'place' FROM pickup_tags WHERE root_id=? AND part=0`,location.id,actor,time,lotId);

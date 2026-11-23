@@ -1,12 +1,14 @@
 "use client";
 import { usePickupRead } from '@/pickup/use-pickup-read';
-import { validShelf, type Shelf } from '@/pickup/pickup-contract';
+import { validShelfChoice } from '@/pickup/reception-shelves';
+import { ShelfSelector } from '@/pickup/shelf-selector';
+import type { Shelf } from '@/pickup/pickup-contract';
 import { OrderItemPhotos } from '@/passport/visit-gallery';
 import { PickupDesk } from '@/pickup/pickup-desk';
 import { useResponsibility } from '@/processing/responsibility-provider';
 import { LiveProcessingSummary } from '@/processing/order-summary';
 import { OrderPricingWorkspace } from '@/service-pricing/order-pricing-workspace';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Badge, Button, Dialog, FormField, PageHeader, Select, StatePanel, TextInput } from '@/components/ui/controls';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
@@ -52,22 +54,19 @@ function RegistrationReview({ review, onBack, origin }: { review: OrderReview; o
  const [directoryRevision,refreshDirectory] = useState(0);
  const directory = usePickupRead<Shelf[]>({action:'pickup-locations',query:''},{nonce:directoryRevision});
  const [shelves,setShelves] = useState<Record<string,string>>({});
- const shelfList = useId();
  const placing = Boolean(directory.value?.length);
- const canRegister = placing && order.items.every(item => item.conditionNote?.trim() && validShelf(shelves[item.id] ?? ''));
+ const canRegister = placing && order.items.every(item => item.conditionNote?.trim() && validShelfChoice(shelves[item.id] ?? ''));
  function register() { if (!canRegister || workspace.hasOpenWork(order.id)) return; void workspace.runCommand(key, 'register-order', { id: order.id, expectedVersion: review.versions.order, expectedCustomerVersion: review.versions.customer, reviewDigest: review.reviewDigest, intakeShelves:shelves, commandId: crypto.randomUUID() }, origin); }
  const error = workspace.errors[key];
  return <MotionRegion intent="panel"><section className="panel order-review-panel" data-testid="order-review-panel"><div className="section-heading"><div><p className="eyebrow">{messages.orderReviewVersions} {review.versions.order}</p><h2>{messages.orderReviewTitle}</h2></div><Badge>{messages.orderDraft}</Badge></div><p>{messages.orderReviewDescription}</p><CustomerSnapshot snapshot={review.customerSnapshot} contact={review.contactSnapshot} unit={review.unitSnapshot} /><OrderQuantitySummary totals={order.totals} /><div className="order-items-list">
  {order.items.map(item => <div key={item.id}>
    <OrderItemCard item={item} accountId={order.customer.id} kind={order.customer.kind} orderId={order.id}/>
-   {placing && <FormField label={messages.intakeShelf+' · '+item.position} help={messages.intakeShelfHelp}>{(id,hint)=><TextInput
-     id={id} aria-describedby={hint} data-testid={'intake-shelf-'+item.position} list={shelfList} autoComplete="off"
-     disabled={!!command} value={shelves[item.id] ?? ''} maxLength={14}
-     onChange={event=>setShelves({...shelves,[item.id]:event.target.value.trim().toUpperCase()})}/>}</FormField>}
+   {placing && <ShelfSelector label={messages.intakeShelf+' · '+item.position} shelves={directory.value}
+     testId={'intake-shelf-'+item.position} disabled={!!command} value={shelves[item.id] ?? ''}
+     onChange={value=>setShelves(previous=>({...previous,[item.id]:value}))}/>}
    {placing && !item.conditionNote?.trim() && <p className="field-error">{messages.intakeMissingCondition}</p>}
  </div>)}
- <datalist id={shelfList}>{directory.value?.map(shelf=><option key={shelf.code} value={shelf.code}>{shelf.name??shelf.code}</option>)}</datalist>
- {(directory.error || directory.value?.length===0) && <div className="inline-notice"><p role="status">{directory.error?messages.queueTry:messages.intakeNoShelves}</p>
+ {directory.error && <div className="inline-notice"><p role="status">{messages.queueTry}</p>
    <Button variant="secondary" onClick={()=>refreshDirectory(v=>v+1)}>{messages.retry}</Button></div>}
  </div>{order.notes && <div className="order-visit-notes"><h3>{messages.orderNotes}</h3><p>{order.notes}</p></div>}<div className="inline-notice"><strong>{messages.orderCommercialUnset}</strong><p>{messages.orderRegistrationBoundary}</p></div><OrderCommandFeedback commandKey={key} onReload={() => workspace.requestNavigation(() => { workspace.discardForm(key); workspace.refresh(); onBack(); }, [key])} /><div className="dialog-actions"><Button data-testid="order-register" disabled={!canRegister || Boolean(command) || Boolean(error) || Object.values(workspace.forms).some(form => form.orderId === order.id)} onClick={register}>{command?.state === 'pending' ? messages.orderSaving : messages.orderRegister}</Button><Button variant="secondary" disabled={Boolean(command)} onClick={onBack}>{messages.orderReviewBack}</Button></div></section></MotionRegion>;
 }

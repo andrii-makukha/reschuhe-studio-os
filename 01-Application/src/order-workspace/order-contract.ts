@@ -1,5 +1,5 @@
 import type {VisitDefect} from './defect-location';
-import { validShelf } from '@/pickup/pickup-contract';
+import { validShelfChoice } from '@/pickup/reception-shelves';
 import type { CustomerAddress, CustomerKind, CustomerPage } from '@/customer-workspace/customer-contract';
 import type { AccessErrorCode } from '@/staff-access/access-contract';
 
@@ -84,7 +84,7 @@ export function validIntakeShelves(value: unknown): value is IntakeShelves {
  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
  const entries = Object.entries(value);
  return entries.length > 0 && entries.length <= ORDER_MAX_ITEMS && entries.every(([itemId, shelf]) =>
-   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId) && typeof shelf === 'string' && validShelf(shelf));
+   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(itemId) && typeof shelf === 'string' && validShelfChoice(shelf));
 }
 export interface RegisterOrderInput extends DraftCommandInput { readonly intakeShelves?: IntakeShelves; readonly expectedCustomerVersion: number; readonly reviewDigest: string }
 export type OrderOperation = 'create-draft' | 'update-draft' | 'add-item' | 'update-item' | 'remove-item' | 'register-order';

@@ -1,4 +1,5 @@
 import 'server-only';
+import { zoneOf } from '@/pickup/reception-shelves';
 import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage } from '@/processing/queue-contract';
 import { studioTimeZone } from '@/localization/formatting';
 import { agreedWork, lotColumns, type LotRow } from './accepted-scope';
@@ -31,6 +32,8 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
   const auth = createStaffAccess(settings, { runtimeInstanceId, now: () => now });
   try {
     const db = connection.sqlite;
+    db.function('physical_shelf_number', {deterministic:true}, (code, name) =>
+      typeof name==='string' && zoneOf(name) ? name : String(code));
     return db.transaction(() => {
       const actor = auth.authorizeInTransaction(db, connection.environment.datasetId, token, 'processing:read');
       const filter = parseQueueQuery(input);
@@ -51,7 +54,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const total = one<{n:number}>(db, 'SELECT COUNT(*) n' + source, ...args)!.n;
       const offset = filter.offset < total ? filter.offset : Math.max(0, Math.floor((total - 1) / filter.limit) * filter.limit);
       const rows = many<LotRow & {promisedDay:string|null;tag:string|null;shelf:string|null;slotId:string; leafQty:number; part:number; version:number; ownerId:string|null; assignee:string|null}>(db,
-        'SELECT ' + lotColumns + ', '+due+' promisedDay' + ',visit_tag.code tag,(SELECT s.code FROM pickup_placements p JOIN pickup_locations s ON s.id=p.location_id WHERE p.tag_id=visit_tag.id ORDER BY p.version DESC LIMIT 1) shelf,'+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
+        'SELECT ' + lotColumns + ', '+due+' promisedDay' + ',visit_tag.code tag,(SELECT physical_shelf_number(s.code,s.name) FROM pickup_placements p JOIN pickup_locations s ON s.id=p.location_id WHERE p.tag_id=visit_tag.id ORDER BY p.version DESC LIMIT 1) shelf,'+leafId+' slotId,'+quantity+' leafQty,slot.part,coalesce(e.version,0) version,e.to_id ownerId,owner.display_name assignee' + source +
          ` ORDER BY (${due} IS NOT NULL AND ${due}<?) DESC,
             EXISTS(SELECT 1 FROM commercial_acceptances a WHERE a.order_id=o.id AND json_extract(a.snapshot_json,'$.expressFees."'||i.id||'"') IS NOT NULL) DESC,
             ${due} IS NULL,${due},o.display_number,i.position,w.id,slot.part LIMIT ? OFFSET ?`, ...args, today, filter.limit, offset);

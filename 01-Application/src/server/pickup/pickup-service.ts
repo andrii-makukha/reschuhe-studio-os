@@ -8,7 +8,9 @@ import { searchKey } from '../customer-workspace/customer-validation';
 import { agreedServices } from '../processing/accepted-scope';
 import { fail, keys, uuid, type Input } from '../processing/lot-request';
 import { priorPickupCommand, savePickupCommand } from './pickup-command';
-import { validShelf, validTag, type PickupAction, type PickupLot, type PickupOrder, type PickupReceipt, type Shelf } from '@/pickup/pickup-contract';
+import { validShelfChoice, zoneOf } from '@/pickup/reception-shelves';
+import { resolveShelf, shelfDirectory } from './reception-shelves';
+import { validTag, type PickupAction, type PickupLot, type PickupOrder, type PickupReceipt, type Shelf } from '@/pickup/pickup-contract';
 
 const string = (value:unknown,max:number) => {
   if(typeof value!=='string'||value.length>max||/[\p{Cc}\p{Cs}]/u.test(value)) return fail('INVALID_INPUT');
@@ -69,8 +71,9 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
         keys(input,['action','query']);
         const query=searchKey(string(input.query??'',80));
         db.function('pickup_search_key',{deterministic:true},value=>typeof value==='string'?searchKey(value):'');
-        return many<Shelf>(db,`SELECT code,name FROM pickup_locations WHERE ?='' OR instr(lower(code),?)>0
+        const stored=many<Shelf>(db,`SELECT code,name FROM pickup_locations WHERE ?='' OR instr(lower(code),?)>0
           OR instr(pickup_search_key(name),?)>0 ORDER BY id LIMIT 50`,query,query,query);
+        return shelfDirectory(stored,query);
       }
       const fields:Record<Exclude<PickupAction,'pickup-locations'>,string[]>={
         'pickup-order':['orderId'],'pickup-scan':['tag','orderId'],'pickup-locate':['tag'],'pickup-new-location':['commandId','name'],
@@ -100,7 +103,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
       if(typeof commandId!=='string'||!uuid.test(commandId))return fail('INVALID_INPUT');
       const name=action==='pickup-new-location'?string(input.name,80):null;
       const shelf=action==='pickup-place'?string(input.shelf,32).toUpperCase():null;
-      if(shelf!==null&&!validShelf(shelf))return fail('INVALID_SHELF');
+      if(shelf!==null&&!validShelfChoice(shelf))return fail('INVALID_SHELF');
       const seen=tag?version(input.expectedVersion):null;
       const quality=action==='pickup-issue'?version(input.qualityVersion):null;
       const recipient=action==='pickup-issue'?string(input.recipient,120):null;
@@ -110,6 +113,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
       if(prior) return prior;
       let code:string;
       if(action==='pickup-new-location'){
+        if(name && zoneOf(name.toUpperCase()))return fail('CONFLICT');
         if(name&&one(db,'SELECT 1 FROM pickup_locations WHERE name=? COLLATE NOCASE',name))return fail('CONFLICT');
         code=one<{code:string}>(db,'INSERT INTO pickup_locations(name,actor_id,created_at) VALUES(?,?,?) RETURNING code',name||null,actor,now)!.code;
       }else{
@@ -120,11 +124,11 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
         const last=one<{at:number}>(db,'SELECT occurred_at at FROM pickup_placements WHERE tag_id=? AND version=?',tag!.id,seen!);
         if(last&&now<last.at)return fail('CLOCK_CONFLICT');
         if(action==='pickup-place'){
-          const location=one<{id:number;code:string}>(db,'SELECT id,code FROM pickup_locations WHERE code=?',shelf);
+          const location=resolveShelf(db,shelf!,actor,now);
           if(!location)return fail('INVALID_SHELF');
-          if(lot.shelf?.code===shelf)return fail('CONFLICT');
+          if(lot.shelf?.code===location.code)return fail('CONFLICT');
           run(db,"INSERT INTO pickup_placements(tag_id,version,location_id,actor_id,occurred_at,source) VALUES(?,?,?,?,?,'place')",tag!.id,seen!+1,location.id,actor,now);
-          code=location.code;
+          code=shelf!;
         }else{
           if(order!.lifecycle!=='Accepted'||!lot.ready)return fail('NOT_READY');
           if(quality!==lot.qualityVersion)return fail('CONFLICT');
