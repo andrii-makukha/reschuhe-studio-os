@@ -1,0 +1,13 @@
+{
+  "schemaBefore": 19,
+  "schemaAfter": 20,
+  "result": "created",
+  "restoredBackup": true,
+  "preservedTables": 58,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "loginHttpStatus": 200,
+  "registeredDevices": 0,
+  "phoneNetworkEnabled": false
+}
