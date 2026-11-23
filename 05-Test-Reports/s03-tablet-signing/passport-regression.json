@@ -1,0 +1,57 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "customer-signing",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:05:50.576Z",
+        "duration": 7380.597,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "passports",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:06:01.306Z",
+        "duration": 43451.075,
+        "expected": 5,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "customer-signing",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:06:48.126Z",
+        "duration": 8886.343,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "passports",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:07:00.337Z",
+        "duration": 45347.825,
+        "expected": 5,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

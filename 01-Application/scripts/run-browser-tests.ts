@@ -21,6 +21,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'customer-signing',files:['tests/browser/customer-signing.spec.ts']},
   {scope:'camera-devices',files:['tests/browser/camera-devices.spec.ts']},
   {scope:'password-recovery',files:['tests/browser/password-recovery.spec.ts']},
   {scope:'work-review',files:['tests/browser/work-review.spec.ts']},

@@ -2,6 +2,7 @@
 import Database from 'better-sqlite3';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
+import { signingTables } from '../src/server/signing/schema';
 import { privacyTables } from '../src/server/passport/privacy-schema';
 
 const [reference,candidate]=process.argv.slice(2);
@@ -18,6 +19,7 @@ try {
     }
     const queries=[
       'SELECT dataset_id,environment,schema_version FROM DB.application_metadata WHERE singleton=1 AND schema_version>=21',
+      ...(db.pragma('main.user_version',{simple:true}) as number >= 22 ? signingTables.map(table=>'SELECT * FROM DB.'+table) : []),
       ...privacyTables.map(table=>'SELECT * FROM DB.'+table),
       `SELECT c.id,c.code,c.reason,c.opened_at,d.outcome,d.decided_at,t.root_id FROM DB.aftercare_claims c
        LEFT JOIN DB.aftercare_decisions d ON d.claim_id=c.id JOIN DB.pickup_handovers h ON h.id=c.handover_id
