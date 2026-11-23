@@ -79,22 +79,38 @@ function verifyExisting(db:Sqlite,root:string,id:string) {
   const saved=one<FileRecord>(db,'SELECT '+fileColumns+' FROM visit_photos WHERE id=?',id)!;
   for(const variant of ['original','display','thumb'] as const)readPhotoFile(root,saved,variant);
 }
-export async function uploadPhoto(settings:DataSettings,instance:string,token:string,input:Input,source:Buffer|(()=>Promise<Buffer>)) {
-  const meta=metadata(input),runtime={settings,instance,token};
-  scoped(runtime,meta.visitId,false,ctx=>{if(ctx.desk)ctx.authorize('orders:update');});
-  const root=photoRoot(settings);
-  const original=typeof source==='function'?await source():source;
-  const {files,format,width,height}=await preparePhoto(original);
-  const originalHash=digest(original),displayHash=digest(files.display),thumbHash=digest(files.thumb);
-  return scoped(runtime,meta.visitId,true,({db,visit,actor})=>{
+export type CameraVisit={assetNumber:string;orderNumber:string;stage:ReturnType<typeof metadata>['stage']};
+function savedCommand(db:Sqlite,actor:string,meta:ReturnType<typeof metadata>,root:string,originalHash?:string) {
     const prior=one<{id:string;visitId:string;stage:string;angle:string;caption:string;replaces:string|null;reason:string;hash:string}>(db,
       'SELECT id,visit_id visitId,stage,angle,caption,replaces,reason,original_hash hash FROM visit_photos WHERE actor_id=? AND command_id=?',actor,meta.commandId);
     if(prior) {
-      if(prior.visitId!==visit.id || prior.stage!==meta.stage || prior.angle!==meta.angle || prior.caption!==meta.caption ||
-         prior.replaces!==meta.replaces || prior.reason!==meta.reason || prior.hash!==originalHash)return fail('CONFLICT');
+      if(prior.visitId!==meta.visitId || prior.stage!==meta.stage || prior.angle!==meta.angle || prior.caption!==meta.caption ||
+         prior.replaces!==meta.replaces || prior.reason!==meta.reason || (originalHash!==undefined&&prior.hash!==originalHash))return fail('CONFLICT');
       verifyExisting(db,root,prior.id);
-      return {id:prior.id,visitId:visit.id,duplicate:true};
+      return {id:prior.id,visitId:meta.visitId,duplicate:true};
     }
+    return null;
+}
+type PhotoSource=Buffer|(()=>Promise<Buffer>)|{capture:(visit:CameraVisit)=>Promise<Buffer>;signal:AbortSignal};
+export async function uploadPhoto(settings:DataSettings,instance:string,token:string,input:Input,source:PhotoSource) {
+  const meta=metadata(input),runtime={settings,instance,token};
+  const root=photoRoot(settings);
+  const preflight=scoped(runtime,meta.visitId,false,({desk,authorize,db,visit,actor})=>{
+    if(desk)authorize('orders:update');
+    if(Buffer.isBuffer(source)||typeof source==='function')return null;
+    const saved=savedCommand(db,actor,meta,root);
+    const numbers=one<{assetNumber:string;orderNumber:string}>(db,'SELECT a.display_number assetNumber,o.display_number orderNumber FROM assets a,orders o WHERE a.id=? AND o.id=?',visit.assetId,visit.orderId);
+    if(!numbers)return fail('NOT_AVAILABLE');
+    return {saved,target:{...numbers,stage:meta.stage},signal:source.signal};
+  });
+  if(preflight?.saved)return preflight.saved;
+  const original=Buffer.isBuffer(source)?source:typeof source==='function'?await source():await source.capture(preflight!.target);
+  const {files,format,width,height}=await preparePhoto(original);
+  const originalHash=digest(original),displayHash=digest(files.display),thumbHash=digest(files.thumb);
+  return scoped(runtime,meta.visitId,true,({db,visit,actor})=>{
+    preflight?.signal.throwIfAborted();
+    const saved=savedCommand(db,actor,meta,root,originalHash);
+    if(saved)return saved;
     if(meta.replaces && !one(db,`SELECT 1 FROM visit_photos p WHERE p.id=? AND p.visit_id=? AND p.stage=? AND p.angle=?
       AND NOT EXISTS (SELECT 1 FROM visit_photos n WHERE n.replaces=p.id)`,meta.replaces,visit.id,meta.stage,meta.angle))return fail('CONFLICT');
     const duplicate=one<{id:string;caption:string;replaces:string|null;reason:string;superseded:number}>(db,

@@ -19,7 +19,9 @@ async function image(color:string,orientation=1) {
   return sharp({create:{width:96,height:64,channels:3,background:color}}).withMetadata({orientation}).png().toBuffer();
 }
 const gallery=(page:Page,visitId:string,history=false)=>post(page,'passport','gallery',{visitId,history}).then(r=>data<VisitGallery>(r));
-async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffer,caption:string,format:'jpeg'|'heic',phone:1|2) {
+const directCapture=process.env.RS_S03_CAPTURE_SIMULATION==='1';
+async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffer,caption:string,format:'jpeg'|'heic',phone:1|2,assetNumber:string,orderNumber:string) {
+  let captured:Buffer|undefined;
   await panel.getByRole('button',{name:m.ppAdd,exact:true}).click();
   const form=panel.locator('form');
   await form.getByLabel(m.ppStage,{exact:true}).selectOption(stage);
@@ -28,7 +30,33 @@ async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffe
   await expect(picker).toHaveAttribute('accept',/image\/heic/);
   await expect(form.getByRole('button',{name:m.ppDeviceImport})).toBeVisible();
   await form.getByLabel(m.ppCaption,{exact:true}).fill(caption);
-  if(format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'){
+  if(directCapture){
+    const root=process.env.RS_DATA_ROOT;
+    if(!root?.split(path.sep).includes('.test-work'))throw Error('Camera simulation requires an isolated dataset');
+    const context=[assetNumber,orderNumber,stage==='before'?m.ppBefore:m.ppAfter].join(' · ');
+    const plan=(action:string)=>writeFile(path.join(root,'capture-plan.json'),JSON.stringify({phone,stage,context,action}));
+    const shutter=form.getByRole('button',{name:m.ppCapture,exact:true});
+    if(phone===1&&stage==='before'){
+      await plan('disconnect');await shutter.click();
+      await expect(form.getByRole('alert')).toHaveText(m.ppCaptureUnavailable);
+      await plan('cancel');await shutter.click();
+      await expect(shutter).toBeEnabled();await expect(panel.locator('figure')).toHaveCount(0);
+    }
+    await plan('shutter');
+    const sent=panel.page().waitForRequest(r=>new URL(r.url()).pathname==='/api/passport/capture');
+    await shutter.click();
+    const request=await sent;
+    await expect(form).toHaveCount(0);
+    // A lost acknowledgement can be retried even after the phone has disconnected.
+    await plan('disconnect');
+    const retry=await data<{duplicate:boolean}>(await post(panel.page(),'passport','capture',request.postDataJSON()));
+    expect(retry.duplicate).toBe(true);
+    captured=await readFile(path.join(root,'camera-'+phone+'-'+stage+'.jpg'));
+    const colors=[[42,111,81],[205,144,53],[37,94,164],[163,58,102]];
+    const expected=colors[(phone-1)*2+Number(stage==='after')]!;
+    const pixel=await sharp(captured).resize(1,1).removeAlpha().raw().toBuffer();
+    expected.forEach((channel,i)=>expect(Math.abs(pixel[i]!-channel)).toBeLessThan(5));
+  }else if(format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'){
     const root=process.env.RS_DATA_ROOT;
     if(!root||!root.split(path.sep).includes('.test-work'))throw Error('USB simulation requires an isolated test dataset');
     const select=async(disconnect:boolean)=>{
@@ -46,6 +74,7 @@ async function add(panel:Locator,m:Dictionary,stage:'before'|'after',bytes:Buffe
     await form.getByRole('button',{name:m.ppSave,exact:true}).click();
   }
   await expect(form).toHaveCount(0);await expect(panel.getByRole('img',{name:caption,exact:true})).toBeVisible();
+  return captured;
 }
 for (const format of ['jpeg','heic'] as const) {
 test(`a single AS keeps ${format} originals and before/after images in their own visits through handover, access changes and restore`,async({page,browser},info)=>{
@@ -59,16 +88,20 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const a=(await visits()).items[0]!;
     const stems=['first-before','first-after','second-before','second-after'];
     const extension=format==='jpeg'?'jpg':'heic';
-    const originals=await Promise.all(stems.map(n=>readFile('tests/fixtures/passport/'+n+'.'+extension)));
-    const references=await Promise.all(stems.map(n=>readFile('tests/fixtures/passport/'+n+'.jpg')));
+    const originals:Buffer[]=await Promise.all(stems.map(n=>readFile('tests/fixtures/passport/'+n+'.'+extension)));
+    const references:Buffer[]=await Promise.all(stems.map(n=>readFile('tests/fixtures/passport/'+n+'.jpg')));
     const downloads:{visit:string;stage:string;sha256:string;extension:string}[]=[];
     await desk.goto('/orders/'+intake.id);await desk.getByTestId('order-composition').getByTestId('asset-number').click();
     await expect(desk.getByTestId('asset-record')).toContainText(asset.assetNumber!);
     const url=desk.url(),aPanel=desk.locator('[data-visit="'+a.visitId+'"]');
     await expect(aPanel.locator('.pp-condition')).toContainText('TEST Kratzer');
     await aPanel.getByRole('button',{name:de.ppOpen}).click();
-    await add(aPanel,de,'before',originals[0]!,'V1 · vor der Pflege',format,1);
-    await add(aPanel,de,'after',originals[1]!,'V1 · nach der Pflege',format,1);
+    async function addVisitPhoto(panel:Locator,m:Dictionary,index:number,caption:string,visit:AssetVisit,phone:1|2){
+      const captured=await add(panel,m,index%2?'after':'before',originals[index]!,caption,format,phone,asset.assetNumber!,visit.orderNumber);
+      if(captured){originals[index]=captured;references[index]=captured;}
+    }
+    await addVisitPhoto(aPanel,de,0,'V1 · vor der Pflege',a,1);
+    await addVisitPhoto(aPanel,de,1,'V1 · nach der Pflege',a,1);
     const photosA=(await gallery(desk,a.visitId)).photos;
     expect(photosA).toHaveLength(2);
     const old=photosA.find(p=>p.stage==='before')!;
@@ -80,6 +113,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     expect((await raw(admin,a.visitId,old.id,'thumb')).status()).toBe(403);
     const withoutDevice={visitId:a.visitId,commandId:randomUUID(),stage:'before',angle:'overall',locale:'de'};
     expect((await post(admin,'passport','device',withoutDevice)).status()).toBe(403);
+    expect((await post(admin,'passport','capture',withoutDevice)).status()).toBe(403);
     expect((await raw(worker,a.visitId,old.id,'thumb')).status()).toBe(403);
     const catalog=await service(page),t=await tax(page),p=await price(page,catalog.receipt.entityId,t.receipt.entityId);
     await agree(page,intake,catalog.receipt.entityId,p.entityId);
@@ -110,7 +144,8 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const bPanel=desk.locator('[data-visit="'+b!.visitId+'"]');
     await expect(bPanel.locator('.pp-condition')).toContainText('TEST Neuer Abrieb');
     await bPanel.getByRole('button',{name:ru.ppOpen}).click();await expect(bPanel).toContainText(ru.ppEmpty);
-    await add(bPanel,ru,'before',originals[2]!,'V2 · до работ',format,2);await add(bPanel,ru,'after',originals[3]!,'V2 · после работ',format,2);
+    await addVisitPhoto(bPanel,ru,2,'V2 · до работ',b!,2);
+    await addVisitPhoto(bPanel,ru,3,'V2 · после работ',b!,2);
     await aPanel.getByRole('button',{name:ru.ppOpen}).click();await expect(aPanel.getByRole('img',{name:'V1 · vor der Pflege'})).toBeVisible();
     await expect(aPanel.locator('figure')).toHaveCount(2);await expect(bPanel.locator('figure')).toHaveCount(2);
     await expect(bPanel.getByText('V1 · vor der Pflege',{exact:false})).toHaveCount(0);
@@ -181,7 +216,7 @@ test(`a single AS keeps ${format} originals and before/after images in their own
       visits:[{RS:a.orderNumber,tag:a.tag,handover:h.code,condition:a.item.conditionNote,phases:photosA.map(i=>i.stage).sort()},
         {RS:b!.orderNumber,tag:b!.tag,condition:b!.item.conditionNote,phases:photosB.map(i=>i.stage).sort()}],
       format,downloads,originalsCheckedAfterRestore:4,displayAndThumbsCheckedAfterRestore:8,mismatchedVisitStatus:409,workerBeforeAssignment:403,
-      assignedWorkerCanView:true,workerOriginal:403,workerAfterHandover:403,technicalAdmin:403,anonymous:401,metadataStripped:true,syntheticImages:true,inputSource:format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'?'native-picker-simulated-two-iphones':'file',mobileWidth:390},null,2));
+      assignedWorkerCanView:true,workerOriginal:403,workerAfterHandover:403,technicalAdmin:403,anonymous:401,metadataStripped:true,syntheticImages:true,inputSource:directCapture?'direct-capture-two-simulated-iphones':format==='heic'&&process.env.RS_S03_USB_SIMULATION==='1'?'native-picker-simulated-two-iphones':'file',mobileWidth:390},null,2));
   }finally{await worker.close();await admin.close();await desk.close();}
 });
 }
@@ -232,6 +267,8 @@ test('opens the visit-scoped USB picker and lets the employee cancel without cre
   // The browser cancel button aborts the request; the native helper must release the picker without exposing files.
   const busy=await competing();
   expect(busy.status()).toBe(409);expect(await busy.json()).toMatchObject({error:'DEVICE_BUSY'});
+  const captureBusy=await post(page,'passport','capture',{visitId,commandId:randomUUID(),stage:'before',angle:'overall',locale:'de'});
+  expect(captureBusy.status()).toBe(409);expect(await captureBusy.json()).toMatchObject({error:'DEVICE_BUSY'});
   await form.getByRole('button',{name:de.cancel,exact:true}).click();
   await expect(form).toHaveCount(0);
   await expect(visit).toContainText(de.ppEmpty);

@@ -6,38 +6,59 @@ import type { DataSettings } from '../config/data-settings';
 import type { Input } from '../processing/lot-request';
 import { hasHeicBrand } from './heic';
 import { InvalidPhoto } from './photo-image';
-import { uploadPhoto } from './service';
+import { uploadPhoto,type CameraVisit } from './service';
 
 export class DeviceImportError extends Error {
-  constructor(readonly code: 'DEVICE_BUSY' | 'DEVICE_UNAVAILABLE' | 'DEVICE_CANCELLED' | 'DEVICE_TIMEOUT') { super(code); }
+  constructor(readonly code:'DEVICE_BUSY'|'DEVICE_UNAVAILABLE'|'DEVICE_CANCELLED'|'DEVICE_TIMEOUT') {super(code);}
 }
-type Picker = (locale:'de'|'ru',signal:AbortSignal)=>Promise<Buffer>;
-let pickerOpen = false;
-export function pickUsbOriginal(locale:'de'|'ru', signal:AbortSignal, deadline=AbortSignal.timeout(180000)):Promise<Buffer> {
-  const program = path.join(process.cwd(),'.native','usb-photo');
+type Locale='de'|'ru';
+type Picker=(locale:Locale,signal:AbortSignal,visit:CameraVisit)=>Promise<Buffer>;
+// Next.js can load separate route bundles for USB import and Continuity Camera.
+const mac=globalThis as typeof globalThis & {reSchuhePhotoPickerOpen?:boolean};
+function runCamera(program:string,args:string[],signal:AbortSignal,deadline=AbortSignal.timeout(180000)):Promise<Buffer> {
   return new Promise((resolve,reject)=>{
-    execFile(program,[locale],{encoding:'buffer',signal:AbortSignal.any([signal,deadline]),killSignal:'SIGKILL',maxBuffer:PHOTO_MAX_BYTES},(error,stdout)=>{
-      if (signal.aborted || error?.code===3) reject(new DeviceImportError('DEVICE_CANCELLED'));
-      else if (deadline.aborted) reject(new DeviceImportError('DEVICE_TIMEOUT'));
-      else if (error || !stdout.length) reject(new DeviceImportError('DEVICE_UNAVAILABLE'));
+    execFile(path.join(process.cwd(),'.native',program),args,{encoding:'buffer',signal:AbortSignal.any([signal,deadline]),killSignal:'SIGKILL',maxBuffer:PHOTO_MAX_BYTES},(error,stdout)=>{
+      if(signal.aborted||error?.code===3)reject(new DeviceImportError('DEVICE_CANCELLED'));
+      else if(deadline.aborted)reject(new DeviceImportError('DEVICE_TIMEOUT'));
+      else if(error?.code===4)reject(new InvalidPhoto());
+      else if(error||!stdout.length)reject(new DeviceImportError('DEVICE_UNAVAILABLE'));
       else resolve(stdout);
     });
   });
 }
+export function pickUsbOriginal(locale:Locale,signal:AbortSignal,deadline?:AbortSignal) {
+  return runCamera('usb-photo',[locale],signal,deadline);
+}
+const takePhoto:Picker=(locale,signal,visit)=>{
+  const labels=locale==='ru'?{before:'До работ',after:'После работ',defect:'Дефект'}:{before:'Vorher',after:'Nachher',defect:'Schaden'};
+  return runCamera('ReSchuhe Studio Camera.app/Contents/MacOS/visit-camera',
+    [locale,[visit.assetNumber,visit.orderNumber,labels[visit.stage]].join(' · ')],signal);
+};
 
-// The source callback runs only after write-scope validation. uploadPhoto rechecks the assignment after selection.
-export function importDevicePhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,pick:Picker=pickUsbOriginal) {
-  const {locale,...details} = input;
-  if (locale !== 'ru' && locale !== 'de') throw new InvalidPhoto();
-  return uploadPhoto(settings,instance,token,details,async() => {
-    if (signal.aborted) throw new DeviceImportError('DEVICE_CANCELLED');
-    if (pickerOpen) throw new DeviceImportError('DEVICE_BUSY');
-    pickerOpen = true;
-    try {
-      const bytes = await pick(locale,signal);
-      if (signal.aborted) throw new DeviceImportError('DEVICE_CANCELLED');
-      if (!hasHeicBrand(bytes)) throw new InvalidPhoto();
-      return bytes;
-    } finally { pickerOpen = false; }
-  });
+async function receive(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,source:Picker,heicOnly:boolean) {
+  const {locale,...details}=input;
+  if(locale!=='de'&&locale!=='ru')throw new InvalidPhoto();
+  const language:Locale=locale;
+  let ownsPicker=false;
+  async function capture(visit:CameraVisit){
+    if(signal.aborted)throw new DeviceImportError('DEVICE_CANCELLED');
+    if(mac.reSchuhePhotoPickerOpen)throw new DeviceImportError('DEVICE_BUSY');
+    mac.reSchuhePhotoPickerOpen=true;
+    ownsPicker=true;
+    const bytes=await source(language,signal,visit);
+    if(signal.aborted)throw new DeviceImportError('DEVICE_CANCELLED');
+    if(heicOnly&&!hasHeicBrand(bytes))throw new InvalidPhoto();
+    return bytes;
+  }
+  try {
+    return await uploadPhoto(settings,instance,token,details,{signal,capture});
+  } finally {
+    if(ownsPicker)mac.reSchuhePhotoPickerOpen=false;
+  }
+}
+export function importDevicePhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,pick:Picker=(l,s)=>pickUsbOriginal(l,s)) {
+  return receive(settings,instance,token,input,signal,pick,true);
+}
+export function captureVisitPhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal) {
+  return receive(settings,instance,token,input,signal,takePhoto,false);
 }

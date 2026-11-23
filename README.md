@@ -127,6 +127,7 @@ SQLite и файлы не зашифрованы приложением. Защ�
 | `npm run typecheck` / `npm run lint` / `npm test` | Отдельные проверки исходников и реального SQLite |
 | `npm run build` / `npm run start` | Собрать/запустить локально готовую сборку, без seed/migrations |
 | `npm run test:e2e` | Отдельная физическая test-база для каждого браузера и набора сценариев; случайные временные credentials, cleanup, traces выключены |
+| `npm run test:direct-capture` | Съёмка с двух учебных iPhone в два визита, проверка оригиналов, восстановления и доступа в Chromium и WebKit |
 | `npm run test:usb-sources` | Проверка двух симулированных iPhone в отдельной копии приложения, четырёх оригиналов и двух визитов одной пары в Chromium и WebKit |
 | `npm run test:cookies` | Фактическая передача защищенных cookies на loopback в Chromium/WebKit |
 | `npm run test:access-lifecycle` | Реальный restart staff+клиенты+сохраненные заказы/AS/история, язык, missing/corrupt DB на синтетическом наборе |

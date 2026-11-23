@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-23",
+  "browsers": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "directCaptureScenarios": 1,
+      "simulatedPhones": 2,
+      "capturedFrames": 4,
+      "visits": 2,
+      "ordinaryPassportScenarios": 4,
+      "usbImportScenarios": 1
+    },
+    "webkit": {
+      "version": "27.2",
+      "directCaptureScenarios": 1,
+      "simulatedPhones": 2,
+      "capturedFrames": 4,
+      "visits": 2,
+      "ordinaryPassportScenarios": 4,
+      "usbImportScenarios": 1
+    }
+  },
+  "realDevices": 1,
+  "physicalTwoPhoneSelection": "pending",
+  "dependencyReview": {
+    "registry": "npm",
+    "knownAdvisories": 0,
+    "packagesAudited": 330,
+    "newerMajors": {
+      "@types/node": {
+        "current": "24.19.2",
+        "latest": "26.6.6"
+      },
+      "typescript": {
+        "current": "6.0.3",
+        "latest": "7.0.2"
+      }
+    }
+  },
+  "initialFileRegression": {
+    "expectedHttp": 409,
+    "observedHttp": 200,
+    "correctedBeforeAcceptance": true
+  },
+  "unitTests": 347,
+  "typecheck": "passed",
+  "lint": "passed",
+  "build": "passed",
+  "workspace": "passed"
+}

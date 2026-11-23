@@ -1,0 +1,10 @@
+{
+  "asset": "AS-000001",
+  "order": "RS-2026-C-0001",
+  "confirmedCapture": true,
+  "sameOriginalInBothBrowsers": true,
+  "hash": "a4de3ac2b31ac11e2539ff7e30e05aee9a512bf366d54e3095cd7d852421b00c",
+  "physicalDevices": 1,
+  "shutterOnPhone": "confirmed by operator",
+  "absentFromPersonalPhotos": "confirmed by operator"
+}

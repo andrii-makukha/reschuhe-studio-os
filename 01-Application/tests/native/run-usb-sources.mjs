@@ -7,7 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = fileURLToPath(new URL('../../', import.meta.url));
-const sandbox = mkdtempSync(path.join(tmpdir(), 'reschuhe-usb-sources-'));
+const capture = process.argv[2] === 'capture';
+const sandbox = mkdtempSync(path.join(tmpdir(), capture ? 'reschuhe-direct-capture-' : 'reschuhe-usb-sources-'));
 const copy = path.join(sandbox, '01-Application');
 const output = path.join(app, 'test-results', path.basename(sandbox));
 const run = (program, args, env = process.env) => execFileSync(program, args, {cwd:copy, env, stdio:'inherit'});
@@ -21,17 +22,20 @@ try {
   }
   run('/bin/cp', ['-cR', path.join(app, 'node_modules'), path.join(copy, 'node_modules')]);
   run('npm', ['run', 'build']);
+  const target = capture ? ['-framework','CoreGraphics','-framework','ImageIO','-framework','UniformTypeIdentifiers',
+    'tests/native/visit-camera-simulation.m','-o','.native/ReSchuhe Studio Camera.app/Contents/MacOS/visit-camera'] :
+    ['-framework','ImageCaptureCore','tests/native/usb-picker-simulation.m','-o','.native/usb-photo'];
   run('/usr/bin/xcrun', ['clang', '-fobjc-arc', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
-    '-framework', 'AppKit', '-framework', 'ImageCaptureCore', 'tests/native/usb-picker-simulation.m', '-o', '.native/usb-photo']);
-  run('npm', ['run', 'test:e2e', '--', 'tests/browser/asset-passport.spec.ts', '-g', 'a single AS keeps heic'],
-    {...process.env, RS_BROWSER_RUN:'s03-usb-sources', RS_S03_USB_SIMULATION:'1'});
+    '-framework', 'AppKit', ...target]);
+  run('npm', ['run', 'test:e2e', '--', 'tests/browser/asset-passport.spec.ts', '-g', capture ? 'a single AS keeps jpeg' : 'a single AS keeps heic'],
+    {...process.env, ...(capture ? {RS_BROWSER_RUN:'f47-capture',RS_S03_CAPTURE_SIMULATION:'1'} : {RS_BROWSER_RUN:'s03-usb-sources',RS_S03_USB_SIMULATION:'1'})});
 } finally {
   try {
     const results = path.join(copy, 'test-results');
     if (existsSync(results)) {
       mkdirSync(path.dirname(output), {recursive:true});
       cpSync(results, output, {recursive:true});
-      console.info('USB acceptance evidence:', output);
+      console.info('Camera acceptance evidence:', output);
     }
   } finally { rmSync(sandbox, {recursive:true, force:true}); }
 }

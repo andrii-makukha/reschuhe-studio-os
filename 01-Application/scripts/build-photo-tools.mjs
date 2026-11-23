@@ -1,6 +1,6 @@
 // Build for this Mac at setup/build time. No compiler or private temporary files on the upload path.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,12 +10,20 @@ mkdirSync(output,{recursive:true,mode:0o700});
 const compiler = '/usr/bin/xcrun';
 const targets = {
   'heic-preview':['Foundation','CoreGraphics','ImageIO','UniformTypeIdentifiers'],
+  'visit-camera':['AppKit','ImageIO','UniformTypeIdentifiers','CoreGraphics'],
   'usb-photo':['AppKit','ImageCaptureCore'],
 };
 for (const [name, frameworks] of Object.entries(targets)) {
-  const source = resolve(app,'native',name+'.m'), binary = resolve(output,name);
-  const plist = resolve(app,'native','usb-info.plist');
-  const inputs = [source,fileURLToPath(import.meta.url),...(name === 'usb-photo' ? [plist] : [])];
+  const isCamera = name === 'visit-camera';
+  const contents = resolve(output,'ReSchuhe Studio Camera.app','Contents');
+  const source = resolve(app,'native',name+'.m');
+  const binary = isCamera ? resolve(contents,'MacOS',name) : resolve(output,name);
+  const plist = resolve(app,'native',isCamera?'visit-camera.plist':'usb-info.plist');
+  if (isCamera) {
+    mkdirSync(resolve(contents,'MacOS'),{recursive:true,mode:0o700});
+    copyFileSync(plist,resolve(contents,'Info.plist'));
+  }
+  const inputs = [source,fileURLToPath(import.meta.url),...(name !== 'heic-preview' ? [plist] : [])];
   const current = statSync(binary,{throwIfNoEntry:false});
   if (current && inputs.every(file=>statSync(file).mtimeMs <= current.mtimeMs)) continue;
   const pending = binary+'.'+process.pid;

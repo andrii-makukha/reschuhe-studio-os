@@ -11,7 +11,7 @@ import './passport.css';
 
 const stageKey={before:'ppBefore',defect:'ppDefect',after:'ppAfter'} as const;
 const angleKey={overall:'ppOverall',side:'ppSide',sole:'ppSole',detail:'ppDetail'} as const;
-const err=(m:Dictionary,code:string)=>code==='DEVICE_UNAVAILABLE'?m.ppDeviceUnavailable:code==='DEVICE_BUSY'?m.ppDeviceBusy:code==='DEVICE_TIMEOUT'?m.ppDeviceTimeout:
+const err=(m:Dictionary,code:string)=>code==='CAPTURE_UNAVAILABLE'?m.ppCaptureUnavailable:code==='DEVICE_UNAVAILABLE'?m.ppDeviceUnavailable:code==='DEVICE_BUSY'?m.ppDeviceBusy:code==='DEVICE_TIMEOUT'?m.ppDeviceTimeout:
   code==='PHOTO_DECODER_UNAVAILABLE'?m.ppDecoderUnavailable:code==='INVALID_PHOTO'?m.ppBadPhoto:code==='PHOTO_UNAVAILABLE'?m.ppUnreadable:
   code==='CONFLICT'||code==='NOT_AVAILABLE'?m.ppChanged:code==='PRIVATE'?m.ppAccessLost:m.ppFailure;
 
@@ -33,11 +33,11 @@ function PrivateImage({photo,visit,request,full=false}:{photo:VisitPhoto;visit:s
 function PhotoForm({visit,request,replace,cancel,onSaved}:{visit:string;request:PhotoRequest;replace:VisitPhoto|null;cancel:()=>void;onSaved:(duplicate:boolean)=>void}) {
   const {locale,messages:m}=useLocalization(),[stage,setStage]=useState<PhotoStage>(replace?.stage??'before'),[angle,setAngle]=useState<PhotoAngle>(replace?.angle??'overall');
   const [caption,setCaption]=useState(replace?.caption??''),[reason,setReason]=useState(''),[file,setFile]=useState<File|null>(null);
-  const [busy,setBusy]=useState<'file'|'device'|null>(null),[error,setError]=useState(''),command=useRef(''),inFlight=useRef(false);
+  const [busy,setBusy]=useState<'file'|'device'|'capture'|null>(null),[error,setError]=useState(''),command=useRef(''),inFlight=useRef(false);
   const controller=useRef<AbortController|null>(null),form=useRef<HTMLFormElement>(null);useEnterMotion(form,'panel');
   useEffect(()=>()=>controller.current?.abort(),[]);
   const change=()=>{command.current='';setError('');};
-  async function save(source:'file'|'device') {
+  async function save(source:'file'|'device'|'capture') {
     if(inFlight.current || (replace && !reason.trim()))return;
     if(source==='file' && !file)return;
     if(source==='file' && file && (!file.size||file.size>PHOTO_MAX_BYTES)){setError('INVALID_PHOTO');return;}
@@ -46,10 +46,10 @@ function PhotoForm({visit,request,replace,cancel,onSaved}:{visit:string;request:
     command.current ||= crypto.randomUUID();
     try {
       const input={visitId:visit,commandId:command.current,stage,angle,caption,replaces:replace?.id??null,reason};
-      const r=source==='device'?await request('device',{...input,locale},c.signal):await request('upload',input,c.signal,file!);
+      const r=source!=='file'?await request(source,{...input,locale},c.signal):await request('upload',input,c.signal,file!);
       const {data}=await r.json();
       if(!c.signal.aborted&&data.visitId===visit&&typeof data.id==='string')onSaved(data.duplicate===true);
-    } catch(e){if(!c.signal.aborted && !(e instanceof Error && e.message==='DEVICE_CANCELLED'))setError(e instanceof Error?e.message:'UNKNOWN');}
+    } catch(e){if(!c.signal.aborted && !(e instanceof Error && e.message==='DEVICE_CANCELLED'))setError(e instanceof Error && e.message==='DEVICE_UNAVAILABLE' && source==='capture'?'CAPTURE_UNAVAILABLE':e instanceof Error?e.message:'UNKNOWN');}
     finally{inFlight.current=false;if(!c.signal.aborted)setBusy(null);}
   }
   return <form ref={form} className="pp-form" onSubmit={e=>{e.preventDefault();void save('file');}}><fieldset disabled={!!busy}><legend>{replace?m.ppReplace:m.ppAdd}</legend>
@@ -60,10 +60,12 @@ function PhotoForm({visit,request,replace,cancel,onSaved}:{visit:string;request:
     {replace&&<FormField label={m.ppReason}>{id=><TextInput id={id} required value={reason} maxLength={300} onChange={e=>{setReason(e.target.value);change();}}/>}</FormField>}
     <div className="pp-device"><Button type="button" variant="secondary" disabled={!!replace&&!reason.trim()} onClick={()=>void save('device')}>{m.ppDeviceImport}</Button>
       <small>{m.ppDeviceHint}</small></div>
+    <div className="pp-device"><Button type="button" variant="secondary" disabled={!!replace&&!reason.trim()} onClick={()=>void save('capture')}>{m.ppCapture}</Button><small>{m.ppCaptureHint}</small></div>
+    {busy==='capture'&&<p role="status">{m.ppCaptureWaiting}</p>}
     {busy==='device'&&<p role="status">{m.ppDeviceWaiting}</p>}
     {error&&<p className="field-error" role="alert">{err(m,error)}</p>}
     <div className="pp-actions"><Button type="submit" disabled={!file||!!replace&&!reason.trim()}>{busy==='file'?m.qSaving:m.ppSave}</Button>{!busy&&<Button variant="ghost" onClick={cancel}>{m.cancel}</Button>}</div>
-  </fieldset>{busy==='device'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
+  </fieldset>{busy&&busy!=='file'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
 }
 export function VisitPhotos({visit,number,desk}:{visit:string;number:string;desk:boolean}) {
   const {locale,messages:m}=useLocalization(),request=usePhotoRequest();
