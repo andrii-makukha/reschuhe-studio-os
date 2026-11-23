@@ -1,4 +1,5 @@
 import 'server-only';
+import { photoReviewDay } from '@/passport/retention-review';
 import type { AccessPermission } from '@/staff-access/access-contract';
 import { photoStages, photoAngles, PHOTO_PAGE_SIZE, type VisitGallery, type VisitPhoto } from '@/passport/photo-contract';
 import { one,many,type Sqlite } from '../customer-workspace/customer-repository';
@@ -72,7 +73,9 @@ export function galleryAction(settings:DataSettings,instance:string,token:string
     const quality=one<{kind:VisitGallery['quality']}>(db,'SELECT kind FROM quality_events WHERE root_id=? AND part=0 ORDER BY version DESC LIMIT 1',visit.id)?.kind??null;
     const claims=desk?many<{code:string}>(db,`SELECT c.code FROM aftercare_claims c JOIN pickup_handovers h ON c.handover_id=h.id
       JOIN pickup_tags t ON t.id=h.tag_id WHERE t.root_id=? AND t.part=0 ORDER BY c.id`,visit.id).map(c=>c.code):[];
-    return {photos:rows.slice(0,PHOTO_PAGE_SIZE),more:rows.length>PHOTO_PAGE_SIZE,offset,total,services,workers,quality,claims};
+    const handover=desk?one<{at:number}>(db,`SELECT h.occurred_at at FROM pickup_tags t
+      JOIN pickup_handovers h ON h.tag_id=t.id WHERE t.root_id=? AND t.part=0`,visit.id):undefined;
+    return {photoReviewDate:handover?photoReviewDay(handover.at):null,photos:rows.slice(0,PHOTO_PAGE_SIZE),more:rows.length>PHOTO_PAGE_SIZE,offset,total,services,workers,quality,claims};
   });
 }
 function verifyExisting(db:Sqlite,root:string,id:string) {

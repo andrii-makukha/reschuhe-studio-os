@@ -161,6 +161,14 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     const photosB=(await gallery(page,b!.visitId)).photos;expect(photosB).toHaveLength(2);
     const wrongVisit=await raw(desk,b!.visitId,old.id,'display');expect(wrongVisit.status()).toBe(409);
     expect(wrongVisit.headers()['content-type']).toContain('application/json');
+    await bPanel.getByRole('button',{name:ru.privacyTitle}).click();
+    await expect(bPanel.getByTestId('photo-review-date')).toHaveText(ru.retentionAwait);
+    await aPanel.getByRole('button',{name:ru.privacyTitle}).click();
+    const handover=(await readBoard(page,intake.id)).lots.find(row=>row.tag===lot.tag)!.issued!;
+    const localDay=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).format(handover.at);
+    const expectedDay=new Date(Date.parse(localDay+'T00:00:00Z')+90*86400000).toISOString().slice(0,10);
+    await expect(aPanel.getByTestId('photo-review-date').locator('time')).toHaveAttribute('datetime',expectedDay);
+    await aPanel.getByRole('button',{name:ru.privacyTitle}).click();
     if(format==='jpeg')await checkPhotoReview(browser,page,desk,worker,admin,aPanel,a.visitId,b!.visitId,intake.id,lot.tag,photosA.map(p=>p.id));
     // Decode the visible image and download the original from every card, even when every upload had the same camera filename.
     for (const [panel,rows,visit,other,base] of [[aPanel,photosA,a,b!,0],[bPanel,photosB,b!,a,2]] as const) {

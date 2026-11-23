@@ -5,6 +5,8 @@ import { useLocalization } from '@/localization/localization-provider';
 import { formatDate } from '@/localization/formatting';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { usePhotoRequest } from './photo-client';
+import { sheetDate } from '@/shifts/timesheet-contract';
+import { retentionReview } from './retention-review';
 import { PrivateImage } from './private-image';
 import type { PhotoRequestRecord,PrivacyDecision } from './privacy-contract';
 
@@ -38,8 +40,8 @@ function Case({row,review,busy,submit}:{row:PhotoRequestRecord;review:boolean;bu
       </div></fieldset>}
   </article>;
 }
-export function PhotoRequests({visit,hasPhotos=true}:{visit?:string;hasPhotos?:boolean}) {
-  const {session}=useStaffAccess(),{messages:m}=useLocalization(),request=usePhotoRequest();
+export function PhotoRequests({visit,hasPhotos=true,reviewDate}:{visit?:string;hasPhotos?:boolean;reviewDate?:string|null}) {
+  const {session}=useStaffAccess(),{messages:m,locale}=useLocalization(),request=usePhotoRequest();
   const [expanded,setExpanded]=useState(!visit),[rows,setRows]=useState<PhotoRequestRecord[]|null>(null);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[offset,setOffset]=useState(0),[revision,refresh]=useState(0);
   const mutation=useRef<AbortController|null>(null);
@@ -68,6 +70,14 @@ export function PhotoRequests({visit,hasPhotos=true}:{visit?:string;hasPhotos?:b
   return <section className="panel privacy-panel" data-testid={visit?'visit-privacy':'privacy-queue'}>
     {visit?<Button variant="ghost" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{m.privacyTitle}</Button>:<h2>{m.privacyQueue}</h2>}
     {expanded&&<><p>{m.privacyHelp}</p>
+      {visit&&<p data-testid="photo-review-date">{reviewDate?<>{m.retentionDate} <time dateTime={reviewDate}>{sheetDate(reviewDate,locale)}</time></>:m.retentionAwait}</p>}
+      {!visit&&<details className="privacy-guidance"><summary>{m.retentionHeading}</summary>
+        <p>{m.retentionIntro}</p><dl>
+        <dt>{m.retentionPhotos}</dt><dd>{m.retentionPhotoRule.replace('{n}',String(retentionReview.photoDays))}</dd>
+        <dt>{m.retentionOrders}</dt><dd>{m.retentionOrderRule.replace('{n}',String(retentionReview.orderMonths))}</dd>
+        <dt>{m.retentionMail}</dt><dd>{m.retentionMailRule.replace('{n}',String(retentionReview.correspondenceDays))}</dd>
+        <dt>{m.retentionBackups}</dt><dd>{m.retentionBackupRule.replace('{n}',String(retentionReview.backupDays))}</dd>
+        </dl><p>{m.retentionRequest}</p></details>}
       {error&&<p role="alert">{error}</p>}
       {!rows&&!error&&<p role="status">{m.stateLoading}</p>}
       {rows?.length===0&&<p>{m.privacyEmpty}</p>}

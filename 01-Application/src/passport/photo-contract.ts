@@ -11,6 +11,7 @@ export interface VisitPhoto {
   width:number; height:number; replaces:string|null; reason:string;
 }
 export interface VisitGallery {
+  photoReviewDate:string|null;
   photos:VisitPhoto[]; more:boolean; offset:number; total:number;
   services:{nameDe:string;nameRu:string}[]; workers:string[];
   quality:'qc-pass'|'qc-return'|'qc-submit'|null; claims:string[];

@@ -132,7 +132,7 @@ export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;
           {photo.replaces&&<small>{m.ppEarlier} · {photo.reason}</small>}<Button variant="ghost" onClick={()=>setChosen(photo)}>{m.ppEnlarge}</Button></figcaption></figure>)}</section>;
     })}</div>}
     {(page.more||offset>0)&&<div className="pp-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(i=>Math.max(0,i-PHOTO_PAGE_SIZE))}>{m.customerPreviousPage}</Button><span>{offset+1}–{offset+page.photos.length} / {page.total}</span><Button variant="secondary" disabled={!page.more} onClick={()=>setOffset(i=>i+PHOTO_PAGE_SIZE)}>{m.customerNextPage}</Button></div>}</>}
-    {desk&&page&&<PhotoRequests key={visit} visit={visit} hasPhotos={page.total>0}/>}
+    {desk&&page&&<PhotoRequests key={visit} visit={visit} hasPhotos={page.total>0} reviewDate={page.photoReviewDate}/>}
     <Dialog open={!!chosen} title={chosen?m[stageKey[chosen.stage]]+' · '+m[angleKey[chosen.angle]]:m.ppPhotos} closeLabel={m.close} onClose={()=>setChosen(null)}>
       {chosen&&<><PrivateImage key={chosen.id} photo={chosen} visit={visit} request={request} full/>
         <p>{chosen.caption}</p><div className="pp-actions">{desk&&<Button variant="secondary" onClick={()=>void original(chosen)}>{m.ppOriginal}</Button>}

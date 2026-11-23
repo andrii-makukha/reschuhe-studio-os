@@ -31,7 +31,12 @@ export async function checkPhotoReview(browser:Browser,manager:Page,desk:Page,wo
   expect((await privacy(manager,{...decision,visitId:otherVisit})).status()).toBe(409);
   await manager.goto('/settings');const queue=manager.getByTestId('privacy-queue');
   await expect(queue).toContainText(claim.code);
-  await queue.locator('summary').click();await expect(queue).toContainText('V1 · vor der Pflege');
+  const guidance=queue.locator('details').filter({has:queue.page().getByText(de.retentionHeading,{exact:true})});
+  await guidance.locator('summary').click();await expect(guidance).toContainText(de.retentionPhotoRule.replace('{n}','90'));
+  await expect(guidance).toContainText(de.retentionOrderRule.replace('{n}','12'));
+  await expect(guidance).toContainText(de.retentionMailRule.replace('{n}','90'));
+  await expect(guidance).toContainText(de.retentionBackupRule.replace('{n}','30'));
+  await queue.locator('article summary').click();await expect(queue).toContainText('V1 · vor der Pflege');
   await expect(queue).not.toContainText('V2 ·');
   await queue.getByRole('button',{name:de.ppEnlarge}).first().click();
   await expect(queue.locator('img')).toHaveJSProperty('naturalWidth',560);

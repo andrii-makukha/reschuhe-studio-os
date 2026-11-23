@@ -1,0 +1,11 @@
+{
+  "initialRun": {
+    "passed": 354,
+    "failed": 1,
+    "test": "customer-service / serializes actual Node processes for number allocation and a simultaneous duplicate command",
+    "observation": "all.every(result => result.ok) returned false"
+  },
+  "focusedRepeatsPassed": 3,
+  "releaseRunPassed": 355,
+  "calendarBoundaryTestsPassed": 3
+}
