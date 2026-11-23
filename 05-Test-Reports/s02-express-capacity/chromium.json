@@ -1,0 +1,29 @@
+{
+  "engine": "chromium",
+  "requested": "2026-11-25",
+  "next": "2026-11-27",
+  "firstOrder": "RS-2026-C-0001",
+  "secondOrder": "RS-2026-C-0002",
+  "before": {
+    "itemId": "a016c977-45c5-4171-8a9f-1df98727e8a9",
+    "quantity": 2,
+    "requested": "2026-11-25",
+    "needed": 60,
+    "earliest": "2026-11-25",
+    "availableUnits": 2
+  },
+  "after": {
+    "itemId": "a016c977-45c5-4171-8a9f-1df98727e8a9",
+    "quantity": 2,
+    "requested": "2026-11-25",
+    "needed": 60,
+    "earliest": "2026-11-27",
+    "availableUnits": 0
+  },
+  "workerQueueDate": "2026-11-27",
+  "reservedMinutes": [
+    60,
+    60
+  ],
+  "staleQuoteStatus": 409
+}

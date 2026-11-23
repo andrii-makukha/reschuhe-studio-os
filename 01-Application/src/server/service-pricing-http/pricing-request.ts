@@ -1,4 +1,5 @@
 import 'server-only';
+import {promisedDates} from '../service-pricing/express-capacity';
 import type { AcceptPricingInput, AddPricingLineInput, CreateCommercialDraftInput, CreateServiceInput, GetPricingInput, GetServiceInput, PriceBasis, PriceHistoryInput, PublishPriceInput, RefreshPricingLineInput, RemovePricingLineInput, ReviseServiceInput, SaveTaxConfigurationInput, SearchServicesInput, ServiceFields, ServiceHistoryInput, SetLinePriceInput, TaxHistoryInput, PricingPagination } from '@/service-pricing/pricing-contract';
 import type { CustomerKind } from '@/customer-workspace/customer-contract';
 import { AccessRequestError, assertBodyKeys } from '@/server/staff-access-http/request-guards';
@@ -29,6 +30,7 @@ function fields(body:Body):ServiceFields{
  return{nameDe:text(body,'nameDe'),nameRu:text(body,'nameRu'),direction:body.direction,status:body.status,units:body.units as ('pair'|'piece')[],categories:body.categories as string[],...optionalStrings(body,['descriptionDe','descriptionRu'])};
 }
 export type PricingRequest=
+ |{operation:'capacity-settings'|'save-capacity'|'express-forecast';input:Body}
  |{operation:'search-services';input:SearchServicesInput}|{operation:'get-service';input:GetServiceInput}
  |{operation:'service-history';input:ServiceHistoryInput}|{operation:'price-history';input:PriceHistoryInput}
  |{operation:'list-tax-configurations';input:PricingPagination}|{operation:'tax-history';input:TaxHistoryInput}
@@ -40,6 +42,7 @@ export type PricingRequest=
 /** Strict bounded transport. Authorization and all business arithmetic remain in the guarded module. */
 export function parsePricingRequest(operation:string,body:Body):PricingRequest{
  switch(operation){
+  case 'capacity-settings':case 'save-capacity':case 'express-forecast':return{operation,input:body};
   case 'search-services':{
    assertBodyKeys(body,['query','status',...paginationFields]);if(body.status!==undefined&&body.status!=='active'&&body.status!=='all')throw new AccessRequestError();return{operation,input:{...query(body),...page(body),...(body.status===undefined?{}:{status:body.status})}};
   }
@@ -63,10 +66,10 @@ export function parsePricingRequest(operation:string,body:Body):PricingRequest{
   }
   case 'remove-line':assertBodyKeys(body,[...commercialFields,'lineId']);return{operation,input:{...commercial(body),lineId:id(body,'lineId')}};
   case 'accept-pricing':{
-   assertBodyKeys(body,[...commercialFields,'expectedOrderVersion','reviewDigest','agreementMethod','agreementParty','agreementBasis','agreementConfirmed','expressFeeLineIds']);
+   assertBodyKeys(body,[...commercialFields,'expectedOrderVersion','reviewDigest','agreementMethod','agreementParty','agreementBasis','agreementConfirmed','expressFeeLineIds','expressDates']);
    const fees = body.expressFeeLineIds;
    if (fees !== undefined && (!Array.isArray(fees) || fees.length>100 || !fees.every(value=>typeof value==='string' && uuid.test(value)))) throw new AccessRequestError();
-   if(body.agreementMethod!=='in_person'&&body.agreementMethod!=='phone'&&body.agreementMethod!=='external')throw new AccessRequestError();return{operation,input:{...commercial(body),expectedOrderVersion:integer(body,'expectedOrderVersion'),reviewDigest:text(body,'reviewDigest'),agreementMethod:body.agreementMethod,agreementParty:text(body,'agreementParty'),agreementBasis:text(body,'agreementBasis'),agreementConfirmed:flag(body,'agreementConfirmed'),...(fees?{expressFeeLineIds:fees}:{})}};
+   if(body.agreementMethod!=='in_person'&&body.agreementMethod!=='phone'&&body.agreementMethod!=='external')throw new AccessRequestError();return{operation,input:{...commercial(body),expectedOrderVersion:integer(body,'expectedOrderVersion'),reviewDigest:text(body,'reviewDigest'),agreementMethod:body.agreementMethod,agreementParty:text(body,'agreementParty'),agreementBasis:text(body,'agreementBasis'),agreementConfirmed:flag(body,'agreementConfirmed'), ...(body.expressDates===undefined?{}:{expressDates:promisedDates(body.expressDates)}),...(fees?{expressFeeLineIds:fees}:{})}};
   }
   default:throw new AccessRequestError(404);
  }

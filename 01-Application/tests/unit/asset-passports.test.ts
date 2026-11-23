@@ -221,13 +221,14 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     } finally {legacy.close();}
     const typed=await upgradeProcessing(old.settings,'test',16);
     expect(typed).toMatchObject({schemaBefore:16,schemaAfter:17,previousRowsPreserved:true,restoredBackup:true,preservedTables:53});
+    expect(await upgradeProcessing(old.settings,'test',16)).toMatchObject({result:'existing',schemaAfter:17});
+    expect(await upgradeProcessing(old.settings,'test',17)).toMatchObject({schemaAfter:18,preservedTables:54,previousRowsPreserved:true,restoredBackup:true});
     const upgraded=openAccessDatabase(old.settings);
     try {
       expect(upgraded.sqlite.prepare('SELECT count(*) n FROM visit_defects').get()).toEqual({n:0});
       expect(upgraded.sqlite.prepare('SELECT defect_zone,defect_side FROM order_items WHERE id=?').get(source.draftItemId))
         .toEqual({defect_zone:'toe',defect_side:'left'});
     } finally {upgraded.close();}
-    expect(await upgradeProcessing(old.settings,'test',16)).toMatchObject({result:'existing',schemaAfter:17});
   } finally{old.cleanup();}
 });
 it('rechecks the employee session after device selection before saving any photograph',async()=>{

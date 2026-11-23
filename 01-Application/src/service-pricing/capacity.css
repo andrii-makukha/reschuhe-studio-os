@@ -1,0 +1,18 @@
+.capacity-forecast {
+  display: grid;
+  gap: .85rem;
+  margin-block: 1rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--rs-os-color-border);
+  border-inline-start: 3px solid var(--rs-os-color-primary);
+  border-radius: var(--rs-os-radius-card);
+  background: var(--rs-os-color-surface);
+}
+.capacity-position { display: grid; gap: .35rem; min-width: 0; }
+.capacity-forecast :is(h4,p) { margin: 0; overflow-wrap: anywhere; }
+.capacity-position > p { color: var(--rs-os-color-muted); }
+.capacity-position .capacity-verdict { margin-block: .3rem; font-weight: 650; color: var(--rs-os-color-ink); }
+.capacity-next { display: grid; gap: .2rem; }
+.capacity-next time { font-size: 1.4rem; font-weight: 650; color: var(--rs-os-color-ink); }
+.capacity-forecast .button { justify-self: start; }
+.capacity-position .button { margin-top: .4rem; }

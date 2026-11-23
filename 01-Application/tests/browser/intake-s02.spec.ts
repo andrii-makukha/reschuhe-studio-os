@@ -6,7 +6,7 @@ import type { CustomerMutationResult } from '../../src/customer-workspace/custom
 import type { OrderDetail, OrderMutationResult, OrderReview } from '../../src/order-workspace/order-contract';
 import type { PickupOrder, PickupReceipt } from '../../src/pickup/pickup-contract';
 import type { QueuePage } from '../../src/processing/queue-contract';
-import { accessOrigin, signIn } from '../support/access-browser';
+import { accessFixture, accessOrigin, signIn } from '../support/access-browser';
 import { act, desk, readBoard, readQueue, row } from '../support/pickup-browser';
 import { acceptInput, add, agree, command, createDraft, data, get, post, price, service, tax } from '../support/pricing-browser';
 
@@ -128,6 +128,8 @@ test('S02 intake assigns a shelf and condition, routes paid express, and moves e
     expect(invalid.status()).toBe(409);
     expect((await get(page,group.id)).acceptance).toBeNull();
     await add(page,group.id,draft.version,item.id,extra.receipt.entityId,fee.entityId);
+    await data(await command(page,'save-capacity',{action:'norm',serviceId:normal.receipt.entityId,unit:'pair',minutes:10,previous:null}));
+    await data(await command(page,'save-capacity',{action:'window',id:randomUUID(),workerId:accessFixture('processing').id,start:due+'T09:00',end:due+'T14:00'}));
     const feeId = (await get(page,group.id)).draft!.lines.find(line=>line.service.serviceId===extra.receipt.entityId)!.id;
     await reception.goto('/orders/'+group.id);
     await reception.getByTestId('pricing-review').click();

@@ -6,13 +6,13 @@ import {staffAccessRuntime} from '@/server/staff-access-http/access-runtime';
 import {AccessRequestError,SESSION_COOKIE,assertAccessRequest,readAccessBody,constantTimeTextEqual,getAccessRuntime} from '@/server/staff-access-http/request-guards';
 export const dynamic='force-dynamic';export const runtime='nodejs';
 type Context={params:Promise<{operation:string}>};
-const known:readonly PricingErrorCode[]=['INVALID_INPUT','INVALID_CREDENTIALS','RATE_LIMITED','UNAUTHENTICATED','FORBIDDEN','REAUTHENTICATION_REQUIRED','PASSWORD_CHANGE_REQUIRED','CONFLICT','LAST_ADMINISTRATOR','ALREADY_BOOTSTRAPPED','SETUP_REQUIRED','STORAGE_UNAVAILABLE','SCHEMA_INCOMPATIBLE','NOT_FOUND','INVALID_RELATION','ARCHIVED','LIMIT_REACHED','COMMAND_EXPIRED','REVIEW_REQUIRED','CONDITIONS_INCOMPLETE','STALE_CONDITIONS','IMMUTABLE_COMMERCIAL','DUPLICATE_SERVICE','INVALID_MONEY','MONEY_OVERFLOW','BASIS_CONFIRMATION_REQUIRED'];
+const known:readonly PricingErrorCode[]=['INVALID_INPUT','INVALID_CREDENTIALS','RATE_LIMITED','UNAUTHENTICATED','FORBIDDEN','REAUTHENTICATION_REQUIRED','PASSWORD_CHANGE_REQUIRED','CONFLICT','LAST_ADMINISTRATOR','ALREADY_BOOTSTRAPPED','SETUP_REQUIRED','STORAGE_UNAVAILABLE','SCHEMA_INCOMPATIBLE','NOT_FOUND','INVALID_RELATION','ARCHIVED','LIMIT_REACHED','COMMAND_EXPIRED','REVIEW_REQUIRED','CONDITIONS_INCOMPLETE','STALE_CONDITIONS','IMMUTABLE_COMMERCIAL','DUPLICATE_SERVICE','INVALID_MONEY','MONEY_OVERFLOW','CAPACITY_CHANGED','BASIS_CONFIRMATION_REQUIRED'];
 function response(body:unknown,status=200){const result=NextResponse.json(body,{status});result.headers.set('Cache-Control','private, no-store, max-age=0');result.headers.set('Pragma','no-cache');result.headers.set('Vary','Cookie');return result;}
 function failure(error:unknown){
  let code:PricingErrorCode|'INVALID_REQUEST'='STORAGE_UNAVAILABLE',status=503;
  if(error instanceof AccessRequestError){code=error.status===503?'STORAGE_UNAVAILABLE':'INVALID_REQUEST';status=error.status;}
  else if(error&&typeof error==='object'&&'code'in error&&typeof error.code==='string'&&known.includes(error.code as PricingErrorCode)){
-  code=error.code as PricingErrorCode;status=['INVALID_INPUT','INVALID_RELATION','INVALID_MONEY','MONEY_OVERFLOW'].includes(code)?400:['UNAUTHENTICATED','INVALID_CREDENTIALS'].includes(code)?401:['FORBIDDEN','PASSWORD_CHANGE_REQUIRED','REAUTHENTICATION_REQUIRED'].includes(code)?403:code==='NOT_FOUND'?404:code==='RATE_LIMITED'?429:['CONFLICT','ARCHIVED','LIMIT_REACHED','COMMAND_EXPIRED','REVIEW_REQUIRED','CONDITIONS_INCOMPLETE','STALE_CONDITIONS','IMMUTABLE_COMMERCIAL','DUPLICATE_SERVICE','BASIS_CONFIRMATION_REQUIRED','LAST_ADMINISTRATOR','ALREADY_BOOTSTRAPPED'].includes(code)?409:503;
+  code=error.code as PricingErrorCode;status=['INVALID_INPUT','INVALID_RELATION','INVALID_MONEY','MONEY_OVERFLOW'].includes(code)?400:['UNAUTHENTICATED','INVALID_CREDENTIALS'].includes(code)?401:['FORBIDDEN','PASSWORD_CHANGE_REQUIRED','REAUTHENTICATION_REQUIRED'].includes(code)?403:code==='NOT_FOUND'?404:code==='RATE_LIMITED'?429:['CONFLICT','ARCHIVED','LIMIT_REACHED','COMMAND_EXPIRED','REVIEW_REQUIRED','CONDITIONS_INCOMPLETE','STALE_CONDITIONS','IMMUTABLE_COMMERCIAL','DUPLICATE_SERVICE','CAPACITY_CHANGED','BASIS_CONFIRMATION_REQUIRED','LAST_ADMINISTRATOR','ALREADY_BOOTSTRAPPED'].includes(code)?409:503;
  }
  const result=response({ok:false,error:code},status);if(status===429)result.headers.set('Retry-After','60');return result;
 }
@@ -25,6 +25,9 @@ export async function POST(request:NextRequest,context:Context){
   const csrf=request.headers.get('x-csrf-token');if(!csrf||!constantTimeTextEqual(csrf,session.csrfToken))throw new AccessRequestError(403);
   const {operation}=await context.params,input=parsePricingRequest(operation,body),{service}=servicePricingRuntime();let result:unknown;
   switch(input.operation){
+   case 'capacity-settings':result=service.getCapacity(token,input.input);break;
+   case 'save-capacity':result=service.saveCapacity(token,input.input);break;
+   case 'express-forecast':result=service.forecast(token,input.input);break;
    case 'search-services':result=service.searchServices(token,input.input);break;
    case 'get-service':result=service.getService(token,input.input);break;
    case 'service-history':result=service.serviceHistory(token,input.input);break;

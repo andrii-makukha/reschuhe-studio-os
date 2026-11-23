@@ -100,6 +100,7 @@ export type ExpressFees = Readonly<Record<string,string>>;
 export interface CommercialSnapshot {
  /** Position ID → accepted surcharge line ID. Absent on ordinary orders and earlier snapshots. */
  readonly expressFees?: ExpressFees;
+ readonly expressDates?: Readonly<Record<string,string>>;
  readonly schemaVersion: 1; readonly orderId: string; readonly orderNumber: string; readonly draftId: string; readonly draftVersion: number;
  readonly orderVersion: number; readonly customer: Pick<OrderCustomerSnapshot, 'id' | 'kind' | 'number' | 'displayName'>;
  readonly items: readonly Pick<OrderItem, 'id' | 'orderId' | 'category' | 'description' | 'unit' | 'quantity' | 'assetId' | 'assetNumber' | 'dueDate'>[];
@@ -112,7 +113,7 @@ export interface OrderPricing {
 }
 export interface PricingReview { readonly pricing: OrderPricing; readonly reviewDigest: string; readonly orderVersion: number; readonly draftVersion: number; readonly policyVersion: typeof CALCULATION_POLICY_VERSION }
 export interface AcceptPricingInput extends CommercialDraftCommand {
- readonly expressFeeLineIds?: readonly string[];
+ readonly expressFeeLineIds?: readonly string[]; readonly expressDates?:Readonly<Record<string,string>>;
  readonly expectedOrderVersion: number; readonly reviewDigest: string; readonly agreementMethod: AgreementMethod;
  readonly agreementParty: string; readonly agreementBasis: string; readonly agreementConfirmed: boolean;
 }
@@ -123,5 +124,5 @@ export interface PricingMutationResult {
  readonly draftId: string | null; readonly version: number; readonly orderVersion: number | null; readonly acceptanceId: string | null;
  readonly replayed: boolean; readonly alreadyAccepted: boolean;
 }
-export type PricingErrorCode = AccessErrorCode | 'NOT_FOUND' | 'INVALID_RELATION' | 'ARCHIVED' | 'LIMIT_REACHED' | 'COMMAND_EXPIRED' | 'REVIEW_REQUIRED' | 'CONDITIONS_INCOMPLETE' | 'STALE_CONDITIONS' | 'IMMUTABLE_COMMERCIAL' | 'DUPLICATE_SERVICE' | 'INVALID_MONEY' | 'MONEY_OVERFLOW' | 'BASIS_CONFIRMATION_REQUIRED';
+export type PricingErrorCode = AccessErrorCode | 'NOT_FOUND' | 'INVALID_RELATION' | 'ARCHIVED' | 'LIMIT_REACHED' | 'COMMAND_EXPIRED' | 'REVIEW_REQUIRED' | 'CONDITIONS_INCOMPLETE' | 'STALE_CONDITIONS' | 'IMMUTABLE_COMMERCIAL' | 'DUPLICATE_SERVICE' | 'INVALID_MONEY' | 'MONEY_OVERFLOW' | 'BASIS_CONFIRMATION_REQUIRED' | 'CAPACITY_CHANGED';
 export type PricingApiResponse<T> = { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: PricingErrorCode | 'INVALID_REQUEST' };

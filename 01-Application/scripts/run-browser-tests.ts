@@ -21,6 +21,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'express-capacity',files:['tests/browser/express-capacity.spec.ts']},
   {scope:'intake-s02',files:['tests/browser/intake-s02.spec.ts']},
   {scope:'shared-mac',files:['tests/browser/shared-mac.spec.ts']},
   {scope:'foundation',files:['tests/browser/foundation.spec.ts','tests/browser/workspace.spec.ts']},

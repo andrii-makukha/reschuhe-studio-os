@@ -68,6 +68,37 @@ describe('direct acceptance guards after server review',()=>{
 });
 
 describe('fresh authority, replay and native atomic acceptance',()=>{
+ it('books two parallel masters once when two independent express orders compete for the same deadline',async()=>{
+  const workerA=await employee('express-a',['ProcessingEmployee']),workerB=await employee('express-b',['ProcessingEmployee']);
+  const care=service().serviceId,surcharge=service().serviceId,carePrice=price(care).entityId,feePrice=price(surcharge).entityId;
+  const norm={action:'norm',serviceId:care,unit:'pair',minutes:30,previous:null};
+  pricing.saveCapacity(token,norm);
+  expect(()=>pricing.saveCapacity(token,{...norm,minutes:45})).toThrow('CONFLICT');
+  function makeOrder(){
+   const {order}=registered({quantities:[2]});start(order);line(order.id,care,carePrice);line(order.id,surcharge,feePrice);
+   const fee=pricing.getPricing(token,{orderId:order.id}).draft!.lines.find(l=>l.service.serviceId===surcharge)!;
+   return {...acceptInput(order.id),expressFeeLineIds:[fee.id]};
+  }
+  const commands=[makeOrder(),makeOrder()];
+  function window(workerId:string,day:string,startTime:string,endTime:string){
+   const windowId=id();pricing.saveCapacity(token,{action:'window',id:windowId,workerId,start:day+'T'+startTime,end:day+'T'+endTime});return windowId;
+  }
+  const day='2027-01-12';
+  const incomplete=window(workerA.account.id,day,'08:00','08:15');
+  window(workerB.account.id,day,'08:00','08:15');
+  const quote=()=>pricing.forecast(token,{orderId:commands[0]!.orderId,expressFeeLineIds:commands[0]!.expressFeeLineIds})[0]!;
+  expect(quote()).toMatchObject({needed:60,earliest:null,availableUnits:0});
+  pricing.saveCapacity(token,{action:'close',id:incomplete});
+  for(const worker of [workerA,workerB])window(worker.account.id,day,'09:00','09:30');
+  expect(quote()).toMatchObject({earliest:day,availableUnits:2});
+  const result=await Promise.all(commands.map(input=>childProcess([{method:'acceptPricing',input}])));
+  expect(result.flat().filter(r=>r.ok)).toHaveLength(1);
+  expect(result.flat().filter(r=>!r.ok).map(r=>r.code)).toEqual(['CAPACITY_CHANGED']);
+  const winning=commands[result[0]![0]!.ok?0:1]!;
+  expect(pricing.acceptPricing(token,winning).replayed).toBe(true);
+  expect(db(c=>c.prepare('SELECT count(*) n,sum(units) units FROM express_bookings').get())).toEqual({n:2,units:2});
+ },25000);
+
  it('serializes real processes editing the same draft and accepting it with different actors and commands',async()=>{const catalog=service(),rate=tax();price(catalog.serviceId,'B2C','pair','19.99','GROSS',rate.id);const priceEdits=['20','21'].map(amount=>({method:'publishPrice',input:{serviceId:catalog.serviceId,expectedVersion:1,kind:'B2C',unit:'pair',amount,basis:'GROSS',taxConfigurationId:rate.id,sourceNote:'TEST concurrent revision',active:true,commandId:id()}}));const priceRace=(await Promise.all(priceEdits.map(edit=>childProcess([edit])))).flat();expect(priceRace.filter(row=>row.ok)).toHaveLength(1);expect(priceRace.find(row=>!row.ok)?.code).toBe('CONFLICT');expect(pricing.priceHistory(token,{serviceId:catalog.serviceId,kind:'B2C',unit:'pair'}).items.map(p=>p.current)).toEqual([true,false]);const f=ready(),current=pricing.getPricing(token,{orderId:f.order.id}),s1=service(),s2=service();const edits=[s1,s2].map(service=>({method:'addLine',input:{orderId:f.order.id,expectedVersion:current.draft!.version,orderItemId:f.order.items[0]!.id,serviceId:service.serviceId,commandId:id()}}));const edited=(await Promise.all(edits.map(edit=>childProcess([edit])))).flat();expect(edited.filter(row=>row.ok)).toHaveLength(1);expect(edited.find(row=>!row.ok)?.code).toBe('CONFLICT');const incomplete=pricing.getPricing(token,{orderId:f.order.id}),extra=incomplete.draft!.lines.find(line=>line.service.serviceId!==f.service.serviceId)!;pricing.removeLine(token,{orderId:f.order.id,expectedVersion:incomplete.draft!.version,lineId:extra.id,commandId:id()});const reception=await employee('parallel-reception',['Reception']),commands=[acceptInput(f.order.id),acceptInput(f.order.id)];const receipts=(await Promise.all([childProcess([{method:'acceptPricing',input:commands[0]}]),childProcess([{method:'acceptPricing',input:commands[1]}],reception.session.token)])).flat();expect(receipts.every(row=>row.ok)).toBe(true);expect(new Set(receipts.map(row=>row.value?.acceptanceId)).size).toBe(1);expect(receipts.filter(row=>row.value?.alreadyAccepted)).toHaveLength(1);expect(count('commercial_acceptances')).toBe(1);expect(db(sqlite=>(sqlite.prepare("SELECT COUNT(*) AS n FROM pricing_events WHERE event_type='accepted'").get() as {n:number}).n)).toBe(1);},20_000);
  it('replays the exact immutable command, refuses changed payload and preserves expired known keys for365days',async()=>{const f=ready(),input=acceptInput(f.order.id),receipt=pricing.acceptPricing(token,input);expect(pricing.acceptPricing(token,input)).toEqual({...receipt,replayed:true});expect(()=>pricing.acceptPricing(token,{...input,agreementParty:'TEST different party'})).toThrowError('CONFLICT');const another=pricing.acceptPricing(token,{...input,commandId:id(),agreementParty:'TEST later acknowledgement'});expect(another.acceptanceId).toBe(receipt.acceptanceId);expect(another.alreadyAccepted).toBe(true);expect(count('commercial_acceptances')).toBe(1);time+=PRICING_REPLAY_MS+1;token=(await auth.login({login:'owner',password})).token;expect(()=>pricing.acceptPricing(token,input)).toThrowError('COMMAND_EXPIRED');expect(db(sqlite=>(sqlite.prepare('SELECT COUNT(*) AS n FROM pricing_commands WHERE command_id=?').get(input.commandId) as {n:number}).n)).toBe(1);expect(count('commercial_acceptances')).toBe(1);});
  it('denies Admin-only and processing pricing/catalog calls without an existence oracle and rejects revoked replay',async()=>{const f=ready(),input=acceptInput(f.order.id);pricing.acceptPricing(token,input);for(const [index,role] of (['Admin','ProcessingEmployee']as const).entries()){const worker=await employee(`denied-${index}`,[role]);for(const orderId of [f.order.id,id()])expect(()=>pricing.getPricing(worker.session.token,{orderId})).toThrowError('FORBIDDEN');expect(()=>pricing.searchServices(worker.session.token)).toThrowError('FORBIDDEN');expect(()=>pricing.listTaxConfigurations(worker.session.token)).toThrowError('FORBIDDEN');expect(()=>pricing.acceptPricing(worker.session.token,input)).toThrowError('FORBIDDEN');}const owner=auth.getSession(token)!.employee;await auth.updateEmployee(token,{id:owner.id,displayName:owner.displayName,locale:owner.locale,active:true,roles:['Admin'],expectedVersion:owner.version,commandId:id()});expect(()=>pricing.acceptPricing(token,input)).toThrowError('UNAUTHENTICATED');token=(await auth.login({login:'owner',password})).token;expect(()=>pricing.acceptPricing(token,input)).toThrowError('FORBIDDEN');});
