@@ -1,0 +1,57 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "customer-signing",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:51:12.527Z",
+        "duration": 9450.032,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "shifts",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:51:26.051Z",
+        "duration": 22651.216,
+        "expected": 3,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "customer-signing",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:51:52.141Z",
+        "duration": 10629.028,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "shifts",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-23T21:52:06.674Z",
+        "duration": 24730.169,
+        "expected": 3,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

@@ -37,7 +37,20 @@
     const key=window.sha256(packet.token);
     const v=result.signature;
     result.mac=window.sha256.hmac(key,JSON.stringify([result.format,result.id,result.digest,v.name,v.accepted,v.evidence,v.marketing,v.signedAt,v.strokes]));
-    element('form').hidden=true;element('done').hidden=false;element('save').focus();
+    element('form').hidden=true;element('done').hidden=false;element('send').focus();
+  };
+  element('send').onclick=async()=>{
+    const button=element('send');
+    const file=new File([JSON.stringify(result)],'ReSchuhe-'+packet.snapshot.number+'-'+result.id+'.txt',{type:'text/plain'});
+    if (!navigator.canShare?.({files:[file]})) {
+      element('transfer-status').textContent=element('transfer-help').textContent;
+      element('save').focus();
+      return;
+    }
+    button.disabled=true;element('transfer-status').textContent='';
+    try {await navigator.share({files:[file]});}
+    catch (err) {element('transfer-status').textContent=err.name==='AbortError'?button.dataset.cancel:element('transfer-help').textContent;}
+    finally {button.disabled=false;}
   };
   element('save').onclick=()=>{
     const url=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:'application/json'}));

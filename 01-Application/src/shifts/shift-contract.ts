@@ -13,7 +13,7 @@ export interface ShiftReceipt { action: ShiftAction; version: number; commandId:
 export interface ShiftFact { action: ShiftAction; at: number; version: number }
 export interface ShiftInterval { state: 'working' | 'onBreak'; from: number; to: number; open: boolean }
 export interface ShiftDay {
-  date: string; workMs: number; breakMs: number; intervals: ShiftInterval[]; open: boolean; shifts: CorrectableShift[];
+  date: string; orderMs: number; workMs: number; breakMs: number; intervals: ShiftInterval[]; open: boolean; shifts: CorrectableShift[];
 }
 export interface ShiftMember { correctionTarget?: CorrectableShift; id: string; name: string; active: number; state: ShiftState; start: number; since: number }
 export interface ShiftView {

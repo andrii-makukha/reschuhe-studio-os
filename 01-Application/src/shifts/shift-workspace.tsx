@@ -32,7 +32,11 @@ function DayLog({day,today,selected,loading,select}:{day:ShiftView['day'];today:
       {selected!==today&&<Button variant="ghost" onClick={()=>select('')}>{m.shToday}</Button>}</div></div>
     <div ref={ref} aria-busy={loading}>{loading?<p role="status">{m.shLoading}</p>:day.intervals.length?<><ol className="shift-intervals">{day.intervals.map((row,i)=><li key={i} data-kind={row.state}><span>{row.state==='working'?m.shWorkInterval:m.shPauseInterval}</span>
       <span>{fmt.format(row.from)} – {dayEnd.format(row.from)!==dayEnd.format(row.to)?dayEnd.format(row.to)+' ':''}{fmt.format(row.to)}{row.open?' · '+m.shOngoing:''}</span></li>)}</ol>
-      <p className="shift-day-total">{m.shDayTotal}: <b>{duration(day.workMs)}</b> · {m.shPauseTime}: <b>{duration(day.breakMs)}</b></p></>:<p className="muted">{m.shNoDay}</p>}</div></section>;
+      <p className="shift-day-total">{m.shDayTotal}: <b>{duration(day.workMs)}</b> · {m.shPauseTime}: <b>{duration(day.breakMs)}</b></p>
+      <dl className="shift-measures" data-testid="shift-day-breakdown">
+        <div><dt>{m.shOrderTime}</dt><dd>{duration(day.orderMs,false)}</dd></div>
+        <div><dt>{m.shUnassignedTime}</dt><dd>{duration(day.workMs-day.orderMs,false)}</dd></div>
+      </dl></>:<p className="muted">{m.shNoDay}</p>}</div></section>;
 }
 function Clock() {
   const {messages:m,locale}=useLocalization(),{hasPermission,session}=useStaffAccess();

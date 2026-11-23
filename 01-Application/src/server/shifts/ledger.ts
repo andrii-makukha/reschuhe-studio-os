@@ -19,7 +19,23 @@ export function daySummary(db: Sqlite, employee: string, date: string, now: numb
   const hasNext=!!fact && !!one(db,'SELECT 1 FROM effective_shift_marks WHERE employee_id=? AND (version,position)>(?,?) LIMIT 1',employee,fact.version,fact.position);
   const {shiftKeys,...summary}=attendanceSlice(previous,rows,from,to,hasNext);
   const shifts=Array.from(shiftKeys).sort((a,b)=>a-b).map(first=>targetOf(shiftFacts(db,employee,first))!);
-  return {date,...summary,shifts};
+  // Clip service and rework sessions to the employee's effective working intervals.
+  // Old service records can predate attendance tracking.
+  let orderMs = 0;
+  if (summary.workMs > 0) {
+    const treatments = many<{start:number;end:number}>(db,`SELECT t.occurred_at start, coalesce(n.occurred_at, ?) end
+      FROM treatment_events t LEFT JOIN treatment_events n ON n.root_id=t.root_id AND n.part=t.part
+        AND n.line_id=t.line_id AND n.version=t.version+1
+      WHERE t.worker_id=? AND t.kind IN ('start','resume') AND t.occurred_at<?
+        AND (n.occurred_at IS NULL OR n.occurred_at>?)`,to,employee,to,from);
+    for (const interval of summary.intervals) {
+      if (interval.state !== 'working') continue;
+      for (const session of treatments) {
+        orderMs += Math.max(0, Math.min(interval.to, session.end) - Math.max(interval.from, session.start));
+      }
+    }
+  }
+  return {date,...summary,shifts,orderMs};
 }
 /** Shared projection for a calendar day in the journal and in a period. */
 export function attendanceSlice(previous: AttendanceFact | undefined, rows: AttendanceFact[], from: number, to: number, hasNext: boolean) {

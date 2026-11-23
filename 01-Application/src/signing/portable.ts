@@ -19,13 +19,16 @@ function page(s:Snapshot,body:string,script=''){
 }
 export function signingPage(issue:Issued,token:string,script:string){
  const s=issue.snapshot,t=s.text;
+ const wireless = s.locale === 'ru'
+   ? {send:'Вернуть на Mac через AirDrop', help:'Выберите Mac студии. Если меню недоступно, сохраните файл и отправьте через «Файлы» → «Поделиться» → AirDrop.', cancel:'Передача отменена. Подпись сохранена в этой открытой форме, можно повторить.'}
+   : {send:'Per AirDrop an den Mac zurückgeben', help:'Den Studio-Mac wählen. Falls das Menü fehlt, die Datei sichern und in der Dateien-App über „Teilen“ und AirDrop senden.', cancel:'Übertragung abgebrochen. Die Unterschrift bleibt in diesem geöffneten Formular. Erneut versuchen.'};
  return page(s,`<form id="form"><label><input type="checkbox" id="accepted" required> ${escape(t.accept)}</label>
  <fieldset><legend>${escape(t.optional)}</legend><p>${escape(t.optionalHelp)}</p>
  <label><input type="checkbox" id="evidence"> ${escape(t.evidence)}</label><label><input type="checkbox" id="marketing"> ${escape(t.marketing)}</label></fieldset>
  <label>${escape(t.name)} <input id="name" maxlength="100" required autocomplete="off"></label>
  <h2>${escape(t.signature)}</h2><p id="draw">${escape(t.draw)}</p><svg viewBox="0 0 1000 300" role="img" aria-labelledby="draw" id="pad"></svg>
  <button type="button" id="clear">${escape(t.clear)}</button><button type="submit">${escape(t.submit)}</button>
- <p role="alert" id="error"></p></form><section id="done" hidden><p>${escape(t.done)}</p><button id="save">${escape(t.save)}</button></section>`,
+ <p role="alert" id="error"></p></form><section id="done" hidden><p>${escape(t.done)}</p><button id="send" data-cancel="${escape(wireless.cancel)}">${escape(wireless.send)}</button><p id="transfer-help">${escape(wireless.help)}</p><p role="status" id="transfer-status"></p><button id="save">${escape(t.save)}</button></section>`,
  `<script type="application/json" id="packet">${json({...issue,token})}</script><script>${script}</script>`);
 }
 export function signedCopy(record:Saved){

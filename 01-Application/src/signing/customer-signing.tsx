@@ -44,6 +44,28 @@ export function CustomerSigning({accountId,active}:{accountId:string;active:bool
    const doc={body:signingPage(issued,token,js),name:'ReSchuhe-'+issued.snapshot.number+'-'+issued.snapshot.id+'.html'};
    setPacket(doc);setNotice(m.signPrepared);
  }
+ function tabletAddress(body:string) {
+   const bytes = new TextEncoder().encode(body);
+   return 'data:text/html;charset=utf-8;base64,' + btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+ }
+ function airDropFile(doc:{body:string;name:string}) {
+   return new File([tabletAddress(doc.body)], doc.name.replace(/\.html$/, '.txt'), {type:'text/plain'});
+ }
+ async function sendToTablet(signal:AbortSignal) {
+   if (!packet) return;
+   const file = airDropFile(packet);
+   if (!navigator.canShare?.({files:[file]})) {
+     downloadText(tabletAddress(packet.body), file.name, file.type);
+     setNotice(m.signFinder);
+     return;
+   }
+   try {
+     await navigator.share({files:[file]});
+     if (!signal.aborted) setNotice(m.signAwaitReturn);
+   } catch (err) {
+     if (!signal.aborted) setNotice(err instanceof Error && err.name === 'AbortError' ? m.signCancelled : m.signShareFailed);
+   }
+ }
  async function receive(f:File,signal:AbortSignal){
    const receipt=await readReturn(f);
    await call('receive',receipt,signal);
@@ -60,12 +82,14 @@ export function CustomerSigning({accountId,active}:{accountId:string;active:bool
  {visible&&<><p>{m.signHelp}</p><fieldset disabled={busy}><legend>{m.signPrepare}</legend>
  <label>{m.signLang} <Select value={language} onChange={e=>{setLanguage(e.target.value as SigningLocale);setPacket(null);}}><option value="de">Deutsch</option><option value="ru">Русский</option></Select></label>
  <Button disabled={!active} onClick={()=>void run(issue)}>{m.signIssue}</Button>
- {packet&&<div className="access-inline-actions"><Button onClick={()=>downloadText(packet.body,packet.name,'text/html')}>{m.signDownload}</Button>
+ {packet&&<><p>{m.signShareHelp}</p><div className="access-inline-actions">
+ <Button onClick={()=>void run(sendToTablet)}>{m.signShare}</Button>
+ <Button variant="secondary" onClick={()=>{const file=airDropFile(packet);downloadText(tabletAddress(packet.body),file.name,file.type);setNotice(m.signFinder);}}>{m.signAirDropFile}</Button>
+ <Button variant="secondary" onClick={()=>downloadText(packet.body,packet.name,'text/html')}>{m.signDownload}</Button>
  <Button variant="secondary" onClick={()=>void run(async()=>{
-   const bytes=new TextEncoder().encode(packet.body);
-   await navigator.clipboard.writeText('data:text/html;charset=utf-8;base64,'+btoa(Array.from(bytes,b=>String.fromCharCode(b)).join('')));setNotice(m.signCopied);
- })}>{m.signCopyLink}</Button></div>}</fieldset>
- <p>{m.signReturnHelp}</p><label>{m.signImport} <input disabled={busy} type="file" accept=".json,application/json" onChange={e=>{const selected=e.target.files?.[0];e.target.value='';if(selected)void run(s=>receive(selected,s));}}/></label>
+   await navigator.clipboard.writeText(tabletAddress(packet.body));setNotice(m.signCopied);
+ })}>{m.signCopyLink}</Button></div></>}</fieldset>
+ <p>{m.signReturnHelp}</p><label>{m.signImport} <input disabled={busy} type="file" accept=".json,.txt,application/json,text/plain" onChange={e=>{const selected=e.target.files?.[0];e.target.value='';if(selected)void run(s=>receive(selected,s));}}/></label>
  {notice&&<p role="status">{notice}</p>}{error&&<p role="alert" className="field-error">{error}</p>}
  <h3>{m.signArchive}</h3>{!rows.length&&<p>{m.signEmpty}</p>}
  <ul>{rows.map(r=><li key={r.id}><Button variant="ghost" disabled={busy} onClick={()=>void run(async signal=>{const copy=await call<Saved>('get',{id:r.id},signal);if(!signal.aborted)setOpened(copy);})}>{r.version} · {formatDate(r.receivedAt,locale,{dateStyle:'short',timeStyle:'medium'})}</Button></li>)}</ul>

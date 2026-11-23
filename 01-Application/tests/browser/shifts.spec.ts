@@ -1,3 +1,4 @@
+import {sheetDuration} from '../../src/shifts/timesheet-contract';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
@@ -112,6 +113,14 @@ test('a running order cannot enter break or close; starting and resuming require
     expect((await (await work('resume',2)).json()).error).toBe('SHIFT_REQUIRED');
     await panel(worker).getByRole('button',{name:de.shResume}).click();await expect(panel(worker)).toHaveAttribute('data-state','working');
     await data(await work('resume',2));await data(await work('finish',3));await closeShift(worker);
+    const treatment=(await readQueue(page,intake.number!)).lots[0]!.treatments[lot.services[0]!.lineId]!;
+    const worked=treatment.workers[0]!.closedMs,fromJournal=(await today(worker)).day;
+    expect(worked).toBeGreaterThan(0);
+    expect(fromJournal.orderMs-initial.day.orderMs).toBe(worked);
+    expect(fromJournal.workMs).toBeGreaterThan(fromJournal.orderMs);
+    await expect(worker.getByTestId('shift-day-breakdown').getByText(de.shOrderTime)).toBeVisible();
+    await expect(worker.getByTestId('shift-day-breakdown').locator('dd')).toHaveText([
+      sheetDuration(fromJournal.orderMs,false),sheetDuration(fromJournal.workMs-fromJournal.orderMs,false)]);
     expect((await get(page,intake.id)).acceptance).toEqual(accepted);
     await writeFile(info.outputPath('service-boundary.json'),JSON.stringify({engine:info.project.name,firstStartOffShift:'SHIFT_REQUIRED',
       breakOrEndWhileTreating:'ACTIVE_SERVICE',resumeOnBreak:'SHIFT_REQUIRED',serviceFinished:true,acceptedPriceUnchanged:true},null,2)+'\n');
