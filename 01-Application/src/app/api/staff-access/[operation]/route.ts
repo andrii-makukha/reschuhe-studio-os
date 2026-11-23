@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { accessRoles, type AccessErrorCode, type AccessRole, type AccessLocale } from '@/staff-access/access-contract';
 import { watchAccess, notifyAccessChanged } from '@/server/staff-access-http/access-notifications';
+import { revealRecoveryLauncher } from '@/server/staff-access-http/reveal-recovery';
 import { staffAccessRuntime } from '@/server/staff-access-http/access-runtime';
 import { AccessRequestError, SESSION_COOKIE, LOGIN_COOKIE, accessCookieOptions, assertAccessRequest, readAccessBody, assertBodyKeys, loginChallenge, assertLoginCsrf, constantTimeTextEqual, getAccessRuntime } from '@/server/staff-access-http/request-guards';
 
@@ -82,6 +83,12 @@ export async function POST(request: NextRequest, context: Context) {
     const launch = getAccessRuntime(); assertAccessRequest(request, launch.origin, true);
     const body = await readAccessBody(request);
     const { service } = staffAccessRuntime();
+    if (operation === 'reveal-recovery') {
+      assertBodyKeys(body,[]);
+      assertLoginCsrf(request.headers.get('x-csrf-token'),request.cookies.get(LOGIN_COOKIE)?.value,launch);
+      await revealRecoveryLauncher();
+      return response(null);
+    }
     if (operation === 'login') {
       assertBodyKeys(body,['login','password']);
       assertLoginCsrf(request.headers.get('x-csrf-token'), request.cookies.get(LOGIN_COOKIE)?.value, launch);
@@ -113,6 +120,13 @@ export async function POST(request: NextRequest, context: Context) {
     if (operation === 'create-employee') {
       assertBodyKeys(body,['login','displayName','locale','roles','password','commandId']);
       return response({employee:await service.createEmployee(current,{login:text(body,'login'),displayName:text(body,'displayName'),locale:locale(body),roles:roles(body),password:text(body,'password'),commandId:text(body,'commandId')})},201);
+    }
+    if (operation === 'reset-staff-password') {
+      assertBodyKeys(body,['id','expectedVersion','password','commandId']);
+      const id=text(body,'id');
+      await service.resetStaffPassword(current,{id,expectedVersion:version(body),password:text(body,'password'),commandId:text(body,'commandId')});
+      notifyAccessChanged(id);
+      return response(null);
     }
     if (operation === 'update-employee') {
       assertBodyKeys(body,['id','displayName','locale','roles','active','expectedVersion','commandId']);

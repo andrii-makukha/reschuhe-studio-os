@@ -14,6 +14,8 @@ export type AccessPermission = `workspace:${AccessWorkspace}` | "shifts:self" | 
 export interface AccessEmployee {
   readonly id: string; readonly login: string; readonly displayName: string;
   readonly locale: AccessLocale; readonly roles: readonly AccessRole[];
+  /** Present on staff-directory rows only; evaluated for the viewing employee. */
+  readonly canIssueTemporaryPassword?: boolean;
   readonly active: boolean; readonly version: number; readonly mustChangePassword: boolean;
 }
 export interface AccessSession {

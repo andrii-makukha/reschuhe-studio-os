@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AccessEmployee, AccessRole } from "../../src/staff-access/access-contract";
 import { createStaffAccess, DEVELOPMENT_ACCESS_RETENTION } from "../../src/server/staff-access/staff-access-service";
+import { ownerForRecovery,setLocalOwnerPassword } from "../../scripts/local-owner-account";
 import * as passwords from "../../src/server/staff-access/password-hashing";
 import { openAccessDatabase } from "../../src/server/database/access-database";
 import * as accessDatabase from "../../src/server/database/access-database";
@@ -102,6 +103,43 @@ describe("explicit employee bootstrap and native password hashing", () => {
   },20_000);
 });
 
+describe("password recovery",()=>{
+  it("checks administrator authority, command replay, target version and old sessions",async()=>{
+    const owner=await bootstrap(),operator=await createReadyEmployee(owner.token,"recovery-user",["ProcessingEmployee"]);
+    const request={id:operator.employee.id,password:secret(),expectedVersion:operator.employee.version,commandId:commandId()};
+    await expect(service.resetStaffPassword(operator.token,request)).rejects.toMatchObject({code:"FORBIDDEN"});
+    await expect(service.resetStaffPassword(owner.token,{...request,id:owner.employee.id})).rejects.toMatchObject({code:"FORBIDDEN"});
+    await expect(service.resetStaffPassword(owner.token,{...request,expectedVersion:request.expectedVersion+1})).rejects.toMatchObject({code:"CONFLICT"});
+    time+=5*60_000+1;
+    await expect(service.resetStaffPassword(owner.token,request)).rejects.toMatchObject({code:"REAUTHENTICATION_REQUIRED"});
+    await service.reauthenticate(owner.token,owner.password);
+    await service.resetStaffPassword(owner.token,request);
+    await service.resetStaffPassword(owner.token,request);
+    await expect(service.resetStaffPassword(owner.token,{...request,password:secret()})).rejects.toMatchObject({code:"CONFLICT"});
+    expect(service.getSession(operator.token)).toBeNull();
+    expect((await service.login({login:operator.employee.login,password:request.password})).session.employee.mustChangePassword).toBe(true);
+    expect((await service.listSecurityEvents(owner.token)).filter(e=>e.event==="StaffPasswordReset")).toHaveLength(1);
+  });
+  it("only the owner can reset another administrator and cannot be reset through the staff directory",async()=>{
+    const owner=await bootstrap(),admin=await createReadyEmployee(owner.token,"second-admin",["Admin"]);
+    const request={password:secret(),commandId:commandId()};
+    await expect(service.resetStaffPassword(admin.token,{...request,id:owner.employee.id,expectedVersion:owner.employee.version})).rejects.toMatchObject({code:"FORBIDDEN"});
+    await service.resetStaffPassword(owner.token,{...request,id:admin.employee.id,expectedVersion:admin.employee.version});
+    expect(service.getSession(admin.token)).toBeNull();
+  });
+  it("rejects expired or stale owner approvals and preserves the person's roles and business identity",async()=>{
+    const owner=await bootstrap(),target=ownerForRecovery(fixture.settings),password=secret();
+    await expect(setLocalOwnerPassword(fixture.settings,target,password,0)).rejects.toThrow("CONFLICT");
+    await expect(setLocalOwnerPassword(fixture.settings,{...target,dataset:randomUUID()},password,Date.now()+30000)).rejects.toThrow("CONFLICT");
+    expect(service.getSession(owner.token)?.employee.id).toBe(owner.employee.id);
+    await setLocalOwnerPassword(fixture.settings,target,password,Date.now()+30000);
+    await expect(setLocalOwnerPassword(fixture.settings,target,secret(),Date.now()+30000)).rejects.toThrow("CONFLICT");
+    expect(service.getSession(owner.token)).toBeNull();
+    const current=await service.login({login:target.login,password});
+    expect(current.session.employee).toMatchObject({id:owner.employee.id,roles:owner.employee.roles,mustChangePassword:false});
+  });
+});
+
 describe("server sessions, failure paths and resource limits", () => {
   it("checks unknown, inactive and wrong-password attempts with the same public failure and native verification path", async () => {
     const owner=await bootstrap();
@@ -198,7 +236,8 @@ describe("server sessions, failure paths and resource limits", () => {
     expect(count("employee_accounts")).toBe(1);expect(count("employee_sessions")).toBe(1);expect(count("access_commands")).toBe(0);
     const events=await service.listSecurityEvents((await service.login({login:"owner",password:owner.password})).token);
     expect(events.some(event=>event.event==="SyntheticRecent")).toBe(true);
-    expect(events.every(event=>event.occurredAt>=time-DEVELOPMENT_ACCESS_RETENTION.securityEventsMs)).toBe(true);
+    expect(events.filter(event=>event.event==="AdministratorBootstrapped").map(event=>event.targetId)).toEqual([owner.employee.id]);
+    expect(events.filter(event=>event.event!=="AdministratorBootstrapped").every(event=>event.occurredAt>=time-DEVELOPMENT_ACCESS_RETENTION.securityEventsMs)).toBe(true);
   });
   it("coalesces failure events and never stores a rejected login or password in audit payload", async () => {
     await bootstrap();const rejectedLogin=`missing_${randomBytes(6).toString("hex")}`, password=secret();

@@ -1,6 +1,8 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
+import { replacePassword } from "./replace-password";
+import { recoveryOwnerId } from "./recovery-owner";
 import { accessRoles, hasOnlyOperatorRoles, permissionsForRoles, type AccessEmployee, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessRole, type AccessSession, type SecurityEventView } from "@/staff-access/access-contract";
 import type { DataSettings } from "../config/data-settings";
 import { openAccessDatabase, openReadonlyAccessDatabase } from "../database/access-database";
@@ -75,6 +77,11 @@ function mapError(error: unknown): AccessError {
   return new AccessError("STORAGE_UNAVAILABLE");
 }
 
+function canResetStaffPassword(actor:AccessEmployee,target:AccessEmployee,ownerId:string|null) {
+  if(!actor.roles.includes("Admin")||!target.active||actor.id===target.id||target.id===ownerId)return false;
+  if(target.roles.includes("Admin"))return ownerId===actor.id;
+  return !target.roles.includes("Management")||actor.roles.includes("Management");
+}
 /** Local employee access. Every protected method validates the current server session itself. */
 export function createStaffAccess(settings: DataSettings, options: StaffAccessOptions) {
   if (!options.runtimeInstanceId || options.runtimeInstanceId.length > 128) fail("INVALID_INPUT");
@@ -168,7 +175,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
   }
   function housekeeping(db: Sqlite) {
     const time = now();
-    execute(db, "DELETE FROM access_security_events WHERE occurred_at<?", time - DEVELOPMENT_ACCESS_RETENTION.securityEventsMs);
+    execute(db, "DELETE FROM access_security_events WHERE occurred_at<? AND event<>'AdministratorBootstrapped'", time - DEVELOPMENT_ACCESS_RETENTION.securityEventsMs);
     execute(db, "DELETE FROM access_commands WHERE created_at<?", time - DEVELOPMENT_ACCESS_RETENTION.commandsMs);
     execute(db, "DELETE FROM employee_sessions WHERE absolute_expires_at<? OR (revoked_at IS NOT NULL AND revoked_at<?)", time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs, time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs);
   }
@@ -289,11 +296,36 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         const current = requireContext(db, datasetId, token, "profile:write", true);
         if (current.employee.credential_version !== before.employee.credential_version) return fail("CONFLICT");
         if (storedCommand(db, current.employee.id, "password", id, fingerprint)) return fail("CONFLICT");
-        execute(db, "UPDATE password_credentials SET password_hash=?,version=version+1,must_change=0,changed_at=? WHERE employee_id=? AND version=?", hash, now(), current.employee.id, current.employee.credential_version);
-        execute(db, "UPDATE employee_accounts SET auth_version=auth_version+1,version=version+1,updated_at=? WHERE id=?", now(), current.employee.id);
-        revokeEmployeeSessions(db, current.employee.id);
+        replacePassword(db,current.employee.id,hash,false,now());
         saveCommand(db, current.employee.id, "password", id, fingerprint, null, hash);
         audit(db, "PasswordChanged", current.employee.id, current.employee.id, "ALL_SESSIONS_REVOKED");
+      }).immediate());
+    }),
+    resetStaffPassword: (token:string,input:{id:string;password:string;expectedVersion:number;commandId:string}) => safe(async () => {
+      const targetId=commandId(input.id), id=commandId(input.commandId), version=expectedVersion(input.expectedVersion);
+      validateNewPassword(input.password);
+      const fingerprint=digest(JSON.stringify([targetId,version]));
+      function inspect(db:Sqlite,datasetId:string) {
+        const actor=requireContext(db,datasetId,token,"staff:manage",false,true).employee;
+        const target=employeeById(db,targetId);
+        if (!target || !canResetStaffPassword(employeeView(db,actor),employeeView(db,target),recoveryOwnerId(db))) return fail("FORBIDDEN");
+        const previous=storedCommand(db,actor.id,"reset-staff-password",id,fingerprint);
+        if (!previous && target.version!==version) return fail("CONFLICT");
+        return {actor,target,previous};
+      }
+      const before=readonlyDatabase((db,ds)=>db.transaction(()=>inspect(db,ds)).deferred());
+      if(before.previous) {
+        await verifyExistingCommand(before.previous,input.password);
+        readonlyDatabase((db,ds)=>db.transaction(()=>inspect(db,ds)).deferred());
+        return;
+      }
+      const hash=await nativeWork(()=>hashPassword(input.password));
+      database((db,ds)=>db.transaction(()=>{
+        const {actor,target,previous}=inspect(db,ds);
+        if(previous)return fail("CONFLICT");
+        replacePassword(db,target.id,hash,true,now());
+        saveCommand(db,actor.id,"reset-staff-password",id,fingerprint,null,hash);
+        audit(db,"StaffPasswordReset",actor.id,target.id,"TEMPORARY_PASSWORD_SESSIONS_REVOKED");
       }).immediate());
     }),
     updateOwnProfile: (token: string, input: UpdateOwnProfileInput) => safe(() => {
@@ -312,9 +344,11 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       }).immediate());
     }),
     listEmployees: (token: string, scope: "all" | "operators" = "all") => safe(() => readonlyDatabase((db, datasetId) => db.transaction(() => {
-      requireContext(db, datasetId, token, scope === "all" ? "staff:read" : "staff:operator-access");
-      const employees = many<EmployeeRow>(db, `${employeeSql} ORDER BY a.login`).map(row => employeeView(db, row));
-      return scope === "all" ? employees : employees.filter(employee => hasOnlyOperatorRoles(employee.roles));
+      const current=requireContext(db, datasetId, token, scope === "all" ? "staff:read" : "staff:operator-access");
+      const employees=many<EmployeeRow>(db,`${employeeSql} ORDER BY a.login`).map(row=>employeeView(db,row));
+      if(scope!=="all")return employees.filter(employee=>hasOnlyOperatorRoles(employee.roles));
+      const ownerId=recoveryOwnerId(db),actor=employeeView(db,current.employee);
+      return employees.map(employee=>({...employee,canIssueTemporaryPassword:canResetStaffPassword(actor,employee,ownerId)}));
     }).deferred())),
     createEmployee: (token: string, input: CreateEmployeeInput) => safe(async () => {
       const normalized = { login: loginName(input.login), displayName: displayName(input.displayName), locale: locale(input.locale), roles: roles(input.roles) };

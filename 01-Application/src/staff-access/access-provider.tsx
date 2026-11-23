@@ -20,7 +20,7 @@ export class AccessRequestError extends Error {
 export function accessErrorCode(error: unknown): AccessErrorCode | "INVALID_REQUEST" {
   return error instanceof AccessRequestError ? error.code : "STORAGE_UNAVAILABLE";
 }
-type Operation = "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "activity";
+type Operation = "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "reset-staff-password" | "activity";
 type Resource = "employees" | "operators" | "security-events";
 export type AccessNotice = "expired" | "signedOut" | "passwordChanged" | "localeSaved" | null;
 type AccessState = {
@@ -34,6 +34,7 @@ type AccessState = {
   refresh: () => Promise<void>;
   login: (login: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  revealRecovery: () => Promise<void>;
   changeLocale: (locale: AccessLocale) => Promise<void>;
   mutate: <T>(operation: Operation, body: object) => Promise<T>;
   read: <T>(resource: Resource) => Promise<T>;
@@ -235,7 +236,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
         await refresh();
         router.replace("/login");
         router.refresh();
-      } else if (operation === "profile" || operation === "create-employee" || operation === "update-employee") {
+      } else if (operation === "profile" || operation === "create-employee" || operation === "update-employee" || operation === "reset-staff-password") {
         broadcast("refresh");
         if (operation !== "profile") void refresh();
       }
@@ -409,7 +410,11 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   }, [session, invalidate, refresh, router]);
 
   const retry = useCallback(async () => { if (!pendingLogout.current) invalidationPending.current = false; setStatus(current => current === "ready" ? current : "loading"); await refresh(); }, [refresh]);
-  return <Context.Provider value={{ session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
+  async function revealRecovery() {
+    const {loginCsrfToken}=await fetchAccess<SessionState>("session");
+    await fetchAccess<null>("reveal-recovery",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":loginCsrfToken},body:"{}"});
+  }
+  return <Context.Provider value={{ revealRecovery, session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
 }
 export function useStaffAccess(): AccessState {
   const value = useContext(Context);

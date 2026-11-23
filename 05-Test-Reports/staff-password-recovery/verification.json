@@ -1,0 +1,18 @@
+{
+  "recovery-final": {
+    "chromium": 2,
+    "webkit": 2
+  },
+  "forgot-regression": {
+    "chromium": 22,
+    "webkit": 22
+  },
+  "unitTests": 350,
+  "build": "pass",
+  "typecheck": "pass",
+  "lint": "pass",
+  "workspace": "pass",
+  "knownVulnerabilities": 0,
+  "macOSApproval": "requires owner interaction",
+  "nonInteractiveLauncherRejected": true
+}

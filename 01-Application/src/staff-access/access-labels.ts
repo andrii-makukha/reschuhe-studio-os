@@ -13,6 +13,8 @@ export function accessEventLabel(event: string, messages: Dictionary): string {
     LoginSucceeded: messages.accessEventLoginSucceeded,
     LogoutCompleted: messages.accessEventLogout,
     IdentityReconfirmed: messages.accessEventIdentityReconfirmed,
+    StaffPasswordReset: messages.accessResetEvent,
+    OwnerPasswordRecovered: messages.accessOwnerRecovered,
     PasswordChanged: messages.accessEventPasswordChanged,
     ProfileChanged: messages.accessEventProfileChanged,
     EmployeeCreated: messages.accessEventEmployeeCreated,
