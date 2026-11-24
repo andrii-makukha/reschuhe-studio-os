@@ -51,7 +51,7 @@ export function ProcessingQueue() {
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
+  const feedbackText={generalActive:m.gwFinishFirst,reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };

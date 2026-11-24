@@ -1,4 +1,5 @@
 import 'server-only';
+import { generalWorkSchema } from '../shifts/general-schema';
 import { signingSchema } from '../signing/schema';
 import { privacySchema } from '../passport/privacy-schema';
 import { cameraDeviceSchema } from '../passport/camera-device-schema';
@@ -27,7 +28,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 22;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 23;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -136,6 +137,7 @@ const migrations = [
   { version: 20, sql: cameraDeviceSchema, checksum: createHash('sha256').update(cameraDeviceSchema).digest('hex') },
   { version: 21, sql: privacySchema, checksum: createHash('sha256').update(privacySchema).digest('hex') },
   { version: 22, sql: signingSchema, checksum: createHash('sha256').update(signingSchema).digest('hex') },
+  { version: 23, sql: generalWorkSchema, checksum: createHash('sha256').update(generalWorkSchema).digest('hex') },
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -214,7 +216,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -330,6 +332,7 @@ export function migrateToCorrectionVersion(settings: DataSettings) { return migr
 export function migrateToTimesheetVersion(settings: DataSettings) { return migrateTo(settings, 13); }
 export function migrateToAmendmentVersion(settings: DataSettings) { return migrateTo(settings, 12); }
 
+export function migrateToSigningVersion(settings: DataSettings) { return migrateTo(settings, 22); }
 export function migrateToPrivacyVersion(settings: DataSettings) { return migrateTo(settings, 21); }
 export function migrateToCameraVersion(settings: DataSettings) { return migrateTo(settings, 20); }
 export function migrateToWorkReviewVersion(settings: DataSettings) { return migrateTo(settings, 19); }

@@ -109,9 +109,23 @@ test('a running order cannot enter break or close; starting and resuming require
     await panel(worker).getByRole('button',{name:de.shBreak}).click();await expect(panel(worker)).toContainText(de.shActive);
     const denied=await clock(worker,{action:'end',expectedVersion:initial.version+1,commandId:randomUUID()});expect((await denied.json()).error).toBe('ACTIVE_SERVICE');
     expect((await today(worker)).version).toBe(initial.version+1);
-    await data(await work('pause',1));await panel(worker).getByRole('button',{name:de.shBreak}).click();await expect(panel(worker)).toHaveAttribute('data-state','onBreak');
+    const cleaning=panel(worker).getByRole('button',{name:de.gwCleaning,exact:true});
+    await cleaning.click();await expect(panel(worker)).toContainText(de.shActive);
+    await data(await work('pause',1));
+    await cleaning.click();await expect(cleaning).toHaveAttribute('aria-pressed','true');
+    const begin=(await today(worker)).general;
+    await worker.reload();await expect(cleaning).toHaveAttribute('aria-pressed','true');
+    expect((await (await work('resume',2)).json()).error).toBe('GENERAL_ACTIVE');
+    await panel(worker).getByRole('button',{name:de.shBreak}).click();await expect(panel(worker)).toHaveAttribute('data-state','onBreak');
     expect((await (await work('resume',2)).json()).error).toBe('SHIFT_REQUIRED');
     await panel(worker).getByRole('button',{name:de.shResume}).click();await expect(panel(worker)).toHaveAttribute('data-state','working');
+    const stopped=(await today(worker)).general;expect(stopped.category).toBeNull();
+    const cleanMs=stopped.at-begin.at;
+    expect(cleanMs).toBeGreaterThan(0);
+    await panel(worker).getByRole('button',{name:de.gwPreparation}).click();
+    await expect(panel(worker).getByRole('button',{name:de.gwPreparation})).toHaveAttribute('aria-pressed','true');
+    await panel(worker).getByRole('button',{name:de.gwStop}).click();
+    await expect(panel(worker).getByRole('button',{name:de.gwStop})).toHaveCount(0);
     await data(await work('resume',2));await data(await work('finish',3));await closeShift(worker);
     const treatment=(await readQueue(page,intake.number!)).lots[0]!.treatments[lot.services[0]!.lineId]!;
     const worked=treatment.workers[0]!.closedMs,fromJournal=(await today(worker)).day;
@@ -119,8 +133,19 @@ test('a running order cannot enter break or close; starting and resuming require
     expect(fromJournal.orderMs-initial.day.orderMs).toBe(worked);
     expect(fromJournal.workMs).toBeGreaterThan(fromJournal.orderMs);
     await expect(worker.getByTestId('shift-day-breakdown').getByText(de.shOrderTime)).toBeVisible();
+    expect(fromJournal.general.find(row=>row.category==='cleaning')?.ms).toBe(cleanMs);
+    const generalMs=fromJournal.general.reduce((sum,row)=>sum+row.ms,0);
     await expect(worker.getByTestId('shift-day-breakdown').locator('dd')).toHaveText([
-      sheetDuration(fromJournal.orderMs,false),sheetDuration(fromJournal.workMs-fromJournal.orderMs,false)]);
+      sheetDuration(fromJournal.orderMs,false),...fromJournal.general.map(row=>sheetDuration(row.ms,false)),
+      sheetDuration(fromJournal.workMs-fromJournal.orderMs-generalMs,false)]);
+    await page.goto('/shifts');await expect(page.getByTestId('general-team')).toContainText(de.gwCleaning);
+    expect((await today(worker)).generalTeam).toBeNull();
+    const restored=await openRestoredAtelier(browser,takeAtelierBackup());
+    try {
+      const viewer=await restored.page();await restored.login(viewer,'processing');
+      const recovered=await restored.read<ShiftView>(viewer,'shifts','clock',{action:'view'});
+      expect(recovered.day.general).toEqual(fromJournal.general);
+    } finally {await restored.close();}
     expect((await get(page,intake.id)).acceptance).toEqual(accepted);
     await writeFile(info.outputPath('service-boundary.json'),JSON.stringify({engine:info.project.name,firstStartOffShift:'SHIFT_REQUIRED',
       breakOrEndWhileTreating:'ACTIVE_SERVICE',resumeOnBreak:'SHIFT_REQUIRED',serviceFinished:true,acceptedPriceUnchanged:true},null,2)+'\n');

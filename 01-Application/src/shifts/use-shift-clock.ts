@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
-import { canRecord, type ShiftAction, type ShiftCommand, type ShiftView } from './shift-contract';
+import { canRecord, type GeneralCategory, type GeneralCommand, type ShiftAction, type ShiftCommand, type ShiftView } from './shift-contract';
 
 type Notice='saved'|'unknown'|'conflict'|'clock'|'service'|null;
 export function useShiftClock(date:string,team:boolean) {
@@ -10,7 +10,8 @@ export function useShiftClock(date:string,team:boolean) {
   const [result,setResult]=useState<{key:string;scope:string;view:ShiftView;received:number}|null>(null);
   const [revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(null);
   const [minimumVersion,setMinimumVersion]=useState(0);
-  const command=useRef<ShiftCommand|null>(null),sending=useRef(false),lifetime=useRef<AbortController|null>(null);
+  const [minimumGeneral,setMinimumGeneral]=useState(0);
+  const command=useRef<ShiftCommand|GeneralCommand|null>(null),sending=useRef(false),lifetime=useRef<AbortController|null>(null);
   const csrf=session?.csrfToken, scope=JSON.stringify([session?.contextId,team]), key=JSON.stringify([scope,date]);
   const reload=useCallback(()=>setRevision(n=>n+1),[]);
   useEffect(()=>{const ctrl=new AbortController();lifetime.current=ctrl;return()=>{ctrl.abort();command.current=null;};},[]);
@@ -45,15 +46,18 @@ export function useShiftClock(date:string,team:boolean) {
   },[csrf,transportSuspended,send,key,scope,date,team,revision]);
   const view=!transportSuspended&&result?.scope===scope?result.view:null;
   const dayLoading=!!view&&result?.key!==key;
-  const locked=busy||notice==='unknown'||!view||view.version<minimumVersion;
-  async function record(action?:ShiftAction,expectedVersion?:number) {
+  const syncing=!!view && (view.version<minimumVersion || view.general.version<minimumGeneral);
+  const locked=busy||notice==='unknown'||!view||syncing;
+  async function record(action?:ShiftAction|'general',expectedVersion?:number,category:GeneralCategory|null=null) {
     const signal=lifetime.current?.signal;
     if (!signal||signal.aborted||sending.current||!csrf||transportSuspended) return;
     if (action && (locked||!view)) return;
-    if (action && view && ((expectedVersion!==undefined && expectedVersion!==view.version)||!canRecord(view.state,action))) {
+    if (action && action!=='general' && view && ((expectedVersion!==undefined && expectedVersion!==view.version)||!canRecord(view.state,action))) {
       setNotice('conflict');reload();return;
     }
-    const body=action?{action,expectedVersion:expectedVersion??view!.version,commandId:crypto.randomUUID()}:command.current;
+    const body=action==='general' && view
+      ? {action,category,expectedVersion:view.general.version,shiftVersion:view.version,commandId:crypto.randomUUID()} satisfies GeneralCommand
+      : action && action!=='general'?{action,expectedVersion:expectedVersion??view!.version,commandId:crypto.randomUUID()}:command.current;
     if (!body) return;
     command.current=body;sending.current=true;setBusy(true);setNotice(null);
     try {
@@ -61,12 +65,15 @@ export function useShiftClock(date:string,team:boolean) {
       if (signal.aborted) return;
       if(response.ok && json.ok===true && json.data?.commandId===body.commandId && json.data.action===body.action &&
         json.data.version===body.expectedVersion+1 && Number.isSafeInteger(json.data.at)) {
-        command.current=null;setMinimumVersion(json.data.version);setNotice('saved');reload();
+        command.current=null;
+        if(body.action==='general')setMinimumGeneral(json.data.version);
+        else setMinimumVersion(json.data.version);
+        setNotice('saved');reload();
       } else if ([400,409].includes(response.status)&&json.ok===false) {
         command.current=null;setNotice(json.error==='ACTIVE_SERVICE'?'service':json.error==='CLOCK_CONFLICT'?'clock':'conflict');reload();
       } else setNotice('unknown');
     } catch(error) {if(!signal.aborted && !(error instanceof Error&&error.message==='PRIVATE'))setNotice('unknown');}
     finally {if(!signal.aborted){sending.current=false;setBusy(false);}}
   }
-  return {view,dayLoading,reload,received:result?.received??0,syncing:!!view&&view.version<minimumVersion,notice,locked,busy,record};
+  return {view,dayLoading,reload,received:result?.received??0,syncing,notice,locked,busy,record};
 }

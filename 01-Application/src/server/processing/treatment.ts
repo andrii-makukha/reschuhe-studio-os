@@ -1,4 +1,5 @@
 import 'server-only';
+import { generalHead } from '../shifts/general-work';
 import { createHash } from 'node:crypto';
 import type { TreatmentAction, TreatmentFact, TreatmentStatus } from '@/processing/queue-contract';
 import { PRICING_REPLAY_MS } from '@/service-pricing/pricing-contract';
@@ -118,7 +119,9 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
       if(opening){
         const shift=shiftHead(db,actor);
         if(stateAfter(shift?.action)!=='working')return fail('SHIFT_REQUIRED');
-        if(now<shift!.at)return fail('CLOCK_CONFLICT');
+        const general=generalHead(db,actor);
+        if(now<Math.max(shift!.at,general.at))return fail('CLOCK_CONFLICT');
+        if(general.category)return fail('GENERAL_ACTIVE');
         if(runningOnLot(db,root,part))return fail('LOT_BUSY');
         if(one(db,`SELECT 1 FROM treatment_events t WHERE t.worker_id=? AND ${openTreatmentPredicate} LIMIT 1`,actor))return fail('WORKER_BUSY');
         if(one(db,'SELECT 1 FROM treatment_events WHERE worker_id=? AND occurred_at>? LIMIT 1',actor,now) ||

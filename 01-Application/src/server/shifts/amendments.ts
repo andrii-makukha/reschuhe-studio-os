@@ -1,4 +1,5 @@
 import 'server-only';
+import { generalOverlap } from './general-work';
 import type { ShiftCorrection, CorrectionPreview } from '@/shifts/corrections-contract';
 import { recordedBreaks, type AttendanceMark, type ShiftBreak, type ShiftEdit } from '@/shifts/amendment-contract';
 import { one, many, type Sqlite } from '../customer-workspace/customer-repository';
@@ -25,7 +26,7 @@ function assertNoWork(db:Sqlite,employee:string,from:number,to:number|null) {
     ON n.root_id=t.root_id AND n.part=t.part AND n.line_id=t.line_id AND n.version=t.version+1
     WHERE t.worker_id=? AND t.kind IN ('start','resume') AND t.occurred_at<coalesce(?,8640000000000000)
     AND (n.occurred_at IS NULL OR (n.occurred_at>t.occurred_at AND n.occurred_at>?)) LIMIT 1`,employee,to,from);
-  if(overlap)return fail('SERVICE_OVERLAP');
+  if(overlap || generalOverlap(db,employee,from,to))return fail('SERVICE_OVERLAP');
 }
 export function amendmentPreview(db:Sqlite,employee:string,target:AmendmentTarget,now:number):AmendmentPreview {
   const facts=shiftFacts(db,employee,target.first), current=targetOf(facts);

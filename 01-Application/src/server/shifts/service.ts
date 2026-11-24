@@ -8,6 +8,8 @@ import { fail, keys, uuid, type Input } from '../processing/lot-request';
 import { openTreatmentPredicate } from '../processing/treatment-schema';
 import { shiftHead, berlinDate, shiftView } from './ledger';
 
+import { generalHead, recordGeneral } from './general-work';
+
 export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number) {
   const read=input.action==='view', connection=read?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
   try {
@@ -24,6 +26,7 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
         if (typeof date!=='string'||date>today) return fail('INVALID_INPUT');
         return shiftView(db,actor,date,now,input.team===true);
       }
+      if (input.action==='general') return recordGeneral(db,actor,input,now);
       keys(input,['action','expectedVersion','commandId']);
       const {commandId,expectedVersion}=input, action=input.action as ShiftAction;
       if (!shiftActions.includes(action)||typeof commandId!=='string'||!uuid.test(commandId)||typeof expectedVersion!=='number'||
@@ -34,6 +37,8 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
       if ((head?.version??0)!==expectedVersion||!canRecord(stateAfter(head?.action),action)) return fail('CONFLICT');
       if (now<(head?.at??0) || one(db,'SELECT 1 FROM treatment_events WHERE worker_id=? AND occurred_at>? LIMIT 1',actor,now)) return fail('CLOCK_CONFLICT');
       if ((action==='break'||action==='end') && one(db,'SELECT 1 FROM treatment_events t WHERE t.worker_id=? AND '+openTreatmentPredicate+' LIMIT 1',actor)) return fail('ACTIVE_SERVICE');
+      const general=generalHead(db,actor);
+      if (now<general.at) return fail('CLOCK_CONFLICT');
       const version=expectedVersion+1;
       run(db,'INSERT INTO shift_events(employee_id,version,shift_start,kind,occurred_at,command_id) VALUES(?,?,?,?,?,?)',actor,version,action==='start'?version:head!.first,action,now,commandId);
       return {action,version,commandId,at:now} satisfies ShiftReceipt;

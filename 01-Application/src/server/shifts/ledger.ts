@@ -4,6 +4,8 @@ import { stateAfter, type ShiftInterval, type ShiftDay, type ShiftMember, type S
 import { attendanceFacts, effectiveHead, shiftFacts, targetOf, totalsAt, type AttendanceFact } from './effective-ledger';
 import { fail } from '../processing/lot-request';
 
+import { generalDay, generalHead, generalTeamDay } from './general-work';
+
 export { berlinDate } from '@/shifts/berlin-calendar';
 import { berlinDate, berlinDayBounds } from '@/shifts/berlin-calendar';
 export function dayBounds(date: string) {
@@ -35,7 +37,7 @@ export function daySummary(db: Sqlite, employee: string, date: string, now: numb
       }
     }
   }
-  return {date,...summary,shifts,orderMs};
+  return {date,...summary,shifts,orderMs,general:generalDay(db,employee,from,to)};
 }
 /** Shared projection for a calendar day in the journal and in a period. */
 export function attendanceSlice(previous: AttendanceFact | undefined, rows: AttendanceFact[], from: number, to: number, hasNext: boolean) {
@@ -73,6 +75,7 @@ export function shiftView(db: Sqlite, employee: string, date: string, now: numbe
   const head=shiftHead(db,employee), state=stateAfter(head?.action);
   const events=head?shiftFacts(db,employee,head.first):[];
   const {workMs,breakMs}=totalsAt(events,head?.action==='end'?head.at:Math.max(now,head?.at??now));
-  return {observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
+  const [from,until]=dayBounds(date);
+  return {general:generalHead(db,employee),generalTeam:team?generalTeamDay(db,from,Math.min(until,now)):null,observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
     since:head?.at??null,workMs,breakMs,day:daySummary(db,employee,date,now),team:team?teamNow(db):null};
 }

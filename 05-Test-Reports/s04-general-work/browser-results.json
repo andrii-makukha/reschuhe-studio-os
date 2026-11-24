@@ -1,0 +1,109 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "timesheets",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:21:31.485Z",
+        "duration": 13375.717,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "amendments",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:21:49.825Z",
+        "duration": 33145.203,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "corrections",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:22:26.679Z",
+        "duration": 28483.13,
+        "expected": 4,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "shifts",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:22:59.212Z",
+        "duration": 24393.176,
+        "expected": 3,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "timesheets",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:23:26.591Z",
+        "duration": 13632.942,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "amendments",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:23:44.558Z",
+        "duration": 33091.606,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "corrections",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:24:20.957Z",
+        "duration": 24934.353,
+        "expected": 4,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "shifts",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-24T19:24:49.394Z",
+        "duration": 26624.542999999998,
+        "expected": 3,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

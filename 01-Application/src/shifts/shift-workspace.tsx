@@ -7,7 +7,7 @@ import { useEnterMotion } from '@/motion/use-enter-motion';
 import { useWorkspace } from '@/workspaces/workspace-provider';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { useShiftClock } from './use-shift-clock';
-import type { ShiftState, ShiftView } from './shift-contract';
+import { generalCategories, type ShiftState, type ShiftView } from './shift-contract';
 import { CorrectionsPanel } from './corrections-panel';
 import './shifts.css';
 
@@ -22,6 +22,7 @@ function useTicker(received:number,active:boolean) {
   },[active]);
   return active?Math.max(0,sample-received):0;
 }
+const generalLabel={reception:'gwReception',cleaning:'gwCleaning',preparation:'gwPreparation',other:'gwOther'} as const;
 function DayLog({day,today,selected,loading,select}:{day:ShiftView['day'];today:string;selected:string;loading:boolean;select:(d:string)=>void}) {
   const {messages:m,locale}=useLocalization(),ref=useRef<HTMLDivElement>(null);
   const dayEnd=new Intl.DateTimeFormat(locale,{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'});
@@ -35,7 +36,8 @@ function DayLog({day,today,selected,loading,select}:{day:ShiftView['day'];today:
       <p className="shift-day-total">{m.shDayTotal}: <b>{duration(day.workMs)}</b> · {m.shPauseTime}: <b>{duration(day.breakMs)}</b></p>
       <dl className="shift-measures" data-testid="shift-day-breakdown">
         <div><dt>{m.shOrderTime}</dt><dd>{duration(day.orderMs,false)}</dd></div>
-        <div><dt>{m.shUnassignedTime}</dt><dd>{duration(day.workMs-day.orderMs,false)}</dd></div>
+        {day.general.map(row=><div key={row.category}><dt>{m[generalLabel[row.category]]}</dt><dd>{duration(row.ms,false)}</dd></div>)}
+        <div><dt>{m.shUnassignedTime}</dt><dd>{duration(day.workMs-day.orderMs-day.general.reduce((total,row)=>total+row.ms,0),false)}</dd></div>
       </dl></>:<p className="muted">{m.shNoDay}</p>}</div></section>;
 }
 function Clock() {
@@ -57,11 +59,23 @@ function Clock() {
         <Button disabled={locked} onClick={()=>void record(view.state==='working'?'break':'resume')}>{view.state==='working'?m.shBreak:m.shResume}</Button>
         <Button variant="secondary" disabled={locked} onClick={()=>setEndVersion(view.version)}>{m.shEnd}</Button></>}
       {hasPermission('workspace:processing')&&<Link href="/processing" className="shift-link">{m.navProcessing} →</Link>}</div>
+      {view.state==='working'&&<fieldset className="shift-general"><legend>{m.gwTitle}</legend>
+        <div className="shift-actions">{generalCategories.map(category=><Button key={category}
+          aria-pressed={view.general.category===category} disabled={locked || view.general.category===category}
+          variant={view.general.category===category?'primary':'secondary'} onClick={()=>void record('general',undefined,category)}>
+          {m[generalLabel[category]]}</Button>)}</div>
+        {view.general.category&&<p><strong>{m[generalLabel[view.general.category]]}</strong> · {duration(view.observedAt-view.general.at+elapsed,false)}
+          {' '}<Button variant="ghost" disabled={locked} onClick={()=>void record('general')}>{m.gwStop}</Button></p>}
+      </fieldset>}
       <div className="shift-notice" role="status">{busy||syncing?m.qSaving:notice?feedback[notice]:null} {notice==='unknown'&&<Button variant="secondary" disabled={busy} onClick={()=>void record()}>{m.retry}</Button>}</div>
     </section>
     {view.team!==null&&<section className="panel shift-team" data-testid="shift-team"><div className="section-heading"><h2>{m.shTeam}</h2><span className="muted">{m.shUpdated} · {stamp(view.observedAt)}</span></div>
       {view.team.length?<ul>{view.team.map(member=><li key={member.id}><strong>{member.name}</strong><span>{stateNames[member.state]} · {m.shTeamSince} {stamp(member.since)}</span>{!member.active&&<em>{m.shTeamOff}</em>}</li>)}</ul>:<p className="muted">{m.shNoTeam}</p>}</section>}
     <DayLog day={view.day} today={view.today} selected={date||view.today} loading={dayLoading} select={setDate}/>
+    {!dayLoading&&!!view.generalTeam?.length&&<section className="panel" data-testid="general-team">
+      <h2>{m.gwTeam} · {view.day.date}</h2><ul>{view.generalTeam.map(row=>
+        <li key={row.id+row.category}>{row.name} · {m[generalLabel[row.category]]} · {duration(row.ms,false)}</li>)}</ul>
+    </section>}
     <CorrectionsPanel active={!dayLoading} reload={reload} targets={[
       ...view.day.shifts.map(shift=>({shift,date:view.day.date,name:session!.employee.displayName})),
       ...(view.team??[]).flatMap(member=>member.correctionTarget?[{shift:member.correctionTarget,date:view.today,name:member.name,employee:member.id}]:[])

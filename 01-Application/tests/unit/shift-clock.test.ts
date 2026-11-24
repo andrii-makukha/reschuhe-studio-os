@@ -241,3 +241,31 @@ it('10.3 autumn repeated minutes, midnight slices and an approved arrival use th
   correct(owner.token,decide(req.id,'approve'),n);
   expect(view(a.token,n,'2026-10-25').day.breakMs).toBe(hour);expect(view(a.token,n,'2026-10-24').day.workMs).toBe(30*minute);
 });
+
+it('allocates general work across Berlin midnight, switches once, and protects other staff and corrected breaks',async()=>{
+  const t=Date.parse('2026-11-12T22:50:00Z'),{a,b,owner}=await roster(t);
+  record(a.token,'start',0,t);record(b.token,'start',0,t);
+  const cmd={action:'general',category:'cleaning',commandId:randomUUID(),expectedVersion:0,shiftVersion:1};
+  const receipt=operation(a.token,cmd,t+5*minute);
+  expect(operation(a.token,cmd,t+6*minute)).toEqual(receipt);
+  expect(()=>operation(a.token,{...cmd,category:'other'},t+7*minute)).toThrow('CONFLICT');
+  expect(()=>operation(a.token,{...cmd,commandId:randomUUID()},t+7*minute)).toThrow('CONFLICT');
+  operation(a.token,{...cmd,expectedVersion:1,category:'preparation',commandId:randomUUID()},t+15*minute);
+  record(a.token,'break',1,t+20*minute);record(a.token,'resume',2,t+25*minute);
+  const now=t+30*minute,v=view(a.token,now);
+  expect(v.general.category).toBeNull();
+  expect(view(a.token,now,'2026-11-12').day.general).toEqual([{category:'cleaning',ms:5*minute}]);
+  expect(v.day.general).toEqual([{category:'cleaning',ms:5*minute},{category:'preparation',ms:5*minute}]);
+  expect(v.day.orderMs).toBe(0);expect(v.day.breakMs).toBe(5*minute);
+  expect(view(b.token,now).day.general).toEqual([]);expect(v.generalTeam).toBeNull();
+  expect(view(owner.token,now,undefined,true).generalTeam?.map(row=>row.id)).toEqual([a.id,a.id]);
+  const target={...endTarget(v,t+27*minute),edit:{kind:'break',index:null,from:t+7*minute,to:t+8*minute}};
+  const {at:ignored,...change}=target;void ignored;
+  expect(()=>correct(a.token,{action:'preview',target:change},now)).toThrow('SERVICE_OVERLAP');
+  operation(a.token,{...cmd,expectedVersion:3,shiftVersion:3,commandId:randomUUID()},now);
+  const req=submit(a.token,endTarget(view(a.token,now+5*minute),now+2*minute),now+5*minute);
+  correct(owner.token,decide(req.id,'approve'),now+6*minute);
+  const closed=view(a.token,now+7*minute);
+  expect(closed.state).toBe('off');expect(closed.general.category).toBeNull();
+  expect(closed.day.general[0]).toEqual({category:'cleaning',ms:7*minute});
+});

@@ -1,4 +1,5 @@
 import 'server-only';
+import { generalHead, generalOverlap } from './general-work';
 import { createHash, randomUUID } from 'node:crypto';
 import type { CorrectionPage, CorrectionPreview, CorrectionReceipt, ShiftCorrection } from '@/shifts/corrections-contract';
 import { berlinWallTime } from '@/shifts/corrections-contract';
@@ -48,6 +49,11 @@ function proposal(db:Sqlite,employee:string,t:Target,now:number):CorrectionPrevi
     Math.abs(at-target.end)<60000))return fail('INVALID_END');
   const next=one<{at:number}>(db,"SELECT at FROM effective_shift_marks WHERE employee_id=? AND first>? AND action='start' ORDER BY first LIMIT 1",employee,t.first);
   if(next&&at>next.at)return fail('SHIFT_OVERLAP');
+  // An approved clock-out also ends the current general activity at that instant.
+  // A correction must preserve all completed activities and the start of the current one.
+  if (target.end===null) {
+    if (at<generalHead(db,employee).at)return fail('SERVICE_OVERLAP');
+  } else if (at<current && generalOverlap(db,employee,at,current))return fail('SERVICE_OVERLAP');
   const lastInterval=events[target.end===null?events.length-1:events.length-2]!;
   if(lastInterval.action!=='break' && at<current && one(db,`
     SELECT 1 FROM treatment_events t LEFT JOIN treatment_events n ON n.root_id=t.root_id AND n.part=t.part
