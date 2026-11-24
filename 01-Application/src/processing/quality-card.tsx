@@ -47,7 +47,7 @@ function QualityEditor({lot,action,close}:{lot:QueueLot;action:QualityAction|'qc
 export function QualityCard({lot}:{lot:QueueLot}){
  const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess(),{feedback}=useResponsibility();
  const [editor,setEditor]=useState<{action:QualityAction|'qc-history';lot:QueueLot}|null>(null);
- const q=lot.quality,reviewer=hasPermission('processing:quality'),locked=feedback==='pending'||feedback==='unknown';
+ const q=lot.quality,reviewer=hasPermission('processing:quality'),locked=lot.drying?.ended===null||feedback==='pending'||feedback==='unknown';
  if(!q.canSubmit&&q.stage==='working'&&!editor)return null;
  const open=(action:QualityAction|'qc-history')=>setEditor({lot,action});
  const stage=q.stage==='review'?(q.cycle>1?m.qcRepeat:m.qcReview):q.stage==='ready'?m.qcReady:q.stage==='rework'?m.qcRework:m.qcTitle;

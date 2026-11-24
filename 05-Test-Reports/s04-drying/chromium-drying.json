@@ -1,0 +1,14 @@
+{
+  "engine": "chromium",
+  "dryingPairs": 22,
+  "workedPairs": 8,
+  "dryingMs": 3525,
+  "manualMs": 2344,
+  "orderJournalDeltaMs": 2344,
+  "occupiedAcrossBreak": true,
+  "occupiedAfterRestore": true,
+  "concurrentStatus": [
+    200,
+    409
+  ]
+}

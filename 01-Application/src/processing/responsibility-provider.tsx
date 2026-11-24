@@ -9,7 +9,7 @@ import { initialQueueQuery, type QueueQuery, type ProcessingCommand } from './qu
 
 type PickupIntent = Pick<PickupReceipt,'action'|'commandId'|'orderId'|'tag'>;
 type AtelierCommand = ProcessingCommand | PickupCommand;
-type Feedback = 'generalActive'|'reviewRequired'|'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'shiftRequired'|'clockConflict'|'alreadyIssued'|'notReady'|'retired'|'shelf'|'wrongOrder'|'notIssued'|'activeVisit'|'archived'|'claimClosed'|null;
+type Feedback = 'dryingActive'|'dryingBusy'|'generalActive'|'reviewRequired'|'pending'|'unknown'|'done'|'conflict'|'invalid'|'splitDenied'|'target'|'expired'|'busyWorker'|'busyLot'|'pauseRequired'|'shiftRequired'|'clockConflict'|'alreadyIssued'|'notReady'|'retired'|'shelf'|'wrongOrder'|'notIssued'|'activeVisit'|'archived'|'claimClosed'|null;
 interface QueueView {
   filter:QueueQuery; search:string; group:string; focusedLot?:string; panel:'cast'|'rhythm';
 }
@@ -82,13 +82,15 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
         default: if(!validShelf(r.code))throw Error('UNKNOWN');
        }
        setPickupReceipt(r as PickupReceipt);
+     }else if(body.action==='dry-place-create'){
+       if(r.placeId!==body.commandId)throw Error('UNKNOWN');
      }else if(body.action==='decide-stop'){
        if(r.lotId!==body.lotId||r.reviewId!==body.reviewId||r.decision!==body.decision)throw Error('UNKNOWN');
      }else if(r.lotId!==body.lotId||r.version!==body.expectedVersion+1||('lineId' in body&&r.lineId!==body.lineId))throw Error('UNKNOWN');
      pending.current=null;setFeedback('done');setRevision(v=>v+1);
      if(isPickupCommand(body))return r as PickupReceipt;
     }else if(value.ok===false&&[400,409].includes(response.status)){
-     const errors:Record<string,Feedback>={GENERAL_ACTIVE:'generalActive',INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',REVIEW_REQUIRED:'reviewRequired',PAUSE_REQUIRED:'pauseRequired',SHIFT_REQUIRED:'shiftRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder',NOT_HANDED_OVER:'notIssued',ASSET_ACTIVE:'activeVisit',ARCHIVED:'archived',CLAIM_CLOSED:'claimClosed'};
+     const errors:Record<string,Feedback>={DRYING_ACTIVE:'dryingActive',DRY_PLACE_BUSY:'dryingBusy',GENERAL_ACTIVE:'generalActive',INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',REVIEW_REQUIRED:'reviewRequired',PAUSE_REQUIRED:'pauseRequired',SHIFT_REQUIRED:'shiftRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder',NOT_HANDED_OVER:'notIssued',ASSET_ACTIVE:'activeVisit',ARCHIVED:'archived',CLAIM_CLOSED:'claimClosed'};
      pending.current=null;
      setFeedback(errors[value.error]??'conflict');
      setRevision(v=>v+1);

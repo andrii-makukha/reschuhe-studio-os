@@ -61,7 +61,7 @@ export function TreatmentCard({lot,service,observedAt}:{lot:QueueLot;service:Que
   const mine=lot.mine&&hasPermission('processing:work');
   const recovery=hasPermission('processing:pause-others');
   const held=!!lot.review&&lot.review.kind!=='release';
-  const locked=held||feedback==='pending'||feedback==='unknown';
+  const locked=lot.drying?.ended===null||held||feedback==='pending'||feedback==='unknown';
   const state=work?.state??'waiting';
   const labels={redo:m.qcRework,waiting:m.queueWaiting,running:m.workRunning,paused:m.workPaused,finished:m.workFinished};
   const open=(mode:'history'|'pause'|'finish'|'stop-review')=>{

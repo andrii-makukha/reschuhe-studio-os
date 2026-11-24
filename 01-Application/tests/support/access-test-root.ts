@@ -4,10 +4,10 @@ import { getDataSettings } from '../../src/server/config/data-settings';
 import { assertPrivateAccessDirectory, initializeAccessEnvironment } from '../../src/server/config/data-environment';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
 import { migrateStaffAccess } from '../../src/server/database/access-migrations';
-import { migrateToSigningVersion, migrateToPrivacyVersion, migrateToCameraVersion, migrateToWorkReviewVersion, migrateToCapacityVersion, migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
+import { migrateToGeneralWorkVersion, migrateToSigningVersion, migrateToPrivacyVersion, migrateToCameraVersion, migrateToWorkReviewVersion, migrateToCapacityVersion, migrateToDefectListsVersion, migrateToSingleInspectionVersion, migrateToHeicVersion, migrateToPassportVersion, migrateToTimesheetVersion, migrateToAmendmentVersion, migrateToCorrectionVersion, migrateToShiftsVersion, migrateToAftercareVersion, migrateToPickupVersion, migrateToQualityVersion, migrateToTreatmentVersion, migrateToResponsibilityVersion, migrateToPricingVersion, migrateApplicationDatabaseToVersionOneForTests, migrateApplicationDatabaseToVersionTwoForTests, migrateApplicationDatabaseToVersionThreeForTests } from '../../src/server/database/application-migrations';
 
 /** Synthetic fixtures are physically separated from the default development dataset. */
-export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 } = {}) {
+export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 } = {}) {
   const applicationRoot = fs.realpathSync.native(process.cwd());
   const testParent = path.join(path.dirname(applicationRoot), '.test-work');
   try { fs.mkdirSync(testParent, { mode: 0o700 }); }
@@ -39,6 +39,7 @@ export function createAccessTestRoot(options: { migrate?: boolean; schemaVersion
       else if (options.schemaVersion === 16) migrateToSingleInspectionVersion(settings);
       else if (options.schemaVersion === 17) migrateToDefectListsVersion(settings);
       else if (options.schemaVersion === 18) migrateToCapacityVersion(settings);
+      else if (options.schemaVersion === 23) migrateToGeneralWorkVersion(settings);
       else if (options.schemaVersion === 22) migrateToSigningVersion(settings);
       else if (options.schemaVersion === 21) migrateToPrivacyVersion(settings);
       else if (options.schemaVersion === 20) migrateToCameraVersion(settings);

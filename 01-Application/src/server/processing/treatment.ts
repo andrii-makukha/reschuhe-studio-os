@@ -1,4 +1,5 @@
 import 'server-only';
+import {requireLotOffDryer} from './drying-state';
 import { generalHead } from '../shifts/general-work';
 import { createHash } from 'node:crypto';
 import type { TreatmentAction, TreatmentFact, TreatmentStatus } from '@/processing/queue-contract';
@@ -106,6 +107,7 @@ export function treatmentAction(settings:DataSettings,runtimeInstanceId:string,t
         return receipt;
       }
       if(one(db,"SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?",actor,cmd))return fail('CONFLICT');
+      requireLotOffDryer(db,root,part,now);
       assertReviewAllowsWork(db,root,part,now);
       const last=one<EventRow>(db,'SELECT attempt,version,kind,occurred_at,worker_id FROM treatment_events WHERE root_id=? AND part=? AND line_id=? ORDER BY version DESC LIMIT 1',root,part,lineId);
       if(assignment!==leaf.version||expected!==(last?.version??0))return fail('NOT_AVAILABLE');

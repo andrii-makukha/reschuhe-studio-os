@@ -1,4 +1,5 @@
 import 'server-only';
+import {requireLotOffDryer} from './drying-state';
 import {createHash} from 'node:crypto';
 import type {QualityAction,QualityFact} from '@/processing/queue-contract';
 import {PRICING_REPLAY_MS} from '@/service-pricing/pricing-contract';
@@ -51,6 +52,7 @@ export function qualityAction(settings:DataSettings,runtimeInstanceId:string,tok
     return receipt;
    }
    if(one(db,'SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+   requireLotOffDryer(db,root,part,now);
    if(reviewPending(db,root,part))return fail('REVIEW_REQUIRED');
    const scope=agreedServices(db,leaf.orderId).get(leaf.itemId)??fail('NOT_AVAILABLE');
    const {status,results,at}=qualityState(db,root,part,scope,actor);

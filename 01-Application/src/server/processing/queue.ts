@@ -1,4 +1,5 @@
 import 'server-only';
+import {dryingState} from './drying-state';
 import { zoneOf } from '@/pickup/reception-shelves';
 import { initialQueueQuery, queueDueFilters, type QueueQuery, type QueueLot, type QueuePage } from '@/processing/queue-contract';
 import { studioTimeZone } from '@/localization/formatting';
@@ -67,11 +68,15 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
         const quality=qualityState(db,row.id,row.part,scope,management?actor.employeeId:null).status;
         const transferable=quality.stage==='working'||quality.stage==='rework';
         const needsOwner=management&&transferable&&row.ownerId&&!one(db,'SELECT 1'+eligible+' AND a.id=?',row.ownerId);
-        return { review:readWorkReview(db,row.id,row.part,actor.employeeId), ...(express?{express:true as const,...(management?{expressPrice:express}:{})}:{}), tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
+        const drying=dryingState(db,row.id,row.part);
+        return { ...(drying?{drying}:{}),review:readWorkReview(db,row.id,row.part,actor.employeeId), ...(express?{express:true as const,...(management?{expressPrice:express}:{})}:{}), tag:row.tag??damaged(),shelf:row.shelf,...(needsOwner?{reassignmentRequired:true as const}:{}), quality,id:row.slotId, version:row.version, part:row.part, mine:row.ownerId===actor.employeeId, assignee:row.assignee, orderNumber:row.orderNumber, assetNumber:row.assetNumber, position:row.position, state:row.ownerId ? 'assigned' : 'waiting',
           category:row.category, material:row.material, condition:row.condition, observations:row.observations,
           unit:row.unit, quantity:row.leafQty, treatments:workOnLot(db,row.id,row.part,actor.employeeId,management), dueDate:row.promisedDay, services:scope };
       });
-      return { lots, total, offset, limit:filter.limit, today, observedAt:now };
+      const dryingPlaces=many<{id:string;name:string;capacity:number;occupied:number}>(db,`SELECT p.id,p.name,p.capacity,
+        EXISTS(SELECT 1 FROM drying_sessions s WHERE s.place_id=p.id AND s.ended IS NULL) occupied
+        FROM drying_places p ORDER BY p.name,p.id`).map(({occupied,...p})=>({...p,busy:!!occupied}));
+      return { dryingPlaces,lots, total, offset, limit:filter.limit, today, observedAt:now };
     }).deferred();
   } finally { connection.close(); }
 }

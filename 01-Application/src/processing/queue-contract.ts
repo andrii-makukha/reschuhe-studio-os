@@ -10,7 +10,13 @@ export interface QueueService {
   nameDe: string; nameRu: string;
   descriptionDe: string | null; descriptionRu: string | null;
 }
+export interface DryingPlace {id:string;name:string;capacity:number;busy:boolean}
+export interface DryingState {placeId:string;name:string;version:number;started:number;ended:number|null}
+export type DryingCommand =
+  | {action:'dry-place-create';commandId:string;name:string;capacity:number}
+  | {action:'dry-start'|'dry-end';commandId:string;lotId:string;expectedVersion:number;assignmentVersion:number;placeId:string};
 export interface QueueLot {
+  drying?:DryingState;
   express?: true; expressPrice?: {surchargeCents:number; orderGrossCents:number};
   id: string; orderNumber: string; assetNumber: string | null; position: number;
   state: 'waiting' | 'assigned'; version:number; part:number; assignee:string|null; mine:boolean; category: string; material: string | null; condition: string | null;
@@ -33,7 +39,7 @@ export interface QualityCommand {
 export interface QualityFact {version:number; kind:QualityAction; actor:string; at:number; reason:string|null; instruction:string|null; lines:string[]; selfReason:string|null}
 export interface OrderProcessingSummary { production:'Accepted'|'InProcessing'|'QualityControl'|'ReadyForPickup'|'PartiallyHandedOver'|'HandedOver'; handed:{pairs:number;pieces:number}; quality:Record<'review'|'rework'|'ready',{pairs:number;pieces:number}>; work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
 export interface QueuePage {
-  lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
+  dryingPlaces?:DryingPlace[]; lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
 }
 
 export type LotAction = 'claim' | 'assign' | 'transfer' | 'split';
@@ -51,7 +57,7 @@ export type WorkReviewDecision = 'await-client' | 'release';
 export interface WorkReviewStep { kind:'stopped'|WorkReviewDecision; note:string; actor:string; at:number }
 export interface WorkReview { id:number; lineId:string; kind:WorkReviewStep['kind']; requestedByMe:boolean; steps:WorkReviewStep[] }
 export type ReviewCommand = {action:'decide-stop'; lotId:string; reviewId:number; decision:WorkReviewDecision; note:string; commandId:string};
-export type ProcessingCommand = LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
+export type ProcessingCommand = DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
   state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];

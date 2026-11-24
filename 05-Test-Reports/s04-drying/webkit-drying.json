@@ -1,0 +1,14 @@
+{
+  "engine": "webkit",
+  "dryingPairs": 22,
+  "workedPairs": 8,
+  "dryingMs": 3649,
+  "manualMs": 2429,
+  "orderJournalDeltaMs": 2429,
+  "occupiedAcrossBreak": true,
+  "occupiedAfterRestore": true,
+  "concurrentStatus": [
+    200,
+    409
+  ]
+}

@@ -1,4 +1,6 @@
 import 'server-only';
+import {requireLotOffDryer} from './drying-state';
+import {dryingAction} from './drying';
 import { createHash } from 'node:crypto';
 import type { LotAction, LotReceipt, ResponsibilityEvent, Target } from '@/processing/queue-contract';
 import { PRICING_REPLAY_MS } from '@/service-pricing/pricing-contract';
@@ -20,6 +22,7 @@ import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(op==='dry-place-create'||op==='dry-start'||op==='dry-end')return dryingAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='decide-stop')return decideWorkReview(settings,runtimeInstanceId,token,input,clock);
  if(isAftercareAction(op))return aftercareAction(settings,runtimeInstanceId,token,input,op,clock);
  if(isPickupAction(op))return pickupAction(settings,runtimeInstanceId,token,input,op,clock);
@@ -87,6 +90,7 @@ export function processingAction(settings:DataSettings,runtimeInstanceId:string,
    const qc=qualityHead(db,root,part);
    if(op==='transfer' && qc && (qc.kind!=='qc-return'||now<qc.occurred_at))return fail('CONFLICT');
    if(one(db,'SELECT 1 FROM work_reviews WHERE actor_id=? AND command_id=?',actor,cmd))return fail('CONFLICT');
+   requireLotOffDryer(db,root,part,now);
    if(reviewPending(db,root,part))return fail('REVIEW_REQUIRED');
    if(op==='transfer' && runningOnLot(db,root,part))return fail('PAUSE_REQUIRED');
    if(op==='split'){

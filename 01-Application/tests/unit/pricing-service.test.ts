@@ -695,3 +695,43 @@ it('10.2 rechecks saved treatment intervals at decision time and refuses a propo
  expect(final).toMatchObject({workMs:5*minute,breakMs:minute});
  expect(db(c=>c.prepare('SELECT sum(credit_ms) total FROM treatment_events').get())).toEqual({total:2*minute});
 });
+
+it('forty minutes of equipment occupancy, ten minutes working on eight pairs and thirty minutes on break',async()=>{
+  const {processingAction}=await import('../../src/server/processing/responsibility');
+  const {readProcessingQueue}=await import('../../src/server/processing/queue');
+  const worker=(await employee('dryer-user',['ProcessingEmployee'])).session.token;
+  const order=ready({kind:'B2B',quantities:[30]}).order;
+  pricing.acceptPricing(token,acceptInput(order.id));startShift(worker);
+  const base=time,minute=60000;
+  const at=(minutes:number)=>{
+    while(time<base+minutes*minute){
+      time=Math.min(time+5*minute,base+minutes*minute);
+      for(const t of [worker,token])expect(auth.getSession(t,{touch:true})).not.toBeNull();
+    }
+  };
+  const act=(actor:string,input:Record<string,unknown>)=>processingAction(fixture.settings,runtimeInstanceId,actor,input,time);
+  const queue=()=>readProcessingQueue(fixture.settings,runtimeInstanceId,worker,{},time);
+  const clock=(action:string,expectedVersion:number)=>shiftAction(fixture.settings,runtimeInstanceId,worker,{action,expectedVersion,commandId:id()},time);
+  const place=id(),narrow=id();
+  for(const [name,commandId,capacity] of [['TEST dryer',place,22],['TEST small',narrow,8]] as const)
+    act(token,{action:'dry-place-create',name,commandId,capacity});
+  act(token,{action:'split',lotId:queue().lots[0]!.id,expectedVersion:0,first:22,second:8,commandId:id()});
+  const [large,small]=queue().lots;
+  for(const lot of [large!,small!])act(worker,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:id()});
+  const put={action:'dry-start',commandId:id(),lotId:large!.id,placeId:place,assignmentVersion:1,expectedVersion:0};
+  expect(()=>act(worker,{...put,placeId:narrow})).toThrow('INVALID_TARGET');
+  expect(act(worker,put)).toEqual(act(worker,put));
+  const work={lotId:small!.id,lineId:small!.services[0]!.lineId,assignmentVersion:1};
+  act(worker,{...work,action:'start',expectedVersion:0,commandId:id()});at(10);
+  act(worker,{...work,action:'finish',expectedVersion:1,commandId:id()});clock('break',1);
+  at(40);
+  expect(queue().dryingPlaces?.find(p=>p.id===place)?.busy).toBe(true);
+  clock('resume',2);
+  act(worker,{...put,action:'dry-end',commandId:id(),expectedVersion:1});
+  const end=queue().lots.find(l=>l.id===large!.id)!.drying!;
+  expect(end.ended!-end.started).toBe(40*minute);
+  clock('end',3);
+  expect(shiftAction(fixture.settings,runtimeInstanceId,worker,{action:'view'},time)).toMatchObject({
+    workMs:10*minute,breakMs:30*minute,day:{orderMs:10*minute,general:[]}
+  });
+});

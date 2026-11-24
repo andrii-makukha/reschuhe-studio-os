@@ -38,6 +38,7 @@ const suites=[
   {scope:'pricing-ui',files:['tests/browser/pricing-workspace.spec.ts']},
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
+  {scope:'drying',files:['tests/browser/drying.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
   {scope:'timesheets',files:['tests/browser/timesheets.spec.ts']},

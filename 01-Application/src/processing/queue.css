@@ -49,3 +49,6 @@
 .review-card[data-pending="true"] { border-inline-start-color:var(--rs-os-color-warning); background:linear-gradient(115deg,var(--rs-os-color-warning-surface),var(--rs-os-color-surface) 85%); }
 .review-card h4,.review-card p { margin:.25rem 0; }
 .review-card small { color:var(--rs-os-color-muted); }
+
+.dry-lot { padding-block:.65rem; border-block-start:1px solid var(--rs-os-color-border); }
+.dry-places summary,.dry-lot summary { cursor:pointer; font-weight:600; }
