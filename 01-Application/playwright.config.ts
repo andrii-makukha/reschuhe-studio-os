@@ -7,5 +7,7 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: `test-results/browser-results-${process.env.RS_BROWSER_PROJECT ?? 'browser'}-${process.env.RS_BROWSER_SCOPE ?? 'selected'}${suffix}.json` }]],
   use: { baseURL: 'http://127.0.0.1:4318', trace: 'off' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }, { name: 'webkit', use: { ...devices['Desktop Safari'] } }],
-  webServer: { command: 'npm run start -- --port 4318', url: 'http://127.0.0.1:4318', reuseExistingServer: false, timeout: 60000 },
+  webServer: {
+    ...(process.env.RS_WORKDAY_TEST_CLOCK==='1'?{env:{NODE_OPTIONS:[process.env.NODE_OPTIONS,'--import=./tests/support/workday-clock.mjs'].filter(Boolean).join(' ')}}:{}),
+    command: 'npm run start -- --port 4318', url: 'http://127.0.0.1:4318', reuseExistingServer: false, timeout: 60000 },
 });

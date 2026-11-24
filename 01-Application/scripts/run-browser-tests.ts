@@ -38,6 +38,7 @@ const suites=[
   {scope:'pricing-ui',files:['tests/browser/pricing-workspace.spec.ts']},
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
+  {scope:'workday-acceptance',files:['tests/browser/workday-acceptance.spec.ts']},
   {scope:'drying',files:['tests/browser/drying.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},
@@ -80,7 +81,8 @@ try{
       // The first-run intake scenario owns an empty directory. Other suites start with a physical intake shelf.
       if (scope!=='intake-s02' && !options.some(s=>s.includes('intake-s02.spec'))) ensureTestShelf(fixture.settings,runtimeInstanceId,administrator.token);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
-      if(['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      const workday=scope==='workday-acceptance'||options.some(arg=>arg.includes('workday-acceptance.spec'));
+      if(workday||['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
@@ -110,7 +112,7 @@ try{
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
       child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
-        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope},
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
       const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);
