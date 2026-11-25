@@ -1,0 +1,117 @@
+{
+  "stock": {
+    "browser": "chromium",
+    "version": "159.0.8154.6",
+    "material": "ScarpaVapor C",
+    "bottleMl": 500,
+    "bottles": 1,
+    "usedMl": 48,
+    "pairs": 8,
+    "balanceMl": 452,
+    "duplicateReceiptAndUseIgnored": true,
+    "overdrawRefused": true,
+    "restored": true,
+    "concurrentUseStatuses": [
+      200,
+      409
+    ],
+    "ledger": [
+      {
+        "at": 1795591081206,
+        "delta": -4800,
+        "bottles": null,
+        "cents": null,
+        "pairs": 8,
+        "orderNumber": "RS-2026-B-0001",
+        "actor": "TEST processing"
+      },
+      {
+        "at": 1795591078286,
+        "delta": 50000,
+        "bottles": 1,
+        "cents": 1250,
+        "pairs": null,
+        "orderNumber": null,
+        "actor": "TEST management"
+      }
+    ]
+  },
+  "dry-box": {
+    "engine": "chromium",
+    "capacity": 12,
+    "thirteenRejected": true,
+    "twelveAccepted": true,
+    "occupiedUntilReleased": true
+  },
+  "drying-evidence": {
+    "engine": "chromium",
+    "dryingPairs": 22,
+    "workedPairs": 8,
+    "dryingMs": 3325,
+    "manualMs": 2295,
+    "orderJournalDeltaMs": 2295,
+    "occupiedAcrossBreak": true,
+    "occupiedAfterRestore": true,
+    "concurrentStatus": [
+      200,
+      409
+    ]
+  },
+  "full-shift": {
+    "engine": "chromium",
+    "version": "159.0.8154.6",
+    "dryingMinutes": 60,
+    "correctionMinutes": 5,
+    "approvalBlockedWhilePending": true,
+    "results": [
+      {
+        "employee": "processing",
+        "kind": "week",
+        "date": "2026-12-04",
+        "orderMinutes": 450,
+        "cleaningMinutes": 30,
+        "workMinutes": 485,
+        "breakMinutes": 30,
+        "unclassifiedMinutes": 5,
+        "pdfDay": "Fr., 04.12.2026 08:05:00 00:30:00",
+        "sha256": "a04d3b14bad81f919c188175f82aa75d97984d086a2b21f224bfcaf80561caf2"
+      },
+      {
+        "employee": "processing",
+        "kind": "month",
+        "date": "2026-12-04",
+        "orderMinutes": 450,
+        "cleaningMinutes": 30,
+        "workMinutes": 485,
+        "breakMinutes": 30,
+        "unclassifiedMinutes": 5,
+        "pdfDay": "Fr., 04.12.2026 08:05:00 00:30:00",
+        "sha256": "f2d8264598f8e359661275ab2ad00575e97a825366e303314494d41f60cc71c0"
+      },
+      {
+        "employee": "processing2",
+        "kind": "week",
+        "date": "2026-12-04",
+        "orderMinutes": 460,
+        "cleaningMinutes": 20,
+        "workMinutes": 480,
+        "breakMinutes": 30,
+        "unclassifiedMinutes": 0,
+        "pdfDay": "Fr., 04.12.2026 08:00:00 00:30:00",
+        "sha256": "0dd338097056084bb9b3e38a89fefeb6314be3ce5a29d4dd00d37259b6dc9c5f"
+      },
+      {
+        "employee": "processing2",
+        "kind": "month",
+        "date": "2026-12-04",
+        "orderMinutes": 460,
+        "cleaningMinutes": 20,
+        "workMinutes": 480,
+        "breakMinutes": 30,
+        "unclassifiedMinutes": 0,
+        "pdfDay": "Fr., 04.12.2026 08:00:00 00:30:00",
+        "sha256": "3e221886fea851d81db4ff3fd69b32f957cfc32bf3c90e5a9c5ae60a39e3c245"
+      }
+    ]
+  }
+}

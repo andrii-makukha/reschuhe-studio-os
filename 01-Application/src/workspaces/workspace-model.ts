@@ -1,6 +1,6 @@
 import type { TranslationKey } from "@/localization/dictionaries/german";
 
-export type WorkspaceId = "overview" | "shifts" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
+export type WorkspaceId = "inventory" | "overview" | "shifts" | "customers" | "organizations" | "orders" | "processing" | "documents" | "invoices" | "communication" | "finance" | "reports" | "settings";
 export type WorkspaceAvailability = "available" | "demo" | "planned";
 export type WorkspaceDefinition = Readonly<{
   id: WorkspaceId;
@@ -12,17 +12,18 @@ export type WorkspaceDefinition = Readonly<{
 
 /** Availability describes implementation; it does not grant employee permissions. */
 export const workspaceDefinitions: readonly WorkspaceDefinition[] = Object.freeze(([
-  { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupOperations", availability: "available" },
+  { id: "overview", path: "/operations", titleKey: "navOverview", groupKey: "groupAnalysis", availability: "available" },
   { id: "shifts", path: "/shifts", titleKey: "shTitle", groupKey: "groupOperations", availability: "available" },
   { id: "orders", path: "/orders", titleKey: "navOrders", groupKey: "groupOperations", availability: "available" },
   { id: "processing", path: "/processing", titleKey: "navProcessing", groupKey: "groupOperations", availability: "available" },
+  { id: "inventory", path:"/inventory",titleKey:"navInventory",groupKey:"groupResources",availability:"available" },
   { id: "customers", path: "/customers", titleKey: "navCustomers", groupKey: "groupCustomers", availability: "available" },
   { id: "organizations", path: "/organizations", titleKey: "navOrganizations", groupKey: "groupCustomers", availability: "available" },
   { id: "documents", path: "/documents", titleKey: "navDocuments", groupKey: "groupAdministration", availability: "planned" },
   { id: "invoices", path: "/invoices", titleKey: "navInvoices", groupKey: "groupAdministration", availability: "planned" },
   { id: "communication", path: "/communication", titleKey: "navCommunication", groupKey: "groupAdministration", availability: "planned" },
   { id: "finance", path: "/finance", titleKey: "navFinance", groupKey: "groupAdministration", availability: "planned" },
-  { id: "reports", path: "/reports", titleKey: "navReports", groupKey: "groupAdministration", availability: "demo" },
+  { id: "reports", path: "/reports", titleKey: "navReports", groupKey: "groupAnalysis", availability: "demo" },
   { id: "settings", path: "/settings", titleKey: "navSettings", groupKey: "groupAdministration", availability: "available" },
 ] satisfies WorkspaceDefinition[]).map((definition) => Object.freeze(definition)));
 

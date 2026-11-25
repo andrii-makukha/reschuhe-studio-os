@@ -11,7 +11,7 @@ export interface QueueService {
   nameDe: string; nameRu: string;
   descriptionDe: string | null; descriptionRu: string | null;
 }
-export interface DryingPlace {id:string;name:string;capacity:number;busy:boolean}
+export interface DryingPlace {id:string;name:string;capacity:number;busy:boolean;loaded?:number}
 export interface DryingState {placeId:string;name:string;version:number;started:number;ended:number|null}
 export type DryingCommand =
   | {action:'dry-place-create';commandId:string;name:string;capacity:number}

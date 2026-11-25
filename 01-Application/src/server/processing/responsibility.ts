@@ -23,7 +23,7 @@ import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
- if(op==='material-create'||op==='material-receive'||op==='material-use'||op==='stock-history')return stockAction(settings,runtimeInstanceId,token,input,clock);
+ if(op==='inventory-view'||op==='material-profile'||op==='material-create'||op==='material-receive'||op==='material-use'||op==='stock-history')return stockAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='dry-place-create'||op==='dry-start'||op==='dry-end')return dryingAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='decide-stop')return decideWorkReview(settings,runtimeInstanceId,token,input,clock);
  if(isAftercareAction(op))return aftercareAction(settings,runtimeInstanceId,token,input,op,clock);

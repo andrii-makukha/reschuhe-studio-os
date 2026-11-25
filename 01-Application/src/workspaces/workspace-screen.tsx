@@ -20,6 +20,7 @@ import {CapacitySettings} from "@/service-pricing/capacity-settings";
 import { StaffSettings } from "@/staff-access/staff-settings";
 import { useOrderWorkspace } from "@/order-workspace/order-workspace-provider";
 import { PersistentOrderWorkspace } from "@/order-workspace/persistent-order-workspace";
+import { InventoryWorkspace } from "@/inventory/inventory-workspace";
 import { ProcessingQueue } from "@/processing/processing-queue";
 import { PersistentCustomerWorkspace } from "@/customer-workspace/persistent-customer-workspace";
 
@@ -67,13 +68,14 @@ export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: Worksp
     const orderWorkspace = useOrderWorkspace();
   const pricing = usePricingWorkspace();
   const definition = findWorkspace(workspaceId)!;
+  if (workspaceId === "inventory") return enabled ? <PageHeader title={messages.navInventory} description={messages.shDemo}/> : <InventoryWorkspace/>;
   if (workspaceId === "shifts") return <ShiftWorkspace />;
   if (workspaceId === "processing" && !enabled && !recordId) return <ProcessingQueue />;
   if (workspaceId === "orders" && !enabled && (!recordId || !orderById(recordId))) return <PersistentOrderWorkspace recordId={recordId} />;
   if ((workspaceId === "customers" || workspaceId === "organizations") && !enabled && (!recordId || !customerById(recordId))) return <PersistentCustomerWorkspace organizations={workspaceId === "organizations"} recordId={recordId} />;
   if (workspaceId === "reports" && hasPermission("workspace:reports")) return <AtelierWeeks />;
   if (workspaceId === "overview") return <Overview />;
-  const descriptions: Record<Exclude<WorkspaceId, "overview" | "shifts">, TranslationKey> = { customers: "customersDescription", organizations: "organizationsDescription", orders: "ordersDescription", processing: "processingDescription", documents: "documentsDescription", invoices: "invoicesDescription", communication: "communicationDescription", finance: "financeDescription", reports: "reportsDescription", settings: "settingsDescription" };
+  const descriptions: Record<Exclude<WorkspaceId, "overview" | "shifts" | "inventory">, TranslationKey> = { customers: "customersDescription", organizations: "organizationsDescription", orders: "ordersDescription", processing: "processingDescription", documents: "documentsDescription", invoices: "invoicesDescription", communication: "communicationDescription", finance: "financeDescription", reports: "reportsDescription", settings: "settingsDescription" };
   const customer = enabled && recordId ? customerById(recordId) : undefined;
   const order = enabled && recordId ? orderById(recordId) : undefined;
   const heading = customer ? messages[customer.nameKey] : order ? order.number : messages[definition.titleKey];

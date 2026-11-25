@@ -5,6 +5,7 @@ import {accessOrigin,signIn} from '../support/access-browser';
 import {data,service,tax,price,registered,agree,post} from '../support/pricing-browser';
 import {act,readQueue} from '../support/pickup-browser';
 import {openRestoredAtelier,takeAtelierBackup} from '../support/restored-atelier';
+import type {InventoryView} from '../../src/inventory/profile';
 import type {StockEntry} from '../../src/inventory/materials';
 import type {QueuePage} from '../../src/processing/queue-contract';
 
@@ -18,16 +19,55 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
   const number=intake.number!, root=(await readQueue(page,number)).lots[0]!;
   await data(await act(page,{action:'split',lotId:root.id,expectedVersion:0,first:22,second:8,commandId:randomUUID()}));
   const small=(await readQueue(page,number)).lots.find(l=>l.quantity===8)!;
-  await page.goto('/processing');
-  const shelf=page.locator('.stock-shelf');
-  await shelf.locator('summary').first().click();
-  await shelf.locator('details summary').click();
-  const products=shelf.getByLabel('Produktvorlage');
-  await expect(products.locator('option')).toHaveCount(9);
-  await products.selectOption('D');await expect(shelf.getByLabel('Füllmenge je Dose (ml)')).toBeVisible();
-  await products.selectOption('C');
+  await page.goto('/processing');await expect(page.locator('.stock-shelf')).toHaveCount(0);
+  await page.getByRole('navigation').getByRole('link',{name:'Materiallager'}).first().click();
+  await expect(page).toHaveURL(/\/inventory$/);
+  const tiles=page.locator('.inventory-tile'),shelf=page.getByRole('dialog');
+  await expect(tiles).toHaveCount(8);
+  await expect(page.locator('.inventory-cards.grid')).toBeVisible();
+  await page.evaluate(async()=>{
+    await Promise.all(Array.from(document.querySelectorAll('.inventory-art image')).map(async el=>{
+      const img=new Image();img.src=el.getAttribute('href')!;await img.decode();
+    }));
+  });
+  await page.screenshot({path:info.outputPath('catalog.png')});
+  await page.getByRole('button',{name:'Liste',exact:true}).click();
+  await expect(page.locator('.inventory-cards.list')).toBeVisible();
+  await tiles.filter({hasText:'Trockenreiniger'}).click();
+  await expect(shelf.getByLabel('Füllmenge je Dose (ml)')).toBeVisible();
+  await shelf.getByRole('button',{name:'Schließen'}).click();
+  await tiles.filter({hasText:'Mildreiniger'}).click();
+  await shelf.getByRole('button',{name:'Русский'}).click();
+  await expect(shelf).toContainText('Растворитель');
+  await shelf.locator('summary',{hasText:'Beschreibung bearbeiten'}).click();
+  const editedText=shelf.getByLabel('Beschreibung · Русский');
+  await editedText.fill('Несохранённый текст.');
+  const inventory=await data(await act(page,{action:'inventory-view'})) as InventoryView;
+  expect(inventory.profiles.map(p=>p.code)).toEqual(Array.from('ABCDHIJK'));
+  for(const item of inventory.profiles){
+    expect(item.bodyRu).toContain('Применение');
+    expect(item.bodyDe).toContain('Anwendung');
+  }
+  const reception=await browser.newPage({baseURL:accessOrigin});
+  try {
+    await signIn(reception,'reception',{navigate:false});
+    await reception.goto('/inventory');
+    await expect(reception.locator('.inventory-tile')).toHaveCount(8);
+    expect((await act(reception,{action:'stock-history'})).status()).toBe(403);
+  } finally {await reception.close();}
+  const original=inventory.profiles.find(p=>p.code==='C')!;
+  await data(await act(page,{action:'material-profile',commandId:randomUUID(),expectedVersion:original.revision,code:'C',
+    titleRu:original.titleRu,titleDe:original.titleDe,bodyDe:original.bodyDe,bodyRu:'Новая версия во втором окне.'}));
+  await expect(shelf.getByRole('button',{name:'Gespeicherte Version öffnen'})).toBeVisible({timeout:10000});
+  await expect(editedText).toHaveValue('Несохранённый текст.');
+  await expect(shelf.getByRole('button',{name:'Texte speichern'})).toBeDisabled();
+  await shelf.getByRole('button',{name:'Gespeicherte Version öffnen'}).click();
+  await expect(editedText).toHaveValue('Новая версия во втором окне.');
+  await editedText.fill('Учебная проверка описания C.');
+  await shelf.getByRole('button',{name:'Texte speichern'}).click();
+  await expect(shelf.locator('p[lang="ru"]')).toHaveText('Учебная проверка описания C.');
   await shelf.getByLabel('Füllmenge je Flasche (ml)').fill('500');
-  await shelf.getByRole('button',{name:'Material anlegen'}).click();
+  await shelf.getByRole('button',{name:'Füllmenge speichern'}).click();
   await expect(shelf).toContainText('0 ml');
   await shelf.getByLabel('Anzahl Flaschen').fill('1');
   await shelf.getByLabel('Nettopreis je Flasche (€)').fill('12,50');
@@ -43,6 +83,22 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
     expect((await act(worker,{action:'stock-history',materialId:card.id})).status()).toBe(403);
     expect((await act(worker,(await receive).postDataJSON())).status()).toBe(403);
     await data(await act(worker,{action:'claim',lotId:small.id,expectedVersion:0,commandId:randomUUID()}));
+    await worker.goto('/inventory');
+    await worker.getByRole('button',{name:'Русский',exact:true}).first().click();
+    await expect(worker.getByRole('heading',{name:'Склад',exact:true})).toBeVisible();
+    await expect(worker.locator('.inventory-tile')).toHaveCount(8);
+    await worker.setViewportSize({width:390,height:844});
+    await worker.getByRole('button',{name:'Список',exact:true}).click();
+    expect(await worker.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await worker.screenshot({path:info.outputPath('mobile-list.png')});
+    await worker.setViewportSize({width:1280,height:720});
+    await worker.getByRole('button',{name:'Deutsch',exact:true}).first().click();
+    await worker.locator('.inventory-tile').filter({hasText:'Mildreiniger'}).click();
+    const sheet=worker.getByRole('dialog');await sheet.getByRole('button',{name:'Русский'}).click();
+    await expect(sheet).toContainText('Учебная проверка описания C.');
+    await expect(sheet.getByLabel('Nettopreis je Flasche (€)')).toHaveCount(0);
+    expect((await worker.request.get('/inventory/images/C')).headers()['content-type']).toContain('image/jpeg');
+    expect((await act(worker,{action:'material-profile'})).status()).toBe(403);
     await worker.goto('/processing');
     const lot=worker.locator('[data-lot-id="'+small.id+'"]'), use=lot.locator('.stock-use');
     await use.locator('summary').click();
@@ -55,7 +111,8 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
     expect((await (await act(worker,{...command,expectedVersion:2,commandId:randomUUID(),amount:45201})).json()).error).toBe('STOCK_SHORT');
     const large=(await readQueue(page,number)).lots.find(l=>l.quantity===22)!;
     expect((await act(worker,{...command,expectedVersion:2,commandId:randomUUID(),lotId:large.id})).status()).toBe(409);
-    await page.reload();await shelf.locator('summary').first().click();
+    await page.reload();await tiles.filter({hasText:'Mildreiniger'}).click();
+    await shelf.locator('summary',{hasText:'Letzte 50 Bewegungen'}).click();
     await expect(shelf.locator('dd')).toHaveText(['500 ml','48 ml','452 ml']);
     await expect(shelf).toContainText(number+' · 8 Paar');
     await expect(shelf).toContainText('TEST processing');

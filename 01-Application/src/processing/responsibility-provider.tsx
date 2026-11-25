@@ -82,6 +82,8 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
         default: if(!validShelf(r.code))throw Error('UNKNOWN');
        }
        setPickupReceipt(r as PickupReceipt);
+     }else if(body.action==='material-profile'){
+       if(r.code!==body.code||r.version!==body.expectedVersion+1)throw Error('UNKNOWN');
      }else if(body.action==='material-create'){
        if(r.materialId!==body.commandId)throw Error('UNKNOWN');
      }else if(body.action==='material-receive'||body.action==='material-use'){

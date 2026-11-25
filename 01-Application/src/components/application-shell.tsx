@@ -27,7 +27,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const { messages } = useLocalization();
   const { hasPermission } = useStaffAccess();
   const current = findWorkspaceByPath(pathname);
-  const groups = ["groupOperations", "groupCustomers", "groupAdministration"] as const;
+  const groups = ["groupOperations", "groupCustomers", "groupResources", "groupAnalysis", "groupAdministration"] as const;
   return <nav aria-label={messages.navigationLabel}>{groups.map(group => {
     const items = workspaceDefinitions.filter(item => item.groupKey === group && hasPermission(`workspace:${item.id}`));
     return items.length ? <div className="nav-group" key={group}><p>{messages[group]}</p><ul>{items.map(item => <li key={item.id}><Link prefetch={false} href={item.path} aria-current={current?.id === item.id ? "page" : undefined} onClick={onNavigate}><span>{messages[item.titleKey]}</span>{item.availability === "planned" && <span className="nav-planned">{messages.planned}</span>}</Link></li>)}</ul></div> : null;

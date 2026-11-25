@@ -1,25 +1,15 @@
-export const scarpaVapor = [
-  ['A', 'Energy · Entfetter', 'Energy · обезжириватель'],
-  ['B', 'Bleichmittel', 'Отбеливатель'],
-  ['C', 'Mildreiniger', 'Мягкий очиститель'],
-  ['D', 'Trockenreiniger', 'Сухой очиститель'],
-  ['H', 'Wachsentferner', 'Удалитель воска'],
-  ['I', 'Farbauffrischer für helles Veloursleder', 'Восстановитель для светлой замши'],
-  ['J', 'Farbauffrischer für dunkles Veloursleder', 'Восстановитель для тёмной замши'],
-  ['K', 'Farbauffrischer für Textilien', 'Восстановитель для ткани'],
-] as const;
-
+import type {ProfileChange} from './profile';
 export interface Material {
   id: string;
   name: string;
-  productCode:string|null;
+  productCode:string|null; labelRu?:string;labelDe?:string;
   bottleMl: number;
   received: number;
   used: number;
   balance: number;
   version: number;
 }
-export type MaterialCommand =
+export type MaterialCommand = ProfileChange
   | {action:'material-create'; commandId:string; name:string; bottleMl:number; productCode:string|null}
   | {action:'material-receive'; commandId:string; materialId:string; expectedVersion:number; bottles:number; cents:number}
   | {action:'material-use'; commandId:string; materialId:string; expectedVersion:number; amount:number; lotId:string; assignmentVersion:number};

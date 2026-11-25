@@ -8,11 +8,11 @@ import {sheetDuration} from '@/shifts/timesheet-contract';
 import type {DryingPlace,QueueLot} from './queue-contract';
 import {useResponsibility} from './responsibility-provider';
 
-export function DryingPlaces({places}:{places:DryingPlace[]}) {
+export function DryingPlaces({places,expanded=false}:{places:DryingPlace[];expanded?:boolean}) {
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
   const {send,feedback}=useResponsibility(),[name,setName]=useState(''),[capacity,setCapacity]=useState('');
-  return <details className="panel dry-places"><summary>{m.dryPlaces} · {places.filter(p=>!p.busy).length} / {places.length}</summary>
-    {places.length?<ul>{places.map(p=><li key={p.id}><strong>{p.name}</strong> · {formatPairQuantity(p.capacity,locale)} · {p.busy?m.dryOccupied:m.dryFree}</li>)}</ul>:<p>{m.dryEmpty}</p>}
+  return <details className="panel dry-places" open={expanded}><summary>{m.dryPlaces} · {places.filter(p=>!p.busy).length} / {places.length}</summary>
+    {places.length?<ul>{places.map(p=><li key={p.id}><strong>{p.name}</strong> · {formatPairQuantity(p.capacity,locale)} · {p.busy?m.dryOccupied+' · '+formatPairQuantity(p.loaded??0,locale):m.dryFree}</li>)}</ul>:<p>{m.dryEmpty}</p>}
     {hasPermission('processing:assign')&&<form className="table-toolbar" onSubmit={e=>{
       e.preventDefault();void send({action:'dry-place-create',commandId:crypto.randomUUID(),name:name.trim(),capacity:Number(capacity)});
     }}>
@@ -39,7 +39,8 @@ export function LotDrying({lot,places,now}:{lot:QueueLot;places:DryingPlace[];no
     {last&&<p><strong>{active?m.dryOccupied:m.dryFinished} · {last.name}</strong> · {sheetDuration(Math.max(0,(last.ended??now)-last.started),false)}</p>}
     {active?(lot.mine||hasPermission('processing:assign'))&&<Button variant="secondary" disabled={busy} onClick={()=>record('dry-end',last.placeId)}>{m.dryEnd}</Button>:
       available&&<details><summary>{m.dryStart}</summary>
-        {manual?<p>{m.dryPause}</p>:!eligible.length?<p>{m.dryUnavailable}</p>:<div className="table-toolbar">
+        {manual?<p>{m.dryPause}</p>:!eligible.length?<p>{places.length>0&&places.every(p=>p.capacity<lot.quantity)?
+          (locale==='ru'?'Партия превышает вместимость. Максимум на одно место':'Partie zu groß. Maximale Kapazität pro Platz')+' · '+formatPairQuantity(Math.max(...places.map(p=>p.capacity)),locale):m.dryUnavailable}</p>:<div className="table-toolbar">
           <FormField label={m.drySelect}>{id=><Select id={id} value={selected??''} onChange={e=>choose(e.target.value)}>
             <option value="">{m.qSelect}</option>{eligible.map(p=><option key={p.id} value={p.id}>{p.name} · {formatPairQuantity(p.capacity,locale)}</option>)}
           </Select>}</FormField>

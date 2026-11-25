@@ -1,17 +1,19 @@
 import 'server-only';
+import {readDryingPlaces} from '../processing/drying-state';
+import {readProfiles,editProfile} from './profiles';
 import type {DataSettings} from '../config/data-settings';
 import {openAccessDatabase} from '../database/access-database';
 import {createStaffAccess} from '../staff-access/staff-access-service';
 import {one,many,run,type Sqlite} from '../customer-workspace/customer-repository';
 import {keys,uuid,address,fail,type Input} from '../processing/lot-request';
 import {leafSource,quantity} from '../processing/leaves';
-import {scarpaVapor,type Material,type StockEntry} from '@/inventory/materials';
+import type {Material,StockEntry} from '@/inventory/materials';
 
 export function stockCards(db:Sqlite) {
-  return many<Material>(db,`SELECT m.id,m.name,m.product_code productCode,m.bottle_ml bottleMl,
+  return many<Material>(db,`SELECT m.id,m.name,'ScarpaVapor '||p.code||' · '||p.title_ru labelRu,'ScarpaVapor '||p.code||' · '||p.title_de labelDe,m.product_code productCode,m.bottle_ml bottleMl,
     COALESCE(SUM(MAX(e.delta,0)),0) received, COALESCE(-SUM(MIN(e.delta,0)),0) used,
     COALESCE(SUM(e.delta),0) balance, COALESCE(MAX(e.version),0) version
-    FROM stock_materials m LEFT JOIN stock_movements e ON e.material_id=m.id
+    FROM stock_materials m LEFT JOIN stock_profiles p ON p.code=m.product_code LEFT JOIN stock_movements e ON e.material_id=m.id
     GROUP BY m.id ORDER BY m.name COLLATE NOCASE`);
 }
 
@@ -32,7 +34,8 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
       const now=clock??Date.now(),{action,commandId,materialId}=input;
       const use=action==='material-use';
       const auth=createStaffAccess(settings,{runtimeInstanceId:instance,now:()=>now});
-      const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,use?'stock:use':'stock:manage').employeeId;
+      const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,action==='inventory-view'?'workspace:inventory':use?'stock:use':'stock:manage').employeeId;
+      if(action==='inventory-view'){keys(input,['action']);return {profiles:readProfiles(db),cards:stockCards(db),places:readDryingPlaces(db)};}
       if(action==='stock-history'){
         keys(input,['action','materialId']);
         if(typeof materialId!=='string'||!uuid.test(materialId))return fail('INVALID_INPUT');
@@ -43,12 +46,13 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
           WHERE e.material_id=? ORDER BY e.version DESC LIMIT 50`,materialId);
       }
       if(typeof commandId!=='string'||!uuid.test(commandId))return fail('INVALID_INPUT');
+      if(action==='material-profile')return editProfile(db,actor,commandId,input);
       const receipt={commandId,action};
       if(action==='material-create'){
         keys(input,['action','commandId','name','bottleMl','productCode']);
         const name=typeof input.name==='string'?input.name.trim().normalize('NFC'):'';
         const code=input.productCode;
-        if(code!==null && (typeof code!=='string'||!scarpaVapor.some(item=>item[0]===code)))return fail('INVALID_INPUT');
+        if(code!==null && (typeof code!=='string'||!one(db,'SELECT 1 FROM stock_profiles WHERE code=?',code)))return fail('INVALID_INPUT');
         const capacity=numberIn(input.bottleMl,1,100000);
         if(!name||name.length>120||/[\p{Cc}\p{Cf}]/u.test(name))return fail('INVALID_INPUT');
         const card=one<{id:string;name:string;bottle_ml:number;product_code:string|null;created_by:string}>(db,'SELECT * FROM stock_materials WHERE id=? OR name=? OR product_code=?',commandId,name,code);

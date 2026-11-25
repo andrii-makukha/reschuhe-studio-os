@@ -72,7 +72,7 @@ test('two full shifts on 22 and 8 pairs reconcile after drying, cleaning, a brea
       await open(p,role,'/shifts');await commit(p,'break',()=>button(p,de.shBreak).click());
       expect((await journal(p)).general.category).toBeNull();
     }
-    expect((await readQueue(a,number)).dryingPlaces![0]!.busy).toBe(true);
+    expect((await readQueue(a,number)).dryingPlaces!.find(p=>p.name==='TEST S04')!.busy).toBe(true);
     await advance(240);
     for(const [i,{p,role}] of staff.entries()){
       await open(p,role,'/shifts');await commit(p,'resume',()=>button(p,de.shResume).click());

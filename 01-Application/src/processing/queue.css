@@ -53,6 +53,6 @@
 .dry-lot { padding-block:.65rem; border-block-start:1px solid var(--rs-os-color-border); }
 .dry-places summary,.dry-lot summary { cursor:pointer; font-weight:600; }
 
-.stock-shelf[open], .stock-use[open] { display: grid; gap: 1rem; }
-.stock-shelf summary, .stock-use summary { cursor: pointer; padding-block: .5rem; }
-.stock-shelf .table-toolbar, .stock-use .table-toolbar { align-items: end; gap: 1rem; margin-block: .75rem; }
+.stock-use[open] { display: grid; gap: 1rem; }
+.stock-use summary { cursor: pointer; padding-block: .5rem; }
+.stock-use .table-toolbar { align-items: end; gap: 1rem; margin-block: .75rem; }

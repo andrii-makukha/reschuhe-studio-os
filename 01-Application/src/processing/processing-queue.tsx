@@ -14,9 +14,9 @@ import { WorkReviewCard } from './work-review-card';
 import { TreatmentCard } from './treatment-card';
 import {QualityCard} from './quality-card';
 import {LotControls} from './lot-controls';
-import {MaterialShelf,LotMaterial} from '@/inventory/stock-panel';
+import {LotMaterial} from '@/inventory/stock-panel';
 import type {Material} from '@/inventory/materials';
-import { DryingPlaces,LotDrying } from './drying-card';
+import { LotDrying } from './drying-card';
 import type {DryingPlace} from './queue-contract';
 import { BatchCast } from './batch-cast';
 import './queue.css';
@@ -63,8 +63,8 @@ export function ProcessingQueue() {
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
   if (!permitted) return <StatePanel kind="error" title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
   return <><PageHeader title={m.queueTitle} eyebrow={m.navProcessing} description={m.queueIntro}/>
-    <MaterialShelf cards={page?.materials??[]}/>
-    {page&&<DryingPlaces places={page.dryingPlaces??[]}/>}
+
+
     <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
       <div className="queue-scopes" role="group" aria-label={m.queueTitle}>{(['all','available','mine'] as const).map(scope=><Button key={scope} variant={scope===filter.scope?'primary':'secondary'} aria-pressed={scope===filter.scope} onClick={()=>setFilter({...filter,scope,offset:0})}>{scope==='mine'?m.qMine:scope==='available'?m.qAvailable:m.filterAll}</Button>)}</div>

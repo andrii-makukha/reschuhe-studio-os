@@ -16,3 +16,27 @@ test('ml quantities and procurement prices preserve decimals without floating po
   expect(hundredths('6,25')).toBe(625);expect(hundredths('48.01')).toBe(4801);
   for(const invalid of ['-1','0.001','1e6','','1,2.3']) expect(hundredths(invalid)).toBeNaN();
 });
+
+test('catalogue upgrade links an existing C bottle and preserves a stocked receipt and an existing drying place',async()=>{
+  const fixture=createAccessTestRoot({schemaVersion:25});
+  const {default:Database}=await import('better-sqlite3');
+  try{
+    const old=new Database(fixture.settings.databasePath);
+    try{
+      old.pragma('foreign_keys=ON');
+      old.exec(`INSERT INTO employee_accounts VALUES('test','stock-test','TEST','de',1,1,1,10,10);
+        INSERT INTO stock_materials VALUES('existing','Previous C',500,'C','test',10);
+        INSERT INTO stock_movements(id,material_id,version,delta,bottles,unit_cents,actor,at)
+        VALUES('delivery','existing',1,50000,1,1250,'test',10);
+        INSERT INTO drying_places VALUES('old-place','Existing place',3,'test');`);
+    }finally{old.close();}
+    expect(await upgradeProcessing(fixture.settings,'test',25)).toMatchObject({schemaAfter:26,preservedTables:70,restoredBackup:true,previousRowsPreserved:true});
+    expect(await upgradeProcessing(fixture.settings,'test',25)).toMatchObject({result:'existing'});
+    const db=new Database(fixture.settings.databasePath,{readonly:true});
+    try{
+      expect(db.prepare('SELECT count(*) n FROM stock_profiles').get()).toEqual({n:8});
+      expect(db.prepare('SELECT p.code,m.id,e.delta,e.unit_cents FROM stock_profiles p JOIN stock_materials m ON m.product_code=p.code JOIN stock_movements e ON e.material_id=m.id').all()).toEqual([{code:'C',id:'existing',delta:50000,unit_cents:1250}]);
+      expect(db.prepare('SELECT name,capacity FROM drying_places ORDER BY name').all()).toEqual([{name:'Bieffe Dry Box',capacity:12},{name:'Existing place',capacity:3}]);
+    }finally{db.close();}
+  }finally{fixture.cleanup();}
+});
