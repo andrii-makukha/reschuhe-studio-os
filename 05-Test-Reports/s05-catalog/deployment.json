@@ -1,0 +1,26 @@
+{
+  "schemaBefore": 25,
+  "schemaAfter": 26,
+  "result": "created",
+  "restoredBackup": true,
+  "preservedTables": 70,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "loginHttpStatus": 200,
+  "guestPhotoRedirectedToLogin": true,
+  "guestInventory": [
+    {
+      "engine": "chromium",
+      "signInForm": true,
+      "cardsShown": 0
+    },
+    {
+      "engine": "webkit",
+      "signInForm": true,
+      "cardsShown": 0
+    }
+  ],
+  "cards": 8,
+  "dryBoxCapacity": 12
+}
