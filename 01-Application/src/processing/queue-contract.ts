@@ -1,3 +1,4 @@
+import type {Material,MaterialCommand} from '../inventory/materials';
 export const queueDueFilters = ['all', 'overdue', 'today', 'later', 'undated'] as const;
 export type QueueDue = typeof queueDueFilters[number];
 export type QueueState = 'all' | 'waiting' | 'assigned' | 'review-stop';
@@ -39,7 +40,7 @@ export interface QualityCommand {
 export interface QualityFact {version:number; kind:QualityAction; actor:string; at:number; reason:string|null; instruction:string|null; lines:string[]; selfReason:string|null}
 export interface OrderProcessingSummary { production:'Accepted'|'InProcessing'|'QualityControl'|'ReadyForPickup'|'PartiallyHandedOver'|'HandedOver'; handed:{pairs:number;pieces:number}; quality:Record<'review'|'rework'|'ready',{pairs:number;pieces:number}>; work:{finished:number;running:number;paused:number;required:number}; state: QueueLot['state'] | 'partially_assigned'; lots: number; assigned:number; pairs:number; pieces:number }
 export interface QueuePage {
-  dryingPlaces?:DryingPlace[]; lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
+  materials?:Material[]; dryingPlaces?:DryingPlace[]; lots: QueueLot[]; total: number; offset: number; limit: number; today: string; observedAt:number;
 }
 
 export type LotAction = 'claim' | 'assign' | 'transfer' | 'split';
@@ -57,7 +58,7 @@ export type WorkReviewDecision = 'await-client' | 'release';
 export interface WorkReviewStep { kind:'stopped'|WorkReviewDecision; note:string; actor:string; at:number }
 export interface WorkReview { id:number; lineId:string; kind:WorkReviewStep['kind']; requestedByMe:boolean; steps:WorkReviewStep[] }
 export type ReviewCommand = {action:'decide-stop'; lotId:string; reviewId:number; decision:WorkReviewDecision; note:string; commandId:string};
-export type ProcessingCommand = DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
+export type ProcessingCommand = MaterialCommand | DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
   state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];

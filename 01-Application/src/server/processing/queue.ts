@@ -1,3 +1,4 @@
+import {stockCards} from '../inventory/stock';
 import 'server-only';
 import {dryingState} from './drying-state';
 import { zoneOf } from '@/pickup/reception-shelves';
@@ -76,7 +77,7 @@ export function readProcessingQueue(settings: DataSettings, runtimeInstanceId: s
       const dryingPlaces=many<{id:string;name:string;capacity:number;occupied:number}>(db,`SELECT p.id,p.name,p.capacity,
         EXISTS(SELECT 1 FROM drying_sessions s WHERE s.place_id=p.id AND s.ended IS NULL) occupied
         FROM drying_places p ORDER BY p.name,p.id`).map(({occupied,...p})=>({...p,busy:!!occupied}));
-      return { dryingPlaces,lots, total, offset, limit:filter.limit, today, observedAt:now };
+      return { materials:stockCards(db),dryingPlaces,lots, total, offset, limit:filter.limit, today, observedAt:now };
     }).deferred();
   } finally { connection.close(); }
 }

@@ -1,0 +1,37 @@
+{
+  "browser": "webkit",
+  "version": "27.2",
+  "material": "ScarpaVapor C · Mildreiniger",
+  "bottleMl": 500,
+  "bottles": 1,
+  "usedMl": 48,
+  "pairs": 8,
+  "balanceMl": 452,
+  "duplicateReceiptAndUseIgnored": true,
+  "overdrawRefused": true,
+  "restored": true,
+  "concurrentUseStatuses": [
+    200,
+    409
+  ],
+  "ledger": [
+    {
+      "at": 1795589136963,
+      "delta": -4800,
+      "bottles": null,
+      "cents": null,
+      "pairs": 8,
+      "orderNumber": "RS-2026-B-0001",
+      "actor": "TEST processing"
+    },
+    {
+      "at": 1795589135514,
+      "delta": 50000,
+      "bottles": 1,
+      "cents": 1250,
+      "pairs": null,
+      "orderNumber": null,
+      "actor": "TEST management"
+    }
+  ]
+}

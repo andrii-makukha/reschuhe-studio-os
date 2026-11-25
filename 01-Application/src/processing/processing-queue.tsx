@@ -14,12 +14,14 @@ import { WorkReviewCard } from './work-review-card';
 import { TreatmentCard } from './treatment-card';
 import {QualityCard} from './quality-card';
 import {LotControls} from './lot-controls';
+import {MaterialShelf,LotMaterial} from '@/inventory/stock-panel';
+import type {Material} from '@/inventory/materials';
 import { DryingPlaces,LotDrying } from './drying-card';
 import type {DryingPlace} from './queue-contract';
 import { BatchCast } from './batch-cast';
 import './queue.css';
 
-function Lot({ lot, today, observedAt,places }: { places:DryingPlace[]; lot: QueueLot; today: string; observedAt:number }) {
+function Lot({ lot, today, observedAt,places,materials }: { materials:Material[]; places:DryingPlace[]; lot: QueueLot; today: string; observedAt:number }) {
   const { messages:m, locale } = useLocalization();
   const [photos,setPhotos]=useState(false);
   const format = lot.unit === 'pair' ? formatPairQuantity : formatPieceQuantity;
@@ -34,6 +36,7 @@ function Lot({ lot, today, observedAt,places }: { places:DryingPlace[]; lot: Que
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
     {lot.reassignmentRequired&&<p className="inline-notice" role="status">{m.qReassignment}</p>}
     {lot.review&&<WorkReviewCard key={lot.review.id} lotId={lot.id} review={lot.review} service={lot.services.find(s=>s.lineId===lot.review?.lineId)?.[locale==='ru'?'nameRu':'nameDe']??''}/>}
+    <LotMaterial lot={lot} cards={materials}/>
     <LotDrying lot={lot} now={observedAt} places={places}/>
     <QualityCard lot={lot}/>
     <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
@@ -54,12 +57,13 @@ export function ProcessingQueue() {
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload } = useQueue(filter,revision);
-  const feedbackText={dryingActive:m.dryRemoveFirst,dryingBusy:m.dryBusy,generalActive:m.gwFinishFirst,reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
+  const feedbackText={stockShort:m.stockShort,dryingActive:m.dryRemoveFirst,dryingBusy:m.dryBusy,generalActive:m.gwFinishFirst,reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
   if (!permitted) return <StatePanel kind="error" title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
   return <><PageHeader title={m.queueTitle} eyebrow={m.navProcessing} description={m.queueIntro}/>
+    <MaterialShelf cards={page?.materials??[]}/>
     {page&&<DryingPlaces places={page.dryingPlaces??[]}/>}
     <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
@@ -74,7 +78,7 @@ export function ProcessingQueue() {
       {!page ? <StatePanel kind={error ? 'error':'loading'} title={error ? m.queueError : m.stateLoading} description={error ? m.queueTry : m.queueLoading} action={error && <Button onClick={reload}>{m.retry}</Button>}/> :
        !page.lots.length ? <StatePanel title={filtered ? m.queueNoMatches : m.queueEmpty} description={filtered ? m.queueFilterHelp : m.queueEmptyHelp} action={filtered && <Button variant="secondary" onClick={reset}>{m.queueReset}</Button>}/> :
        <MotionRegion intent="panel"><div className="queue-meta" role="status"><h2>{m.queueLots} · {formatNumber(page.total,locale)}</h2>
-         <span>{m.queueSort}</span></div><ol className="queue-list">{page.lots.map(lot=><Lot key={lot.id} places={page.dryingPlaces??[]} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
+         <span>{m.queueSort}</span></div><ol className="queue-list">{page.lots.map(lot=><Lot key={lot.id} materials={page.materials??[]} places={page.dryingPlaces??[]} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
          {page.total > page.limit && <div className="customer-pagination"><Button variant="secondary" disabled={page.offset===0} onClick={()=>setFilter({...filter,offset:Math.max(0,page.offset-page.limit)})}>{m.customerPreviousPage}</Button>
            <span>{m.customerPage} {formatNumber(Math.floor(page.offset/page.limit)+1,locale)} / {formatNumber(Math.ceil(page.total/page.limit),locale)}</span>
            <Button variant="secondary" disabled={page.offset+page.limit>=page.total} onClick={()=>setFilter({...filter,offset:page.offset+page.limit})}>{m.customerNextPage}</Button></div>}</MotionRegion>}

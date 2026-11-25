@@ -39,6 +39,7 @@ const suites=[
   {scope:'processing',files:['tests/browser/processing-queue.spec.ts']},
   {scope:'responsibility',files:['tests/browser/processing-responsibility.spec.ts']},
   {scope:'workday-acceptance',files:['tests/browser/workday-acceptance.spec.ts']},
+  {scope:'stock',files:['tests/browser/stock.spec.ts']},
   {scope:'drying',files:['tests/browser/drying.spec.ts']},
   {scope:'treatment',files:['tests/browser/processing-treatment.spec.ts']},
   {scope:'pickup',files:['tests/browser/pickup-workspace.spec.ts']},

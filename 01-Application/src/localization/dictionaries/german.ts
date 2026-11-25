@@ -27,6 +27,7 @@ export const german = {
   dryUnavailable: "Für diese Partie ist zurzeit kein passender Platz frei.",
   drySelect: "Trockenplatz",
   dryRemoveFirst: "Diese Partie zuerst vom Trockenplatz nehmen.",
+  stockShort: "Für diesen Verbrauch reicht der Bestand nicht aus.",
   dryBusy: "Dieser Platz ist bereits belegt. Einen freien Platz wählen.",
   gwTitle: "Allgemeine Tätigkeiten",
   gwReception: "Annahme und Ausgabe",
