@@ -1,0 +1,83 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "stock-count",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:26:59.412Z",
+        "duration": 11553.169,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "material-use",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:27:14.783Z",
+        "duration": 6905.485,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "stock",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:27:25.313Z",
+        "duration": 14065.483,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "stock-count",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:27:42.949Z",
+        "duration": 12294.610999999999,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "material-use",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:27:58.715Z",
+        "duration": 7010.248,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "stock",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:28:09.343Z",
+        "duration": 14533.333,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

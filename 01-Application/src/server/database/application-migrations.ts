@@ -1,3 +1,4 @@
+import {countSchema} from '../inventory/count-schema';
 import {serviceUseSchema} from '../inventory/service-use-schema';
 import {catalogSchema} from '../inventory/catalog-schema';
 import {inventorySchema} from '../inventory/schema';
@@ -32,7 +33,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 27;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 28;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -146,6 +147,7 @@ const migrations = [
   { version: 25, sql: inventorySchema, checksum: createHash('sha256').update(inventorySchema).digest('hex') },
   {version:26,sql:catalogSchema,checksum:createHash('sha256').update(catalogSchema).digest('hex')},
   {version:27,sql:serviceUseSchema,checksum:createHash('sha256').update(serviceUseSchema).digest('hex')},
+  {version:28,sql:countSchema,checksum:createHash('sha256').update(countSchema).digest('hex')},
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -160,7 +162,7 @@ const objectsFor = (version: number) => {
   // V4 deliberately recreates order objects under their original names. Transient copy tables never survive COMMIT.
   const objects = migrations.filter(item => item.version <= version).flatMap(item =>
     [...item.sql.matchAll(/CREATE\s+(?:(UNIQUE)\s+)?(TABLE|INDEX|TRIGGER|VIEW)\s+(\w+)/g)]
-      .filter(match => !['drying_places_next','application_metadata_next', 'orders_next', 'visit_photos_next'].includes(match[3]!))
+      .filter(match => !['stock_movements_next','drying_places_next','application_metadata_next', 'orders_next', 'visit_photos_next'].includes(match[3]!))
       .map(match => ({ type: match[2]!.toLowerCase(), name: match[3]! })),
   );
   return [...new Map(objects.map(item => [`${item.type}:${item.name}`, item])).values()];
@@ -224,7 +226,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -243,7 +245,7 @@ function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
     preflight.close(); preflight = undefined;
     connection = openDatabase(settings);
     const sqlite = connection.sqlite;
-    if ((initialVersion < 4 && target >= 4) || (initialVersion < 15 && target >= 15) || (initialVersion < 26 && target >= 26)) {
+    if ((initialVersion < 4 && target >= 4) || (initialVersion < 15 && target >= 15) || (initialVersion < 26 && target >= 26) || (initialVersion < 28 && target >= 28)) {
       // SQLite's documented generalized ALTER TABLE procedure requires this outside BEGIN.
       // This dedicated connection is never returned to runtime callers; every step and FK check stays in one transaction.
       sqlite.pragma('foreign_keys = OFF');
@@ -353,5 +355,6 @@ export function migrateToPassportVersion(settings: DataSettings) { return migrat
 
 export function migrateToDryingVersion(settings:DataSettings) {return migrateTo(settings,24);}
 
+export function migrateToServiceUseVersion(settings:DataSettings){return migrateTo(settings,27);}
 export function migrateToCatalogVersion(settings:DataSettings){return migrateTo(settings,26);}
 export function migrateToStockVersion(settings:DataSettings){return migrateTo(settings,25);}

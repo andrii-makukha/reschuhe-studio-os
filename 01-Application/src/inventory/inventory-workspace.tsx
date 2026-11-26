@@ -5,7 +5,8 @@ import {useLocalization} from '@/localization/localization-provider';
 import {useStaffAccess} from '@/staff-access/access-provider';
 import {useResponsibility} from '@/processing/responsibility-provider';
 import {DryingPlaces} from '@/processing/drying-card';
-import {PackageForm,StockDetail,ml} from './stock-panel';
+import {countCopy,ml} from './count-form';
+import {PackageForm,StockDetail} from './stock-panel';
 import {illustrations,type InventoryView,type MaterialProfile} from './profile';
 import './inventory.css';
 
@@ -77,7 +78,7 @@ export function InventoryWorkspace(){
       <ul className={'inventory-cards '+layout}>{options.map(({key,profile:p,card:c})=><li key={key}><button className="inventory-tile" onClick={()=>{language(locale);select(key);}}>
         {p?<Illustration code={p.code}/>:<span className="inventory-plain" aria-hidden="true">ml</span>}
         <span className="inventory-caption">{p&&<small>ScarpaVapor <b>{p.code}</b></small>}<strong>{p?title(p):c?.name}</strong>
-          <span>{c?ml(c.balance,locale):m.empty}</span></span>
+          <span>{c?ml(c.balance,locale):m.empty}</span>{manage&&c&&c.latestCountDelta!==null&&c.latestCountDelta<0&&<small>{countCopy[locale].last} · {ml(c.latestCountDelta,locale)}</small>}</span>
       </button></li>)}</ul>
       {manage&&<details className="inventory-custom"><summary>{m.custom}</summary><PackageForm key={view.cards.length}/></details>}</>}
     <Dialog open={!!current} onClose={()=>select(null)} title={profile?'ScarpaVapor '+profile.code+' · '+title(profile):card?.name??''} closeLabel={m.close}>

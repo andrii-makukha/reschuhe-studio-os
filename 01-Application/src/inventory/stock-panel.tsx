@@ -6,6 +6,7 @@ import {useStaffAccess} from '@/staff-access/access-provider';
 import {useLocalization} from '@/localization/localization-provider';
 import {useResponsibility} from '@/processing/responsibility-provider';
 import type {QueueLot} from '@/processing/queue-contract';
+import {StockCountForm,countCopy,ml} from './count-form';
 import {hundredths,type Material,type StockEntry} from './materials';
 
 const copy={
@@ -13,7 +14,6 @@ const copy={
  ru:{item:'Позиция',part:'Часть партии',service:'Услуга',primary:'Основная работа',redo:'Доработка',legacy:'Прежнее списание без привязки к услуге',chooseService:'Выберите услугу',title:'Склад материалов',create:'Создать карточку',source:'Средство из каталога',custom:'Свой материал',name:'Название материала',size:'Объём одного флакона (мл)',card:'Материал',receipt:'Принять поставку',bottles:'Количество флаконов',price:'Цена за флакон без НДС (€)',balance:'Остаток',received:'Приход',used:'Расход',use:'Списать материал',amount:'Общий расход на партию (мл)',log:'Последние 50 движений',empty:'Движений пока нет.',choose:'Выберите материал',pairs:'пар',canSize:'Объём одного баллона (мл)',cans:'Количество баллонов',canPrice:'Цена за баллон без НДС (€)'}
 };
 function aerosol(code:string|null){return code==='H'||code==='D';}
-export function ml(amount:number,locale:string){return new Intl.NumberFormat(locale).format(amount/100)+(locale==='ru'?' мл':' ml');}
 function CardSelect({cards,id,onSelect}:{cards:Material[];id:string;onSelect:(id:string)=>void}){
   const {locale}=useLocalization(),m=copy[locale];
   return <FormField label={m.card}>{field=><Select id={field} value={id} onChange={e=>onSelect(e.target.value)}>
@@ -57,11 +57,12 @@ function History({card}:{card:Material}){
   if(failed)return <Button variant="secondary" onClick={()=>retry(n=>n+1)}>{messages.retry}</Button>;
   if(!rows)return <p role="status">{messages.stateLoading}</p>;
   return <section>{rows.length?<ol>{rows.map((entry,i)=><li key={i}>
-    {entry.delta>0?'+':''}{ml(entry.delta,locale)} · {entry.bottles!==null?
+    {entry.delta>0?'+':''}{ml(entry.delta,locale)} · {entry.countReason?countCopy[locale][entry.countReason]:entry.bottles!==null?
       entry.bottles+' × '+new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'}).format(entry.cents!/100):
       entry.orderNumber+' · '+entry.pairs+' '+m.pairs} · {entry.actor} · {new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(entry.at)}
-    {entry.delta<0&&<div>{entry.assetNumber??(m.item+' '+entry.position)}{entry.part?' · '+m.part+' '+entry.part:''}</div>}
-    {entry.delta<0&&<div>{(locale==='ru'?entry.serviceRu:entry.serviceDe)??m.legacy}{entry.qualityVersion!==null&&' · '+(entry.qualityVersion>0?m.redo:m.primary)}{entry.returnReason&&' · '+entry.returnReason}</div>}
+    {entry.counted!==null&&<div>{countCopy[locale].book} · {ml(entry.counted-entry.delta,locale)} → {ml(entry.counted,locale)}{entry.countNote&&' · '+entry.countNote}</div>}
+    {entry.orderNumber&&<div>{entry.assetNumber??(m.item+' '+entry.position)}{entry.part?' · '+m.part+' '+entry.part:''}</div>}
+    {entry.orderNumber&&<div>{(locale==='ru'?entry.serviceRu:entry.serviceDe)??m.legacy}{entry.qualityVersion!==null&&' · '+(entry.qualityVersion>0?m.redo:m.primary)}{entry.returnReason&&' · '+entry.returnReason}</div>}
   </li>)}</ol>:<p>{m.empty}</p>}</section>;
 }
 export function StockDetail({card}:{card:Material}){
@@ -70,7 +71,8 @@ export function StockDetail({card}:{card:Material}){
     <dl className="shift-measures">{[[m.received,card.received],[m.used,card.used],[m.balance,card.balance]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{ml(Number(value),locale)}</dd></div>)}</dl>
     {card.used>0&&<p>{m.primary} · {ml(card.initialUse,locale)}<br/>{m.redo} · {ml(card.reworkUse,locale)}
       {card.used>card.initialUse+card.reworkUse&&<><br/>{m.legacy} · {ml(card.used-card.initialUse-card.reworkUse,locale)}</>}</p>}
-    {hasPermission('stock:manage')&&<><Receipt key={card.version} card={card}/><details><summary>{m.log}</summary><History key={card.version} card={card}/></details></>}
+    {card.adjustment!==0&&<p>{countCopy[locale].adjustment} · {ml(card.adjustment,locale)}</p>}
+    {hasPermission('stock:manage')&&<><StockCountForm key={card.id} card={card}/><Receipt key={card.version} card={card}/><details><summary>{m.log}</summary><History key={card.version} card={card}/></details></>}
   </section>;
 }
 export function LotMaterial({lot,cards}:{lot:QueueLot;cards:Material[]}){

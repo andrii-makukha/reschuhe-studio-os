@@ -1,0 +1,14 @@
+{
+  "engine": "webkit",
+  "receivedMl": 500,
+  "serviceMl": 48,
+  "shortageMl": 12,
+  "damagedMl": 4.5,
+  "returnedMl": 5,
+  "surplusMl": 0.5,
+  "balanceMl": 441,
+  "matched": true,
+  "staleRejected": true,
+  "repeatIgnored": true,
+  "restored": true
+}

@@ -1,4 +1,5 @@
 import 'server-only';
+import {recordStockCount} from './stock-count';
 import {agreedServices} from '../processing/accepted-scope';
 import {qualityHead} from '../processing/quality-state';
 import {readWorkReview} from '../processing/work-review';
@@ -14,7 +15,10 @@ import type {Material,StockEntry} from '@/inventory/materials';
 
 export function stockCards(db:Sqlite) {
   return many<Material>(db,`SELECT m.id,m.name,'ScarpaVapor '||p.code||' · '||p.title_ru labelRu,'ScarpaVapor '||p.code||' · '||p.title_de labelDe,m.product_code productCode,m.bottle_ml bottleMl,
-    COALESCE(SUM(MAX(e.delta,0)),0) received, COALESCE(-SUM(MIN(e.delta,0)),0) used,
+    COALESCE(SUM(e.delta) FILTER(WHERE e.bottles IS NOT NULL),0) received,
+    COALESCE(-SUM(e.delta) FILTER(WHERE e.root_id IS NOT NULL),0) used,
+    COALESCE(SUM(e.delta) FILTER(WHERE e.count_reason IS NOT NULL),0) adjustment,
+    (SELECT c.delta FROM stock_movements c WHERE c.material_id=m.id AND c.count_reason IS NOT NULL ORDER BY c.version DESC LIMIT 1) latestCountDelta,
     COALESCE(-SUM(e.delta) FILTER (WHERE u.quality_version=0),0) initialUse,
     COALESCE(-SUM(e.delta) FILTER (WHERE u.quality_version>0),0) reworkUse,
     COALESCE(SUM(e.delta),0) balance, COALESCE(MAX(e.version),0) version
@@ -42,10 +46,11 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
       const auth=createStaffAccess(settings,{runtimeInstanceId:instance,now:()=>now});
       const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,action==='inventory-view'?'workspace:inventory':use?'stock:use':'stock:manage').employeeId;
       if(action==='inventory-view'){keys(input,['action']);return {profiles:readProfiles(db),cards:stockCards(db),places:readDryingPlaces(db)};}
+      if(action==='material-count')return recordStockCount(db,actor,now,input);
       if(action==='stock-history'){
         keys(input,['action','materialId']);
         if(typeof materialId!=='string'||!uuid.test(materialId))return fail('INVALID_INPUT');
-        return many<StockEntry>(db,`SELECT e.at,e.delta,e.bottles,e.unit_cents cents,e.pairs,
+        return many<StockEntry>(db,`SELECT e.at,e.delta,e.bottles,e.unit_cents cents,e.pairs,e.count_reason countReason,e.count_note countNote,e.counted,
           i.position,e.part,asset.display_number assetNumber,o.display_number orderNumber,a.display_name actor,r.name_de serviceDe,r.name_ru serviceRu,
           u.quality_version qualityVersion,q.reason returnReason FROM stock_movements e
           LEFT JOIN stock_service_uses u ON u.movement_id=e.id

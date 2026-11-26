@@ -62,3 +62,25 @@ test('service allocation upgrade preserves a previously received bottle without 
     }finally{db.close();}
   }finally{fixture.cleanup();}
 });
+
+test('physical counts preserve a schema 27 receipt and the service allocation foreign key',async()=>{
+  const fixture=createAccessTestRoot({schemaVersion:27});
+  const {default:Database}=await import('better-sqlite3');
+  try{
+    const old=new Database(fixture.settings.databasePath);
+    try{
+      old.exec(`INSERT INTO employee_accounts VALUES('manager','count-manager','TEST','de',1,1,1,10,10);
+        INSERT INTO stock_materials VALUES('material','Existing C',500,'C','manager',10);
+        INSERT INTO stock_movements(id,material_id,version,delta,bottles,unit_cents,actor,at)
+        VALUES('receipt','material',1,50000,1,1250,'manager',10);`);
+    }finally{old.close();}
+    expect(await upgradeProcessing(fixture.settings,'test',27)).toMatchObject({schemaAfter:28,previousRowsPreserved:true,restoredBackup:true,preservedTables:72});
+    expect(await upgradeProcessing(fixture.settings,'test',27)).toMatchObject({result:'existing'});
+    const db=new Database(fixture.settings.databasePath);
+    try{
+      expect(db.prepare('SELECT delta,unit_cents,counted,count_reason FROM stock_movements').all()).toEqual([{delta:50000,unit_cents:1250,counted:null,count_reason:null}]);
+      expect(db.pragma('foreign_key_list(stock_service_uses)')).toContainEqual(expect.objectContaining({table:'stock_movements',from:'movement_id'}));
+      expect(()=>db.prepare("UPDATE stock_movements SET delta=0 WHERE id='receipt'").run()).toThrow('IMMUTABLE');
+    }finally{db.close();}
+  }finally{fixture.cleanup();}
+});

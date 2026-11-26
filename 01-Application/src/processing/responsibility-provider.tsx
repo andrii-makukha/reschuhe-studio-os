@@ -86,7 +86,7 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
        if(r.code!==body.code||r.version!==body.expectedVersion+1)throw Error('UNKNOWN');
      }else if(body.action==='material-create'){
        if(r.materialId!==body.commandId)throw Error('UNKNOWN');
-     }else if(body.action==='material-receive'||body.action==='material-use'){
+     }else if(body.action==='material-count'||body.action==='material-receive'||body.action==='material-use'){
        if(r.materialId!==body.materialId||r.version!==body.expectedVersion+1)throw Error('UNKNOWN');
      }else if(body.action==='dry-place-create'){
        if(r.placeId!==body.commandId)throw Error('UNKNOWN');
