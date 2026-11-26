@@ -16,7 +16,8 @@ export function requireLotOffDryer(db:Sqlite,root:string,part:number,now:number)
 }
 
 export function readDryingPlaces(db:Sqlite){
-      return many<{id:string;name:string;capacity:number;occupied:number|null}>(db,`SELECT p.id,p.name,p.capacity,
+      return many<{id:string;name:string;capacity:number;fault:number;occupied:number|null}>(db,`SELECT p.id,p.name,p.capacity,
+        ((SELECT e.kind FROM equipment_events e WHERE e.item_id=p.id ORDER BY e.version DESC LIMIT 1) IS 'fault') fault,
         (SELECT s.quantity FROM drying_sessions s WHERE s.place_id=p.id AND s.ended IS NULL) occupied
-        FROM drying_places p ORDER BY p.name,p.id`).map(({occupied,...p})=>({...p,busy:!!occupied,loaded:occupied??0}));
+        FROM drying_places p ORDER BY p.name,p.id`).map(({occupied,fault,...p})=>({...p,outOfOrder:!!fault,busy:!!occupied,loaded:occupied??0}));
 }

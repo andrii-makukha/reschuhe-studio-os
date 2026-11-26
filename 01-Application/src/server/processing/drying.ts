@@ -10,6 +10,7 @@ import {canManage,quantity,leafSource} from './leaves';
 import {openTreatmentPredicate} from './treatment-schema';
 import {qualityHead} from './quality-state';
 import {assertReviewAllowsWork} from './work-review';
+import {lastEquipmentEvent} from '../inventory/equipment';
 import {dryingState} from './drying-state';
 
 export function dryingAction(settings:DataSettings,instance:string,token:string,input:Input,clock?:number) {
@@ -51,6 +52,8 @@ export function dryingAction(settings:DataSettings,instance:string,token:string,
       const last=dryingState(db,root,part);
       if ((last?.version??0)!==expectedVersion || assignmentVersion!==leaf.version)return fail('CONFLICT');
       if(now<Math.max(shift!.at,leaf.assignedAt,last?.ended??last?.started??0))return fail('CLOCK_CONFLICT');
+      const condition=lastEquipmentEvent(db,placeId);
+      if(now<(condition?.at??0))return fail('CLOCK_CONFLICT');
       if(!put){
         if(!last || last.ended!==null || last.placeId!==placeId)return fail('CONFLICT');
         run(db,'UPDATE drying_sessions SET ended=?,removed_by=?,removal_id=? WHERE root_id=? AND part=? AND ended IS NULL',now,actor,commandId,root,part);
@@ -65,6 +68,7 @@ export function dryingAction(settings:DataSettings,instance:string,token:string,
       const lot=one<{qty:number;unit:string}>(db,'SELECT '+quantity+' qty,w.unit'+leafSource+' AND w.id=? AND slot.part=? AND handover.id IS NULL',root,part);
       const place=one<{capacity:number}>(db,'SELECT capacity FROM drying_places WHERE id=?',placeId);
       if(!place||!lot||lot.unit!=='pair'||lot.qty>place.capacity)return fail('INVALID_TARGET');
+      if(condition?.kind==='fault')return fail('EQUIPMENT_FAULT');
       if(one(db,'SELECT 1 FROM drying_sessions WHERE place_id=? AND ended IS NULL',placeId))return fail('DRY_PLACE_BUSY');
       if(one(db,'SELECT 1 FROM drying_sessions WHERE place_id=? AND ended>?',placeId,now))return fail('CLOCK_CONFLICT');
       run(db,`INSERT INTO drying_sessions(id,place_id,root_id,part,assignment_version,version,quantity,started,placed_by)

@@ -28,6 +28,7 @@ export const german = {
   drySelect: "Trockenplatz",
   dryRemoveFirst: "Diese Partie zuerst vom Trockenplatz nehmen.",
   stockShort: "Für diesen Verbrauch reicht der Bestand nicht aus.",
+  dryFault: "Gerät außer Betrieb. Bitte einen anderen Trockenplatz wählen.",
   dryBusy: "Dieser Platz ist bereits belegt. Einen freien Platz wählen.",
   gwTitle: "Allgemeine Tätigkeiten",
   gwReception: "Annahme und Ausgabe",

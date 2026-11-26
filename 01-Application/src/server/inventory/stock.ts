@@ -1,4 +1,5 @@
 import 'server-only';
+import {equipmentHistory,readEquipment,recordEquipmentEvent,registerEquipment} from './equipment';
 import {recordStockCount} from './stock-count';
 import {agreedServices} from '../processing/accepted-scope';
 import {qualityHead} from '../processing/quality-state';
@@ -44,8 +45,11 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
       const now=clock??Date.now(),{action,commandId,materialId}=input;
       const use=action==='material-use';
       const auth=createStaffAccess(settings,{runtimeInstanceId:instance,now:()=>now});
-      const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,action==='inventory-view'?'workspace:inventory':use?'stock:use':'stock:manage').employeeId;
-      if(action==='inventory-view'){keys(input,['action']);return {profiles:readProfiles(db),cards:stockCards(db),places:readDryingPlaces(db)};}
+      const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,(action==='inventory-view'||action==='equipment-fault'||action==='equipment-history')?'workspace:inventory':use?'stock:use':'stock:manage').employeeId;
+      if(action==='inventory-view'){keys(input,['action']);return {profiles:readProfiles(db),cards:stockCards(db),places:readDryingPlaces(db),equipment:readEquipment(db,actor,now)};}
+      if(action==='equipment-history')return equipmentHistory(db,input);
+      if(action==='equipment-create')return registerEquipment(db,actor,input);
+      if(action==='equipment-fault'||action==='equipment-repair')return recordEquipmentEvent(db,actor,now,input);
       if(action==='material-count')return recordStockCount(db,actor,now,input);
       if(action==='stock-history'){
         keys(input,['action','materialId']);

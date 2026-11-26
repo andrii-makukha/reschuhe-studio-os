@@ -30,3 +30,14 @@
 .inventory-art[data-code=J] {background:#dbce99}
 .inventory-art[data-code=K] {background:#d7cadb}
 .inventory-sheet p[lang]{white-space:pre-line}
+
+.equipment-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))}
+.equipment-tile {gap:.6rem;padding:1rem;align-content:start;color:var(--rs-os-color-text);background:var(--rs-os-color-surface);border-color:var(--rs-os-color-border);box-shadow:var(--atelier-shine)}
+.equipment-tile>span {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.equipment-tile small,.equipment-history li>span:not(.badge) {color:var(--rs-os-color-muted)}
+.equipment-incident,.equipment-history li {display:grid;gap:.35rem}
+.equipment-incident {color:var(--rs-os-color-warning);background:var(--rs-os-color-warning-surface);border-inline-start:3px solid currentColor;border-radius:.4rem;padding:.65rem .85rem}
+.equipment-history {border-top:1px solid var(--rs-os-color-border);padding-block-start:.65rem}
+.equipment-history ol {padding-inline-start:0;list-style:none}
+.equipment-history li {border-block-end:1px solid var(--rs-os-color-border);padding-block:.65rem;justify-items:start}
+.equipment-sheet .inventory-form {margin-block:0}

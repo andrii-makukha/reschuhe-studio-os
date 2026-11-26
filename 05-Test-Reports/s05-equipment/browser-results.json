@@ -1,0 +1,161 @@
+{
+  "interrupted": false,
+  "results": [
+    {
+      "project": "chromium",
+      "scope": "equipment",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:50:27.117Z",
+        "duration": 15259.5,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "stock-count",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:50:45.797Z",
+        "duration": 11431.191,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "material-use",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:51:00.664Z",
+        "duration": 6736.819,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "workday-acceptance",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:51:11.416Z",
+        "duration": 29906.829,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "stock",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:51:44.672Z",
+        "duration": 14359.141,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "drying",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:52:02.460Z",
+        "duration": 15061.833,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "equipment",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:52:20.963Z",
+        "duration": 15583.679,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "stock-count",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:52:40.026Z",
+        "duration": 11974.004,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "material-use",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:52:55.577Z",
+        "duration": 7267.992,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "workday-acceptance",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:53:07.010Z",
+        "duration": 30824.261,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "stock",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:53:41.235Z",
+        "duration": 14808.645,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "drying",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-26T09:53:59.570Z",
+        "duration": 16735.094999999998,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ]
+}

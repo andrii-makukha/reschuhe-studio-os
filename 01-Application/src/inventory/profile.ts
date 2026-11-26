@@ -1,10 +1,11 @@
+import type {EquipmentList} from './equipment';
 import type {Material} from './materials';
 import type {DryingPlace} from '@/processing/queue-contract';
 
 export interface MaterialProfile {
   code:string; titleDe:string; titleRu:string; bodyDe:string; bodyRu:string; revision:number;
 }
-export interface InventoryView {profiles:MaterialProfile[]; cards:Material[]; places:DryingPlace[]}
+export interface InventoryView {profiles:MaterialProfile[]; cards:Material[]; places:DryingPlace[]; equipment:EquipmentList}
 export type ProfileChange={action:'material-profile';commandId:string;expectedVersion:number} & Omit<MaterialProfile,'revision'>;
 
 // Product illustrations on the eight original studio reference sheets, in design coordinates.

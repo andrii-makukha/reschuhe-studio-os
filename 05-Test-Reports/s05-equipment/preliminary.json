@@ -1,0 +1,16 @@
+{
+  "firstRun": [
+    {
+      "engine": "chromium",
+      "result": "failed",
+      "diagnostic": "Error: locator.click: Error: strict mode violation: getByRole('dialog').getByRole('button', { name: 'Schließen' }) resolved to 4 elements:"
+    },
+    {
+      "engine": "webkit",
+      "result": "failed",
+      "diagnostic": "Error: locator.fill: Error: strict mode violation: getByRole('dialog').getByLabel('Was wurde repariert oder geprüft?') resolved to 2 elements:"
+    }
+  ],
+  "cause": "Duplicate form instances after equipment state changes",
+  "correction": "Reset the equipment sheet once per revision; assert a single current form."
+}

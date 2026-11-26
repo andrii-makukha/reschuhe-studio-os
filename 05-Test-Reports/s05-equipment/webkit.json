@@ -1,0 +1,32 @@
+{
+  "engine": "webkit",
+  "types": [
+    "dryer",
+    "brush",
+    "textile",
+    "tool",
+    "machine"
+  ],
+  "capacity": 12,
+  "loadedAtFirstFault": 12,
+  "removedWhileBroken": true,
+  "emptyBrokenBoxBlocked": true,
+  "restoredWithOpenFault": true,
+  "nextLoad": 8,
+  "repairPreservedOccupiedLoad": true,
+  "operatorRepairStatus": 403,
+  "concurrentFault": [
+    200,
+    409
+  ],
+  "concurrentRepair": [
+    200,
+    409
+  ],
+  "completedIncidents": 2,
+  "downtimeMs": [
+    111,
+    4311
+  ],
+  "orderTimeDeltaMs": 0
+}

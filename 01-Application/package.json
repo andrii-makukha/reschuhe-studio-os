@@ -33,6 +33,7 @@
     "inspections:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-inspections.ts",
     "defects:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-defect-lists.ts",
     "reviews:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-work-reviews.ts",
+    "equipment:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-equipment.ts",
     "stock-count:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-stock-count.ts",
     "material-use:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-material-use.ts",
     "catalog:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-catalog.ts",

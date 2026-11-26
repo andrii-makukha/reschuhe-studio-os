@@ -8,11 +8,12 @@ import {DryingPlaces} from '@/processing/drying-card';
 import {countCopy,ml} from './count-form';
 import {PackageForm,StockDetail} from './stock-panel';
 import {illustrations,type InventoryView,type MaterialProfile} from './profile';
+import {EquipmentPanel} from './equipment-panel';
 import './inventory.css';
 
 const text={
- de:{materials:'Pflegemittel',equipment:'Trocknung',grid:'Raster',list:'Liste',custom:'Eigenes Material',empty:'Noch kein Wareneingang',edit:'Beschreibung bearbeiten',save:'Texte speichern',size:'Gebinde',body:'Beschreibung',title:'Bezeichnung',source:'Originalkarte (Russisch)',close:'Schließen'},
- ru:{materials:'Средства ухода',equipment:'Сушка',grid:'Сетка',list:'Список',custom:'Свой материал',empty:'Без поступлений',edit:'Редактировать описание',save:'Сохранить тексты',size:'Упаковка',body:'Описание',title:'Название',source:'Исходная карточка (рус.)',close:'Закрыть'}
+ de:{materials:'Pflegemittel',equipment:'Trocknung',assets:'Inventar',grid:'Raster',list:'Liste',custom:'Eigenes Material',empty:'Noch kein Wareneingang',edit:'Beschreibung bearbeiten',save:'Texte speichern',size:'Gebinde',body:'Beschreibung',title:'Bezeichnung',source:'Originalkarte (Russisch)',close:'Schließen'},
+ ru:{materials:'Средства ухода',equipment:'Сушка',assets:'Инвентарь',grid:'Сетка',list:'Список',custom:'Свой материал',empty:'Без поступлений',edit:'Редактировать описание',save:'Сохранить тексты',size:'Упаковка',body:'Описание',title:'Название',source:'Исходная карточка (рус.)',close:'Закрыть'}
 };
 function ProfileEditor({profile}:{profile:MaterialProfile}){
   const {locale}=useLocalization(),m=text[locale],{send,feedback}=useResponsibility();
@@ -45,7 +46,7 @@ export function InventoryWorkspace(){
   const {locale,messages}=useLocalization(),m=text[locale],{hasPermission,session}=useStaffAccess();
   const {read,revision,feedback,retry}=useResponsibility(),[view,setView]=useState<InventoryView|null>(null);
   const [error,setError]=useState(false),[reload,refresh]=useState(0);
-  const [section,setSection]=useState<'materials'|'equipment'>('materials'),[layout,setLayout]=useState<'grid'|'list'>('grid');
+  const [section,setSection]=useState<'materials'|'equipment'|'assets'>('materials'),[layout,setLayout]=useState<'grid'|'list'>('grid');
   const [selected,select]=useState<string|null>(null),[reading,language]=useState(locale);
   const manage=hasPermission('stock:manage');
   useEffect(()=>{
@@ -64,17 +65,17 @@ export function InventoryWorkspace(){
     ...view.cards.filter(card=>!card.productCode).map(card=>({key:card.id,card,profile:undefined}))]:[];
   const current=options.find(row=>row.key===selected),profile=current?.profile,card=current?.card;
   const title=(p:MaterialProfile)=>locale==='ru'?p.titleRu:p.titleDe;
-  const feedbackMessage=feedback==='unknown'?messages.qUnknown:feedback==='conflict'?messages.qConflict:feedback==='invalid'?messages.qInvalid:
+  const feedbackMessage=feedback==='unknown'?messages.qUnknown:feedback==='conflict'?messages.qConflict:feedback==='invalid'?messages.qInvalid:feedback==='target'?messages.qTargetInvalid:feedback==='clockConflict'?messages.workClockConflict:
     feedback==='done'?messages.qSaved:feedback==='pending'?messages.qSaving:null;
   const notice=feedbackMessage&&<p role="status">{feedbackMessage} {feedback==='unknown'&&<Button onClick={()=>void retry()}>{messages.retry}</Button>}</p>;
   return <div className="inventory-page"><PageHeader title={messages.navInventory}/>
-    <div className="inventory-toolbar"><div className="inventory-switch">{(['materials','equipment'] as const).map(s=>
+    <div className="inventory-toolbar"><div className="inventory-switch">{(['materials','equipment','assets'] as const).map(s=>
       <button type="button" key={s} aria-pressed={s===section} onClick={()=>setSection(s)}>{m[s]}</button>)}</div>
     {section==='materials'&&<div className="inventory-switch">{(['grid','list'] as const).map(l=>
       <button type="button" key={l} aria-pressed={layout===l} onClick={()=>setLayout(l)}>{m[l]}</button>)}</div>}</div>
-    {!current&&notice}
+    {!current&&section!=='assets'&&notice}
     {error?<Button onClick={()=>refresh(v=>v+1)}>{messages.retry}</Button>:!view?<p role="status">{messages.stateLoading}</p>:section==='equipment'?
-      <DryingPlaces places={view.places} expanded/>:<>
+      <DryingPlaces places={view.places} expanded/>:section==='assets'?<EquipmentPanel equipment={view.equipment} places={view.places} notice={notice}/>:<>
       <ul className={'inventory-cards '+layout}>{options.map(({key,profile:p,card:c})=><li key={key}><button className="inventory-tile" onClick={()=>{language(locale);select(key);}}>
         {p?<Illustration code={p.code}/>:<span className="inventory-plain" aria-hidden="true">ml</span>}
         <span className="inventory-caption">{p&&<small>ScarpaVapor <b>{p.code}</b></small>}<strong>{p?title(p):c?.name}</strong>

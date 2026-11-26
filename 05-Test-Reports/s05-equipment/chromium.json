@@ -1,0 +1,32 @@
+{
+  "engine": "chromium",
+  "types": [
+    "dryer",
+    "brush",
+    "textile",
+    "tool",
+    "machine"
+  ],
+  "capacity": 12,
+  "loadedAtFirstFault": 12,
+  "removedWhileBroken": true,
+  "emptyBrokenBoxBlocked": true,
+  "restoredWithOpenFault": true,
+  "nextLoad": 8,
+  "repairPreservedOccupiedLoad": true,
+  "operatorRepairStatus": 403,
+  "concurrentFault": [
+    200,
+    409
+  ],
+  "concurrentRepair": [
+    200,
+    409
+  ],
+  "completedIncidents": 2,
+  "downtimeMs": [
+    105,
+    3834
+  ],
+  "orderTimeDeltaMs": 0
+}

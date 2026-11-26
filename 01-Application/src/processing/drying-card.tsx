@@ -11,8 +11,12 @@ import {useResponsibility} from './responsibility-provider';
 export function DryingPlaces({places,expanded=false}:{places:DryingPlace[];expanded?:boolean}) {
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
   const {send,feedback}=useResponsibility(),[name,setName]=useState(''),[capacity,setCapacity]=useState('');
-  return <details className="panel dry-places" open={expanded}><summary>{m.dryPlaces} · {places.filter(p=>!p.busy).length} / {places.length}</summary>
-    {places.length?<ul>{places.map(p=><li key={p.id}><strong>{p.name}</strong> · {formatPairQuantity(p.capacity,locale)} · {p.busy?m.dryOccupied+' · '+formatPairQuantity(p.loaded??0,locale):m.dryFree}</li>)}</ul>:<p>{m.dryEmpty}</p>}
+  return <details className="panel dry-places" open={expanded}><summary>{m.dryPlaces} · {places.filter(p=>!p.busy&&!p.outOfOrder).length} / {places.length}</summary>
+    {places.length?<ul>{places.map(p=><li key={p.id}>
+      <strong>{p.name}</strong> · {formatPairQuantity(p.capacity,locale)}
+      {p.outOfOrder&&<> · <strong className="equipment-warning">{locale==='ru'?'На ремонте':'Außer Betrieb'}</strong></>}
+      {p.busy?' · '+m.dryOccupied+' · '+formatPairQuantity(p.loaded??0,locale):!p.outOfOrder?' · '+m.dryFree:''}
+    </li>)}</ul>:<p>{m.dryEmpty}</p>}
     {hasPermission('processing:assign')&&<form className="table-toolbar" onSubmit={e=>{
       e.preventDefault();void send({action:'dry-place-create',commandId:crypto.randomUUID(),name:name.trim(),capacity:Number(capacity)});
     }}>
@@ -26,7 +30,7 @@ export function LotDrying({lot,places,now}:{lot:QueueLot;places:DryingPlace[];no
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess(),{send,feedback}=useResponsibility();
   const [choice,choose]=useState('');
   const last=lot.drying,active=last?.ended===null;
-  const eligible=places.filter(p=>!p.busy && p.capacity>=lot.quantity);
+  const eligible=places.filter(p=>!p.outOfOrder && !p.busy && p.capacity>=lot.quantity);
   const selected=eligible.find(p=>p.id===choice)?.id ?? (eligible.length===1?eligible[0]?.id:'');
   const busy=feedback==='pending'||feedback==='unknown';
   const available=lot.mine && lot.unit==='pair' && ['working','rework'].includes(lot.quality.stage) && (!lot.review||lot.review.kind==='release');
@@ -37,6 +41,7 @@ export function LotDrying({lot,places,now}:{lot:QueueLot;places:DryingPlace[];no
   }
   return <section className="dry-lot" aria-label={m.dryTitle}>
     {last&&<p><strong>{active?m.dryOccupied:m.dryFinished} · {last.name}</strong> · {sheetDuration(Math.max(0,(last.ended??now)-last.started),false)}</p>}
+    {active&&places.some(p=>p.id===last.placeId&&p.outOfOrder)&&<p className="equipment-warning">{locale==='ru'?'Оборудование на ремонте. Снимите партию, когда перенесёте её.':'Gerät außer Betrieb. Die Partie nach der Entnahme ausbuchen.'}</p>}
     {active?(lot.mine||hasPermission('processing:assign'))&&<Button variant="secondary" disabled={busy} onClick={()=>record('dry-end',last.placeId)}>{m.dryEnd}</Button>:
       available&&<details><summary>{m.dryStart}</summary>
         {manual?<p>{m.dryPause}</p>:!eligible.length?<p>{places.length>0&&places.every(p=>p.capacity<lot.quantity)?

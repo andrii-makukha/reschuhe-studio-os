@@ -56,3 +56,5 @@
 .stock-use[open] { display: grid; gap: 1rem; }
 .stock-use summary { cursor: pointer; padding-block: .5rem; }
 .stock-use .table-toolbar { align-items: end; gap: 1rem; margin-block: .75rem; }
+
+.equipment-warning {color:var(--rs-os-color-warning);font-weight:600}

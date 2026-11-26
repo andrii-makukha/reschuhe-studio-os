@@ -1,3 +1,4 @@
+import type {EquipmentCommand} from '../inventory/equipment';
 import type {Material,MaterialCommand} from '../inventory/materials';
 export const queueDueFilters = ['all', 'overdue', 'today', 'later', 'undated'] as const;
 export type QueueDue = typeof queueDueFilters[number];
@@ -11,7 +12,7 @@ export interface QueueService {
   nameDe: string; nameRu: string;
   descriptionDe: string | null; descriptionRu: string | null;
 }
-export interface DryingPlace {id:string;name:string;capacity:number;busy:boolean;loaded?:number}
+export interface DryingPlace {id:string;name:string;capacity:number;busy:boolean;outOfOrder:boolean;loaded?:number}
 export interface DryingState {placeId:string;name:string;version:number;started:number;ended:number|null}
 export type DryingCommand =
   | {action:'dry-place-create';commandId:string;name:string;capacity:number}
@@ -58,7 +59,7 @@ export type WorkReviewDecision = 'await-client' | 'release';
 export interface WorkReviewStep { kind:'stopped'|WorkReviewDecision; note:string; actor:string; at:number }
 export interface WorkReview { id:number; lineId:string; kind:WorkReviewStep['kind']; requestedByMe:boolean; steps:WorkReviewStep[] }
 export type ReviewCommand = {action:'decide-stop'; lotId:string; reviewId:number; decision:WorkReviewDecision; note:string; commandId:string};
-export type ProcessingCommand = MaterialCommand | DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
+export type ProcessingCommand = EquipmentCommand | MaterialCommand | DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
   state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];
