@@ -1,0 +1,15 @@
+{
+  "schemaBefore": 30,
+  "schemaAfter": 31,
+  "result": "created",
+  "restoredBackup": true,
+  "preservedTables": 78,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "guestOverheadHttpStatus": 401,
+  "loginHttpStatus": 200,
+  "financeHttpStatus": 200,
+  "existingAdministrator": true,
+  "syntheticOverheadPolicyInserted": false
+}

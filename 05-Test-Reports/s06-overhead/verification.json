@@ -1,0 +1,130 @@
+{
+  "date": "2026-11-26",
+  "result": "PASS",
+  "unitTests": 369,
+  "unitFiles": 31,
+  "browsers": {
+    "chromium": {
+      "expected": 177,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    },
+    "webkit": {
+      "expected": 177,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    }
+  },
+  "checks": [
+    "types",
+    "lint",
+    "workspace",
+    "build",
+    "owned server restart",
+    "session cookies",
+    "access lifecycle",
+    "database restore"
+  ],
+  "focusWarnings": 0,
+  "recheckWarnings": 1,
+  "fullRunConnectionResets": [
+    {
+      "count": 3,
+      "files": [
+        "workday-acceptance"
+      ]
+    },
+    {
+      "count": 1,
+      "files": [
+        "aftercare-workspace"
+      ]
+    }
+  ],
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "dependencyVersions": {
+    "@types/node": {
+      "current": "24.19.4",
+      "wanted": "24.19.4",
+      "latest": "26.6.11"
+    },
+    "typescript": {
+      "current": "6.0.3",
+      "wanted": "6.0.3",
+      "latest": "7.0.2"
+    }
+  },
+  "preliminary": {
+    "costing": "Both engines initially matched the estimate and the saving notification. The corrected check waits for the approved policy.",
+    "crossTabLogout": "First full run interrupted after a WebKit customer test tried to sign in by API during the logout redirect. Both old drafts were already gone. Replaced the shortcut with the real sign-in form and reran three times per engine plus a fresh complete run.",
+    "firstCostingRun": {
+      "chromium": {
+        "passed": 1,
+        "failed": 1
+      },
+      "webkit": {
+        "passed": 1,
+        "failed": 1
+      }
+    },
+    "firstFullRun": {
+      "interrupted": true,
+      "customerSuite": {
+        "startTime": "2026-11-26T12:46:59.632Z",
+        "duration": 56618.838,
+        "expected": 24,
+        "skipped": 0,
+        "unexpected": 1,
+        "flaky": 0
+      }
+    },
+    "secondFullRun": {
+      "unfilteredBrowserOutcome": [
+        [
+          "foundation",
+          "webkit",
+          1
+        ]
+      ],
+      "error": "WebKit reported access-control messages for two loopback access reads during document navigation. No external requests recorded."
+    }
+  },
+  "crossTabLogoutRepeated": {
+    "chromium": {
+      "expected": 3,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    },
+    "webkit": {
+      "expected": 3,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    }
+  },
+  "finalVerificationMethod": "All 72 groups from the complete run, replacing the two groups rechecked in full on both engines after a test-only change. Lifecycle, cookies, access, types and lint checked independently.",
+  "localOnlyProbe": {
+    "chromium": {
+      "expected": 3,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    },
+    "webkit": {
+      "expected": 3,
+      "skipped": 0,
+      "flaky": 0,
+      "unexpected": 0
+    }
+  }
+}

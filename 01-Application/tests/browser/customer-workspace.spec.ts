@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { randomUUID } from 'node:crypto';
 import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
-import { accessFixture, signIn } from '../support/access-browser';
+import { accessFixture, loginAfterLogout, signIn } from '../support/access-browser';
 import { customerCommand, customerFixture, matchingCustomers, storedCustomer } from '../support/customer-browser';
 
 // A name-only lookup must not also match the digits of another fixture's phone number.
@@ -115,7 +115,8 @@ test('logout immediately clears private drafts in both tabs without a dirty prom
   const other=await context.newPage();await other.goto('/operations');const dialogs:string[]=[];page.on('dialog',async dialog=>{dialogs.push(dialog.type());await dialog.dismiss();});other.on('dialog',async dialog=>{dialogs.push(dialog.type());await dialog.dismiss();});
   await other.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);await expect(other.getByTestId('app-shell')).toHaveCount(0);expect(dialogs).toEqual([]);
   expect(await page.locator('body').innerText()).not.toContain(privateDraft);
-  await signIn(page,'management');await page.goto('/customers');await page.getByTestId('customer-create').click();await expect(field(page,'displayName')).toHaveValue('');expect(await page.locator('body').innerText()).not.toContain(privateDraft);
+  await expect(other).toHaveURL(/\/login$/);
+  await loginAfterLogout(page,'management');await page.goto('/customers');await page.getByTestId('customer-create').click();await expect(field(page,'displayName')).toHaveValue('');expect(await page.locator('body').innerText()).not.toContain(privateDraft);
   await other.close();
 });
 

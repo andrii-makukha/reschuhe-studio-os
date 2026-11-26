@@ -49,24 +49,27 @@ test('works when browser storage is denied', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
 });
 
-test('installed interface uses loopback only with all external network requests blocked', async ({ page }) => {
+test('installed interface uses loopback only with all external network requests blocked', async ({ context }) => {
+  const page = await context.newPage();
   const external: string[] = [];
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/*', route => {
-    const url = new URL(route.request().url());
-    if (url.hostname !== '127.0.0.1') { external.push(url.origin); return route.abort(); }
-    return route.continue();
+  await context.route(url => url.hostname !== '127.0.0.1', route => {
+    external.push(new URL(route.request().url()).origin);
+    return route.abort();
   });
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
-  for (const route of ['/customers', '/organizations', '/orders', '/processing', '/invoices', '/communication', '/settings']) {
-    await page.goto(route);
+  const navigation = page.getByRole('navigation', {name: russian.navigationLabel, exact: true});
+  for (const path of ['/customers', '/organizations', '/orders', '/processing', '/finance', '/invoices', '/communication', '/settings']) {
+    const link = navigation.locator(`a[href="${path}"]`);
+    await link.click();
+    await expect(page).toHaveURL(url => url.pathname === path);
+    await expect(link).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('main')).toHaveCount(1);
-    // Complete this page's client checks before replacing its document.
-    // WebKit can classify departing-document fetch cancellation as a pageerror (#43120).
+    if (path === '/finance') await expect(page.getByText('Распределение накладных расходов', {exact: true})).toBeVisible();
     await page.waitForLoadState('networkidle');
   }
   await page.reload();

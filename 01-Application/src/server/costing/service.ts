@@ -6,10 +6,11 @@ import {openAccessDatabase,openReadonlyAccessDatabase} from '../database/access-
 import {createStaffAccess} from '../staff-access/staff-access-service';
 import {eligible} from '../processing/leaves';
 import {fail,keys,uuid,type Input} from '../processing/lot-request';
+import {currentOverheadPolicy, setOverheadPolicy} from './overhead';
 import {costForOrder} from './order-cost';
 
 export function costAction(settings:DataSettings,instance:string,token:string,input:Input,clock?:number){
-  const write=input.action==='cost-rate';
+  const write=input.action==='cost-rate' || input.action==='cost-set-overhead';
   const connection=write?openAccessDatabase(settings):openReadonlyAccessDatabase(settings);
   try{
     const db=connection.sqlite;
@@ -17,6 +18,11 @@ export function costAction(settings:DataSettings,instance:string,token:string,in
       const now=clock??Date.now();
       const actor=createStaffAccess(settings,{runtimeInstanceId:instance,now:()=>now})
         .authorizeInTransaction(db,connection.environment.datasetId,token,'workspace:finance').employeeId;
+      if (input.action === 'cost-overhead') {
+        keys(input, ['action']);
+        return { policy: currentOverheadPolicy(db) };
+      }
+      if (input.action === 'cost-set-overhead') return setOverheadPolicy(db, actor, now, input);
       if(input.action==='cost-order'){
         keys(input,['action','orderId']);
         if(typeof input.orderId!=='string'||!uuid.test(input.orderId))return fail('INVALID_INPUT');

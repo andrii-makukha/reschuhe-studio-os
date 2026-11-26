@@ -1,0 +1,163 @@
+{
+  "engine": "webkit",
+  "browser": "27.2",
+  "pairs": 8,
+  "unbilledPauseMinutes": 7,
+  "before": {
+    "number": "RS-2026-B-0001",
+    "closedAt": 1795703465368,
+    "lines": [
+      {
+        "lineId": "7bfa5f0e-87e7-4052-a8c0-019650cfee05",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": false,
+        "quantity": 8,
+        "workMs": 2400000,
+        "volume": 4800,
+        "laborCents": 1600,
+        "materialCents": 120,
+        "totalCents": 1720,
+        "missingRateMs": 0,
+        "unpricedVolume": 0,
+        "missingOverheadMs": 0,
+        "overheadCents": 800,
+        "fullCents": 2520,
+        "overheadShares": [
+          {
+            "version": 1,
+            "budgetCents": 180000,
+            "capacityHundredths": 15000,
+            "workMs": 2400000,
+            "cents": 800
+          }
+        ]
+      },
+      {
+        "lineId": "7bfa5f0e-87e7-4052-a8c0-019650cfee05",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": true,
+        "quantity": 8,
+        "workMs": 600000,
+        "volume": 800,
+        "laborCents": 400,
+        "materialCents": 20,
+        "totalCents": 420,
+        "missingRateMs": 0,
+        "unpricedVolume": 0,
+        "missingOverheadMs": 0,
+        "overheadCents": 200,
+        "fullCents": 620,
+        "overheadShares": [
+          {
+            "version": 1,
+            "budgetCents": 180000,
+            "capacityHundredths": 15000,
+            "workMs": 600000,
+            "cents": 200
+          }
+        ]
+      }
+    ],
+    "unattributedVolume": 0,
+    "initialCents": 1720,
+    "reworkCents": 420,
+    "totalCents": 2140,
+    "overheadCents": 1000,
+    "fullCents": 3140,
+    "legacyDirectOnly": false
+  },
+  "afterRateAndPurchase": {
+    "number": "RS-2026-B-0001",
+    "closedAt": 1795703465368,
+    "lines": [
+      {
+        "lineId": "7bfa5f0e-87e7-4052-a8c0-019650cfee05",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": false,
+        "quantity": 8,
+        "workMs": 2400000,
+        "volume": 4800,
+        "laborCents": 1600,
+        "materialCents": 120,
+        "totalCents": 1720,
+        "missingRateMs": 0,
+        "unpricedVolume": 0,
+        "missingOverheadMs": 0,
+        "overheadCents": 800,
+        "fullCents": 2520,
+        "overheadShares": [
+          {
+            "version": 1,
+            "budgetCents": 180000,
+            "capacityHundredths": 15000,
+            "workMs": 2400000,
+            "cents": 800
+          }
+        ]
+      },
+      {
+        "lineId": "7bfa5f0e-87e7-4052-a8c0-019650cfee05",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": true,
+        "quantity": 8,
+        "workMs": 600000,
+        "volume": 800,
+        "laborCents": 400,
+        "materialCents": 20,
+        "totalCents": 420,
+        "missingRateMs": 0,
+        "unpricedVolume": 0,
+        "missingOverheadMs": 0,
+        "overheadCents": 200,
+        "fullCents": 620,
+        "overheadShares": [
+          {
+            "version": 1,
+            "budgetCents": 180000,
+            "capacityHundredths": 15000,
+            "workMs": 600000,
+            "cents": 200
+          }
+        ]
+      }
+    ],
+    "unattributedVolume": 0,
+    "initialCents": 1720,
+    "reworkCents": 420,
+    "totalCents": 2140,
+    "overheadCents": 1000,
+    "fullCents": 3140,
+    "legacyDirectOnly": false
+  },
+  "ratesCents": [
+    2400,
+    3600
+  ],
+  "bottlePricesCents": [
+    1250,
+    2500
+  ],
+  "monthlyBudgetsCents": [
+    180000,
+    270000
+  ],
+  "monthlyPlannedHours": 150,
+  "missingPolicyProbe": {
+    "workMinutes": 5,
+    "directCents": 200,
+    "fullCents": null
+  },
+  "restoreMatched": true
+}

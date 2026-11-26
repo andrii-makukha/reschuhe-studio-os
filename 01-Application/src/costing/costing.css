@@ -13,3 +13,10 @@ details.cost-panel { display: block; }
 .cost-table th, .cost-table td { padding: .6rem .45rem; text-align: start; vertical-align: top; }
 .cost-table caption { padding-block: .3rem .7rem; }
 .cost-quantity { display: block; font-weight: 400; }
+.cost-overhead-form, .cost-policy-current { display: grid; gap: .75rem; }
+.cost-policy-current { gap: .25rem; }
+.cost-policy-inputs { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 1rem; }
+.cost-overhead-form > button { justify-self: start; }
+.cost-breakdown > summary { cursor: pointer; }
+.cost-breakdown[open] > summary { margin-bottom: .75rem; }
+.cost-totals dd, .cost-policy-current { font-variant-numeric: tabular-nums; }

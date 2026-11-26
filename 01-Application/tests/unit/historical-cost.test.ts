@@ -3,7 +3,10 @@ import {randomUUID} from 'node:crypto';
 import {expect,test} from 'vitest';
 import {createAccessTestRoot} from '../support/access-test-root';
 import {upgradeProcessing} from '../../scripts/upgrade-processing';
-import {layerCents} from '../../src/server/costing/order-cost';
+import {allocateOverhead,setOverheadPolicy} from '../../src/server/costing/overhead';
+import {migrateToDirectCostVersion} from '../../src/server/database/application-migrations';
+import {seedVersionThreeStorage} from '../support/pricing-storage-fixture';
+import {costForOrder,layerCents} from '../../src/server/costing/order-cost';
 
 test('historical cost migration preserves existing movements and places later stock counts on the same FIFO axis',async()=>{
   const fixture=createAccessTestRoot({schemaVersion:29});
@@ -34,4 +37,44 @@ test('partial withdrawals conserve cents across fractional quantities and distin
   expect([layerCents(0,1,3,1,1),layerCents(1,2,3,1,1),layerCents(2,3,3,1,1)]).toEqual([0,1,0]);
   expect(layerCents(49500,50000,50000,1,1250)+layerCents(0,300,50000,1,2500)).toBe(27);
   expect(layerCents(0,50000,50000,1,0)).toBe(0);
+});
+
+test('allocating thirds of a cent conserves the order total across service phases and rule versions',()=>{
+  const hourlyRows=[0,1,2].map(()=>({overheadShares:[
+    {version:1,budgetCents:1,capacityHundredths:300,workMs:3600000,cents:0},
+    {version:2,budgetCents:2,capacityHundredths:300,workMs:3600000,cents:0}
+  ]}));
+  allocateOverhead(hourlyRows);
+  expect(hourlyRows.map(row=>row.overheadShares.map(share=>share.cents))).toEqual([[0,1],[1,0],[0,1]]);
+});
+
+test('upgrading an archived v30 direct-cost snapshot preserves its bytes and never infers historical overhead',async()=>{
+  const fixture=createAccessTestRoot({schemaVersion:3});
+  try {
+    const sample=await seedVersionThreeStorage(fixture.settings);
+    migrateToDirectCostVersion(fixture.settings);
+    const at=Date.now();
+    const snapshot=JSON.stringify({number:'RS-2026-B-0001',closedAt:at,unattributedVolume:0,
+      initialCents:1720,reworkCents:420,totalCents:2140,lines:[{lineId:randomUUID(),position:1,
+        nameDe:'Imprägnierung',nameRu:'Защита',unit:'pair',quantity:8,rework:false,workMs:2400000,volume:4800,
+        laborCents:1600,materialCents:120,totalCents:1720,missingRateMs:0,unpricedVolume:0},
+      {lineId:randomUUID(),position:1,nameDe:'Imprägnierung',nameRu:'Защита',unit:'pair',quantity:8,rework:true,
+        workMs:600000,volume:800,laborCents:400,materialCents:20,totalCents:420,missingRateMs:0,unpricedVolume:0}]});
+    const before=new Database(fixture.settings.databasePath);
+    try{before.prepare('INSERT INTO closed_order_costs VALUES(?,?,?)').run(sample.groupOrderId,at,snapshot);}
+    finally{before.close();}
+    expect(await upgradeProcessing(fixture.settings,'test',30)).toMatchObject({schemaAfter:31,restoredBackup:true,preservedTables:78,previousRowsPreserved:true});
+    const db=new Database(fixture.settings.databasePath);
+    try {
+      const receipt=setOverheadPolicy(db,sample.actorId,at+1,{action:'cost-set-overhead',commandId:randomUUID(),
+        expectedVersion:0,budgetCents:180000,capacityHundredths:15000});
+      expect(receipt.version).toBe(1);
+      expect(costForOrder(db,sample.groupOrderId)).toMatchObject({totalCents:2140,overheadCents:null,fullCents:null,
+        legacyDirectOnly:true,lines:[{totalCents:1720,fullCents:null},{totalCents:420,fullCents:null}]});
+      expect(db.prepare('SELECT snapshot FROM closed_order_costs WHERE order_id=?').pluck().get(sample.groupOrderId)).toBe(snapshot);
+      expect(()=>db.prepare('UPDATE overhead_policies SET budget_cents=1').run()).toThrow('IMMUTABLE');
+      expect(db.pragma('foreign_key_check')).toEqual([]);
+    } finally { db.close(); }
+    expect(await upgradeProcessing(fixture.settings,'test',30)).toMatchObject({result:'existing',schemaAfter:31});
+  } finally { fixture.cleanup(); }
 });

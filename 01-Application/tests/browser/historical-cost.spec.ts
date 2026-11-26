@@ -7,7 +7,7 @@ import {act,readBoard,readQueue} from '../support/pickup-browser';
 import {agree,data,price,registered,service,tax} from '../support/pricing-browser';
 import {startTestShift} from '../support/shift-browser';
 import {openRestoredAtelier,takeAtelierBackup} from '../support/restored-atelier';
-import type {OrderCost,WorkerRate} from '../../src/costing/contract';
+import type {OrderCost,OverheadPolicy,WorkerRate} from '../../src/costing/contract';
 import type {QueueLot} from '../../src/processing/queue-contract';
 
 const perform=(page:Page,input:Record<string,unknown>)=>act(page,{commandId:randomUUID(),...input}).then(r=>data(r));
@@ -39,7 +39,7 @@ async function setStudioTime(file:string,at:number,manager:Page,worker:Page,work
 test('eight pairs retain separate original and rework costs after issue, a higher hourly rate, a dearer bottle and restore',async({page:manager,browser},info)=>{
   test.setTimeout(145000);
   const worker=await browser.newPage({baseURL:accessOrigin}),workerId=accessFixture('processing').id;
-  const clockfile=path.join(process.env.RS_DATA_ROOT!,'workday-time'),base=Date.now()+120000;
+  const clockfile=path.join(process.env.RS_DATA_ROOT!,'workday-time'),base=Date.now()+7*60000;
   const advance=(minutes:number)=>setStudioTime(clockfile,base+minutes*60000,manager,worker,'processing');
   async function setRate(raw:string,cents:number){
     await manager.goto('/finance');await manager.getByText('Interne Stundensätze',{exact:true}).click();
@@ -49,9 +49,28 @@ test('eight pairs retain separate original and rework costs after issue, a highe
     await expect(manager.locator('.cost-rate-form')).toContainText(raw+' €');
     expect((await data<WorkerRate[]>(await act(manager,{action:'cost-workers'}))).find(s=>s.id===workerId)?.cents).toBe(cents);
   }
+  async function setOverhead(budget: string, expectedHourlyRate: string) {
+    await manager.goto('/finance');
+    const section=manager.locator('details').filter({has:manager.locator('summary',{hasText:'Gemeinkosten verteilen'})});
+    await section.locator('summary').click();
+    await section.getByLabel('Monatliches Gemeinkostenbudget (€ netto)').fill(budget);
+    await section.getByLabel('Geplante produktive Stunden pro Monat').fill('150');
+    await expect(section.locator('output')).toContainText(expectedHourlyRate);
+    await section.getByRole('button',{name:'Verteilung festlegen'}).click();
+    await expect(section.locator('.cost-policy-current')).toContainText(expectedHourlyRate);
+  }
   try{
-    await advance(0);await setRate('24,00',2400);
+    await advance(-5);await setRate('24,00',2400);
     const order=await protectOrder(manager,worker,8);
+    const beforePolicy=await protectOrder(manager,worker,1);
+    const otherLot={lotId:beforePolicy.lot.id,lineId:beforePolicy.lineId,assignmentVersion:1};
+    await perform(worker,{...otherLot,action:'start',expectedVersion:0});
+    await advance(0);await perform(worker,{...otherLot,action:'finish',expectedVersion:1});
+    await setOverhead('1800','12,00');
+    await manager.goto('/orders/'+beforePolicy.orderId);
+    await expect(manager.getByTestId('order-cost')).toContainText('Arbeitszeit ohne festgelegte Verteilung');
+    expect(await lookup(manager,beforePolicy.orderId)).toMatchObject({totalCents:200,overheadCents:null,fullCents:null,
+      lines:[{workMs:300000,missingOverheadMs:300000,overheadShares:[]}]});
     const materialId=randomUUID();
     await data(await act(manager,{action:'material-create',commandId:materialId,name:'TEST Schutz F28',productCode:null,bottleMl:500}));
     const receive=(expectedVersion:number,cents:number)=>perform(manager,{action:'material-receive',materialId,expectedVersion,bottles:1,cents});
@@ -72,10 +91,12 @@ test('eight pairs retain separate original and rework costs after issue, a highe
     await perform(manager,{action:'pickup-issue',orderId:order.orderId,tag:ticket.tag,expectedVersion:ticket.placementVersion,qualityVersion:ticket.qualityVersion,
       recipient:'TEST Abholung',verified:true});
     const original=await lookup(manager,order.orderId);
-    expect(original).toMatchObject({closedAt:base+57*60000,initialCents:1720,reworkCents:420,totalCents:2140,
-      lines:[{nameRu:'Защита',rework:false,quantity:8,workMs:2400000,volume:4800,laborCents:1600,materialCents:120},
-             {nameRu:'Защита',rework:true,quantity:8,workMs:600000,volume:800,laborCents:400,materialCents:20}]});
-    await advance(58);await setRate('36,00',3600);await receive(3,2500);
+    expect(original).toMatchObject({closedAt:base+57*60000,initialCents:1720,reworkCents:420,totalCents:2140,overheadCents:1000,fullCents:3140,legacyDirectOnly:false,
+      lines:[{nameRu:'Защита',rework:false,quantity:8,workMs:2400000,volume:4800,laborCents:1600,materialCents:120,totalCents:1720,overheadCents:800,fullCents:2520,
+        overheadShares:[{budgetCents:180000,capacityHundredths:15000,workMs:2400000,cents:800}]},
+             {nameRu:'Защита',rework:true,quantity:8,workMs:600000,volume:800,laborCents:400,materialCents:20,totalCents:420,overheadCents:200,fullCents:620,
+        overheadShares:[{budgetCents:180000,capacityHundredths:15000,workMs:600000,cents:200}]}]});
+    await advance(58);await setRate('36,00',3600);await receive(3,2500);await setOverhead('2700','18,00');
     const purchases=await data<{cents:number|null}[]>(await act(manager,{action:'stock-history',materialId}));
     expect(purchases.filter(p=>p.cents!==null).map(p=>p.cents)).toEqual([2500,1250]);
     await manager.reload();await manager.getByLabel('Auftragsnummer suchen').fill(order.number);
@@ -83,18 +104,28 @@ test('eight pairs retain separate original and rework costs after issue, a highe
     const panel=manager.getByTestId('order-cost');
     await expect(panel).toContainText('Nach vollständiger Ausgabe');await expect(panel).toContainText('21,40');
     await expect(panel.getByRole('row').nth(1)).toContainText('17,20');await expect(panel.getByRole('row').nth(2)).toContainText('4,20');
+    await expect(panel.getByRole('row').nth(1).getByRole('cell').last()).toHaveText(/25,20/);
+    await expect(panel.getByRole('row').nth(2).getByRole('cell').last()).toHaveText(/6,20/);
+    await expect(panel.locator('.cost-totals')).toContainText('31,40');
     await manager.getByRole('button',{name:'Русский',exact:true}).click();
     await expect(panel).toContainText('Защита');await expect(panel).toContainText('8 пар');await expect(panel).toContainText('Доработка');
+    await expect(panel.getByRole('columnheader',{name:'Полная себестоимость'})).toBeVisible();
+    await expect(panel.getByRole('row').nth(1)).toContainText('8,00');
+    await expect(panel.getByRole('row').nth(2)).toContainText('2,00');
+    await panel.getByText('Труд, материалы и основание распределения',{exact:true}).click();
+    await expect(panel.getByRole('row').last()).toContainText('10 мин × 12 €/ч');
+    await expect(panel.getByRole('row').last()).toContainText('8 мл');
     await panel.screenshot({path:info.outputPath('order-cost.png')});
     await manager.getByRole('button',{name:'Deutsch',exact:true}).click();
-    await manager.getByRole('link',{name:'Auftragskarte öffnen'}).click();await expect(panel).toContainText('21,40');
+    await manager.getByRole('link',{name:'Auftragskarte öffnen'}).click();await expect(panel).toContainText('21,40');await expect(panel).toContainText('31,40');
     expect(await lookup(manager,order.orderId)).toEqual(original);
     for(const role of ['processing','reception','admin']){
       const viewer=role==='processing'?worker:await browser.newPage({baseURL:accessOrigin});
       try{
         if(viewer!==worker)await signIn(viewer,role,{navigate:false});
         for(const input of [{action:'cost-order',orderId:order.orderId},{action:'cost-workers'},
-          {action:'cost-rate',commandId:randomUUID(),workerId,cents:9999,expectedVersion:2}]){
+          {action:'cost-rate',commandId:randomUUID(),workerId,cents:9999,expectedVersion:2},
+          {action:'cost-overhead'},{action:'cost-set-overhead',commandId:randomUUID(),budgetCents:1,capacityHundredths:100,expectedVersion:2}]){
           expect((await act(viewer,input)).status()).toBe(403);
         }
       }finally{if(viewer!==worker)await viewer.close();}
@@ -105,7 +136,7 @@ test('eight pairs retain separate original and rework costs after issue, a highe
       expect(await restored.read<OrderCost>(p,'processing','actions',{action:'cost-order',orderId:order.orderId})).toEqual(original);
     }finally{await restored.close();}
     await writeFile(info.outputPath('cost-proof.json'),JSON.stringify({engine:info.project.name,browser:browser.version(),pairs:8,unbilledPauseMinutes:7,
-      before:original,afterRateAndPurchase:await lookup(manager,order.orderId),ratesCents:[2400,3600],bottlePricesCents:[1250,2500],restoreMatched:true},null,2)+'\n');
+      before:original,afterRateAndPurchase:await lookup(manager,order.orderId),ratesCents:[2400,3600],bottlePricesCents:[1250,2500],monthlyBudgetsCents:[180000,270000],monthlyPlannedHours:150,missingPolicyProbe:{workMinutes:5,directCents:200,fullCents:null},restoreMatched:true},null,2)+'\n');
   }finally{await worker.close();}
 });
 test('unknown historical inputs stay visible and FIFO consumes the actual price layers across two deliveries',async({page:manager,browser})=>{
@@ -114,6 +145,8 @@ test('unknown historical inputs stay visible and FIFO consumes the actual price 
   const time=(minutes:number)=>setStudioTime(file,base+minutes*60000,manager,worker,'processing2');
   try{
     await time(0);
+    const initialPolicy=await data<{policy:OverheadPolicy|null}>(await act(manager,{action:'cost-overhead'}));
+    const established=await perform(manager,{action:'cost-set-overhead',budgetCents:270000,capacityHundredths:15000,expectedVersion:initialPolicy.policy?.version??0}) as {version:number};
     const order=await protectOrder(manager,worker,8);
     const materialId=randomUUID();
     await data(await act(manager,{action:'material-create',commandId:materialId,name:'TEST FIFO F28',productCode:null,bottleMl:5}));
@@ -123,6 +156,13 @@ test('unknown historical inputs stay visible and FIFO consumes the actual price 
     await perform(worker,{action:'material-use',...lot,materialId,expectedVersion:2,qualityVersion:0,amount:800});
     expect((await lookup(manager,order.orderId)).lines[0]).toMatchObject({materialCents:110,volume:800});
     await time(5);
+    const zeroPolicy={action:'cost-set-overhead',commandId:randomUUID(),budgetCents:0,capacityHundredths:15000,expectedVersion:established.version};
+    for (const changes of [{capacityHundredths:0},{budgetCents:-1},{budgetCents:1.5}]) {
+      expect((await act(manager,{...zeroPolicy,...changes})).status()).toBe(400);
+    }
+    const zeroReceipt=await data(await act(manager,zeroPolicy));
+    expect(await data(await act(manager,zeroPolicy))).toEqual(zeroReceipt);
+    expect((await act(manager,{...zeroPolicy,commandId:randomUUID()})).status()).toBe(409);
     const newRate={action:'cost-rate',workerId:accessFixture('processing2').id,expectedVersion:0,cents:3600,commandId:randomUUID()};
     const receipt=await data(await act(manager,newRate));
     expect(await data(await act(manager,newRate))).toEqual(receipt);
@@ -133,7 +173,7 @@ test('unknown historical inputs stay visible and FIFO consumes the actual price 
     await perform(manager,{action:'material-count',materialId,expectedVersion:3,counted:300,reason:'surplus',note:'TEST Ohne Einkaufsbeleg'});
     await perform(worker,{action:'material-use',...lot,materialId,expectedVersion:4,qualityVersion:0,amount:300});
     const report=await lookup(manager,order.orderId);
-    expect(report).toMatchObject({initialCents:null,totalCents:null,lines:[{quantity:8,volume:1100,workMs:900000,missingRateMs:600000,
+    expect(report).toMatchObject({initialCents:null,totalCents:null,overheadCents:300,fullCents:null,lines:[{overheadShares:[{workMs:600000,cents:300},{workMs:300000,cents:0}],quantity:8,volume:1100,workMs:900000,missingRateMs:600000,
       laborCents:null,unpricedVolume:100,materialCents:null,totalCents:null}]});
     await quality(worker,order,'qc-submit');await quality(manager,order,'qc-pass');
     const ticket=(await readBoard(manager,order.orderId)).lots[0]!;
@@ -146,7 +186,7 @@ test('unknown historical inputs stay visible and FIFO consumes the actual price 
     const next=await protectOrder(manager,worker,8);
     await perform(worker,{action:'start',lotId:next.lot.id,lineId:next.lineId,assignmentVersion:1,expectedVersion:0});
     await time(27);await perform(worker,{action:'finish',lotId:next.lot.id,lineId:next.lineId,assignmentVersion:1,expectedVersion:1});
-    expect((await lookup(manager,next.orderId)).lines[0]).toMatchObject({workMs:600000,laborCents:600,missingRateMs:0});
+    expect((await lookup(manager,next.orderId)).lines[0]).toMatchObject({workMs:600000,laborCents:600,missingRateMs:0,overheadCents:0,fullCents:600});
     expect((await lookup(manager,order.orderId)).totalCents).toBeNull();
   }finally{await worker.close();}
 });

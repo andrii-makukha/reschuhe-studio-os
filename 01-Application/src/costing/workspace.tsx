@@ -9,17 +9,22 @@ import {usePickupRead} from '@/pickup/use-pickup-read';
 import {useResponsibility} from '@/processing/responsibility-provider';
 import {parseMoneyInput} from '@/service-pricing/money-calculation';
 import type {CostOrderOption,OrderCost,WorkerRate} from './contract';
+import { OverheadSettings } from './overhead-settings';
 import './costing.css';
 
 const copy={
-  de:{title:'Auftragskosten',orders:'Kalkulation nach Auftrag',search:'Auftragsnummer suchen',empty:'Keine passenden Aufträge',
+  de:{overhead:'Gemeinkosten',full:'Vollkosten',details:'Arbeitskosten, Material und Verteilungsgrundlage',perHour:'€/Std.',
+    noOverhead:'Arbeitszeit ohne festgelegte Verteilung',legacy:'Bei Ausgabe wurden nur die direkten Kosten festgeschrieben.',
+    allocation:'Verteilung nach produktiver Zeit',title:'Auftragskosten',orders:'Kalkulation nach Auftrag',search:'Auftragsnummer suchen',empty:'Keine passenden Aufträge',
     rates:'Interne Stundensätze',worker:'Mitarbeitende',pick:'Person auswählen',hour:'Neuer Satz (€/Stunde)',apply:'Satz speichern',
     current:'Aktueller Satz',noRate:'Noch kein Satz hinterlegt',from:'Gültig ab',rateHelp:'Der Satz gilt ab dem nächsten Start oder Fortsetzen einer Leistung.',
     initial:'Erstbearbeitung',redo:'Nacharbeit',total:'Direkte Kosten',service:'Leistung',time:'Arbeitszeit',used:'Verbrauch',labor:'Arbeitskosten',
     material:'Materialkosten',sum:'Summe',min:'Min.',phase:'Arbeitsgang',working:'Laufender Auftrag',closed:'Nach vollständiger Ausgabe festgeschrieben',
     partial:'Kalkulation unvollständig',noLabor:'Arbeitszeit ohne hinterlegten Satz',noPrice:'Verbrauch ohne Einkaufspreis',unassigned:'Verbrauch ohne zugeordnete Leistung',
     direct:'Erfasst werden abgeschlossene Arbeitsintervalle und gebuchte Materialentnahmen.',detail:'Auftragskarte öffnen',invalid:'Einen Betrag von 0,01 bis 10.000,00 € eingeben.'},
-  ru:{title:'Себестоимость заказа',orders:'Расчёты по заказам',search:'Найти по номеру заказа',empty:'Подходящих заказов нет',
+  ru:{overhead:'Накладные расходы',full:'Полная себестоимость',details:'Труд, материалы и основание распределения',perHour:'€/ч',
+    noOverhead:'Рабочее время без правила распределения',legacy:'При выдаче этого заказа зафиксировали только прямую себестоимость.',
+    allocation:'Распределение по продуктивному времени',title:'Себестоимость заказа',orders:'Расчёты по заказам',search:'Найти по номеру заказа',empty:'Подходящих заказов нет',
     rates:'Внутренние ставки труда',worker:'Сотрудник',pick:'Выбрать сотрудника',hour:'Новая ставка (€/час)',apply:'Сохранить ставку',
     current:'Текущая ставка',noRate:'Ставка ещё не задана',from:'Действует с',rateHelp:'Ставка применяется со следующего старта или возобновления услуги.',
     initial:'Основная работа',redo:'Доработка',total:'Прямая себестоимость',service:'Услуга',time:'Рабочее время',used:'Расход',labor:'Труд',
@@ -40,14 +45,26 @@ export function OrderCostPanel({orderId}:{orderId:string}){
   return <section className="panel cost-panel" data-testid="order-cost" aria-label={m.title}>
     <div className="section-heading"><div><h2>{m.title} · {value.number}</h2>
       <p className="field-help">{value.closedAt===null?m.working:m.closed+' · '+formatDate(value.closedAt,locale,{dateStyle:'medium',timeStyle:'short'})}</p></div></div>
-    <dl className="cost-totals">{([[m.initial,value.initialCents],[m.redo,value.reworkCents],[m.total,value.totalCents]] as const).map(([label,cents])=>
+    <dl className="cost-totals">{([[m.total,value.totalCents],[m.overhead,value.overheadCents],[m.full,value.fullCents]] as const).map(([label,cents])=>
       <div key={label}><dt>{label}</dt><dd>{money(cents)}</dd></div>)}</dl>
-    <div className="cost-table"><table><caption className="field-help">{m.direct}</caption><thead><tr>{[m.service,m.phase,m.time,m.labor,m.used,m.material,m.sum].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
+    <div className="cost-table"><table><caption className="field-help">{m.direct}</caption><thead><tr>{[m.service,m.phase,m.time,m.total,m.overhead,m.full].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{value.lines.map(row=><tr key={row.lineId+row.rework}><th scope="row">{row.position} · {locale==='de'?row.nameDe:row.nameRu}<small className="field-help cost-quantity">{row.unit==='pair'?formatPairQuantity(row.quantity,locale):formatPieceQuantity(row.quantity,locale)}</small></th>
-        <td>{row.rework?m.redo:m.initial}</td><td>{minutes(row.workMs)}</td><td>{money(row.laborCents)}</td><td>{volume(row.volume)}</td><td>{money(row.materialCents)}</td><td>{money(row.totalCents)}</td></tr>)}</tbody></table></div>
-    {value.totalCents===null&&<div className="inline-notice"><strong>{m.partial}</strong><ul>
-      {value.lines.filter(r=>r.missingRateMs||r.unpricedVolume).map(row=><li key={row.lineId+row.rework}>{locale==='de'?row.nameDe:row.nameRu} · {row.rework?m.redo:m.initial}
-        {row.missingRateMs>0&&' · '+m.noLabor+' '+minutes(row.missingRateMs)}{row.unpricedVolume>0&&' · '+m.noPrice+' '+volume(row.unpricedVolume)}</li>)}
+        <td>{row.rework?m.redo:m.initial}</td><td>{minutes(row.workMs)}</td><td>{money(row.totalCents)}</td><td>{money(row.overheadCents)}</td><td><strong>{money(row.fullCents)}</strong></td></tr>)}</tbody></table></div>
+    <details className="cost-breakdown"><summary>{m.details}</summary>
+      <div className="cost-table"><table><thead><tr>{[m.service,m.phase,m.labor,m.used,m.material,m.allocation].map(h =>
+        <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{value.lines.map(row => <tr key={row.lineId+row.rework}>
+          <th scope="row">{row.position} · {locale==='de'?row.nameDe:row.nameRu}</th><td>{row.rework?m.redo:m.initial}</td>
+          <td>{money(row.laborCents)}</td><td>{volume(row.volume)}</td><td>{money(row.materialCents)}</td>
+          <td>{row.overheadShares.length ? row.overheadShares.map(share => <div key={share.version}>
+            {minutes(share.workMs)} × {formatNumber(share.budgetCents/share.capacityHundredths,locale)} {m.perHour} · {money(share.cents)}
+          </div>) : '—'}</td>
+        </tr>)}</tbody></table></div>
+    </details>
+    {value.fullCents===null&&<div className="inline-notice"><strong>{m.partial}</strong>{value.legacyDirectOnly&&<p>{m.legacy}</p>}<ul>
+      {value.lines.filter(r=>r.missingRateMs||r.unpricedVolume||r.missingOverheadMs).map(row=><li key={row.lineId+row.rework}>{locale==='de'?row.nameDe:row.nameRu} · {row.rework?m.redo:m.initial}
+        {row.missingRateMs>0&&' · '+m.noLabor+' '+minutes(row.missingRateMs)}{row.unpricedVolume>0&&' · '+m.noPrice+' '+volume(row.unpricedVolume)}
+        {row.missingOverheadMs>0&&' · '+m.noOverhead+' '+minutes(row.missingOverheadMs)}</li>)}
       {value.unattributedVolume>0&&<li>{m.unassigned} · {volume(value.unattributedVolume)}</li>}</ul></div>}
   </section>;
 }
@@ -91,5 +108,7 @@ function FinanceContents({title,words:m}:{title:string;words:(typeof copy)[keyof
       {workers.error?<Button onClick={()=>refresh(n=>n+1)}>{messages.retry}</Button>:<FormField label={m.worker}>{id=><Select id={id} value={person} onChange={e=>setPerson(e.target.value)}>
         <option value="">{m.pick}</option>{workers.value?.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</Select>}</FormField>}
       {worker&&<RateEditor key={worker.id+':'+worker.version} worker={worker}/>}
-    </details></>;
+    </details>
+    <OverheadSettings/>
+  </>;
 }
