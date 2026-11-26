@@ -1,0 +1,93 @@
+{
+  "asOf": "2026-11-26",
+  "registry": "https://registry.npmjs.org",
+  "node": "v24.22.3",
+  "npm": "11.19.1",
+  "node24OfficialSchedule": {
+    "url": "https://raw.githubusercontent.com/nodejs/Release/main/schedule.json",
+    "data": {
+      "start": "2025-05-06",
+      "lts": "2025-10-28",
+      "maintenance": "2026-10-20",
+      "end": "2028-04-30",
+      "codename": "Krypton"
+    }
+  },
+  "latestNode24Release": "https://nodejs.org/download/release/latest-v24.x/",
+  "updatedDevTools": {
+    "@axe-core/playwright": {
+      "before": "4.14.0",
+      "after": "4.14.1"
+    },
+    "@types/node": {
+      "before": "24.19.2",
+      "after": "24.19.4"
+    },
+    "@types/react": {
+      "before": "19.3.0",
+      "after": "19.3.3"
+    },
+    "typescript-eslint": {
+      "before": "8.73.0",
+      "after": "8.74.0"
+    },
+    "vitest": {
+      "before": "5.1.1",
+      "after": "5.1.2"
+    }
+  },
+  "remaining": {
+    "@types/node": {
+      "installed": "24.19.4",
+      "latestAcrossMajors": "26.6.11"
+    },
+    "typescript": {
+      "installed": "6.0.3",
+      "latestAcrossMajors": "7.0.2"
+    }
+  },
+  "latestCompatibleTypeScript": "6.0.3",
+  "typescriptEslintPeers": {
+    "url": "https://registry.npmjs.org/typescript-eslint/latest",
+    "data": {
+      "version": "8.74.0",
+      "peerDependencies": {
+        "eslint": "^8.57.0 || ^9.0.0 || ^10.0.0",
+        "typescript": ">=4.8.4 <6.1.0"
+      },
+      "engines": {
+        "node": "^18.18.0 || ^20.9.0 || >=21.1.0"
+      }
+    }
+  },
+  "registryAdvisories": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "cleanInstall": [
+    "npm ci",
+    "SQLite",
+    "Argon2",
+    "Sharp"
+  ],
+  "workingMac": {
+    "lockfileSha256": "d4c01cfbc298656477c81e10ab6c2a75e05381c706c732fdefd2991451694e20",
+    "verifiedDependencyGraph": true,
+    "runtimeFilesCompared": 52,
+    "runtimeMatchesCleanMacInstall": true,
+    "nativeChecks": [
+      "SQLite in memory",
+      "Argon2 verification",
+      "Sharp PNG decode"
+    ],
+    "optionalWasmPackagesPruned": 5,
+    "npmKnownVulnerabilities": 0,
+    "appRestarted": false,
+    "sameListeningProcess": true,
+    "loginAndInventoryReachable": true
+  }
+}

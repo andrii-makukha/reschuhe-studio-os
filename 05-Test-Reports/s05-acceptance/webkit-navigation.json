@@ -1,0 +1,88 @@
+{
+  "mainRun": {
+    "serverLoggedAbortedConnections": 3
+  },
+  "repeat": {
+    "suites": [
+      {
+        "scope": "foundation",
+        "statistics": {
+          "startTime": "2026-11-26T10:46:05.669Z",
+          "duration": 8735.222000000002,
+          "expected": 2,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "scope": "workday-acceptance",
+        "statistics": {
+          "startTime": "2026-11-26T10:46:18.257Z",
+          "duration": 36079.073,
+          "expected": 1,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "scope": "aftercare",
+        "statistics": {
+          "startTime": "2026-11-26T10:46:57.619Z",
+          "duration": 15036.198999999999,
+          "expected": 1,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      }
+    ],
+    "serverLoggedAbortedConnections": 0,
+    "observedServerCloses": [],
+    "browserAbortedApiRequests": [
+      {
+        "method": "GET",
+        "path": "/api/staff-access/watch",
+        "action": "",
+        "status": "cancelled",
+        "occurrences": 41
+      },
+      {
+        "method": "POST",
+        "path": "/api/processing/actions",
+        "action": "pickup-order",
+        "status": "cancelled",
+        "occurrences": 1
+      },
+      {
+        "method": "POST",
+        "path": "/api/processing/queue",
+        "action": "",
+        "status": "cancelled",
+        "occurrences": 3
+      },
+      {
+        "method": "POST",
+        "path": "/api/shifts/clock",
+        "action": "view",
+        "status": "cancelled",
+        "occurrences": 1
+      },
+      {
+        "method": "POST",
+        "path": "/api/shifts/corrections",
+        "action": "list",
+        "status": "cancelled",
+        "occurrences": 1
+      },
+      {
+        "method": "POST",
+        "path": "/api/shifts/timesheets",
+        "action": "view",
+        "status": "cancelled",
+        "occurrences": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "command": "npm run verify",
+  "testData": "isolated synthetic studio",
+  "unitFiles": 30,
+  "unitTests": 365,
+  "browsers": {
+    "chromium": {
+      "suites": 35,
+      "expected": 175,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "webkit": {
+      "suites": 35,
+      "expected": 175,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    }
+  },
+  "checks": [
+    "types",
+    "lint",
+    "unit",
+    "workspace",
+    "build",
+    "browsers",
+    "server lifecycle",
+    "loopback cookies",
+    "staff access lifecycle"
+  ],
+  "result": "PASS"
+}
