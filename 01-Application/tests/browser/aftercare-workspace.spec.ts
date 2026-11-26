@@ -42,9 +42,9 @@ async function issuedPair(manager:Page,browser:Browser) {
     await manager.goto('/orders/'+draft.orderId);
     await manager.getByTestId('order-item-add').click();
     const editor=manager.getByTestId('order-editor');
-    await editor.getByTestId('order-field-category').fill('Sneaker');
+    await editor.getByTestId('shoe-manual').locator('summary').click();await editor.getByTestId('order-field-category').fill('Sneaker');
     await editor.getByTestId('order-field-description').fill('Glattleder-Sneaker');
-    await editor.getByTestId('order-field-conditionNote').fill('Царапина на носке правой полупары');
+    await editor.getByTestId('visit-note').locator('summary').click();await editor.getByTestId('order-field-conditionNote').fill('Царапина на носке правой полупары');
     for (const defect of firstDefects) await addDefect(editor,defect);
     await editor.getByTestId('order-item-save').click();
     await manager.getByTestId('order-review').click();
@@ -98,8 +98,11 @@ test('09 an old printed label finds its handover; a complaint, new intake and de
     await open.getByRole('button',{name:ru.acForClaim,exact:true}).click();
     await expect(dlg).toContainText(intake.items[0]!.assetNumber!);
     await expect(dlg.getByRole('button',{name:ru.acReceive})).toBeDisabled();
-    const condition='Левая пятка, шов открыт на 8 мм.';
-    await dlg.getByLabel(ru.acCondition).fill(condition);await dlg.getByLabel(ru.acIdentity).check();
+    const condition='Левая пятка, шов открыт на 8 мм. / Влажная при приёмке';
+    await dlg.getByTestId('visit-note').locator('summary').click();await dlg.getByLabel(ru.acCondition).fill('Левая пятка, шов открыт на 8 мм.');
+    await dlg.getByLabel('Влажная при приёмке').check();
+    await expect(dlg.getByLabel(ru.acCondition)).toHaveValue(condition);
+    await dlg.getByLabel(ru.acIdentity).check();
     for (const defect of secondDefects) await addDefect(dlg,defect);
     await dlg.getByTestId('defect-add').click();
     await dlg.getByRole('button',{name:ru.damageRemove+' 3',exact:true}).click();
@@ -186,7 +189,7 @@ test('09 a normal return after a lost reply recovers the same visit, with no cla
   await page.goto('/orders');await scan(page,oldTag);
   await after(page).getByRole('button',{name:de.acVisit,exact:true}).click();
   const dialog=page.getByRole('dialog');
-  await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
+  await dialog.getByTestId('visit-note').locator('summary').click();await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
   await dialog.getByTestId('return-shelf').fill('P-0001');
   await dialog.getByLabel(de.acIdentity).check();
   const attempts:Record<string,unknown>[]=[],saved:PickupReceipt[]=[];
@@ -220,7 +223,7 @@ test('09 an old label can open a third visit only after reception sees the inter
     await reception.goto('/orders');await scan(reception,oldTag);
     await after(reception).getByRole('button',{name:de.acVisit,exact:true}).click();
     const dialog=reception.getByRole('dialog'),confirm=dialog.getByRole('button',{name:de.acReceive});
-    await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
+    await dialog.getByTestId('visit-note').locator('summary').click();await dialog.getByLabel(de.acCondition).fill('TEST Zustand geprüft');
   await dialog.getByTestId('return-shelf').fill('P-0001');
   await dialog.getByLabel(de.acIdentity).check();
     const second=(await data<PickupReceipt>(await act(page,{action:'aftercare-visit',orderId:intake.id,tag:oldTag,

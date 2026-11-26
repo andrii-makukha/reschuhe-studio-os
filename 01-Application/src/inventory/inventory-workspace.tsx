@@ -7,13 +7,14 @@ import {useResponsibility} from '@/processing/responsibility-provider';
 import {DryingPlaces} from '@/processing/drying-card';
 import {countCopy,ml} from './count-form';
 import {PackageForm,StockDetail} from './stock-panel';
+import { PreparationGuide } from './preparation-guide';
 import {illustrations,type InventoryView,type MaterialProfile} from './profile';
 import {EquipmentPanel} from './equipment-panel';
 import './inventory.css';
 
 const text={
- de:{materials:'Pflegemittel',equipment:'Trocknung',assets:'Inventar',grid:'Raster',list:'Liste',custom:'Eigenes Material',empty:'Noch kein Wareneingang',edit:'Beschreibung bearbeiten',save:'Texte speichern',size:'Gebinde',body:'Beschreibung',title:'Bezeichnung',source:'Originalkarte (Russisch)',close:'Schließen'},
- ru:{materials:'Средства ухода',equipment:'Сушка',assets:'Инвентарь',grid:'Сетка',list:'Список',custom:'Свой материал',empty:'Без поступлений',edit:'Редактировать описание',save:'Сохранить тексты',size:'Упаковка',body:'Описание',title:'Название',source:'Исходная карточка (рус.)',close:'Закрыть'}
+ de:{materials:'Pflegemittel',equipment:'Trocknung',assets:'Inventar',grid:'Raster',list:'Liste',custom:'Eigenes Material',empty:'Noch kein Wareneingang',edit:'Beschreibung bearbeiten',save:'Texte speichern',size:'Gebinde',body:'Beschreibung',title:'Bezeichnung',close:'Schließen'},
+ ru:{materials:'Средства ухода',equipment:'Сушка',assets:'Инвентарь',grid:'Сетка',list:'Список',custom:'Свой материал',empty:'Без поступлений',edit:'Редактировать описание',save:'Сохранить тексты',size:'Упаковка',body:'Описание',title:'Название',close:'Закрыть'}
 };
 function ProfileEditor({profile}:{profile:MaterialProfile}){
   const {locale}=useLocalization(),m=text[locale],{send,feedback}=useResponsibility();
@@ -64,7 +65,7 @@ export function InventoryWorkspace(){
   const options=view?[...view.profiles.map(profile=>({key:profile.code,profile,card:view.cards.find(c=>c.productCode===profile.code)})),
     ...view.cards.filter(card=>!card.productCode).map(card=>({key:card.id,card,profile:undefined}))]:[];
   const current=options.find(row=>row.key===selected),profile=current?.profile,card=current?.card;
-  const title=(p:MaterialProfile)=>locale==='ru'?p.titleRu:p.titleDe;
+  const title=(p:MaterialProfile, inLanguage=locale)=>inLanguage==='ru'?p.titleRu:p.titleDe;
   const feedbackMessage=feedback==='unknown'?messages.qUnknown:feedback==='conflict'?messages.qConflict:feedback==='invalid'?messages.qInvalid:feedback==='target'?messages.qTargetInvalid:feedback==='clockConflict'?messages.workClockConflict:
     feedback==='done'?messages.qSaved:feedback==='pending'?messages.qSaving:null;
   const notice=feedbackMessage&&<p role="status">{feedbackMessage} {feedback==='unknown'&&<Button onClick={()=>void retry()}>{messages.retry}</Button>}</p>;
@@ -82,12 +83,13 @@ export function InventoryWorkspace(){
           <span>{c?ml(c.balance,locale):m.empty}</span>{manage&&c&&c.latestCountDelta!==null&&c.latestCountDelta<0&&<small>{countCopy[locale].last} · {ml(c.latestCountDelta,locale)}</small>}</span>
       </button></li>)}</ul>
       {manage&&<details className="inventory-custom"><summary>{m.custom}</summary><PackageForm key={view.cards.length}/></details>}</>}
-    <Dialog open={!!current} onClose={()=>select(null)} title={profile?'ScarpaVapor '+profile.code+' · '+title(profile):card?.name??''} closeLabel={m.close}>
+    <Dialog open={!!current} onClose={()=>select(null)} title={profile?'ScarpaVapor '+profile.code+' · '+title(profile,reading):card?.name??''} closeLabel={m.close}>
       {current&&<div className="inventory-sheet">{profile&&<>
         <div className="inventory-switch">{(['de','ru'] as const).map(lang=><button key={lang} aria-pressed={reading===lang} onClick={()=>language(lang)}>{lang==='de'?'Deutsch':'Русский'}</button>)}</div>
+        <PreparationGuide code={profile.code} locale={reading}/>
         <p lang={reading}>{reading==='ru'?profile.bodyRu:profile.bodyDe}</p>
-        <a href={'/inventory/images/'+profile.code} target="_blank" rel="noreferrer">{m.source} ↗</a>
         {manage&&<ProfileEditor key={profile.code} profile={profile}/>}</>}
+        {!profile&&card&&<PreparationGuide code={null} locale={locale}/>}
         {card?<><strong>{m.size} · {ml(card.bottleMl*100,locale)}</strong><StockDetail card={card}/></>:manage&&profile?<PackageForm profile={profile}/>:<p>{m.empty}</p>}
         {notice}</div>}
     </Dialog></div>;

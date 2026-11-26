@@ -1,0 +1,53 @@
+{
+  "intake": {
+    "browser": "chromium",
+    "individualItems": 2,
+    "distinctAssets": true,
+    "separateConditions": true,
+    "clubPairs": 30,
+    "shelves": [
+      "A-01",
+      "B-02",
+      "B-16"
+    ],
+    "manualTextEntries": 0,
+    "saves": [
+      "add-item",
+      "add-item",
+      "register-order",
+      "add-item",
+      "register-order"
+    ]
+  },
+  "care": {
+    "browser": "chromium",
+    "statuses": {
+      "A": "ready",
+      "B": "unspecified",
+      "C": "unspecified",
+      "D": "aerosol",
+      "H": "aerosol",
+      "I": "ready",
+      "J": "unspecified",
+      "K": "unspecified"
+    },
+    "languages": [
+      "de",
+      "ru"
+    ],
+    "originals": 8
+  },
+  "snapshotPreservedAcrossVisits": true,
+  "roleAtStockUse": "processing",
+  "stockReceiptMl": 500,
+  "postedMl": 48,
+  "balanceMl": 452,
+  "restoredStock": true,
+  "closedEightPairOrder": {
+    "directCents": 2140,
+    "fullCents": 3140,
+    "repriced": false,
+    "restoreMatched": true
+  },
+  "browserVersion": "159.0.8154.6"
+}

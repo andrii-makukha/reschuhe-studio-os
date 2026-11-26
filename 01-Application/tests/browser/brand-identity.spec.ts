@@ -255,7 +255,7 @@ for (const locale of ['de', 'ru'] as const) {
     await page.getByTestId('order-item-add').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('order-editor')).toBeVisible();
-    await page.getByTestId('order-field-category').fill('TEST keyboard');
+    await page.getByTestId('shoe-manual').locator('summary').click();await page.getByTestId('order-field-category').fill('TEST keyboard');
     await page.getByTestId('order-field-description').fill('TEST accessible');
     await setTextScale(page, 200);
     await page.getByTestId('order-item-save').click();

@@ -27,9 +27,9 @@ test('reception registers two pairs with an empty catalog and photographs each f
   const pairs=['TEST Sneakers','TEST Boots'];
   for(const pair of pairs){
     await page.getByTestId('order-item-add').click();
-    await page.getByTestId('order-field-category').fill('TEST');
+    await page.getByTestId('shoe-manual').locator('summary').click();await page.getByTestId('order-field-category').fill('TEST');
     await page.getByTestId('order-field-description').fill(pair);
-    await page.getByTestId('order-field-conditionNote').fill('TEST inspection');
+    await page.getByTestId('visit-note').locator('summary').click();await page.getByTestId('order-field-conditionNote').fill('TEST inspection');
     await page.getByTestId('order-item-save').click();
     await expect(page.getByTestId('order-composition')).toContainText(pair);
   }

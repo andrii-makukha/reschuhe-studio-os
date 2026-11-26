@@ -26,10 +26,10 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
     await page.getByTestId('order-item-mode').selectOption('group');
     await page.getByTestId('order-item-quantity').fill('30');
   }
-  await page.getByTestId('order-field-category').fill('Кроссовки');
+  await page.getByTestId('shoe-manual').locator('summary').click();await page.getByTestId('order-field-category').fill('Кроссовки');
   await page.getByTestId('order-field-description').fill(kind==='B2C'?'Беговая пара':'Партия клуба');
   if (kind==='B2C') {
-    await page.getByTestId('order-field-conditionNote').fill(condition);
+    await page.getByTestId('visit-note').locator('summary').click();await page.getByTestId('order-field-conditionNote').fill(condition);
     await page.getByTestId('defect-add').click();
     await page.getByTestId('defect-kind').selectOption('scratch');
     await page.getByTestId('defect-zone').selectOption('toe');
@@ -62,7 +62,7 @@ async function intake(page: Page, kind: 'B2C'|'B2B', condition: string, shelf: s
     expect(noCondition.status()).toBe(400);
     await page.getByRole('button',{name:de.orderReviewBack,exact:true}).click();
     await page.getByTestId('order-item-edit').click();
-    await page.getByTestId('order-field-conditionNote').fill(condition);
+    await page.getByTestId('visit-note').locator('summary').click();await page.getByTestId('order-field-conditionNote').fill(condition);
     await page.getByTestId('order-item-save').click();
     await page.getByTestId('order-review').click();
   }

@@ -1,6 +1,7 @@
 "use client";
 import Link from 'next/link';
 import {completedDefects,type DraftDefect} from '@/order-workspace/defect-location';
+import {shoeCopy, VisitConditionChoices} from '@/order-workspace/shoe-selection';
 import {DefectFields} from '@/order-workspace/defect-location-fields';
 import { ShelfSelector } from './shelf-selector';
 import { validShelfChoice } from './reception-shelves';
@@ -68,8 +69,11 @@ function AftercareDialog({order,lot,view,form,close}:Scope & {view:AftercareView
     <form className="pu-dialog-form" onSubmit={e=>{e.preventDefault();void confirm();}}>
       {isVisit&&view.asset&&<><p>{view.asset.description}</p><p className="field-help">{view.asset.features.join(' · ')}</p>
         <ShelfSelector label={m.intakeShelf} testId="return-shelf" shelves={directory.value} disabled={waiting} value={shelf} onChange={setShelf}/>
+        <VisitConditionChoices value={text} onChange={setText} disabled={waiting}/>
         <DefectFields rows={rows} onChange={setRows} disabled={waiting}/>
-        <FormField label={m.acCondition}>{id=><TextInput id={id} required disabled={waiting} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
+        <details className="customer-form-details" data-testid="visit-note"><summary>{shoeCopy[locale].notes}</summary>
+          <FormField label={m.acCondition}>{id=><TextInput id={id} disabled={waiting} maxLength={1000} value={text} onChange={e=>setText(e.target.value)}/>}</FormField>
+        </details>
         <Checkbox label={m.acIdentity} checked={verified} required onChange={e=>setVerified(e.target.checked)}/>
         <p className="field-help">{m.acVisitInfo}</p></>}
       {isClaim&&lot.quantity>1&&<FormField label={m.acQuantity} help={qty}>{(id,hint)=><TextInput id={id} type="number" min={1} max={lot.quantity}

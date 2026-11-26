@@ -1,0 +1,12 @@
+{
+  "schema": 31,
+  "integrity": "ok",
+  "migration": false,
+  "realFinancialSettingsUnchanged": true,
+  "overheadConfigured": false,
+  "ratesConfigured": false,
+  "loopbackOnly": true,
+  "loginStatus": 200,
+  "actualOrdersCreatedDuringInstallation": false,
+  "newBundleChecked": true
+}

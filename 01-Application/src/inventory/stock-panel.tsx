@@ -1,4 +1,5 @@
 "use client";
+import { PreparationGuide } from './preparation-guide';
 import {useEffect,useState} from 'react';
 import {Button,FormField,Select,TextInput} from '@/components/ui/controls';
 import type {MaterialProfile} from './profile';
@@ -91,6 +92,7 @@ export function LotMaterial({lot,cards}:{lot:QueueLot;cards:Material[]}){
       <option value="">{m.chooseService}</option>{services.map(s=><option key={s.lineId} value={s.lineId}>{locale==='ru'?s.nameRu:s.nameDe}</option>)}
     </Select>}</FormField>
     <CardSelect cards={cards} id={card?.id??''} onSelect={select}/>
+    {card&&<PreparationGuide code={card.productCode} locale={locale}/>}
     {card&&<form className="table-toolbar" onSubmit={e=>{e.preventDefault();if(!line)return;void send({
       lineId:line.lineId,qualityVersion:lot.quality.version, action:'material-use',commandId:crypto.randomUUID(),materialId:card.id,expectedVersion:card.version,assignmentVersion:lot.version,lotId:lot.id,amount:hundredths(amount)
     });setAmount('');}}>

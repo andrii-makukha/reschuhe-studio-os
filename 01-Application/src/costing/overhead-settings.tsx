@@ -11,7 +11,7 @@ import type { OverheadPolicy } from './contract';
 
 const texts = {
   de: {
-    title: 'Gemeinkosten verteilen', budget: 'Monatliches Gemeinkostenbudget (€ netto)',
+    title: 'Gemeinkosten verteilen', open: 'Noch offen', budget: 'Monatliches Gemeinkostenbudget (€ netto)',
     hours: 'Geplante produktive Stunden pro Monat', unit: 'Std.', hourly: 'pro produktiver Stunde',
     budgetHelp: 'Zum Beispiel Miete, Grundkosten für Strom und Versicherung. Bereits direkt erfasste Löhne und Materialien ausklammern.',
     help: 'Auftragsstunden des gesamten Teams für denselben Monat. Pausen, Wartezeit und unbeaufsichtigte Trocknung werden nicht belastet.',
@@ -20,7 +20,7 @@ const texts = {
     invalid: 'Budget von 0 bis 1.000.000 € und mehr als 0 bis 10.000 Stunden mit höchstens zwei Nachkommastellen eingeben.'
   },
   ru: {
-    title: 'Распределение накладных расходов', budget: 'Месячный бюджет накладных расходов (€ без НДС)',
+    title: 'Распределение накладных расходов', open: 'Ещё не задано', budget: 'Месячный бюджет накладных расходов (€ без НДС)',
     hours: 'Плановые продуктивные часы за месяц', unit: 'ч', hourly: 'за продуктивный час',
     budgetHelp: 'Например, аренда, постоянные расходы на электричество и страховка. Уже учтённые прямые затраты на труд и материалы сюда не входят.',
     help: 'Часы работы по заказам для всех мастеров за тот же месяц. Паузы, ожидание и сушка без участия мастера исключены.',
@@ -84,7 +84,9 @@ export function OverheadSettings() {
   const { locale, messages } = useLocalization();
   const [nonce, refresh] = useState(0);
   const { value, error } = usePickupRead<{policy: OverheadPolicy | null}>({action:'cost-overhead'}, {nonce});
-  return <details className="panel cost-panel"><summary>{texts[locale].title}</summary>
+  return <details className="panel cost-panel"><summary><span>{texts[locale].title}</span>{value && <small className="cost-setup-status" data-testid="overhead-coverage">
+    {value.policy ? formatCurrency(value.policy.budgetCents/value.policy.capacityHundredths, locale)+' '+texts[locale].hourly : texts[locale].open}
+  </small>}</summary>
     {error ? <Button onClick={() => refresh(n => n + 1)}>{messages.retry}</Button>
       : value ? <PolicyForm key={value.policy?.version ?? 0} policy={value.policy}/>
       : <p role="status">{messages.stateLoading}</p>}

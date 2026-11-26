@@ -47,7 +47,9 @@ test('eight pairs retain separate original and rework costs after issue, a highe
     await manager.getByLabel('Neuer Satz (€/Stunde)').fill(raw);
     await manager.getByRole('button',{name:'Satz speichern'}).click();
     await expect(manager.locator('.cost-rate-form')).toContainText(raw+' €');
-    expect((await data<WorkerRate[]>(await act(manager,{action:'cost-workers'}))).find(s=>s.id===workerId)?.cents).toBe(cents);
+    const workers=await data<WorkerRate[]>(await act(manager,{action:'cost-workers'}));
+    expect(workers.find(s=>s.id===workerId)?.cents).toBe(cents);
+    await expect(manager.getByTestId('rate-coverage')).toContainText(workers.filter(w=>w.cents!==null).length+' / '+workers.length);
   }
   async function setOverhead(budget: string, expectedHourlyRate: string) {
     await manager.goto('/finance');
@@ -58,6 +60,7 @@ test('eight pairs retain separate original and rework costs after issue, a highe
     await expect(section.locator('output')).toContainText(expectedHourlyRate);
     await section.getByRole('button',{name:'Verteilung festlegen'}).click();
     await expect(section.locator('.cost-policy-current')).toContainText(expectedHourlyRate);
+    await expect(manager.getByTestId('overhead-coverage')).toContainText(expectedHourlyRate);
   }
   try{
     await advance(-5);await setRate('24,00',2400);

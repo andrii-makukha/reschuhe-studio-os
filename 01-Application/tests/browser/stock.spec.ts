@@ -102,6 +102,8 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
     await worker.goto('/processing');
     const lot=worker.locator('[data-lot-id="'+small.id+'"]'), use=lot.locator('.stock-use');
     await use.locator('summary').click();
+    await expect(use.locator('[data-preparation="unspecified"]')).toContainText('Verdünnung auf der Karte nicht angegeben');
+    await expect(use.locator('[data-preparation] a')).toHaveAttribute('href','/inventory/images/C');
     await use.getByLabel('Gesamtverbrauch der Partie (ml)').fill('48');
     const write=worker.waitForRequest(r=>r.url().endsWith('/processing/actions')&&r.method()==='POST'&&r.postDataJSON()?.action==='material-use');
     await use.getByRole('button',{name:'Materialverbrauch buchen'}).click();

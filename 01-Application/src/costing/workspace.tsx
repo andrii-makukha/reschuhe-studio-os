@@ -17,7 +17,7 @@ const copy={
     noOverhead:'Arbeitszeit ohne festgelegte Verteilung',legacy:'Bei Ausgabe wurden nur die direkten Kosten festgeschrieben.',
     allocation:'Verteilung nach produktiver Zeit',title:'Auftragskosten',orders:'Kalkulation nach Auftrag',search:'Auftragsnummer suchen',empty:'Keine passenden Aufträge',
     rates:'Interne Stundensätze',worker:'Mitarbeitende',pick:'Person auswählen',hour:'Neuer Satz (€/Stunde)',apply:'Satz speichern',
-    current:'Aktueller Satz',noRate:'Noch kein Satz hinterlegt',from:'Gültig ab',rateHelp:'Der Satz gilt ab dem nächsten Start oder Fortsetzen einer Leistung.',
+    coverage:'Stundensätze hinterlegt',noWorkers:'Keine aktiven Mitarbeitenden für die Auftragsbearbeitung',current:'Aktueller Satz',noRate:'Noch kein Satz hinterlegt',from:'Gültig ab',rateHelp:'Der Satz gilt ab dem nächsten Start oder Fortsetzen einer Leistung.',
     initial:'Erstbearbeitung',redo:'Nacharbeit',total:'Direkte Kosten',service:'Leistung',time:'Arbeitszeit',used:'Verbrauch',labor:'Arbeitskosten',
     material:'Materialkosten',sum:'Summe',min:'Min.',phase:'Arbeitsgang',working:'Laufender Auftrag',closed:'Nach vollständiger Ausgabe festgeschrieben',
     partial:'Kalkulation unvollständig',noLabor:'Arbeitszeit ohne hinterlegten Satz',noPrice:'Verbrauch ohne Einkaufspreis',unassigned:'Verbrauch ohne zugeordnete Leistung',
@@ -26,7 +26,7 @@ const copy={
     noOverhead:'Рабочее время без правила распределения',legacy:'При выдаче этого заказа зафиксировали только прямую себестоимость.',
     allocation:'Распределение по продуктивному времени',title:'Себестоимость заказа',orders:'Расчёты по заказам',search:'Найти по номеру заказа',empty:'Подходящих заказов нет',
     rates:'Внутренние ставки труда',worker:'Сотрудник',pick:'Выбрать сотрудника',hour:'Новая ставка (€/час)',apply:'Сохранить ставку',
-    current:'Текущая ставка',noRate:'Ставка ещё не задана',from:'Действует с',rateHelp:'Ставка применяется со следующего старта или возобновления услуги.',
+    coverage:'Ставки заданы',noWorkers:'Нет активных сотрудников с правом работы по заказам',current:'Текущая ставка',noRate:'Ставка ещё не задана',from:'Действует с',rateHelp:'Ставка применяется со следующего старта или возобновления услуги.',
     initial:'Основная работа',redo:'Доработка',total:'Прямая себестоимость',service:'Услуга',time:'Рабочее время',used:'Расход',labor:'Труд',
     material:'Материалы',sum:'Итого',min:'мин',phase:'Этап',working:'Заказ в работе',closed:'Зафиксировано после полной выдачи',
     partial:'Расчёт неполный',noLabor:'Время без зафиксированной ставки',noPrice:'Расход без закупочной цены',unassigned:'Расход без привязки к услуге',
@@ -104,9 +104,10 @@ function FinanceContents({title,words:m}:{title:string;words:(typeof copy)[keyof
         :orders.value.length?<div className="cost-orders">{orders.value.map(o=><button className="button button-secondary" key={o.id} aria-pressed={selected?.id===o.id} onClick={()=>select(o)}>{o.number}</button>)}</div>:<p className="field-help">{m.empty}</p>}
     </section>
     {selected&&<><OrderCostPanel key={selected.id} orderId={selected.id}/><Link className="field-help" href={'/orders/'+selected.id}>{m.detail}</Link></>}
-    <details className="panel cost-panel"><summary>{m.rates}</summary>
+    <details className="panel cost-panel"><summary><span>{m.rates}</span>{workers.value && <small className="cost-setup-status" data-testid="rate-coverage">{workers.value.length
+      ? m.coverage+' · '+workers.value.filter(w=>w.cents!==null).length+' / '+workers.value.length : m.noWorkers}</small>}</summary>
       {workers.error?<Button onClick={()=>refresh(n=>n+1)}>{messages.retry}</Button>:<FormField label={m.worker}>{id=><Select id={id} value={person} onChange={e=>setPerson(e.target.value)}>
-        <option value="">{m.pick}</option>{workers.value?.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</Select>}</FormField>}
+        <option value="">{m.pick}</option>{workers.value?.map(w=><option key={w.id} value={w.id}>{w.name}{w.cents===null?' · '+m.noRate:''}</option>)}</Select>}</FormField>}
       {worker&&<RateEditor key={worker.id+':'+worker.version} worker={worker}/>}
     </details>
     <OverheadSettings/>

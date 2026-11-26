@@ -1,0 +1,130 @@
+{
+  "date": "2026-11-26",
+  "units": 372,
+  "unitFiles": 32,
+  "engines": {
+    "chromium": {
+      "passed": 32,
+      "failures": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "scopes": {
+        "guided-intake": {
+          "expected": 3,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "historical-cost": {
+          "expected": 2,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "intake-s02": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "intake-photos": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "order-ui": {
+          "expected": 13,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "stock": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "aftercare": {
+          "expected": 3,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "branding": {
+          "expected": 8,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        }
+      },
+      "newScenariosRepeated": 3
+    },
+    "webkit": {
+      "passed": 32,
+      "failures": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "scopes": {
+        "guided-intake": {
+          "expected": 3,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "historical-cost": {
+          "expected": 2,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "intake-s02": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "intake-photos": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "order-ui": {
+          "expected": 13,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "stock": {
+          "expected": 1,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "aftercare": {
+          "expected": 3,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        },
+        "branding": {
+          "expected": 8,
+          "unexpected": 0,
+          "flaky": 0,
+          "skipped": 0
+        }
+      },
+      "newScenariosRepeated": 3
+    }
+  },
+  "staticChecks": [
+    "TypeScript",
+    "ESLint",
+    "workspace boundary",
+    "production build"
+  ],
+  "allBrowserSuitesRun": false,
+  "auditVulnerabilities": 0,
+  "unitOfVerification": "8 affected browser suites and independent repetition of the 3 new scenarios"
+}

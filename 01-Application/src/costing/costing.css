@@ -20,3 +20,5 @@ details.cost-panel { display: block; }
 .cost-breakdown > summary { cursor: pointer; }
 .cost-breakdown[open] > summary { margin-bottom: .75rem; }
 .cost-totals dd, .cost-policy-current { font-variant-numeric: tabular-nums; }
+
+.cost-setup-status { display: inline-block; margin-inline-start: .75rem; color: var(--rs-os-color-muted); font-weight: 400; }
