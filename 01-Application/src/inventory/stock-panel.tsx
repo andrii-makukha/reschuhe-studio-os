@@ -9,8 +9,8 @@ import type {QueueLot} from '@/processing/queue-contract';
 import {hundredths,type Material,type StockEntry} from './materials';
 
 const copy={
- de:{title:'Materiallager',create:'Material anlegen',source:'Produktvorlage',custom:'Eigenes Material',name:'Materialname',size:'Füllmenge je Flasche (ml)',card:'Material',receipt:'Wareneingang buchen',bottles:'Anzahl Flaschen',price:'Nettopreis je Flasche (€)',balance:'Bestand',received:'Eingang',used:'Verbrauch',use:'Materialverbrauch buchen',amount:'Gesamtverbrauch der Partie (ml)',log:'Letzte 50 Bewegungen',empty:'Noch keine Buchungen.',choose:'Material wählen',pairs:'Paar',canSize:'Füllmenge je Dose (ml)',cans:'Anzahl Dosen',canPrice:'Nettopreis je Dose (€)'},
- ru:{title:'Склад материалов',create:'Создать карточку',source:'Средство из каталога',custom:'Свой материал',name:'Название материала',size:'Объём одного флакона (мл)',card:'Материал',receipt:'Принять поставку',bottles:'Количество флаконов',price:'Цена за флакон без НДС (€)',balance:'Остаток',received:'Приход',used:'Расход',use:'Списать материал',amount:'Общий расход на партию (мл)',log:'Последние 50 движений',empty:'Движений пока нет.',choose:'Выберите материал',pairs:'пар',canSize:'Объём одного баллона (мл)',cans:'Количество баллонов',canPrice:'Цена за баллон без НДС (€)'}
+ de:{item:'Position',part:'Teilpartie',service:'Leistung',primary:'Erstbearbeitung',redo:'Nacharbeit',legacy:'Frühere Buchung ohne Leistungszuordnung',chooseService:'Leistung wählen',title:'Materiallager',create:'Material anlegen',source:'Produktvorlage',custom:'Eigenes Material',name:'Materialname',size:'Füllmenge je Flasche (ml)',card:'Material',receipt:'Wareneingang buchen',bottles:'Anzahl Flaschen',price:'Nettopreis je Flasche (€)',balance:'Bestand',received:'Eingang',used:'Verbrauch',use:'Materialverbrauch buchen',amount:'Gesamtverbrauch der Partie (ml)',log:'Letzte 50 Bewegungen',empty:'Noch keine Buchungen.',choose:'Material wählen',pairs:'Paar',canSize:'Füllmenge je Dose (ml)',cans:'Anzahl Dosen',canPrice:'Nettopreis je Dose (€)'},
+ ru:{item:'Позиция',part:'Часть партии',service:'Услуга',primary:'Основная работа',redo:'Доработка',legacy:'Прежнее списание без привязки к услуге',chooseService:'Выберите услугу',title:'Склад материалов',create:'Создать карточку',source:'Средство из каталога',custom:'Свой материал',name:'Название материала',size:'Объём одного флакона (мл)',card:'Материал',receipt:'Принять поставку',bottles:'Количество флаконов',price:'Цена за флакон без НДС (€)',balance:'Остаток',received:'Приход',used:'Расход',use:'Списать материал',amount:'Общий расход на партию (мл)',log:'Последние 50 движений',empty:'Движений пока нет.',choose:'Выберите материал',pairs:'пар',canSize:'Объём одного баллона (мл)',cans:'Количество баллонов',canPrice:'Цена за баллон без НДС (€)'}
 };
 function aerosol(code:string|null){return code==='H'||code==='D';}
 export function ml(amount:number,locale:string){return new Intl.NumberFormat(locale).format(amount/100)+(locale==='ru'?' мл':' ml');}
@@ -60,12 +60,16 @@ function History({card}:{card:Material}){
     {entry.delta>0?'+':''}{ml(entry.delta,locale)} · {entry.bottles!==null?
       entry.bottles+' × '+new Intl.NumberFormat(locale,{style:'currency',currency:'EUR'}).format(entry.cents!/100):
       entry.orderNumber+' · '+entry.pairs+' '+m.pairs} · {entry.actor} · {new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(entry.at)}
+    {entry.delta<0&&<div>{entry.assetNumber??(m.item+' '+entry.position)}{entry.part?' · '+m.part+' '+entry.part:''}</div>}
+    {entry.delta<0&&<div>{(locale==='ru'?entry.serviceRu:entry.serviceDe)??m.legacy}{entry.qualityVersion!==null&&' · '+(entry.qualityVersion>0?m.redo:m.primary)}{entry.returnReason&&' · '+entry.returnReason}</div>}
   </li>)}</ol>:<p>{m.empty}</p>}</section>;
 }
 export function StockDetail({card}:{card:Material}){
   const {hasPermission}=useStaffAccess(),{locale}=useLocalization(),m=copy[locale];
   return <section className="inventory-detail">
     <dl className="shift-measures">{[[m.received,card.received],[m.used,card.used],[m.balance,card.balance]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{ml(Number(value),locale)}</dd></div>)}</dl>
+    {card.used>0&&<p>{m.primary} · {ml(card.initialUse,locale)}<br/>{m.redo} · {ml(card.reworkUse,locale)}
+      {card.used>card.initialUse+card.reworkUse&&<><br/>{m.legacy} · {ml(card.used-card.initialUse-card.reworkUse,locale)}</>}</p>}
     {hasPermission('stock:manage')&&<><Receipt key={card.version} card={card}/><details><summary>{m.log}</summary><History key={card.version} card={card}/></details></>}
   </section>;
 }
@@ -73,15 +77,24 @@ export function LotMaterial({lot,cards}:{lot:QueueLot;cards:Material[]}){
   const {locale}=useLocalization(),m=copy[locale],{send,feedback}=useResponsibility();
   const [selected,select]=useState(''),[amount,setAmount]=useState('');
   const card=cards.find(item=>item.id===selected)??(cards.length===1?cards[0]:undefined);
-  if(!lot.mine||lot.unit!=='pair'||!cards.length)return null;
+  const [chosenLine,setLine]=useState('');
+  const redo=lot.quality.stage==='rework';
+  const services=redo?lot.services.filter(s=>lot.quality.task?.lines.includes(s.lineId)):lot.services;
+  const line=services.find(s=>s.lineId===chosenLine)??(services.length===1?services[0]:undefined);
+  if(!lot.mine||lot.unit!=='pair'||!cards.length||(!redo&&lot.quality.stage!=='working')||
+    (lot.review&&lot.review.kind!=='release'))return null;
   return <details className="stock-use"><summary>{m.use}</summary>
+    <p>{redo?m.redo:m.primary}{redo&&lot.quality.task&&' · '+lot.quality.task.reason}</p>
+    <FormField label={m.service}>{id=><Select id={id} value={line?.lineId??''} onChange={e=>setLine(e.target.value)}>
+      <option value="">{m.chooseService}</option>{services.map(s=><option key={s.lineId} value={s.lineId}>{locale==='ru'?s.nameRu:s.nameDe}</option>)}
+    </Select>}</FormField>
     <CardSelect cards={cards} id={card?.id??''} onSelect={select}/>
-    {card&&<form className="table-toolbar" onSubmit={e=>{e.preventDefault();void send({
-      action:'material-use',commandId:crypto.randomUUID(),materialId:card.id,expectedVersion:card.version,assignmentVersion:lot.version,lotId:lot.id,amount:hundredths(amount)
+    {card&&<form className="table-toolbar" onSubmit={e=>{e.preventDefault();if(!line)return;void send({
+      lineId:line.lineId,qualityVersion:lot.quality.version, action:'material-use',commandId:crypto.randomUUID(),materialId:card.id,expectedVersion:card.version,assignmentVersion:lot.version,lotId:lot.id,amount:hundredths(amount)
     });setAmount('');}}>
       <p>{m.balance} · {ml(card.balance,locale)}</p>
       <FormField label={m.amount}>{id=><TextInput id={id} required inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)}/>}</FormField>
-      <Button type="submit" disabled={feedback==='pending'||feedback==='unknown'||!(hundredths(amount)>0)}>{m.use}</Button>
+      <Button type="submit" disabled={feedback==='pending'||feedback==='unknown'||!line||!(hundredths(amount)>0)}>{m.use}</Button>
     </form>}
   </details>;
 }

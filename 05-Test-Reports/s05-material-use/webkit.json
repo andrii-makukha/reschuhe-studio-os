@@ -1,0 +1,12 @@
+{
+  "engine": "webkit",
+  "version": "27.2",
+  "pairs": 8,
+  "receivedMl": 500,
+  "primaryMl": 48,
+  "reworkMl": 8,
+  "balanceMl": 444,
+  "entries": 3,
+  "duplicateIgnored": true,
+  "unreturnedServiceRefused": true
+}

@@ -6,13 +6,14 @@ export interface Material {
   bottleMl: number;
   received: number;
   used: number;
+  initialUse:number; reworkUse:number;
   balance: number;
   version: number;
 }
 export type MaterialCommand = ProfileChange
   | {action:'material-create'; commandId:string; name:string; bottleMl:number; productCode:string|null}
   | {action:'material-receive'; commandId:string; materialId:string; expectedVersion:number; bottles:number; cents:number}
-  | {action:'material-use'; commandId:string; materialId:string; expectedVersion:number; amount:number; lotId:string; assignmentVersion:number};
+  | {action:'material-use'; commandId:string; materialId:string; expectedVersion:number; amount:number; lotId:string; assignmentVersion:number; lineId:string; qualityVersion:number};
 
 // Amounts in the ledger are hundredths of one ml; prices are euro cents.
 export function hundredths(text:string) {
@@ -22,5 +23,6 @@ export function hundredths(text:string) {
 
 export interface StockEntry {
   at:number; delta:number; bottles:number|null; cents:number|null;
-  pairs:number|null; orderNumber:string|null; actor:string;
+  position:number|null; part:number|null; assetNumber:string|null;
+  pairs:number|null; orderNumber:string|null; actor:string; serviceDe:string|null; serviceRu:string|null; qualityVersion:number|null; returnReason:string|null;
 }

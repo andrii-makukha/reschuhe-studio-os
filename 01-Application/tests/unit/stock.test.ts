@@ -40,3 +40,25 @@ test('catalogue upgrade links an existing C bottle and preserves a stocked recei
     }finally{db.close();}
   }finally{fixture.cleanup();}
 });
+
+test('service allocation upgrade preserves a previously received bottle without inventing a service booking',async()=>{
+  const fixture=createAccessTestRoot({schemaVersion:26});
+  const {default:Database}=await import('better-sqlite3');
+  try{
+    const old=new Database(fixture.settings.databasePath);
+    try{
+      old.pragma('foreign_keys=ON');
+      old.exec(`INSERT INTO employee_accounts VALUES('manager','legacy-manager','TEST','de',1,1,1,10,10);
+        INSERT INTO stock_materials VALUES('material','Legacy C',500,'C','manager',10);
+        INSERT INTO stock_movements(id,material_id,version,delta,bottles,unit_cents,actor,at)
+        VALUES('receipt','material',1,50000,1,1250,'manager',10);`);
+    }finally{old.close();}
+    expect(await upgradeProcessing(fixture.settings,'test',26)).toMatchObject({schemaAfter:27,previousRowsPreserved:true,restoredBackup:true,preservedTables:71});
+    expect(await upgradeProcessing(fixture.settings,'test',26)).toMatchObject({result:'existing'});
+    const db=new Database(fixture.settings.databasePath,{readonly:true});
+    try{
+      expect(db.prepare('SELECT delta,unit_cents FROM stock_movements').all()).toEqual([{delta:50000,unit_cents:1250}]);
+      expect(db.prepare('SELECT count(*) n FROM stock_service_uses').get()).toEqual({n:0});
+    }finally{db.close();}
+  }finally{fixture.cleanup();}
+});

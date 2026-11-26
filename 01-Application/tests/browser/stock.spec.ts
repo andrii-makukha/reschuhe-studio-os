@@ -123,7 +123,7 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
       expect(board.materials?.[0]).toMatchObject({balance:45200,version:2});
       const ledger=await restored.read<StockEntry[]>(manager,'processing','actions',{action:'stock-history',materialId:card.id});
       expect(ledger).toHaveLength(2);
-      expect(ledger[0]).toMatchObject({delta:-4800,orderNumber:number,pairs:8,actor:'TEST processing'});
+      expect(ledger[0]).toMatchObject({delta:-4800,orderNumber:number,pairs:8,qualityVersion:0,serviceRu:svc.fields.nameRu,actor:'TEST processing'});
       expect(ledger[1]).toMatchObject({delta:50000,bottles:1,cents:1250,actor:'TEST management'});
       expect(ledger.reduce((sum,row)=>sum+row.delta,0)).toBe(board.materials![0]!.balance);
       const restoredWorker=await restored.page();await restored.login(restoredWorker,'processing');

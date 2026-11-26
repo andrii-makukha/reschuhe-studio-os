@@ -1,4 +1,7 @@
 import 'server-only';
+import {agreedServices} from '../processing/accepted-scope';
+import {qualityHead} from '../processing/quality-state';
+import {readWorkReview} from '../processing/work-review';
 import {readDryingPlaces} from '../processing/drying-state';
 import {readProfiles,editProfile} from './profiles';
 import type {DataSettings} from '../config/data-settings';
@@ -12,8 +15,11 @@ import type {Material,StockEntry} from '@/inventory/materials';
 export function stockCards(db:Sqlite) {
   return many<Material>(db,`SELECT m.id,m.name,'ScarpaVapor '||p.code||' · '||p.title_ru labelRu,'ScarpaVapor '||p.code||' · '||p.title_de labelDe,m.product_code productCode,m.bottle_ml bottleMl,
     COALESCE(SUM(MAX(e.delta,0)),0) received, COALESCE(-SUM(MIN(e.delta,0)),0) used,
+    COALESCE(-SUM(e.delta) FILTER (WHERE u.quality_version=0),0) initialUse,
+    COALESCE(-SUM(e.delta) FILTER (WHERE u.quality_version>0),0) reworkUse,
     COALESCE(SUM(e.delta),0) balance, COALESCE(MAX(e.version),0) version
     FROM stock_materials m LEFT JOIN stock_profiles p ON p.code=m.product_code LEFT JOIN stock_movements e ON e.material_id=m.id
+    LEFT JOIN stock_service_uses u ON u.movement_id=e.id
     GROUP BY m.id ORDER BY m.name COLLATE NOCASE`);
 }
 
@@ -40,9 +46,15 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
         keys(input,['action','materialId']);
         if(typeof materialId!=='string'||!uuid.test(materialId))return fail('INVALID_INPUT');
         return many<StockEntry>(db,`SELECT e.at,e.delta,e.bottles,e.unit_cents cents,e.pairs,
-          o.display_number orderNumber,a.display_name actor FROM stock_movements e
+          i.position,e.part,asset.display_number assetNumber,o.display_number orderNumber,a.display_name actor,r.name_de serviceDe,r.name_ru serviceRu,
+          u.quality_version qualityVersion,q.reason returnReason FROM stock_movements e
+          LEFT JOIN stock_service_uses u ON u.movement_id=e.id
+          LEFT JOIN commercial_lines l ON l.id=u.line_id
+          LEFT JOIN service_catalog_revisions r ON r.service_id=l.service_id AND r.version=l.service_version
+          LEFT JOIN quality_events q ON q.root_id=e.root_id AND q.part=e.part AND q.version=u.quality_version
           JOIN employee_accounts a ON a.id=e.actor
-          LEFT JOIN work_lots w ON w.id=e.root_id LEFT JOIN orders o ON o.id=w.order_id
+          LEFT JOIN work_lots w ON w.id=e.root_id LEFT JOIN order_items i ON i.id=w.order_item_id
+          LEFT JOIN assets asset ON asset.id=w.asset_id LEFT JOIN orders o ON o.id=w.order_id
           WHERE e.material_id=? ORDER BY e.version DESC LIMIT 50`,materialId);
       }
       if(typeof commandId!=='string'||!uuid.test(commandId))return fail('INVALID_INPUT');
@@ -61,7 +73,7 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
         }else run(db,'INSERT INTO stock_materials VALUES(?,?,?,?,?,?)',commandId,name,capacity,code,actor,now);
         return {...receipt,materialId:commandId};
       }
-      keys(input,['action','commandId','materialId','expectedVersion',...(use?['lotId','assignmentVersion','amount']:['bottles','cents'])]);
+      keys(input,['action','commandId','materialId','expectedVersion',...(use?['lotId','assignmentVersion','amount','lineId','qualityVersion']:['bottles','cents'])]);
       if(typeof materialId!=='string'||!uuid.test(materialId))return fail('INVALID_INPUT');
       const version=numberIn(input.expectedVersion,0,2147483646)+1;
       const card=one<{bottle_ml:number}>(db,'SELECT bottle_ml FROM stock_materials WHERE id=?',materialId);
@@ -71,25 +83,40 @@ export function stockAction(settings:DataSettings,instance:string,token:string,i
       const bottles=use?null:numberIn(input.bottles,1,10000);
       const cents=use?null:numberIn(input.cents,0,100000000);
       const delta=use?-numberIn(input.amount,1,1000000000):card.bottle_ml*bottles!*100;
+      const line=use?input.lineId:null;
+      const cycle=use?input.qualityVersion:null;
       const prior=one<Movement>(db,'SELECT * FROM stock_movements WHERE id=?',commandId);
       if(prior){
         if(prior.actor!==actor||prior.material_id!==materialId||prior.version!==version||prior.delta!==delta||
            prior.bottles!==bottles||prior.unit_cents!==cents||prior.root_id!==(lot?.root??null)||prior.part!==(lot?.part??null)||
            prior.assignment_version!==assignment)return fail('CONFLICT');
+        if(use){
+          const saved=one<{line_id:string;quality_version:number}>(db,'SELECT line_id,quality_version FROM stock_service_uses WHERE movement_id=?',commandId);
+          if(saved?saved.line_id!==line||saved.quality_version!==cycle:line!==undefined||cycle!==undefined)return fail('CONFLICT');
+        }
         return {...receipt,materialId,version};
       }
       const head=one<{balance:number;version:number}>(db,'SELECT COALESCE(SUM(delta),0) balance,COALESCE(MAX(version),0) version FROM stock_movements WHERE material_id=?',materialId)!;
       if(head.version+1!==version)return fail('CONFLICT');
       let pairs:number|null=null;
       if(lot){
-        const leaf=one<{qty:number}>(db,'SELECT '+quantity+' qty'+leafSource+
+        const leaf=one<{qty:number;orderId:string;itemId:string}>(db,'SELECT o.id orderId,i.id itemId,'+quantity+' qty'+leafSource+
           " AND w.id=? AND slot.part=? AND e.to_id=? AND e.version=? AND w.unit='pair' AND handover.id IS NULL",lot.root,lot.part,actor,assignment);
         if(!leaf)return fail('NOT_AVAILABLE');
+        if(typeof line!=='string'||!uuid.test(line)||typeof cycle!=='number'||!Number.isSafeInteger(cycle)||cycle<0)return fail('INVALID_INPUT');
+        const services=agreedServices(db,leaf.orderId).get(leaf.itemId);
+        if(!services?.some(s=>s.lineId===line))return fail('NOT_AVAILABLE');
+        const headQc=qualityHead(db,lot.root,lot.part);
+        if((headQc?.version??0)!==cycle)return fail('CONFLICT');
+        if(headQc&&(headQc.kind!=='qc-return'||!(JSON.parse(headQc.selected) as string[]).includes(line)))return fail('NOT_AVAILABLE');
+        const review=readWorkReview(db,lot.root,lot.part,actor);
+        if(review&&review.kind!=='release')return fail('REVIEW_REQUIRED');
         if(head.balance+delta<0)return fail('STOCK_SHORT');
         pairs=leaf.qty;
       }
       run(db,`INSERT INTO stock_movements(id,material_id,version,delta,bottles,unit_cents,root_id,part,assignment_version,pairs,actor,at)
         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,commandId,materialId,version,delta,bottles,cents,lot?.root??null,lot?.part??null,assignment,pairs,actor,now);
+      if(use)run(db,'INSERT INTO stock_service_uses(movement_id,line_id,quality_version) VALUES(?,?,?)',commandId,line as string,cycle as number);
       return {...receipt,materialId,version};
     }).immediate();
   }finally{connection.close();}

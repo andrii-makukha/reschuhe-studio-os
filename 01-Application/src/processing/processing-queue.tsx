@@ -36,7 +36,7 @@ function Lot({ lot, today, observedAt,places,materials }: { materials:Material[]
       {lot.dueDate && lot.dueDate <= today && <> · <strong>{lot.dueDate === today ? m.queueToday : m.queueOverdue}</strong></>}</p>
     {lot.reassignmentRequired&&<p className="inline-notice" role="status">{m.qReassignment}</p>}
     {lot.review&&<WorkReviewCard key={lot.review.id} lotId={lot.id} review={lot.review} service={lot.services.find(s=>s.lineId===lot.review?.lineId)?.[locale==='ru'?'nameRu':'nameDe']??''}/>}
-    <LotMaterial lot={lot} cards={materials}/>
+    <LotMaterial key={lot.id+':'+lot.version+':'+lot.quality.version} lot={lot} cards={materials}/>
     <LotDrying lot={lot} now={observedAt} places={places}/>
     <QualityCard lot={lot}/>
     <h4>{m.queueServices}</h4><ul className="work-services">{lot.services.map(service=><li key={service.lineId}>
