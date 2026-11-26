@@ -1,0 +1,13 @@
+{
+  "schemaBefore": 28,
+  "schemaAfter": 29,
+  "result": "created",
+  "restoredBackup": true,
+  "preservedTables": 72,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "loginHttpStatus": 200,
+  "allExistingDryersLinked": true,
+  "verifiedDryBoxCapacity": 12
+}
