@@ -1,0 +1,99 @@
+{
+  "engine": "webkit",
+  "browser": "27.2",
+  "pairs": 8,
+  "unbilledPauseMinutes": 7,
+  "before": {
+    "number": "RS-2026-B-0001",
+    "closedAt": 1795697546651,
+    "lines": [
+      {
+        "lineId": "3ee0571d-c25d-4dcb-9fa5-59ef1559d691",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": false,
+        "quantity": 8,
+        "workMs": 2400000,
+        "volume": 4800,
+        "laborCents": 1600,
+        "materialCents": 120,
+        "totalCents": 1720,
+        "missingRateMs": 0,
+        "unpricedVolume": 0
+      },
+      {
+        "lineId": "3ee0571d-c25d-4dcb-9fa5-59ef1559d691",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": true,
+        "quantity": 8,
+        "workMs": 600000,
+        "volume": 800,
+        "laborCents": 400,
+        "materialCents": 20,
+        "totalCents": 420,
+        "missingRateMs": 0,
+        "unpricedVolume": 0
+      }
+    ],
+    "unattributedVolume": 0,
+    "initialCents": 1720,
+    "reworkCents": 420,
+    "totalCents": 2140
+  },
+  "afterRateAndPurchase": {
+    "number": "RS-2026-B-0001",
+    "closedAt": 1795697546651,
+    "lines": [
+      {
+        "lineId": "3ee0571d-c25d-4dcb-9fa5-59ef1559d691",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": false,
+        "quantity": 8,
+        "workMs": 2400000,
+        "volume": 4800,
+        "laborCents": 1600,
+        "materialCents": 120,
+        "totalCents": 1720,
+        "missingRateMs": 0,
+        "unpricedVolume": 0
+      },
+      {
+        "lineId": "3ee0571d-c25d-4dcb-9fa5-59ef1559d691",
+        "position": 1,
+        "unit": "pair",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "rework": true,
+        "quantity": 8,
+        "workMs": 600000,
+        "volume": 800,
+        "laborCents": 400,
+        "materialCents": 20,
+        "totalCents": 420,
+        "missingRateMs": 0,
+        "unpricedVolume": 0
+      }
+    ],
+    "unattributedVolume": 0,
+    "initialCents": 1720,
+    "reworkCents": 420,
+    "totalCents": 2140
+  },
+  "ratesCents": [
+    2400,
+    3600
+  ],
+  "bottlePricesCents": [
+    1250,
+    2500
+  ],
+  "restoreMatched": true
+}

@@ -6,6 +6,7 @@ import type { Shelf } from '@/pickup/pickup-contract';
 import { OrderItemPhotos } from '@/passport/visit-gallery';
 import { PickupDesk } from '@/pickup/pickup-desk';
 import { useResponsibility } from '@/processing/responsibility-provider';
+import {OrderCostPanel} from '@/costing/workspace';
 import { LiveProcessingSummary } from '@/processing/order-summary';
 import { OrderPricingWorkspace } from '@/service-pricing/order-pricing-workspace';
 import { useEffect, useRef, useState } from 'react';
@@ -98,6 +99,7 @@ function OrderRecord({ id }: { id: string }) {
  {order.lifecycle === 'Draft' && workspace.hasPermission('orders:register') && <section className="panel order-next-step"><div><h2>{messages.orderReviewTitle}</h2><p className="field-help">{messages.orderReviewDescription}</p></div><Button data-testid="order-review" disabled={!order.items.length || Boolean(form) || hasCommand || reviewing} onClick={() => void startReview()}>{reviewing ? messages.stateLoading : messages.orderReview}</Button>{reviewError && <p role="alert" data-testid="order-conflict" className="field-error">{orderErrorMessage(reviewError, messages)}</p>}</section>}
  </>}
  {(order.lifecycle==='Registered'||order.lifecycle==='Accepted')&&<PickupDesk key={'pickup-'+order.id} orderId={order.id}/>}
+ {order.lifecycle === 'Accepted' && workspace.hasPermission('workspace:finance') && <OrderCostPanel key={'cost-'+order.id} orderId={order.id}/>}
  {order.processing && <LiveProcessingSummary key={order.id} orderId={order.id} initial={order.processing}/>}
  {(order.lifecycle === 'Registered' || order.lifecycle === 'Accepted') && <OrderPricingWorkspace order={order} origin={origin}/>}
  <Dialog open={Boolean(removing)} onClose={() => { if (!workspace.commands[removeKey]) setRemoving(null); }} title={messages.orderRemoveItem} closeLabel={messages.close}><p className="dialog-copy">{messages.orderRemoveDescription}</p><OrderCommandFeedback commandKey={removeKey} onResolved={() => setRemoving(null)} onReload={() => workspace.requestNavigation(() => { workspace.discardForm(removeKey); workspace.refresh(); setRemoving(null); }, [removeKey])} /><div className="dialog-actions"><Button data-testid="order-item-remove-confirm" disabled={Boolean(workspace.commands[removeKey])} onClick={() => { if (!removing) return; void workspace.runCommand(removeKey, 'remove-item', { id: order.id, itemId: removing.id, expectedVersion: order.version, commandId: crypto.randomUUID() }, origin).then(receipt => { if (receipt && mounted.current) setRemoving(null); }); }}>{messages.orderRemoveItem}</Button></div></Dialog>

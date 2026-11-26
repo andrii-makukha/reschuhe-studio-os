@@ -1,4 +1,5 @@
 import 'server-only';
+import {sealIssuedOrder} from '../costing/order-cost';
 import { createHash } from 'node:crypto';
 import type { DataSettings } from '../config/data-settings';
 import { createStaffAccess } from '../staff-access/staff-access-service';
@@ -137,6 +138,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
           if(!decision||now<decision.at)return fail('CLOCK_CONFLICT');
           code=one<{code:string}>(db,`INSERT INTO pickup_handovers(tag_id,quality_version,placement_version,quantity,recipient,actor_id,occurred_at)
             VALUES(?,?,?,?,?,?,?) RETURNING code`,tag!.id,quality,seen||null,lot.quantity,recipient,actor,now)!.code;
+          sealIssuedOrder(db,order!.id);
         }
       }
       const result:PickupReceipt={action,commandId,code,tag:tag?.code??null,orderId:order?.id??null};

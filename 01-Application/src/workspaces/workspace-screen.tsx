@@ -4,6 +4,7 @@ import { CustomerWorkspaceLink as Link } from "@/customer-workspace/customer-wor
 import { usePricingWorkspace } from "@/service-pricing/pricing-workspace-provider";
 import { useState } from "react";
 import { useLocalization } from "@/localization/localization-provider";
+import {FinanceWorkspace} from "@/costing/workspace";
 import { AtelierWeeks } from "@/reports/atelier-weeks";
 import { AtelierScene } from "@/atelier/glass-cast";
 import { TechnicalStatus } from "@/components/foundation-screen";
@@ -68,6 +69,7 @@ export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: Worksp
     const orderWorkspace = useOrderWorkspace();
   const pricing = usePricingWorkspace();
   const definition = findWorkspace(workspaceId)!;
+  if (workspaceId === "finance" && !enabled && hasPermission("workspace:finance")) return <FinanceWorkspace/>;
   if (workspaceId === "inventory") return enabled ? <PageHeader title={messages.navInventory} description={messages.shDemo}/> : <InventoryWorkspace/>;
   if (workspaceId === "shifts") return <ShiftWorkspace />;
   if (workspaceId === "processing" && !enabled && !recordId) return <ProcessingQueue />;

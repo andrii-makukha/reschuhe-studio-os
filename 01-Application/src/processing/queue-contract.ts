@@ -59,7 +59,7 @@ export type WorkReviewDecision = 'await-client' | 'release';
 export interface WorkReviewStep { kind:'stopped'|WorkReviewDecision; note:string; actor:string; at:number }
 export interface WorkReview { id:number; lineId:string; kind:WorkReviewStep['kind']; requestedByMe:boolean; steps:WorkReviewStep[] }
 export type ReviewCommand = {action:'decide-stop'; lotId:string; reviewId:number; decision:WorkReviewDecision; note:string; commandId:string};
-export type ProcessingCommand = EquipmentCommand | MaterialCommand | DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
+export type ProcessingCommand = import('@/costing/contract').CostRateCommand | EquipmentCommand | MaterialCommand | DryingCommand | LotCommand | TreatmentCommand | QualityCommand | ReviewCommand;
 export interface WorkerTime { name:string; closedMs:number; activeSince:number|null }
 export interface TreatmentStatus {
   state:'running'|'paused'|'finished'|'redo'; attempt:number; version:number; reason:string|null; workers:WorkerTime[];

@@ -1,0 +1,15 @@
+.cost-panel { display: grid; gap: 1rem; min-width: 0; }
+details.cost-panel { display: block; }
+.cost-panel summary { cursor: pointer; font-weight: 650; }
+.cost-panel[open] > summary { margin-bottom: 1rem; }
+.cost-rate-form { display: grid; gap: .8rem; justify-items: start; }
+.cost-orders { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cost-orders [aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: -2px; }
+.cost-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap: 1rem; margin: 0; }
+.cost-totals dt, .cost-table caption { text-align: start; }
+.cost-totals dd { margin: .3rem 0 0; font-size: clamp(1.3rem,2.5vw,2rem); font-variant-numeric: tabular-nums; }
+.cost-table { overflow-x: auto; }
+.cost-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.cost-table th, .cost-table td { padding: .6rem .45rem; text-align: start; vertical-align: top; }
+.cost-table caption { padding-block: .3rem .7rem; }
+.cost-quantity { display: block; font-weight: 400; }

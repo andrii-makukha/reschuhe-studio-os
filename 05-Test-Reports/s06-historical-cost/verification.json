@@ -1,0 +1,50 @@
+{
+  "result": "PASS",
+  "date": "2026-11-26",
+  "data": "isolated test studio",
+  "unitTests": 367,
+  "unitFiles": 31,
+  "browsers": {
+    "chromium": {
+      "expected": 177,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "webkit": {
+      "expected": 177,
+      "unexpected": 0,
+      "flaky": 0,
+      "skipped": 0
+    }
+  },
+  "checks": [
+    "types",
+    "lint",
+    "workspace",
+    "build",
+    "owned server restart",
+    "cookies",
+    "access lifecycle",
+    "restore"
+  ],
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "preliminary": {
+    "migrationExpectations": "updated fixed schema version, table counts and the archived photo upgrade chain",
+    "controlledClock": "earlier synthetic run advanced beyond the session lifetime; test now signs back in after clock changes; application session policy unchanged",
+    "browserFailures": [
+      {
+        "browser": "chromium",
+        "scope": "historical-cost",
+        "failed": 1
+      }
+    ]
+  }
+}

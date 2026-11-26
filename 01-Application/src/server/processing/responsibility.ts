@@ -1,3 +1,4 @@
+import {costAction} from '../costing/service';
 import {stockAction} from '../inventory/stock';
 import 'server-only';
 import {requireLotOffDryer} from './drying-state';
@@ -23,6 +24,7 @@ import { eligible, canManage } from './leaves';
 
 export function processingAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number){
  const op=input.action;
+ if(op==='cost-rate'||op==='cost-order'||op==='cost-orders'||op==='cost-workers')return costAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='equipment-history'||op==='equipment-create'||op==='equipment-fault'||op==='equipment-repair'||op==='inventory-view'||op==='material-profile'||op==='material-create'||op==='material-receive'||op==='material-count'||op==='material-use'||op==='stock-history')return stockAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='dry-place-create'||op==='dry-start'||op==='dry-end')return dryingAction(settings,runtimeInstanceId,token,input,clock);
  if(op==='decide-stop')return decideWorkReview(settings,runtimeInstanceId,token,input,clock);
