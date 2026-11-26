@@ -57,6 +57,9 @@ export interface PublishPriceInput extends PricingCommand {
 export interface GetPricingInput { readonly orderId: string }
 export interface CreateCommercialDraftInput extends PricingCommand, GetPricingInput { readonly expectedOrderVersion: number }
 export interface CommercialDraftCommand extends PricingCommand, GetPricingInput { readonly expectedVersion: number }
+export interface AddPricingSelectionInput extends CommercialDraftCommand {
+ readonly orderItemId: string; readonly selections: readonly {serviceId: string; priceVersionId: string}[];
+}
 export interface AddPricingLineInput extends CommercialDraftCommand { readonly orderItemId: string; readonly serviceId: string; readonly priceVersionId?: string | null }
 export interface RefreshPricingLineInput extends CommercialDraftCommand { readonly lineId: string; readonly priceVersionId?: string | null }
 export interface SetLinePriceInput extends CommercialDraftCommand {
@@ -71,9 +74,9 @@ export interface PricingLine {
  readonly unit: OrderUnit; readonly quantity: number; readonly stale: boolean; readonly recordedAt: number; readonly recordedBy: string;
  readonly updatedAt: number; readonly updatedBy: string;
 }
-export type PricingIssueCode = 'NO_DRAFT' | 'NO_LINES' | 'ITEM_UNCOVERED' | 'MISSING_PRICE' | 'MISSING_TAX' | 'UNSUPPORTED_TAX' | 'STALE_CONDITIONS' | 'INAPPLICABLE_SERVICE' | 'MONEY_OVERFLOW';
+export type PricingIssueCode = 'STUDIO_BASE' | 'NO_DRAFT' | 'NO_LINES' | 'ITEM_UNCOVERED' | 'MISSING_PRICE' | 'MISSING_TAX' | 'UNSUPPORTED_TAX' | 'STALE_CONDITIONS' | 'INAPPLICABLE_SERVICE' | 'MONEY_OVERFLOW';
 export interface PricingIssue { readonly code: PricingIssueCode; readonly lineId: string | null; readonly orderItemId: string | null }
-export interface MoneyLineInput { readonly id: string; readonly quantity: number; readonly unitPriceCents: number; readonly basis: PriceBasis; readonly rateBps: number }
+export interface MoneyLineInput { readonly id: string; readonly quantity: number; readonly unitPriceCents: number; readonly basis: PriceBasis; readonly rateBps: number; readonly familyPrice?: import('./studio-price-list').FamilyPrice }
 export interface MoneyLineResult extends MoneyLineInput { readonly netCents: number; readonly taxCents: number; readonly grossCents: number }
 export interface TaxGroup { readonly rateBps: number; readonly netCents: number; readonly taxCents: number; readonly grossCents: number }
 export interface MoneyCalculation {
@@ -89,6 +92,7 @@ export interface AgreementFact {
  readonly recordedAt: number; readonly recordedBy: string;
 }
 export interface AcceptedLine {
+ readonly familyPrice?: import('./studio-price-list').FamilyPrice;
  readonly id: string; readonly orderItemId: string; readonly serviceId: string; readonly serviceCode: string; readonly serviceVersion: number;
  readonly nameDe: string; readonly nameRu: string; readonly source: PricingSource; readonly priceVersionId: string | null; readonly priceVersion: number | null;
  readonly unit: OrderUnit; readonly quantity: number; readonly unitPriceCents: number; readonly basis: PriceBasis;
@@ -117,7 +121,7 @@ export interface AcceptPricingInput extends CommercialDraftCommand {
  readonly expectedOrderVersion: number; readonly reviewDigest: string; readonly agreementMethod: AgreementMethod;
  readonly agreementParty: string; readonly agreementBasis: string; readonly agreementConfirmed: boolean;
 }
-export type PricingOperation = 'create-service' | 'revise-service' | 'save-tax-configuration' | 'publish-price' | 'create-commercial-draft' | 'add-line' | 'refresh-line' | 'set-line-price' | 'remove-line' | 'accept-pricing';
+export type PricingOperation = 'install-studio-list' | 'add-selection' | 'create-service' | 'revise-service' | 'save-tax-configuration' | 'publish-price' | 'create-commercial-draft' | 'add-line' | 'refresh-line' | 'set-line-price' | 'remove-line' | 'accept-pricing';
 /** The receipt contains no descriptions, party text, prices or accepted snapshot. Re-read by guarded IDs. */
 export interface PricingMutationResult {
  readonly commandId: string; readonly operation: PricingOperation; readonly entityId: string; readonly orderId: string | null;

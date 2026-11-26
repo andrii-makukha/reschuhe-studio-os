@@ -14,6 +14,8 @@ import * as orderRepository from '../order-workspace/order-repository';
 import { PricingError } from './pricing-error';
 import * as r from './pricing-repository';
 import * as v from './pricing-validation';
+import type { AddPricingSelectionInput } from '@/service-pricing/pricing-contract';
+import { familyShares, included, suitableStudioRate, studioPriceSource, studioRateByCode, studioRates } from '@/service-pricing/studio-price-list';
 
 export interface PricingServiceOptions { readonly runtimeInstanceId: string; readonly now?: () => number }
 type Receipt = Omit<PricingMutationResult,'commandId'|'operation'|'replayed'>;
@@ -23,7 +25,7 @@ const customerPermission = (kind:CustomerKind):AccessPermission => kind==='B2C'?
 const knownErrors:readonly PricingErrorCode[]=['INVALID_INPUT','UNAUTHENTICATED','FORBIDDEN','PASSWORD_CHANGE_REQUIRED','SETUP_REQUIRED','STORAGE_UNAVAILABLE','SCHEMA_INCOMPATIBLE','NOT_FOUND','INVALID_RELATION','ARCHIVED','LIMIT_REACHED','COMMAND_EXPIRED','CONFLICT','REVIEW_REQUIRED','CONDITIONS_INCOMPLETE','STALE_CONDITIONS','IMMUTABLE_COMMERCIAL','DUPLICATE_SERVICE','INVALID_MONEY','MONEY_OVERFLOW','BASIS_CONFIRMATION_REQUIRED','CAPACITY_CHANGED'];
 function mapped(error:unknown):PricingError {if(error instanceof PricingError)return error;if(error instanceof MoneyError)return new PricingError(error.code);if(error&&typeof error==='object'&&'code'in error&&typeof error.code==='string'&&knownErrors.includes(error.code as PricingErrorCode))return new PricingError(error.code as PricingErrorCode);return new PricingError('STORAGE_UNAVAILABLE');}
 function page<T>(rows:readonly T[],input:{limit:number;offset:number}):PricingPage<T>{const more=rows.length>input.limit,allowed=input.offset+input.limit<=PRICING_MAX_OFFSET;return{items:rows.slice(0,input.limit),...input,hasMore:more&&allowed,limitReached:more&&!allowed};}
-function applicable(service:ReturnType<typeof r.serviceView>,item:orderRepository.ItemRow){return service.status==='active'&&service.units.includes(item.unit)&&(!service.categories.length||service.categories.includes(item.category));}
+function applicable(service:ReturnType<typeof r.serviceView>,item:orderRepository.ItemRow){return service.status==='active'&&suitableStudioRate(service.code,item)&&service.units.includes(item.unit)&&(!service.categories.length||service.categories.includes(item.category));}
 /** Existing staff guard and one short local transaction own every commercial state change. */
 export function createOrderPricing(settings:DataSettings,options:PricingServiceOptions){
  const auth=createStaffAccess(settings,options),clock=options.now??Date.now;
@@ -65,20 +67,65 @@ export function createOrderPricing(settings:DataSettings,options:PricingServiceO
  function priceHistory(token:string,input:PriceHistoryInput){v.keys(input,['serviceId','kind','unit','limit','offset']);const id=v.id(input.serviceId),kind=v.kind(input.kind),unit=v.unit(input.unit),pagination=v.page(input);return read(token,'catalog:manage',db=>{r.serviceRow(db,id);return page(r.many<r.PriceRow>(db,'SELECT * FROM service_price_versions WHERE service_id=? AND kind=? AND unit=? ORDER BY version DESC LIMIT ? OFFSET ?',id,kind,unit,pagination.limit+1,pagination.offset).map(row=>r.priceView(db,row)),pagination);});}
  function listTaxConfigurations(token:string,input:PricingPagination={}){v.keys(input,['limit','offset']);const pagination=v.page(input);return read(token,'catalog:read',(db,guard)=>{let management=false;try{guard('catalog:manage');management=true;}catch(error){if(!(error instanceof Error)||!('code'in error)||error.code!=='FORBIDDEN')throw error;}return page(r.many<r.TaxRow>(db,'SELECT * FROM tax_configuration_versions WHERE is_current=1 AND (?=1 OR (active=1 AND mode=\'vat\' AND rate_bps IS NOT NULL)) ORDER BY code,id LIMIT ? OFFSET ?',Number(management),pagination.limit+1,pagination.offset).map(r.taxView),pagination);});}
  function taxHistory(token:string,input:TaxHistoryInput){v.keys(input,['code','limit','offset']);const code=v.code(input.code),pagination=v.page(input);return read(token,'catalog:manage',db=>page(r.many<r.TaxRow>(db,'SELECT * FROM tax_configuration_versions WHERE code=? ORDER BY version DESC LIMIT ? OFFSET ?',code,pagination.limit+1,pagination.offset).map(r.taxView),pagination));}
+ function installStudioList(token:string,input:{commandId:string;taxConfigurationId:string|null}) {
+  v.keys(input,['commandId','taxConfigurationId']);
+  const commandId=v.id(input.commandId), selected=input.taxConfigurationId===null?null:v.id(input.taxConfigurationId);
+  return mutation(token,'catalog:manage','install-studio-list',commandId,{taxId:selected},(db,actor,time)=>{
+   const taxCode='RS_A2_VAT_19';
+   let tax=selected?r.taxRow(db,selected):r.one<r.TaxRow>(db,'SELECT * FROM tax_configuration_versions WHERE code=? AND is_current=1',taxCode);
+   if(!tax) {
+    const id=randomUUID();
+    r.run(db,`INSERT INTO tax_configuration_versions(id,code,version,is_current,label,mode,rate_bps,reason,active,recorded_at,recorded_by)
+     VALUES(?,?,1,1,?,'vat',1900,?,1,?,?)`,id,taxCode,'ReSchuhe · MwSt. 19 %',studioPriceSource,time,actor);
+    event(db,null,id,actor,'tax-revised',time,null,1,['rateBps','label','active']);
+    tax=r.taxRow(db,id);
+   }
+   if(!tax.is_current || !tax.active || tax.mode!=='vat' || tax.rate_bps!==1900) v.fail('CONDITIONS_INCOMPLETE');
+   const taxId=tax.id;
+   for(const row of studioRates) {
+    const existing=r.one<{id:string}>(db,'SELECT id FROM service_catalog WHERE code=?',row.code);
+    if(existing) {
+     const ours=r.one(db,"SELECT 1 FROM pricing_events WHERE entity_id=? AND event_type='service-created' AND instr(changed_fields_json,?)>0",existing.id,studioPriceSource);
+     if(!ours) v.fail('CONFLICT');
+     continue;
+    }
+    const serviceId=randomUUID();
+    const description=row.kind==='inspection'?{de:'Eignung und Preis vor der Behandlung individuell vereinbaren.',ru:'Пригодность и цену согласуют индивидуально до начала работ.'}:
+     row.kind==='extra'?{de:'Aufpreis zur Grundbehandlung nach Prüfung und mit Zustimmung.',ru:'Доплата к базовой обработке после осмотра и согласия клиента.'}:included;
+    const fields=v.service({nameDe:row.de,nameRu:row.ru,descriptionDe:description.de,descriptionRu:description.ru,direction:row.direction,units:[row.unit],categories:[],status:'active'});
+    r.run(db,'INSERT INTO service_catalog(id,code,version,created_at,created_by) VALUES(?,?,1,?,?)',serviceId,row.code,time,actor);
+    saveRevision(db,serviceId,1,fields,actor,time);
+    event(db,null,serviceId,actor,'service-created',time,null,1,[...v.serviceFields,studioPriceSource]);
+    if(row.cents===null) continue;
+    r.run(db,`INSERT INTO service_price_versions(id,service_id,kind,unit,version,is_current,amount_cents,basis,currency,tax_configuration_id,source_note,active,recorded_at,recorded_by)
+     VALUES(?,?,'B2C',?,1,1,?,'GROSS','EUR',?,?,1,?,?)`,randomUUID(),serviceId,row.unit,row.cents,taxId,studioPriceSource,time,actor);
+    event(db,null,serviceId,actor,'price-revised',time,null,1,['amountCents','basis','taxConfigurationId','active']);
+   }
+   return receipt(taxId,tax.version);
+  });
+ }
  function pricingView(db:r.Sqlite,order:orderRepository.OrderRow):OrderPricing{
   const accepted=r.acceptanceRow(db,order.id),saved=r.draftRow(db,order.id),draft=saved?r.draftView(db,saved):null,detail=orderRepository.orderDetail(db,order);
   if((order.lifecycle==='Accepted')!==(accepted!==null))v.fail('STORAGE_UNAVAILABLE');
   if(accepted){const acceptance=r.acceptanceView(accepted);return{order:detail,draft,acceptance,issues:[],calculation:acceptance.snapshot.calculation,readyForReview:false};}
   const issues:PricingIssue[]=[];if(!draft)issues.push({code:'NO_DRAFT',lineId:null,orderItemId:null});else if(!draft.lines.length)issues.push({code:'NO_LINES',lineId:null,orderItemId:null});
   const calculationInput=[];
+  const rows=draft?.lines??[];
+  const shares=familyShares(order.kind,rows,new Map(detail.items.map(item=>[item.id,item.position])));
+  for(const item of detail.items) {
+   const rates=rows.filter(line=>line.orderItemId===item.id).map(line=>studioRateByCode.get(line.service.code)).filter(row=>row!==undefined);
+   if(rates.filter(row=>row.kind==='base').length>1 ||
+      (rates.some(row=>row.kind==='extra') && rates.filter(row=>row.familyCents).length!==1))
+    issues.push({code:'STUDIO_BASE',lineId:null,orderItemId:item.id});
+  }
   for(const item of detail.items)if(!draft?.lines.some(line=>line.orderItemId===item.id))issues.push({code:'ITEM_UNCOVERED',lineId:null,orderItemId:item.id});
   for(const line of draft?.lines??[]){const item=detail.items.find(item=>item.id===line.orderItemId)!;
    if(line.unitPriceCents===null||line.basis===null)issues.push({code:'MISSING_PRICE',lineId:line.id,orderItemId:line.orderItemId});
    if(!line.taxConfiguration||line.taxConfiguration.rateBps===null)issues.push({code:'MISSING_TAX',lineId:line.id,orderItemId:line.orderItemId});
    if(line.taxConfiguration&&line.taxConfiguration.mode!=='vat')issues.push({code:'UNSUPPORTED_TAX',lineId:line.id,orderItemId:line.orderItemId});
    if(line.stale)issues.push({code:'STALE_CONDITIONS',lineId:line.id,orderItemId:line.orderItemId});
-   if(!line.service.units.includes(item.unit)||line.service.categories.length&&!line.service.categories.includes(item.category))issues.push({code:'INAPPLICABLE_SERVICE',lineId:line.id,orderItemId:line.orderItemId});
-   if(line.unitPriceCents!==null&&line.basis!==null&&line.taxConfiguration?.mode==='vat'&&line.taxConfiguration.rateBps!==null)calculationInput.push({id:line.id,quantity:line.quantity,unitPriceCents:line.unitPriceCents,basis:line.basis,rateBps:line.taxConfiguration.rateBps});
+   if(!suitableStudioRate(line.service.code,item)||!line.service.units.includes(item.unit)||line.service.categories.length&&!line.service.categories.includes(item.category))issues.push({code:'INAPPLICABLE_SERVICE',lineId:line.id,orderItemId:line.orderItemId});
+   if(line.unitPriceCents!==null&&line.basis!==null&&line.taxConfiguration?.mode==='vat'&&line.taxConfiguration.rateBps!==null)calculationInput.push({id:line.id,quantity:line.quantity,unitPriceCents:line.unitPriceCents,basis:line.basis,rateBps:line.taxConfiguration.rateBps,...(shares.has(line.id)?{familyPrice:shares.get(line.id)!}:{})});
   }
   let calculation:MoneyCalculation|null=null;
   if(draft?.lines.length&&calculationInput.length===draft.lines.length&&issues.every(issue=>issue.code==='STALE_CONDITIONS')){try{calculation=calculateMoney(calculationInput);}catch(error){if(error instanceof MoneyError&&error.code==='MONEY_OVERFLOW')issues.push({code:'MONEY_OVERFLOW',lineId:null,orderItemId:null});else throw error;}}
@@ -88,7 +135,40 @@ export function createOrderPricing(settings:DataSettings,options:PricingServiceO
  function createCommercialDraft(token:string,input:CreateCommercialDraftInput){v.keys(input,['commandId','orderId','expectedOrderVersion']);const commandId=v.id(input.commandId),orderId=v.id(input.orderId),expectedOrderVersion=v.version(input.expectedOrderVersion);return mutation(token,'pricing:write','create-commercial-draft',commandId,{orderId,expectedOrderVersion},(db,actor,time,guard)=>{const order=orderScope(db,orderId,guard);editable(db,order);if(order.version!==expectedOrderVersion)v.fail('CONFLICT');const old=r.draftRow(db,orderId);if(old)return receipt(old.id,old.version,order,old.id);const id=randomUUID();r.run(db,'INSERT INTO commercial_drafts(id,order_id,version,created_at,created_by,updated_at,updated_by) VALUES(?,?,1,?,?,?,?)',id,orderId,time,actor,time,actor);event(db,orderId,id,actor,'draft-created',time,null,1,[]);return receipt(id,1,order,id);});}
  function command(input:{commandId:string;orderId:string;expectedVersion:number}){return{commandId:v.id(input.commandId),orderId:v.id(input.orderId),expectedVersion:v.version(input.expectedVersion)};}
  function catalogPrice(db:r.Sqlite,order:orderRepository.OrderRow,item:orderRepository.ItemRow,serviceId:string,priceId:string|null){const service=r.serviceView(db,r.revisionRow(db,serviceId));if(!applicable(service,item))v.fail('INVALID_RELATION');if(!priceId)return{service,price:null};const price=r.priceRow(db,priceId);if(price.service_id!==serviceId||price.kind!==order.kind||price.unit!==item.unit)v.fail('INVALID_RELATION');if(price.is_current!==1||price.active!==1)v.fail('STALE_CONDITIONS');const tax=r.taxRow(db,price.tax_configuration_id);if(tax.is_current!==1||tax.active!==1)v.fail('STALE_CONDITIONS');if(tax.mode!=='vat'||tax.rate_bps===null)v.fail('CONDITIONS_INCOMPLETE');return{service,price};}
- function addLine(token:string,input:AddPricingLineInput){v.keys(input,['commandId','orderId','expectedVersion','orderItemId','serviceId','priceVersionId']);const common=command(input),itemId=v.id(input.orderItemId),serviceId=v.id(input.serviceId),priceId=v.optionalId(input.priceVersionId);return mutation(token,'pricing:write','add-line',common.commandId,{...common,itemId,serviceId,priceId},(db,actor,time,guard)=>{const order=orderScope(db,common.orderId,guard);editable(db,order);const saved=draft(db,order.id,common.expectedVersion),item=orderRepository.items(db,order.id).find(item=>item.id===itemId)??v.fail('NOT_FOUND');if(r.one(db,'SELECT id FROM commercial_lines WHERE draft_id=? AND order_item_id=? AND service_id=?',saved.id,itemId,serviceId))v.fail('DUPLICATE_SERVICE');if(r.lines(db,saved.id).length>=PRICING_MAX_LINES)v.fail('LIMIT_REACHED');const selected=catalogPrice(db,order,item,serviceId,priceId),id=randomUUID();r.run(db,'INSERT INTO commercial_lines(id,draft_id,order_id,order_item_id,service_id,service_version,source,price_version_id,unit_price_cents,basis,tax_configuration_id,reason,created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,\'catalog\',?,?,?,?,NULL,?,?,?,?)',id,saved.id,order.id,itemId,serviceId,selected.service.version,selected.price?.id??null,selected.price?.amount_cents??null,selected.price?.basis??null,selected.price?.tax_configuration_id??null,time,actor,time,actor);bump(db,saved,actor,time);event(db,order.id,id,actor,'line-added',time,saved.version,saved.version+1,['orderItemId','serviceId','priceVersionId']);return receipt(id,saved.version+1,order,saved.id);});}
+ function insertCatalogLine(db:r.Sqlite, order:orderRepository.OrderRow, saved:r.DraftRow, item:orderRepository.ItemRow, serviceId:string, priceId:string|null, actor:string, time:number) {
+  const itemId=item.id;
+  if(r.one(db,'SELECT id FROM commercial_lines WHERE draft_id=? AND order_item_id=? AND service_id=?',saved.id,itemId,serviceId))v.fail('DUPLICATE_SERVICE');
+  const selected=catalogPrice(db,order,item,serviceId,priceId),id=randomUUID();r.run(db,'INSERT INTO commercial_lines(id,draft_id,order_id,order_item_id,service_id,service_version,source,price_version_id,unit_price_cents,basis,tax_configuration_id,reason,created_at,created_by,updated_at,updated_by) VALUES(?,?,?,?,?,?,\'catalog\',?,?,?,?,NULL,?,?,?,?)',id,saved.id,order.id,itemId,serviceId,selected.service.version,selected.price?.id??null,selected.price?.amount_cents??null,selected.price?.basis??null,selected.price?.tax_configuration_id??null,time,actor,time,actor);
+  event(db,order.id,id,actor,'line-added',time,saved.version,saved.version+1,['orderItemId','serviceId','priceVersionId']);
+  return id;
+ }
+ function addToItem(token:string,operation:'add-line'|'add-selection', common:ReturnType<typeof command>,itemId:string,choices:readonly {serviceId:string;priceId:string|null}[]) {
+  const payload=operation==='add-line'?{...common,itemId,...choices[0]}:{...common,itemId,choices};
+  return mutation(token,'pricing:write',operation,common.commandId,payload,(db,actor,time,guard)=>{
+   const order=orderScope(db,common.orderId,guard);
+   editable(db,order);
+   const saved=draft(db,order.id,common.expectedVersion);
+   const item=orderRepository.items(db,order.id).find(item=>item.id===itemId)??v.fail('NOT_FOUND');
+   if(r.lines(db,saved.id).length+choices.length>PRICING_MAX_LINES)v.fail('LIMIT_REACHED');
+   let last=saved.id;
+   for(const choice of choices) last=insertCatalogLine(db,order,saved,item,choice.serviceId,choice.priceId,actor,time);
+   bump(db,saved,actor,time);
+   return receipt(last,saved.version+1,order,saved.id);
+  });
+ }
+ function addLine(token:string,input:AddPricingLineInput) {
+  v.keys(input,['commandId','orderId','expectedVersion','orderItemId','serviceId','priceVersionId']);
+  return addToItem(token,'add-line',command(input),v.id(input.orderItemId),[{serviceId:v.id(input.serviceId),priceId:v.optionalId(input.priceVersionId)}]);
+ }
+ function addSelection(token:string,input:AddPricingSelectionInput) {
+  v.keys(input,['commandId','orderId','expectedVersion','orderItemId','selections']);
+  if(!Array.isArray(input.selections)||input.selections.length<1||input.selections.length>20)v.fail('INVALID_INPUT');
+  const choices=input.selections.map(row=>{
+   v.keys(row,['serviceId','priceVersionId']);
+   return {serviceId:v.id(row.serviceId),priceId:v.id(row.priceVersionId)};
+  });
+  return addToItem(token,'add-selection',command(input),v.id(input.orderItemId),choices);
+ }
  function refreshLine(token:string,input:RefreshPricingLineInput){v.keys(input,['commandId','orderId','expectedVersion','lineId','priceVersionId']);const common=command(input),lineId=v.id(input.lineId),priceId=v.optionalId(input.priceVersionId);return mutation(token,'pricing:write','refresh-line',common.commandId,{...common,lineId,priceId},(db,actor,time,guard)=>{const order=orderScope(db,common.orderId,guard);editable(db,order);const saved=draft(db,order.id,common.expectedVersion),line=r.lineRow(db,saved,lineId);if(line.source!=='catalog')guard('pricing:override');const item=orderRepository.items(db,order.id).find(item=>item.id===line.order_item_id)??v.fail('NOT_FOUND'),selected=catalogPrice(db,order,item,line.service_id,priceId);r.run(db,'UPDATE commercial_lines SET service_version=?,source=\'catalog\',price_version_id=?,unit_price_cents=?,basis=?,tax_configuration_id=?,reason=NULL,updated_at=?,updated_by=? WHERE id=? AND draft_id=?',selected.service.version,selected.price?.id??null,selected.price?.amount_cents??null,selected.price?.basis??null,selected.price?.tax_configuration_id??null,time,actor,lineId,saved.id);bump(db,saved,actor,time);event(db,order.id,lineId,actor,'line-updated',time,saved.version,saved.version+1,['source','serviceVersion','priceVersionId']);return receipt(lineId,saved.version+1,order,saved.id);});}
  function setLinePrice(token:string,input:SetLinePriceInput){v.keys(input,['commandId','orderId','expectedVersion','lineId','source','amount','basis','taxConfigurationId','reason','basisChangeConfirmed']);const common=command(input),lineId=v.id(input.lineId),source=input.source,amount=safe(()=>parseMoneyInput(input.amount)),basis=v.basis(input.basis),taxId=v.optionalId(input.taxConfigurationId),reason=v.text(input.reason,PRICING_LIMITS.reason,true)!,basisChangeConfirmed=input.basisChangeConfirmed===undefined?false:v.flag(input.basisChangeConfirmed);if(source!=='manual'&&source!=='free'||source==='free'&&amount!==0||source==='manual'&&amount===0)v.fail('INVALID_INPUT');return mutation(token,'pricing:override','set-line-price',common.commandId,{...common,lineId,source,amount,basis,taxId,reason,basisChangeConfirmed},(db,actor,time,guard)=>{const order=orderScope(db,common.orderId,guard);editable(db,order);const saved=draft(db,order.id,common.expectedVersion),line=r.lineRow(db,saved,lineId);if(line.basis!==null&&line.basis!==basis&&!basisChangeConfirmed)v.fail('BASIS_CONFIRMATION_REQUIRED');if(taxId){const tax=r.taxRow(db,taxId);if(tax.is_current!==1||tax.active!==1)v.fail('STALE_CONDITIONS');}const service=r.serviceView(db,r.revisionRow(db,line.service_id));const item=orderRepository.items(db,order.id).find(item=>item.id===line.order_item_id)??v.fail('NOT_FOUND');if(!applicable(service,item))v.fail('INVALID_RELATION');r.run(db,'UPDATE commercial_lines SET service_version=?,source=?,price_version_id=NULL,unit_price_cents=?,basis=?,tax_configuration_id=?,reason=?,updated_at=?,updated_by=? WHERE id=? AND draft_id=?',service.version,source,amount,basis,taxId,reason,time,actor,line.id,saved.id);bump(db,saved,actor,time);event(db,order.id,line.id,actor,'line-updated',time,saved.version,saved.version+1,['source','unitPriceCents','basis','taxConfigurationId','reason']);return receipt(line.id,saved.version+1,order,saved.id);});}
  function removeLine(token:string,input:RemovePricingLineInput){v.keys(input,['commandId','orderId','expectedVersion','lineId']);const common=command(input),lineId=v.id(input.lineId);return mutation(token,'pricing:write','remove-line',common.commandId,{...common,lineId},(db,actor,time,guard)=>{const order=orderScope(db,common.orderId,guard);editable(db,order);const saved=draft(db,order.id,common.expectedVersion),line=r.lineRow(db,saved,lineId);if(line.source!=='catalog')guard('pricing:override');r.run(db,'DELETE FROM commercial_lines WHERE id=? AND draft_id=?',line.id,saved.id);bump(db,saved,actor,time);event(db,order.id,line.id,actor,'line-removed',time,saved.version,saved.version+1,[]);return receipt(line.id,saved.version+1,order,saved.id);});}
@@ -120,7 +200,7 @@ export function createOrderPricing(settings:DataSettings,options:PricingServiceO
     const previousFees = Object.values(prior.expressFees ?? {}).sort();
     if (fees.length !== previousFees.length || fees.some((id,index)=>id!==previousFees[index])) v.fail('CONFLICT');
     return receipt(existing.id,existing.draft_version,order,existing.draft_id,existing.id,true);}editable(db,order);if(order.version!==expectedOrderVersion)v.fail('CONFLICT');const checked=review(db,order),saved=checked.pricing.draft!;if(saved.version!==common.expectedVersion)v.fail('CONFLICT');if(checked.reviewDigest!==reviewDigest)v.fail('REVIEW_REQUIRED');if(order.version>=Number.MAX_SAFE_INTEGER)v.fail('LIMIT_REACHED');const calculation=checked.pricing.calculation!,customer=checked.pricing.order.customerSnapshot??v.fail('STORAGE_UNAVAILABLE');
-   const lines:AcceptedLine[]=saved.lines.map(line=>{const result=calculation.lines.find(row=>row.id===line.id)??v.fail('STORAGE_UNAVAILABLE'),tax=line.taxConfiguration!;return{id:line.id,orderItemId:line.orderItemId,serviceId:line.service.serviceId,serviceCode:line.service.code,serviceVersion:line.service.version,nameDe:line.service.nameDe,nameRu:line.service.nameRu,source:line.source,priceVersionId:line.priceVersion?.id??null,priceVersion:line.priceVersion?.version??null,unit:line.unit,quantity:line.quantity,unitPriceCents:line.unitPriceCents!,basis:line.basis!,taxConfigurationId:tax.id,taxCode:tax.code,taxVersion:tax.version,taxMode:'vat',rateBps:tax.rateBps!,reason:line.reason,assignedBy:line.updatedBy,assignedAt:line.updatedAt,netCents:result.netCents,taxCents:result.taxCents,grossCents:result.grossCents};});
+   const lines:AcceptedLine[]=saved.lines.map(line=>{const result=calculation.lines.find(row=>row.id===line.id)??v.fail('STORAGE_UNAVAILABLE'),tax=line.taxConfiguration!;return{id:line.id,orderItemId:line.orderItemId,serviceId:line.service.serviceId,serviceCode:line.service.code,serviceVersion:line.service.version,nameDe:line.service.nameDe,nameRu:line.service.nameRu,source:line.source,priceVersionId:line.priceVersion?.id??null,priceVersion:line.priceVersion?.version??null,unit:line.unit,quantity:line.quantity,unitPriceCents:line.unitPriceCents!,basis:line.basis!,taxConfigurationId:tax.id,taxCode:tax.code,taxVersion:tax.version,taxMode:'vat',rateBps:tax.rateBps!,reason:line.reason,assignedBy:line.updatedBy,assignedAt:line.updatedAt,netCents:result.netCents,taxCents:result.taxCents,grossCents:result.grossCents,...(result.familyPrice?{familyPrice:result.familyPrice}:{})};});
    const expressFees: Record<string,string> = {};
    for (const id of fees) {
     const line = lines.find(entry=>entry.id===id) ?? v.fail('INVALID_INPUT');
@@ -134,5 +214,5 @@ export function createOrderPricing(settings:DataSettings,options:PricingServiceO
    const id=randomUUID();r.run(db,'INSERT INTO commercial_acceptances(id,order_id,draft_id,draft_version,order_version,snapshot_json,recorded_at,recorded_by,agreement_method,agreement_party,agreement_basis) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,order.id,saved.id,saved.version,order.version,JSON.stringify(snapshot),time,actor,method,party,basis);
    if(r.run(db,"UPDATE orders SET lifecycle='Accepted',version=version+1,updated_at=?,updated_by=? WHERE id=? AND version=? AND lifecycle='Registered'",time,actor,order.id,order.version).changes!==1)v.fail('CONFLICT');event(db,order.id,id,actor,'accepted',time,order.version,order.version+1,['lifecycle','commercialSnapshot','employeeRecordedAgreement']);return receipt(id,saved.version,orderRepository.orderRow(db,order.id),saved.id,id);
   });}
- return{getCapacity,saveCapacity,forecast,searchServices,getService,serviceHistory,priceHistory,listTaxConfigurations,taxHistory,createService,reviseService,saveTaxConfiguration,publishPrice,getPricing,createCommercialDraft,addLine,refreshLine,setLinePrice,removeLine,reviewPricing,acceptPricing};
+ return{installStudioList,addSelection,getCapacity,saveCapacity,forecast,searchServices,getService,serviceHistory,priceHistory,listTaxConfigurations,taxHistory,createService,reviseService,saveTaxConfiguration,publishPrice,getPricing,createCommercialDraft,addLine,refreshLine,setLinePrice,removeLine,reviewPricing,acceptPricing};
 }

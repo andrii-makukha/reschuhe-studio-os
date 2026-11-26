@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../motion/motion-tokens.css";
+@import "../service-pricing/reception-services.css";
 
 :root {
   color-scheme: light;

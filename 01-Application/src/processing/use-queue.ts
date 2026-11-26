@@ -7,9 +7,9 @@ import type { QueueQuery, QueuePage } from './queue-contract';
 export function useQueue(query: QueueQuery, revision:number) {
   const { session, status, refresh, transportSuspended } = useStaffAccess();
   const body = JSON.stringify(query), csrf = session?.csrfToken;
-  const key = JSON.stringify([session?.contextId, body, revision]);
+  const key = JSON.stringify([session?.contextId, session?.permissions, body]);
   const permitted = !!session?.permissions.includes('processing:read');
-  const [result, setResult] = useState<{ key: string; page: QueuePage | null; error?: boolean } | null>(null);
+  const [result, setResult] = useState<{ key: string; revision: number; page: QueuePage | null; error?: boolean } | null>(null);
   const [retry, setRetry] = useState(0);
   const ready = status === 'ready' && permitted && !transportSuspended;
   useEffect(() => {
@@ -24,12 +24,12 @@ export function useQueue(query: QueueQuery, revision:number) {
           headers:{'Content-Type':'application/json','X-CSRF-Token':csrf!}, body, signal:controller.signal });
         const value = await res.json();
         if (controller.signal.aborted) return;
-        if (value.ok === true && res.ok && Array.isArray(value.data?.lots)) setResult({key,page:value.data});
+        if (value.ok === true && res.ok && Array.isArray(value.data?.lots)) setResult({key,revision,page:value.data});
         else if (['STORAGE_UNAVAILABLE','SCHEMA_INCOMPATIBLE','UNAUTHENTICATED','FORBIDDEN'].includes(value.error)) {
           invalidateBusinessPrivacy(value.error); void refresh();
         } else if (res.status === 401 || res.status === 403) {
           invalidateBusinessPrivacy(res.status === 401 ? 'UNAUTHENTICATED':'FORBIDDEN'); void refresh();
-        } else setResult({key,page:null,error:true});
+        } else setResult({key,revision,page:null,error:true});
       } catch {
         if (!controller.signal.aborted) suspendBusinessTransport();
       } finally { busy = false; }
@@ -41,7 +41,7 @@ export function useQueue(query: QueueQuery, revision:number) {
     return () => {
       controller.abort(); clearInterval(tick); window.removeEventListener('focus',read); document.removeEventListener('visibilitychange',read);
     };
-  }, [body, csrf, key, ready, refresh, retry]);
-  return { permitted, page:ready && result?.key === key ? result.page : null,
+  }, [body, csrf, key, ready, refresh, retry, revision]);
+  return { permitted, refreshing:ready && result?.key===key && result.revision!==revision, page:ready && result?.key === key ? result.page : null,
     error:ready && result?.key === key && result.error, reload:() => setRetry(v => v+1) };
 }

@@ -40,6 +40,8 @@ export async function POST(request:NextRequest,context:Context){
    case 'publish-price':result=service.publishPrice(token,input.input);break;
    case 'get-pricing':result=service.getPricing(token,input.input);break;
    case 'create-commercial-draft':result=service.createCommercialDraft(token,input.input);break;
+   case 'install-studio-list':result=service.installStudioList(token,input.input);break;
+   case 'add-selection':result=service.addSelection(token,input.input);break;
    case 'add-line':result=service.addLine(token,input.input);break;
    case 'refresh-line':result=service.refreshLine(token,input.input);break;
    case 'set-line-price':result=service.setLinePrice(token,input.input);break;

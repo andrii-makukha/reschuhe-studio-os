@@ -2,6 +2,7 @@
 
 import { Button, Checkbox, FormField, Select } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
+import { studioRates } from '@/service-pricing/studio-price-list';
 import type { OrderEditorValues } from './order-editor';
 import { berlinDate } from '@/shifts/berlin-calendar';
 import { ORDER_FIELD_LIMITS } from './order-contract';
@@ -58,6 +59,13 @@ export function ShoeSelection({ values, onChange, disabled }: {
   const { locale, messages } = useLocalization(), m = shoeCopy[locale];
   const selectedType = shoeTypes.find(type => matchesOption(values.category, type));
   function change(patch: Partial<OrderEditorValues>) { onChange(withShoeDescription(values, patch)); }
+  if(values.unit==='piece') {
+    const articles=studioRates.filter(row=>row.unit==='piece');
+    const selected=articles.find(row=>values.category===row.de||values.category===row.ru);
+    return <FormField label={locale==='ru'?'Вид изделия':'Artikelart'}>{id=><Select id={id} disabled={disabled} value={selected?.code??(values.category?'custom':'')} onChange={e=>change({category:articles.find(row=>row.code===e.target.value)?.[locale]??''})}>
+      <option value="">{m.pick}</option>{!selected&&values.category&&<option value="custom">{values.category}</option>}
+      {articles.map(row=><option value={row.code} key={row.code}>{row[locale]}</option>)}</Select>}</FormField>;
+  }
   return <fieldset className="shoe-selection" disabled={disabled} data-testid="shoe-selection">
     <legend>{m.identity}</legend>
     <div className="shoe-select-grid">

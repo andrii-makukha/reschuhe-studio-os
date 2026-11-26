@@ -15,7 +15,7 @@ import { PlaceDialog, ShelfDirectory } from './shelf-controls';
 import { StockLabel, type StockLabelData } from './stock-label';
 import './pickup.css';
 
-function IssueDialog({order,lot,close}:{order:PickupOrder;lot:PickupLot;close:()=>void}){
+function IssueDialog({order,lot,close,customerName}:{order:PickupOrder;lot:PickupLot;close:()=>void;customerName?:string}){
   const {messages:m,locale}=useLocalization(),{send,feedback}=useResponsibility();
   const [recipient,setRecipient]=useState(''),[verified,setVerified]=useState(false);
   const format=lot.unit==='pair'?formatPairQuantity:formatPieceQuantity;
@@ -29,7 +29,8 @@ function IssueDialog({order,lot,close}:{order:PickupOrder;lot:PickupLot;close:()
       void send({action:'pickup-issue',commandId:crypto.randomUUID(),orderId:order.orderId,tag:lot.tag,expectedVersion:lot.placementVersion,
         qualityVersion:lot.qualityVersion,recipient:recipient.trim(),verified:true});close();
     }}>
-      <FormField label={m.puRecipient}>{id=><TextInput id={id} autoComplete="off" required maxLength={120} value={recipient} onChange={e=>setRecipient(e.target.value)}/>}</FormField>
+      {customerName&&customerName.length<=120&&<Button variant="secondary" onClick={()=>{setRecipient(customerName);setVerified(false);}}>{locale==='ru'?'Забирает сам клиент':'Abholung durch den Kunden'} · {customerName}</Button>}
+      <FormField label={m.puRecipient}>{id=><TextInput id={id} autoComplete="off" required maxLength={120} value={recipient} onChange={e=>{setRecipient(e.target.value);setVerified(false);}}/>}</FormField>
       <Checkbox required label={m.puVerified} checked={verified} onChange={e=>setVerified(e.target.checked)}/>
       <Button type="submit" disabled={!recipient.trim()||!verified||feedback==='pending'||feedback==='unknown'}>{m.puConfirm}</Button>
     </form>
@@ -60,8 +61,8 @@ function StockCounts({order}:{order:PickupOrder}){
     {(['pair','piece'] as const).map(unit=>{
       const n=pickupCounts(order.lots,unit);
       const format=unit==='pair'?formatPairQuantity:formatPieceQuantity;
-      return n.total>0&&<div key={unit}><span>{m.puIssued} <b>{createElement('rs-readout',{lang:locale},format(n.issued,locale))}</b></span>
-        <span>{m.puInStudio} <b>{createElement('rs-readout',{lang:locale},format(n.remaining,locale))}</b></span>
+      return n.total>0&&<div key={unit}><span>{m.puIssued} <b>{createElement('rs-readout',{lang:locale,'exact-on-open':''},format(n.issued,locale))}</b></span>
+        <span>{m.puInStudio} <b>{createElement('rs-readout',{lang:locale,'exact-on-open':''},format(n.remaining,locale))}</b></span>
         <div className="pu-track" aria-hidden="true"><i style={{transform:'scaleX('+n.issued/n.total+')'}}/></div></div>;
     })}
   </div>;
@@ -70,7 +71,7 @@ function StockCounts({order}:{order:PickupOrder}){
 interface Scan {tag:string;nonce:number}
 type Editor = {kind:'place'|'issue';lot:PickupLot;order:PickupOrder} | {kind:'label';label:StockLabelData};
 
-export function PickupDesk({orderId}:{orderId?:string}){
+export function PickupDesk({orderId,customerName}:{orderId?:string;customerName?:string}){
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
   const {feedback,clear}=useResponsibility();
   const [input,setInput]=useState(''),[scan,setScan]=useState<Scan|null>(null),[invalid,setInvalid]=useState(false);
@@ -132,7 +133,7 @@ export function PickupDesk({orderId}:{orderId?:string}){
       })}</ul></>}
     <ShelfDirectory print={print}/>
     {editor?.kind==='place'&&<PlaceDialog lot={editor.lot} orderId={editor.order.orderId} number={editor.order.number} close={()=>setEditor(null)}/>}
-    {editor?.kind==='issue'&&<IssueDialog order={editor.order} lot={editor.lot} close={returnToScanner}/>}
+    {editor?.kind==='issue'&&<IssueDialog order={editor.order} customerName={orderId===editor.order.orderId?customerName:undefined} lot={editor.lot} close={returnToScanner}/>}
     {editor?.kind==='label'&&<StockLabel label={editor.label} close={()=>setEditor(null)}/>}
   </section>;
 }

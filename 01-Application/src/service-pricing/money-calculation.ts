@@ -15,7 +15,12 @@ export function roundHalfUp(numerator: bigint, denominator: bigint): bigint { if
 export function calculateMoneyLine(input: MoneyLineInput): MoneyLineResult {
  const amount = integer(input.unitPriceCents), quantity = integer(input.quantity, 1, 10_000), rate = integer(input.rateBps, 0, 10_000);
  if (input.basis !== 'NET' && input.basis !== 'GROSS') throw new MoneyError('INVALID_MONEY');
- const base = amount * quantity; safe(base);
+ let base = amount * quantity; safe(base);
+ if (input.familyPrice) {
+  const share = integer(input.familyPrice.lineCents);
+  if (input.basis !== 'GROSS' || share > base) throw new MoneyError('INVALID_MONEY');
+  base = share;
+ }
  const tax = roundHalfUp(base * rate, input.basis === 'NET' ? 10_000n : 10_000n + rate);
  const net = input.basis === 'NET' ? base : base - tax, gross = input.basis === 'GROSS' ? base : base + tax;
  return { ...input, netCents: safe(net), taxCents: safe(tax), grossCents: safe(gross) };

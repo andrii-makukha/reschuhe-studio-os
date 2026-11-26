@@ -56,7 +56,7 @@ export function ProcessingQueue() {
   const {view,updateView,feedback,retry,revision}=useResponsibility();
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
-  const { page, error, permitted, reload } = useQueue(filter,revision);
+  const { page, error, permitted, reload, refreshing } = useQueue(filter,revision);
   const feedbackText={equipmentFault:m.dryFault,stockShort:m.stockShort,dryingActive:m.dryRemoveFirst,dryingBusy:m.dryBusy,generalActive:m.gwFinishFirst,reviewRequired:m.reviewPending,pending:m.qSaving,unknown:m.qUnknown,done:m.qSaved,conflict:m.qConflict,invalid:m.qInvalid,splitDenied:m.qSplitDenied,target:m.qTargetInvalid,expired:m.qExpired,busyWorker:m.workBusyWorker,busyLot:m.workBusyLot,pauseRequired:m.workPauseRequired,clockConflict:m.workClockConflict,shiftRequired:m.shRequired,alreadyIssued:m.puAlready,notReady:m.puNotReady,retired:m.puRetired,shelf:m.puShelfMissing,wrongOrder:m.puWrongOrder,notIssued:m.acNotIssued,activeVisit:m.acBusy,archived:m.acArchived,claimClosed:m.acAlreadyClosed};
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
@@ -78,7 +78,7 @@ export function ProcessingQueue() {
       {!page ? <StatePanel kind={error ? 'error':'loading'} title={error ? m.queueError : m.stateLoading} description={error ? m.queueTry : m.queueLoading} action={error && <Button onClick={reload}>{m.retry}</Button>}/> :
        !page.lots.length ? <StatePanel title={filtered ? m.queueNoMatches : m.queueEmpty} description={filtered ? m.queueFilterHelp : m.queueEmptyHelp} action={filtered && <Button variant="secondary" onClick={reset}>{m.queueReset}</Button>}/> :
        <MotionRegion intent="panel"><div className="queue-meta" role="status"><h2>{m.queueLots} · {formatNumber(page.total,locale)}</h2>
-         <span>{m.queueSort}</span></div><ol className="queue-list">{page.lots.map(lot=><Lot key={lot.id} materials={page.materials??[]} places={page.dryingPlaces??[]} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
+         <span>{m.queueSort}</span></div><ol className="queue-list" aria-busy={refreshing} inert={refreshing}>{page.lots.map(lot=><Lot key={lot.id} materials={page.materials??[]} places={page.dryingPlaces??[]} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
          {page.total > page.limit && <div className="customer-pagination"><Button variant="secondary" disabled={page.offset===0} onClick={()=>setFilter({...filter,offset:Math.max(0,page.offset-page.limit)})}>{m.customerPreviousPage}</Button>
            <span>{m.customerPage} {formatNumber(Math.floor(page.offset/page.limit)+1,locale)} / {formatNumber(Math.ceil(page.total/page.limit),locale)}</span>
            <Button variant="secondary" disabled={page.offset+page.limit>=page.total} onClick={()=>setFilter({...filter,offset:page.offset+page.limit})}>{m.customerNextPage}</Button></div>}</MotionRegion>}

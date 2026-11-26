@@ -30,6 +30,8 @@ function fields(body:Body):ServiceFields{
  return{nameDe:text(body,'nameDe'),nameRu:text(body,'nameRu'),direction:body.direction,status:body.status,units:body.units as ('pair'|'piece')[],categories:body.categories as string[],...optionalStrings(body,['descriptionDe','descriptionRu'])};
 }
 export type PricingRequest=
+ |{operation:'install-studio-list';input:{commandId:string;taxConfigurationId:string|null}}
+ |{operation:'add-selection';input:import('@/service-pricing/pricing-contract').AddPricingSelectionInput}
  |{operation:'capacity-settings'|'save-capacity'|'express-forecast';input:Body}
  |{operation:'search-services';input:SearchServicesInput}|{operation:'get-service';input:GetServiceInput}
  |{operation:'service-history';input:ServiceHistoryInput}|{operation:'price-history';input:PriceHistoryInput}
@@ -59,6 +61,19 @@ export function parsePricingRequest(operation:string,body:Body):PricingRequest{
   case 'publish-price':assertBodyKeys(body,['commandId','serviceId','expectedVersion','kind','unit','amount','basis','taxConfigurationId','sourceNote','active','basisChangeConfirmed']);return{operation,input:{...command(body),serviceId:id(body,'serviceId'),expectedVersion:integer(body,'expectedVersion',0),kind:kind(body),unit:unit(body),amount:text(body,'amount'),basis:basis(body),taxConfigurationId:id(body,'taxConfigurationId'),sourceNote:text(body,'sourceNote'),active:flag(body,'active'),...confirmBasis(body)}};
   case 'get-pricing':case 'review-pricing':assertBodyKeys(body,['orderId']);return{operation,input:{orderId:id(body,'orderId')}};
   case 'create-commercial-draft':assertBodyKeys(body,['commandId','orderId','expectedOrderVersion']);return{operation,input:{...command(body),orderId:id(body,'orderId'),expectedOrderVersion:integer(body,'expectedOrderVersion')}};
+  case 'install-studio-list':
+   assertBodyKeys(body,['commandId','taxConfigurationId']);
+   return {operation,input:{...command(body),taxConfigurationId:body.taxConfigurationId===null?null:id(body,'taxConfigurationId')}};
+  case 'add-selection': {
+   assertBodyKeys(body,[...commercialFields,'orderItemId','selections']);
+   if (!Array.isArray(body.selections) || !body.selections.length || body.selections.length > 20) throw new AccessRequestError();
+   const selections=body.selections.map(entry=>{
+    if(!entry || typeof entry!=='object' || Array.isArray(entry)) throw new AccessRequestError();
+    assertBodyKeys(entry,['serviceId','priceVersionId']);
+    return {serviceId:id(entry,'serviceId'),priceVersionId:id(entry,'priceVersionId')};
+   });
+   return {operation,input:{...commercial(body),orderItemId:id(body,'orderItemId'),selections}};
+  }
   case 'add-line':assertBodyKeys(body,[...commercialFields,'orderItemId','serviceId','priceVersionId']);return{operation,input:{...commercial(body),orderItemId:id(body,'orderItemId'),serviceId:id(body,'serviceId'),...optionalId(body,'priceVersionId')}};
   case 'refresh-line':assertBodyKeys(body,[...commercialFields,'lineId','priceVersionId']);return{operation,input:{...commercial(body),lineId:id(body,'lineId'),...optionalId(body,'priceVersionId')}};
   case 'set-line-price':{

@@ -81,7 +81,7 @@
       const initial = this.previous == null || this.previous === '';
       this.previous = text;
       this.target = numberParts(text);
-      if (!this.target || reduced.matches || document.hidden || !this.getClientRects().length ||
+      if (!this.target || (initial && this.hasAttribute('exact-on-open')) || reduced.matches || document.hidden || !this.getClientRects().length ||
           this.closest('[data-motion-paused="true"]')) {
         this.settle(); return;
       }

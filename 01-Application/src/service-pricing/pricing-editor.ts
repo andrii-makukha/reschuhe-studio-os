@@ -8,8 +8,9 @@ export interface PricingValues {
  expressDates:Record<string,string>; expressFeeLineIds: readonly string[]; source: 'catalog' | 'manual' | 'free'; agreementMethod: string; agreementParty: string; agreementBasis: string; agreementConfirmed: boolean;
 }
 export interface PricingEditorDraft {
- readonly key: string; readonly type: 'service' | 'price' | 'tax' | 'line' | 'agreement'; readonly origin: string; readonly orderId: string | null;
+ readonly key: string; readonly type: 'service' | 'price' | 'tax' | 'line' | 'agreement' | 'selection'; readonly origin: string; readonly orderId: string | null;
  readonly expectedVersion: number; readonly service: CatalogService | null; readonly tax: TaxConfiguration | null; readonly line: PricingLine | null;
+ readonly picks?: Readonly<Record<string,{priceId:string;base:boolean}>>;
  readonly lineAction?: 'override' | 'refresh'; readonly review: PricingReview | null; readonly values: PricingValues; readonly baseline: string;
 }
 export interface PendingPricingCommand { readonly key: string; readonly operation: PricingOperation; readonly body: Readonly<Record<string, unknown>>; readonly state: 'pending' | 'unknown'; readonly origin: string }
@@ -20,6 +21,9 @@ export function serviceEditor(service?:CatalogService):PricingEditorDraft {const
 export function priceEditor(service:CatalogService,price?:PriceRevision):PricingEditorDraft {const values=price?{...emptyPricingValues(),serviceId:service.serviceId,kind:price.kind,unit:price.unit,amount:centsInput(price.amountCents),basis:price.basis,taxConfigurationId:price.taxConfiguration.id,sourceNote:price.sourceNote,active:price.active}:{...emptyPricingValues(),serviceId:service.serviceId};return editor('price',`price:${service.serviceId}`,'/settings/services',values,{service});}
 export function taxEditor(tax?:TaxConfiguration):PricingEditorDraft {const values=tax?{...emptyPricingValues(),code:tax.code,label:tax.label,taxMode:tax.mode,rate:tax.rateBps===null?'':centsInput(tax.rateBps),reason:tax.reason,active:tax.active}:emptyPricingValues();return editor('tax',`tax:${tax?.code??'new'}`,'/settings/services',values,{tax:tax??null,expectedVersion:tax?.version??0,baseline:tax?JSON.stringify(values):''});}
 export function lineEditor(orderId:string,version:number,orderItemId?:string,line?:PricingLine,action:'override'|'refresh'='override'):PricingEditorDraft {const values=line?{...emptyPricingValues(),orderItemId:line.orderItemId,serviceId:line.service.serviceId,priceVersionId:line.priceVersion?.id??'',source:line.source==='catalog'?'manual':line.source,amount:line.unitPriceCents===null?'':centsInput(line.unitPriceCents),basis:line.basis??'',taxConfigurationId:line.taxConfiguration?.id??'',reason:line.reason??''}:{...emptyPricingValues(),orderItemId:orderItemId??''};if(action==='refresh')values.priceVersionId='';return editor('line',`pricing-line:${orderId}`,`/orders/${orderId}`,values,{orderId,expectedVersion:version,line:line??null,lineAction:action,baseline:action==='refresh'?'':line?JSON.stringify(values):''});}
+export function selectionEditor(orderId:string,itemId:string,version:number,origin:string,picks:NonNullable<PricingEditorDraft['picks']>) {
+ return editor('selection','pricing-selection:'+orderId,origin,{...emptyPricingValues(),orderItemId:itemId},{orderId,expectedVersion:version,picks});
+}
 export function agreementEditor(review:PricingReview):PricingEditorDraft {const orderId=review.pricing.order.id;return editor('agreement',`pricing-accept:${orderId}`,`/orders/${orderId}`,emptyPricingValues(),{orderId,expectedVersion:review.draftVersion,review});}
 export function pricingEditorDirty(form:PricingEditorDraft):boolean {return JSON.stringify(form.values)!==form.baseline;}
 export function changePricingBasis(values:PricingValues,basis:PriceBasis|''):PricingValues {return{...values,basis,amount:values.basis===basis?values.amount:'',basisChangeConfirmed:false};}

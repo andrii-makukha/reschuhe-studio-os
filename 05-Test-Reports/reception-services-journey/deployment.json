@@ -1,0 +1,9 @@
+{
+  "schema": 31,
+  "databaseIntegrity": "ok",
+  "recoveryCheck": true,
+  "schemaMigration": false,
+  "loginHttp": 200,
+  "studioPriceBundle": true,
+  "syntheticOrdersInWorkingData": 0
+}

@@ -1,0 +1,153 @@
+{
+  "date": "2026-11-26",
+  "branchBase": "d3dc83a",
+  "engines": [
+    {
+      "engine": "chromium",
+      "journey": {
+        "browser": "chromium",
+        "orderNumber": "RS-2026-C-0001",
+        "assets": [
+          "AS-000001",
+          "AS-000002"
+        ],
+        "tags": [
+          "T-000001-95",
+          "T-000002-92"
+        ],
+        "agreedCents": 5697,
+        "services": 3,
+        "openingMl": 500,
+        "closingMl": 488,
+        "issued": 2,
+        "duplicateIssue": false,
+        "familyGrossCents": 6999,
+        "caseGrossCents": 4999,
+        "visitPhotos": 2,
+        "intakeMs": 7939,
+        "cycleMs": 20146
+      },
+      "suites": [
+        {
+          "suite": "reception-journey",
+          "run": "desk-counts",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "pricing-ui",
+          "run": "desk-counts",
+          "passed": 19,
+          "skipped": 0
+        },
+        {
+          "suite": "pricing-http",
+          "run": "desk-approved",
+          "passed": 10,
+          "skipped": 0
+        },
+        {
+          "suite": "guided-intake",
+          "run": "desk-approved",
+          "passed": 3,
+          "skipped": 0
+        },
+        {
+          "suite": "material-use",
+          "run": "desk-approved",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "treatment",
+          "run": "desk-approved",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "pickup",
+          "run": "desk-counts",
+          "passed": 2,
+          "skipped": 0
+        }
+      ],
+      "passed": 37,
+      "skipped": 0
+    },
+    {
+      "engine": "webkit",
+      "journey": {
+        "browser": "webkit",
+        "orderNumber": "RS-2026-C-0001",
+        "assets": [
+          "AS-000001",
+          "AS-000002"
+        ],
+        "tags": [
+          "T-000001-95",
+          "T-000002-92"
+        ],
+        "agreedCents": 5697,
+        "services": 3,
+        "openingMl": 500,
+        "closingMl": 488,
+        "issued": 2,
+        "duplicateIssue": false,
+        "familyGrossCents": 6999,
+        "caseGrossCents": 4999,
+        "visitPhotos": 2,
+        "intakeMs": 8809,
+        "cycleMs": 20849
+      },
+      "suites": [
+        {
+          "suite": "reception-journey",
+          "run": "desk-counts",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "pricing-ui",
+          "run": "desk-counts",
+          "passed": 19,
+          "skipped": 0
+        },
+        {
+          "suite": "pricing-http",
+          "run": "desk-approved",
+          "passed": 10,
+          "skipped": 0
+        },
+        {
+          "suite": "guided-intake",
+          "run": "desk-approved",
+          "passed": 3,
+          "skipped": 0
+        },
+        {
+          "suite": "material-use",
+          "run": "desk-approved",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "treatment",
+          "run": "desk-approved",
+          "passed": 1,
+          "skipped": 0
+        },
+        {
+          "suite": "pickup",
+          "run": "desk-counts",
+          "passed": 2,
+          "skipped": 0
+        }
+      ],
+      "passed": 37,
+      "skipped": 0
+    }
+  ],
+  "unitTests": 374,
+  "sourceSha256": "a9ce3265e4d15057e94791644b2c03163cd662ecb85fa7f9fc27c54273e5e10b",
+  "taxPercentConfirmedByOwner": 19
+}

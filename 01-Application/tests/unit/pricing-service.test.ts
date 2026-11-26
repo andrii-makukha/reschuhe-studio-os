@@ -33,6 +33,60 @@ function childProcess(calls:{method:string;input:unknown}[],childToken=token){co
  return new Promise<{ok:boolean;value?:ReturnType<typeof pricing.acceptPricing>;code?:string}[]>((resolve,reject)=>{const child=spawn(process.execPath,['--conditions=react-server','--import=tsx','--input-type=module','-e',source],{cwd:process.cwd(),stdio:['pipe','pipe','pipe']});let output='';child.stdout.on('data',chunk=>output+=chunk.toString());child.stderr.resume();child.on('error',reject);child.on('close',code=>code===0?resolve(JSON.parse(output)):reject(Error(`Synthetic pricing process failed (${code})`)));child.stdin.end(JSON.stringify({settings:fixture.settings,runtime:runtimeInstanceId,time,token:childToken,calls}));});}
 beforeEach(async()=>{fixture=createAccessTestRoot();time=Date.parse('2026-11-05T12:00:00Z');auth=createStaffAccess(fixture.settings,{runtimeInstanceId,now:()=>time});customers=createCustomerWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});orders=createOrderWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});pricing=createOrderPricing(fixture.settings,{runtimeInstanceId,now:()=>time});password=secret();await auth.bootstrapAdministrator({login:'owner',displayName:'TEST owner',locale:'de',roles:['Admin','Management'],password});token=(await auth.login({login:'owner',password})).token;});
 afterEach(()=>{vi.restoreAllMocks();fixture.cleanup();});
+describe('ReSchuhe reception price list',()=>{
+ function catalogue() {
+  const config=tax();
+  pricing.installStudioList(token,{commandId:id(),taxConfigurationId:config.id});
+  const list=pricing.searchServices(token,{limit:50}).items;
+  const rate=(code:string)=>list.find(s=>s.code===code)!;
+  return {config,list,rate};
+ }
+ it('installs 19 bilingual positions once, protects publication and rolls a failed selection back',async()=>{
+  const {config,list,rate}=catalogue();
+  expect(list).toHaveLength(19);
+  expect(list.filter(s=>s.prices.length)).toHaveLength(11);
+  expect(list.every(s=>s.nameDe&&s.nameRu)).toBe(true);
+  const request={commandId:id(),taxConfigurationId:config.id};
+  const desk=await employee('desk',['Reception']);
+  expect(()=>pricing.installStudioList(desk.session.token,request)).toThrow('FORBIDDEN');
+  pricing.installStudioList(token,request);
+  expect(pricing.installStudioList(token,request).replayed).toBe(true);
+  const {order,receipt}=start();
+  const base=rate('RS_SHOE_M'), protection=rate('RS_PROTECT');
+  const choice=(s:typeof base)=>({serviceId:s.serviceId,priceVersionId:s.prices[0]!.id});
+  const body={commandId:id(),orderId:order.id,expectedVersion:receipt.version,orderItemId:order.items[0]!.id,selections:[choice(base),choice(protection)]};
+  expect(()=>pricing.addSelection(desk.session.token,{...body,selections:[choice(base),choice(base)]})).toThrow('DUPLICATE_SERVICE');
+  expect(pricing.getPricing(token,{orderId:order.id}).draft!.lines).toHaveLength(0);
+  pricing.addSelection(desk.session.token,body);
+  expect(pricing.addSelection(desk.session.token,body).replayed).toBe(true);
+  expect(pricing.reviewPricing(desk.session.token,{orderId:order.id}).pricing.calculation!.grossCents).toBe(2698);
+ });
+ it('keeps included work and add-ons distinct, calculates 4 same-category pairs and freezes their shares',()=>{
+  const {rate,config}=catalogue(), medium=rate('RS_SHOE_M'), high=rate('RS_SHOE_L'), extra=rate('RS_PROTECT');
+  const eligible=start(registered({quantities:[1,1,1,1]}).order).order;
+  for(const item of eligible.items) line(eligible.id,medium.serviceId,medium.prices[0]!.id,item.id);
+  line(eligible.id,extra.serviceId,extra.prices[0]!.id);
+  const calculation=pricing.reviewPricing(token,{orderId:eligible.id}).pricing.calculation!;
+  expect(calculation.grossCents).toBe(7698);
+  expect(calculation.lines.filter(l=>l.familyPrice).map(l=>l.grossCents).sort()).toEqual([1749,1750,1750,1750]);
+  pricing.acceptPricing(token,acceptInput(eligible.id));
+  const mixed=start(registered({quantities:[3,1]}).order).order;
+  line(mixed.id,medium.serviceId,medium.prices[0]!.id,mixed.items[0]!.id);
+  line(mixed.id,high.serviceId,high.prices[0]!.id,mixed.items[1]!.id);
+  expect(pricing.reviewPricing(token,{orderId:mixed.id}).pricing.calculation!.grossCents).toBe(8996);
+  const five=start(registered({quantities:[5]}).order).order;
+  line(five.id,medium.serviceId,medium.prices[0]!.id);
+  expect(pricing.reviewPricing(token,{orderId:five.id}).pricing.calculation!.grossCents).toBe(9995);
+  const lone=start().order;
+  line(lone.id,extra.serviceId,extra.prices[0]!.id);
+  expect(pricing.getPricing(token,{orderId:lone.id}).issues.map(i=>i.code)).toContain('STUDIO_BASE');
+  pricing.publishPrice(token,{serviceId:medium.serviceId,expectedVersion:1,kind:'B2C',unit:'pair',amount:'25',basis:'GROSS',taxConfigurationId:config.id,sourceNote:'TEST new tariff',active:true,commandId:id()});
+  const frozen=pricing.getPricing(token,{orderId:eligible.id}).acceptance!.snapshot;
+  expect(frozen.calculation.grossCents).toBe(7698);
+  expect(frozen.lines.filter(l=>l.familyPrice)).toHaveLength(4);
+ });
+});
+
 describe('catalog revisions and exact saved commercial terms',()=>{
  it('starts unseeded, distinguishes absent and empty drafts from free, and preserves frozen intake',()=>{expect(pricing.searchServices(token).items).toEqual([]);expect(pricing.listTaxConfigurations(token).items).toEqual([]);const {order}=registered();const before=orders.getOrder(token,{id:order.id});expect(pricing.getPricing(token,{orderId:order.id})).toMatchObject({draft:null,calculation:null,readyForReview:false});start(order);expect(pricing.getPricing(token,{orderId:order.id})).toMatchObject({calculation:null,readyForReview:false});const s=service();line(order.id,s.serviceId);const incomplete=pricing.getPricing(token,{orderId:order.id});expect(incomplete.calculation).toBeNull();expect(incomplete.issues.map(issue=>issue.code)).toContain('MISSING_PRICE');expect(()=>pricing.reviewPricing(token,{orderId:order.id})).toThrowError('CONDITIONS_INCOMPLETE');expect(()=>pricing.acceptPricing(token,{orderId:order.id,expectedVersion:incomplete.draft!.version,expectedOrderVersion:order.version,reviewDigest:'0'.repeat(64),agreementMethod:'in_person',agreementParty:'TEST customer',agreementBasis:'TEST incomplete price is not accepted',agreementConfirmed:true,commandId:id()})).toThrowError('CONDITIONS_INCOMPLETE');expect(count('commercial_acceptances')).toBe(0);expect(orders.getOrder(token,{id:order.id})).toEqual(before);});
  it('creates bilingual service, exact positive price revision and archive history without auto updating past versions',()=>{const s=service({nameDe:'TEST Müller Straße',nameRu:'TEST Очистка Ёлка'}),t=tax(),p=price(s.serviceId,'B2C','pair','19,99','GROSS',t.id);expect(pricing.searchServices(token,{query:'muller strasse'}).items[0]?.serviceId).toBe(s.serviceId);expect(pricing.searchServices(token,{query:'очистка елка'}).items[0]?.serviceId).toBe(s.serviceId);const second=pricing.publishPrice(token,{serviceId:s.serviceId,kind:'B2C',unit:'pair',expectedVersion:1,amount:'20.00',basis:'GROSS',taxConfigurationId:t.id,sourceNote:'TEST second',active:true,commandId:id()});expect(second.version).toBe(2);const history=pricing.priceHistory(token,{serviceId:s.serviceId,kind:'B2C',unit:'pair'});expect(history.items.map(p=>p.amountCents)).toEqual([2000,1999]);expect(history.items.map(p=>p.current)).toEqual([true,false]);expect(history.items[1]?.id).toBe(p.entityId);pricing.reviseService(token,{serviceId:s.serviceId,expectedVersion:1,...fields,status:'archived',commandId:id()});expect(pricing.searchServices(token).items).toEqual([]);expect(pricing.serviceHistory(token,{serviceId:s.serviceId}).items.map(r=>r.status)).toEqual(['archived','active']);expect(()=>price(s.serviceId,'B2C','pair','0')).toThrowError('INVALID_MONEY');});
