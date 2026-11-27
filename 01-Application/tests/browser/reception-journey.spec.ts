@@ -1,9 +1,10 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
-import { accessFixture, loginUi } from '../support/access-browser';
+import { accessFixture, loginUi, sessionState, signIn } from '../support/access-browser';
 import { act } from '../support/pickup-browser';
-import { data } from '../support/pricing-browser';
+import { command, data, registered } from '../support/pricing-browser';
+import { german } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
 
 const button = (scope:Page|Locator,name:string)=>scope.getByRole('button',{name,exact:true});
@@ -208,4 +209,81 @@ test('a counter visit from customer search to both handovers, material ledger an
     await writeFile(info.outputPath('journey.json'),JSON.stringify({browser:info.project.name,orderNumber,assets,tags,agreedCents:5697,services:3,
       openingMl:500,closingMl:488,issued:2,duplicateIssue:false,familyGrossCents:6999,caseGrossCents:4999,visitPhotos:2,intakeMs,cycleMs},null,2));
   } finally {await lead.close();await master.close();}
+});
+
+test('Reception reads all published poster positions with VAT included in the order total', async ({ page, browser }, info) => {
+  const manager = await browser.newPage({ baseURL: 'http://127.0.0.1:4318' });
+  try {
+    await signIn(manager, 'management', { navigate: false });
+    const publication = await command(manager, 'install-studio-list', {
+      commandId: randomUUID(), taxConfigurationId: null,
+    });
+    await expect(publication).toBeOK();
+  } finally {
+    await manager.close();
+  }
+
+  await enter(page, 'reception');
+  const session = (await sessionState(page.request)).session!;
+  expect(session.employee.roles).toEqual(['Reception']);
+  expect(session.permissions).toContain('catalog:read');
+  expect(session.permissions).not.toContain('catalog:manage');
+  await nav(page, ru.navSettings).click();
+  await page.getByRole('link', { name: ru.pricingOpenCatalog + ' →' }).click();
+
+  const grossByCode: Record<string, string> = {
+    RS_SHOE_S: '16,99', RS_SHOE_M: '19,99', RS_SHOE_L: '29,99', RS_SMALL: '16,99',
+    RS_CASE_SM: '39,99', RS_CASE_L: '49,99', RS_BUGGY: '59,99', RS_DOUBLE_SEAT: '79,99',
+    RS_PROTECT: '6,99', RS_INTENSIVE: '9,99', RS_WHITE_SOLE: '14,99',
+  };
+  const afterInspection = ['RS_BAGS', 'RS_SPORT', 'RS_LUGGAGE', 'RS_BABY', 'RS_HOME', 'RS_MOTOR', 'RS_LEATHER', 'RS_SPECIAL'];
+  const cards = page.getByTestId('catalog-service-row');
+  const sheet = page.locator('.studio-sheet');
+  await sheet.locator('summary').click();
+  const publishedCards = [];
+  for (const [language, copy] of [['ru', ru], ['de', german]] as const) {
+    if (language === 'de') await button(page, 'Deutsch').click();
+    await expect(cards).toHaveCount(19);
+    await expect(page.getByText(copy.pricingCatalogReadOnly)).toBeVisible();
+    await expect(page.getByTestId('catalog-create-service')).toHaveCount(0);
+    await expect(page.getByTestId('catalog-edit-price')).toHaveCount(0);
+    await expect(sheet.getByRole('button')).toHaveCount(0);
+    await expect(sheet.getByText(copy.studioPosterVat)).toBeVisible();
+    await expect(sheet.locator('dt')).toHaveCount(19);
+    for (const [category, total] of [['S', '57,99'], ['M', '69,99'], ['L', '109,99']] as const) {
+      const entry = sheet.locator('.studio-rate-list > div').filter({ has: page.locator('dt').filter({ hasText: new RegExp('^' + category + ' ·') }) });
+      await expect(entry.locator('dd')).toContainText(total);
+    }
+    for (const [code, amount] of Object.entries(grossByCode)) {
+      const card = cards.filter({ hasText: code + ' ·' });
+      await expect(card.getByRole('heading')).toHaveText(/\S/);
+      const price = card.getByTestId('catalog-price-row');
+      await expect(price).toHaveCount(1);
+      await expect(price.locator('.pricing-money')).toHaveText(amount + ' €');
+      await expect(price).toContainText(copy.pricingIncludedVat.replace('{rate}', '19'));
+    }
+    for (const code of afterInspection) {
+      const card = cards.filter({ hasText: code + ' ·' });
+      await expect(card.getByRole('heading')).toHaveText(/\S/);
+      await expect(card.getByText(copy.pricingAfterInspection)).toBeVisible();
+      await expect(card.getByTestId('catalog-price-row')).toHaveCount(0);
+    }
+    const priced = await cards.getByTestId('catalog-price-row').count();
+    publishedCards.push({ language, cards: await cards.count(), grossPrices: priced,
+      afterInspection: await cards.getByText(copy.pricingAfterInspection).count() });
+    await sheet.screenshot({ path: info.outputPath('published-catalog-' + language + '.png'), animations: 'disabled' });
+  }
+  await button(page, 'Русский').click();
+  const { intake } = await registered(page, 'B2C', [{ category: 'Sneaker', size: '42' }]);
+  await page.goto('/orders/' + intake.id);
+  await page.getByTestId('pricing-create-draft').click();
+  await choose(page, 0, [/M · Низкая обувь/]);
+  const amounts = page.getByTestId('pricing-totals').locator('.order-quantity-summary dd');
+  await expect(amounts).toHaveText(['16,80 €', '3,19 €', '19,99 €']);
+  await choose(page, 0, [/Защитная пропитка/]);
+  await expect(amounts).toHaveText(['22,67 €', '4,31 €', '26,98 €']);
+  await writeFile(info.outputPath('published-catalog.json'), JSON.stringify({
+    browser: info.project.name, role: session.employee.roles, catalog: publishedCards,
+    lowShoeAndProtection: await amounts.allTextContents(),
+  }, null, 2));
 });

@@ -1,0 +1,101 @@
+{
+  "date": "2026-11-27",
+  "timeZone": "Europe/Berlin",
+  "catalog": "ReSchuhe · Leistungen & Preise · A2 · 2026-11",
+  "installation": {
+    "publishedInLocalStudio": true,
+    "backupRestoreVerified": true,
+    "catalogSurvivedRestart": true,
+    "workingAccountsAndOrdersPreserved": true,
+    "servingUpdatedBundle": true,
+    "databaseSchema": 31
+  },
+  "verificationScope": "Reception signed in on a separate copy of all published service, price and tax versions. Customer orders and accounts were created only in the test dataset.",
+  "browsers": [
+    {
+      "browser": "chromium",
+      "role": [
+        "Reception"
+      ],
+      "catalog": [
+        {
+          "language": "ru",
+          "cards": 19,
+          "grossPrices": 11,
+          "afterInspection": 8
+        },
+        {
+          "language": "de",
+          "cards": 19,
+          "grossPrices": 11,
+          "afterInspection": 8
+        }
+      ],
+      "lowShoeAndProtection": [
+        "22,67 €",
+        "4,31 €",
+        "26,98 €"
+      ],
+      "publishedSource": {
+        "browser": "chromium",
+        "activeServices": 19,
+        "currentGrossB2CPrices": 11,
+        "inspectionOnly": 8,
+        "includedVatPercent": 19,
+        "pricesAndVersionsMatch": true,
+        "catalogFingerprint": "33a80ec415c07ba69c984a64ecc0cafb0a17445a446da5a829624b8b91998c72"
+      },
+      "scenariosPassed": 31
+    },
+    {
+      "browser": "webkit",
+      "role": [
+        "Reception"
+      ],
+      "catalog": [
+        {
+          "language": "ru",
+          "cards": 19,
+          "grossPrices": 11,
+          "afterInspection": 8
+        },
+        {
+          "language": "de",
+          "cards": 19,
+          "grossPrices": 11,
+          "afterInspection": 8
+        }
+      ],
+      "lowShoeAndProtection": [
+        "22,67 €",
+        "4,31 €",
+        "26,98 €"
+      ],
+      "publishedSource": {
+        "browser": "webkit",
+        "activeServices": 19,
+        "currentGrossB2CPrices": 11,
+        "inspectionOnly": 8,
+        "includedVatPercent": 19,
+        "pricesAndVersionsMatch": true,
+        "catalogFingerprint": "33a80ec415c07ba69c984a64ecc0cafb0a17445a446da5a829624b8b91998c72"
+      },
+      "scenariosPassed": 31
+    }
+  ],
+  "unitTestsPassed": 374,
+  "singleLowShoe": {
+    "netCents": 1680,
+    "vatCents": 319,
+    "grossCents": 1999
+  },
+  "familyFourPairsGrossCents": {
+    "S": 5799,
+    "M": 6999,
+    "L": 10999
+  },
+  "preliminaryChecks": [
+    "An incomplete test copy lacked the recovery launcher and material reference pictures. Both were included and the full unit suite and affected browser checks were rerun.",
+    "WebKit timed out opening a second manual service. On the previous version a targeted check reproduced the automatic reopening of quick selection after manual entry. The quick list now stays collapsed after an explicit switch to manual entry. Both browser projects repeated the check."
+  ]
+}
