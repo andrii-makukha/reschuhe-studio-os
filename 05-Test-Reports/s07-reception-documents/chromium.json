@@ -1,0 +1,51 @@
+{
+  "browser": "chromium",
+  "cases": [
+    {
+      "choice": "invoice",
+      "order": "RS-2026-C-0001",
+      "document": "RE-2026-C-0001",
+      "locale": "ru",
+      "gross": 2698,
+      "net": 2267,
+      "vat": 431,
+      "paid": 0,
+      "due": 2698,
+      "pages": 1,
+      "sha256": "1a3f71a722f2083c9f3cfd979ac0554efe3d557451cd6863e086d740e7bce26f"
+    },
+    {
+      "choice": "paid",
+      "order": "RS-2026-C-0002",
+      "document": "AB-2026-C-0002-1",
+      "locale": "ru",
+      "gross": 2698,
+      "net": 2267,
+      "vat": 431,
+      "paid": 2698,
+      "due": 0,
+      "pages": 1,
+      "sha256": "fa3b8f16a321ffbf4903875944f45a07c3df60655f8e47d40f72ec31b6106ae8"
+    },
+    {
+      "choice": "advance",
+      "order": "RS-2026-C-0003",
+      "document": "RE-2026-C-0003",
+      "locale": "ru",
+      "gross": 2698,
+      "net": 2267,
+      "vat": 431,
+      "paid": 1000,
+      "due": 1698,
+      "pages": 1,
+      "sha256": "2867894a47aa9f836d61842c7b4a54a827814431e22e38b4b254d29e06d0cd4d"
+    }
+  ],
+  "receiptReplay": true,
+  "restoredPdfs": 3,
+  "concurrentPayments": [
+    200,
+    409
+  ],
+  "masterAccessDenied": true
+}

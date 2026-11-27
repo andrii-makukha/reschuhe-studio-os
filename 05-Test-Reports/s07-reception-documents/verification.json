@@ -1,0 +1,108 @@
+{
+  "releaseDate": "2026-11-27",
+  "installation": {
+    "installed": true,
+    "schemaBefore": 31,
+    "schemaAfter": 32,
+    "preservedTables": 80,
+    "backupRestored": true,
+    "foreignKeyViolations": 0,
+    "servingTestedFeature": true,
+    "loginReady": true,
+    "syntheticDocumentsInWorkingStudio": 0,
+    "issuerProfile": "owner will enter personally"
+  },
+  "liveLogin": [
+    {
+      "browser": "chromium",
+      "version": "159.0.8154.6",
+      "loginDisplayed": true
+    },
+    {
+      "browser": "webkit",
+      "version": "27.2",
+      "loginDisplayed": true
+    }
+  ],
+  "unitTests": 374,
+  "browserSuites": [
+    {
+      "engine": "chromium",
+      "scope": "reception-documents",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "reception-journey",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "pricing-http",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "pricing-ui",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "reception-documents",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "reception-journey",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "pricing-http",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "pricing-ui",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  ],
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "dependencyPolicy": {
+    "node": "24.22.3",
+    "typesNode": "24.19.4",
+    "typescript": "6.0.3",
+    "eslintParserTypescriptPeer": ">=4.8.4 <6.1.0"
+  }
+}

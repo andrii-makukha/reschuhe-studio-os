@@ -1,3 +1,4 @@
+import {receptionDocumentSchema} from '../reception-documents/schema';
 import {overheadSchema} from '../costing/overhead-schema';
 import {costSchema} from '../costing/schema';
 import {equipmentSchema} from '../inventory/equipment-schema';
@@ -36,7 +37,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 31;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 32;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -154,6 +155,7 @@ const migrations = [
   {version:29,sql:equipmentSchema,checksum:createHash('sha256').update(equipmentSchema).digest('hex')},
   {version:30,sql:costSchema,checksum:createHash('sha256').update(costSchema).digest('hex')},
   {version:31,sql:overheadSchema,checksum:createHash('sha256').update(overheadSchema).digest('hex')},
+  {version:32,sql:receptionDocumentSchema,checksum:createHash('sha256').update(receptionDocumentSchema).digest('hex')},
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -232,7 +234,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -361,6 +363,7 @@ export function migrateToPassportVersion(settings: DataSettings) { return migrat
 
 export function migrateToDryingVersion(settings:DataSettings) {return migrateTo(settings,24);}
 
+export function migrateToOverheadVersion(settings: DataSettings) { return migrateTo(settings, 31); }
 export function migrateToDirectCostVersion(settings: DataSettings) { return migrateTo(settings, 30); }
 export function migrateToEquipmentVersion(settings:DataSettings){return migrateTo(settings,29);}
 export function migrateToStockCountVersion(settings:DataSettings){return migrateTo(settings,28);}

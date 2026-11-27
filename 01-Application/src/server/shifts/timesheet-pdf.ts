@@ -1,6 +1,5 @@
 import 'server-only';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
+import { studioPdfAssets } from '../documents/pdf-assets';
 import { PDFDocument, PageSizes, rgb, type PDFPage } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { timesheetText } from '@/shifts/timesheet-text';
@@ -8,16 +7,8 @@ import { sheetDate, sheetDuration, sheetStamp, sheetTime, type PeriodApproval, t
 import { berlinDate } from '@/shifts/berlin-calendar';
 import type { AccessLocale } from '@/staff-access/access-contract';
 
-let assets: { font: Buffer; logo: string } | undefined;
-function localAssets() {
-  if (assets) return assets;
-  const base=path.join(process.cwd(),'public');
-  const logo=readFileSync(path.join(base,'brand','reschuhe-rs.svg'),'utf8').match(/<path\b[^>]*\bd="([^"]+)"/)?.[1];
-  if (!logo) throw new Error('Missing Atelier monogram');
-  return assets={font:readFileSync(path.join(base,'fonts','Onest-Variable.ttf')),logo};
-}
 export async function renderTimesheet(view: TimesheetView, locale: AccessLocale, issue: PeriodApproval | null) {
-  const m=timesheetText[locale], {logo,font:source}=localAssets();
+  const m=timesheetText[locale], {logo,font:source}=studioPdfAssets();
   const doc=await PDFDocument.create({updateMetadata:false});
   const issuedAt=issue?.at??view.observedAt;
   doc.setTitle(m.title+' · '+view.first); doc.setAuthor('ReSchuhe Atelier');
