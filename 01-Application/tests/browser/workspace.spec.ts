@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
+import {archiveText} from '../../src/invoice-archive/text';
 import { german } from "../../src/localization/dictionaries/german";
 import { russian } from "../../src/localization/dictionaries/russian";
 import { workspaceDefinitions } from "../../src/workspaces/workspace-model";
@@ -46,7 +47,7 @@ test("every workspace has a direct route, a single shell and correct current nav
     expect(response?.status()).toBe(200);
     await expect(page.getByTestId("app-shell")).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "invoices" ? archiveText.de.title : workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
   }
   await page.goto("/orders");
@@ -208,11 +209,11 @@ test("empty customer history, filtered empty result and planned module remain di
   await page.getByTestId("customer-search").fill("does-not-match-any-demo-customer");
   await expect(page.getByTestId("filtered-empty")).toBeVisible();
   await expect(page.getByText(german.noResultsTitle, { exact: true })).toBeVisible();
-  for (const route of ["/invoices", "/communication"]) {
-    await entry(page, route).click();
-    await expect(page.getByTestId("planned-state")).toBeVisible();
-    await expect(page.getByText(german.plannedTitle, { exact: true })).toBeVisible();
-  }
+  await entry(page, "/invoices").click();
+  await expect(page.getByRole("heading",{name:german.navInvoices,level:1})).toBeVisible();
+  await expect(page.getByText(german.shDemo,{exact:true})).toBeVisible();
+  await entry(page, "/communication").click();
+  await expect(page.getByTestId("planned-state")).toBeVisible();
 });
 
 test("controlled error and loading examples are explicit, resettable and preserve processing context", async ({ page }) => {

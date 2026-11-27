@@ -2,34 +2,14 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import type { DocumentEntry, DocumentView, IssuerProfile, PaymentChoice, PaymentSource, ReceptionDocument } from '@/reception-documents/contract';
 import type { CommercialSnapshot } from '@/service-pricing/pricing-contract';
-import type { AccessLocale, AccessPermission } from '@/staff-access/access-contract';
+import type { AccessLocale } from '@/staff-access/access-contract';
 import type { DataSettings } from '../config/data-settings';
 import { accountRow, accountView, one, type Sqlite } from '../customer-workspace/customer-repository';
-import { openAccessDatabase, openReadonlyAccessDatabase } from '../database/access-database';
-import { fail, keys, uuid, type Input } from '../processing/lot-request';
-import { createStaffAccess } from '../staff-access/staff-access-service';
+import { withDocumentAccess as authorized, documentId as id, documentField as field, type DocumentContext as Context } from './document-access';
+import { fail, keys, type Input } from '../processing/lot-request';
+import {latestCorrection} from '../invoice-archive/invoice-state';
 import { renderReceptionDocument } from './pdf';
 
-type Context = { settings: DataSettings; instance: string; token: string };
-function authorized<T>(context: Context, permission: AccessPermission, write: boolean, task: (db: Sqlite, actor: string) => T) {
-  const {settings, instance, token} = context;
-  const connection = write ? openAccessDatabase(settings) : openReadonlyAccessDatabase(settings);
-  try {
-    const tx = connection.sqlite.transaction(() => {
-      const {employeeId} = createStaffAccess(settings, {runtimeInstanceId:instance}).authorizeInTransaction(connection.sqlite, connection.environment.datasetId, token, permission);
-      return task(connection.sqlite, employeeId);
-    });
-    return write ? tx.immediate() : tx.deferred();
-  } finally { connection.close(); }
-}
-function id(value: unknown) {
-  if (typeof value !== 'string' || !uuid.test(value)) return fail('INVALID_INPUT');
-  return value;
-}
-function field(value: unknown, length: number, required=false) {
-  if (typeof value !== 'string' || value.length > length || /[\p{Cc}\p{Cf}]/u.test(value) || (required && !value.trim())) return fail('INVALID_INPUT');
-  return value.trim();
-}
 function issuer(db: Sqlite) {
   return one<IssuerProfile>(db,'SELECT version,name,address,iban,tax_id taxId FROM document_issuers ORDER BY version DESC LIMIT 1') ?? null;
 }
@@ -65,16 +45,18 @@ function history(db: Sqlite, orderId: string) {
   });
 }
 interface Command {
-  orderId:string; commandId:string; version:number; choice:PaymentChoice; locale:AccessLocale; amount:number; source:PaymentSource|null; reference:string;
+  billingRevision?:number; orderId:string; commandId:string; version:number; choice:PaymentChoice; locale:AccessLocale; amount:number; source:PaymentSource|null; reference:string;
 }
 function parse(input: Input): Command {
-  keys(input,['action','orderId','commandId','version','choice','locale','amount','source','reference','confirmed']);
+  keys(input,['action','orderId','commandId','version','choice','locale','amount','source','reference','confirmed','billingRevision']);
+  const revision=input.billingRevision;
+  if(revision!==undefined && (typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0))return fail('INVALID_INPUT');
   const {version, choice, locale, amount, source, confirmed}=input;
   if (typeof version!=='number'||!Number.isSafeInteger(version)||version<0 || (locale!=='de' && locale!=='ru')
       || (choice!=='invoice' && choice!=='paid' && choice!=='advance') || typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0) return fail('INVALID_INPUT');
   const reference=field(input.reference,100);
   if(choice==='invoice'? amount!==0 || source!==null || confirmed!==false || Boolean(reference) : (source!=='bank'&&source!=='till') || confirmed!==true || amount===0) return fail('INVALID_INPUT');
-  return {orderId:id(input.orderId),commandId:id(input.commandId),version,choice,locale,amount,source:source as PaymentSource|null,reference};
+  return {orderId:id(input.orderId),commandId:id(input.commandId),version,choice,locale,amount,source:source as PaymentSource|null,reference,...(revision?{billingRevision:revision}:{})};
 }
 function prepare(db: Sqlite, actor: string, cmd: Command, issuedAt: number, hash: string) {
   const replay=one<{actor_id:string;request_hash:string}>(db,'SELECT actor_id,request_hash FROM reception_documents WHERE id=?',cmd.commandId);
@@ -85,8 +67,9 @@ function prepare(db: Sqlite, actor: string, cmd: Command, issuedAt: number, hash
   const {acceptanceId,snapshot,payer,address,fullAddress}=orderData(db,cmd.orderId);
   const previous=history(db,cmd.orderId), head=previous[0], company=issuer(db);
   if (!company) return fail('NOT_READY');
-  if ((head?.version??0)!==cmd.version || (head && (cmd.choice==='invoice'||head.dueCents===0))) return fail('CONFLICT');
-  const gross=snapshot.calculation.grossCents, outstanding=head?.dueCents??gross, paid=(head?.paidCents??0)+cmd.amount;
+  const correction=latestCorrection(db,cmd.orderId), billing=correction?.billing;
+  const gross=billing?.grossCents??snapshot.calculation.grossCents, outstanding=Math.max(0,gross-(head?.paidCents??0)),paid=(head?.paidCents??0)+cmd.amount;
+  if ((head?.version??0)!==cmd.version || (correction?.revision??0)!==(cmd.billingRevision??0) || (head && (cmd.choice==='invoice'||outstanding===0))) return fail('CONFLICT');
   if (cmd.choice==='paid' && cmd.amount!==outstanding || cmd.choice==='advance' && cmd.amount>=outstanding) return fail('INVALID_INPUT');
   if (cmd.reference && previous.some(x=>x.source===cmd.source && x.reference===cmd.reference)) return fail('CONFLICT');
   const invoice=previous.find(p=>p.kind==='invoice');
@@ -96,9 +79,9 @@ function prepare(db: Sqlite, actor: string, cmd: Command, issuedAt: number, hash
   const document: ReceptionDocument={
     id:cmd.commandId,number,kind,locale:cmd.locale,issuedAt,employee:one<{name:string}>(db,'SELECT display_name name FROM employee_accounts WHERE id=?',actor)!.name,
     amountCents:cmd.amount,paidCents:paid,dueCents:gross-paid,source:cmd.source,reference:cmd.reference,version,
-    orderNumber:snapshot.orderNumber,payer,customerNumber:snapshot.customer.number,address,issuer:company,invoiceNumber:invoice?.number??null,
-    lines:snapshot.lines.map(line=>({name:cmd.locale==='de'?line.nameDe:line.nameRu,quantity:line.quantity,grossCents:line.grossCents})),
-    netCents:snapshot.calculation.netCents,grossCents:gross,taxes:snapshot.calculation.taxGroups,
+    orderNumber:snapshot.orderNumber,payer:billing?.payer??payer,customerNumber:snapshot.customer.number,address:billing?.address??address,issuer:company,invoiceNumber:invoice?.number??null,
+    lines:(billing?.lines??snapshot.lines).map(line=>({name:cmd.locale==='de'?line.nameDe:line.nameRu,quantity:line.quantity,grossCents:line.grossCents})),
+    netCents:billing?.netCents??snapshot.calculation.netCents,grossCents:gross,taxes:billing?.taxes??snapshot.calculation.taxGroups,
   };
   return {acceptanceId,document};
 }
@@ -131,7 +114,9 @@ export function receptionDocuments(settings:DataSettings, instance:string, token
   const orderId=id(input.orderId);
   return authorized(context,'documents:issue',false,(db):DocumentView=>{
     const {snapshot,payer,address}=orderData(db,orderId);
-    return {grossCents:snapshot.calculation.grossCents, payer,address, issuer:issuer(db),history:history(db,orderId)};
+    const correction=latestCorrection(db,orderId),billing=correction?.billing,entries=history(db,orderId),head=entries[0];
+    return {grossCents:billing?.grossCents??snapshot.calculation.grossCents,payer:billing?.payer??head?.payer??payer,
+      address:billing?.address??head?.address??address,billingRevision:correction?.revision??0,issuer:issuer(db),history:entries};
   });
 }
 export function downloadReceptionDocument(settings:DataSettings,instance:string,token:string,input:Input) {

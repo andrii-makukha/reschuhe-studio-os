@@ -1,0 +1,10 @@
+{
+  "schemaBefore": 32,
+  "schemaAfter": 33,
+  "preservedTables": 82,
+  "previousRowsPreserved": true,
+  "backupRestored": true,
+  "originalGross": 2698,
+  "preUpgradeOriginal": "8b0d115a6125b24cfb391f7bab8dbf74c4475bc34f0f9755445548451c0c4dff",
+  "afterCorrectionOriginal": "8b0d115a6125b24cfb391f7bab8dbf74c4475bc34f0f9755445548451c0c4dff"
+}

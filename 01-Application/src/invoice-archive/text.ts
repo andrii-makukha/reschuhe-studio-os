@@ -1,0 +1,33 @@
+const de = {
+  price:'Bruttobetrag der Position', service:'Leistung', keepPrice:'Preis beibehalten', total:'Aktueller Rechnungsbetrag', credit:'Guthaben', paid:'Bestätigte Zahlungen', due:'Offener Betrag', quantity:'Menge', current:'Aktueller Stand', title:'Rechnungsarchiv', find:'Rechnung, Auftrag oder Rechnungsempfänger suchen', from:'Von', until:'Bis',
+  filter:'Suchen', correctedOnly:'Nur berichtigte Rechnungen', reset:'Filter zurücksetzen', more:'Weitere Rechnungen',
+  empty:'Noch keine Rechnungen im Archiv.', noMatch:'Keine passenden Rechnungen gefunden.', loading:'Archiv wird geladen …',
+  original:'Originalrechnung', sourcePdf:'Original-PDF öffnen', correctionPdf:'Berichtigung öffnen',
+  corrections:'Berichtigungen', correction:'Rechnungsberichtigung', add:'Berichtigung erstellen', save:'Berichtigung verbindlich ausstellen',
+  reason:'Grund der Berichtigung', payer:'Name des Rechnungsempfängers', address:'Rechnungsanschrift', lang:'Sprache der Berichtigung',
+  originalDate:'Datum der Originalrechnung', originalNumber:'Nummer der Originalrechnung', previous:'Vorherige Berichtigung',
+  recordedBy:'Ausgestellt von', saved:'Berichtigung gespeichert.', conflict:'Die Rechnung wurde inzwischen geändert. Bitte prüfen Sie den aktuellen Stand.',
+  error:'Die Daten konnten nicht geladen oder gespeichert werden.', invalid:'Bitte prüfen Sie die eingegebenen Angaben.',
+  changed:'Berichtigte Angaben', before:'Bisher', after:'Berichtigt', download:'PDF herunterladen', close:'Schließen', cancel:'Abbrechen',
+  back:'Zurück zum Archiv', noCorrections:'Zu dieser Rechnung gibt es noch keine Berichtigung.',
+  openArchive:'Im Rechnungsarchiv ansehen', history:'Rechnung und Berichtigungen', page:'Seite', next:'Nächste Seite', prev:'Vorherige Seite',
+  preview:'PDF-Ansicht', retry:'Erneut versuchen', dateError:'Bitte prüfen Sie den Zeitraum.',
+  attached:'Die Originalrechnung ist diesem PDF als Datei beigefügt.',
+};
+const ru:Record<keyof typeof de,string>={
+  price:'Стоимость всей позиции с НДС', service:'Услуга', keepPrice:'Сохранить цены', total:'Текущая сумма счёта', credit:'Переплата', paid:'Подтверждённые оплаты', due:'К оплате', quantity:'Количество', current:'Актуальные данные', title:'Архив счетов', find:'Найти по счёту, заказу или плательщику', from:'С', until:'По',
+  filter:'Найти', correctedOnly:'Только счета с исправлениями', reset:'Сбросить фильтры', more:'Показать ещё',
+  empty:'В архиве пока нет счетов.', noMatch:'По этим условиям счета не найдены.', loading:'Загружаем архив…',
+  original:'Исходный счёт', sourcePdf:'Открыть исходный PDF', correctionPdf:'Открыть исправление',
+  corrections:'Исправления', correction:'Исправление к счёту', add:'Создать исправление', save:'Выпустить исправление',
+  reason:'Причина исправления', payer:'Имя или наименование плательщика', address:'Адрес плательщика', lang:'Язык исправления',
+  originalDate:'Дата исходного счёта', originalNumber:'Номер исходного счёта', previous:'Предыдущее исправление',
+  recordedBy:'Документ выпустил', saved:'Исправление сохранено.', conflict:'У счёта появились изменения. Сверьте актуальные данные.',
+  error:'Не удалось загрузить или сохранить данные.', invalid:'Проверьте введённые данные.',
+  changed:'Исправленные данные', before:'Было', after:'Стало', download:'Скачать PDF', close:'Закрыть', cancel:'Отмена',
+  back:'Вернуться в архив', noCorrections:'К этому счёту пока нет исправлений.',
+  openArchive:'Открыть в архиве счетов', history:'Счёт и исправления', page:'Страница', next:'Следующая страница', prev:'Предыдущая страница',
+  preview:'Просмотр PDF', retry:'Повторить', dateError:'Проверьте начало и конец периода.',
+  attached:'Исходный счёт приложен к этому PDF отдельным файлом.',
+};
+export const archiveText={de,ru};

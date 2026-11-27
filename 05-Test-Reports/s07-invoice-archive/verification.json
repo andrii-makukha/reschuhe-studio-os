@@ -1,0 +1,163 @@
+{
+  "date": "2026-11-27",
+  "installation": {
+    "installed": true,
+    "schemaBefore": 32,
+    "schemaAfter": 33,
+    "preservedTables": 82,
+    "backupRestored": true,
+    "foreignKeyViolations": 0,
+    "servingTestedFeature": true,
+    "loginReady": true,
+    "existingDocumentBytesPreserved": true,
+    "testCorrectionsInWorkingStudio": 0
+  },
+  "liveLogin": [
+    {
+      "browser": "chromium",
+      "version": "159.0.8154.6",
+      "loginDisplayed": true
+    },
+    {
+      "browser": "webkit",
+      "version": "27.2",
+      "loginDisplayed": true
+    }
+  ],
+  "unitTests": 377,
+  "browserCasesPerEngine": {
+    "chromium": 46,
+    "webkit": 46
+  },
+  "suites": [
+    {
+      "engine": "chromium",
+      "scope": "foundation",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "invoice-archive",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "pricing-http",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "pricing-ui",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "reception-documents",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "chromium",
+      "scope": "reception-journey",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "foundation",
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "invoice-archive",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "pricing-http",
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "pricing-ui",
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "reception-documents",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    {
+      "engine": "webkit",
+      "scope": "reception-journey",
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    }
+  ],
+  "archivePagesTest": {
+    "sameDayInvoices": 27,
+    "firstPage": 25,
+    "berlinClockChange": true
+  },
+  "verifiedChecks": [
+    "typecheck",
+    "lint",
+    "workspace boundary",
+    "isolated build",
+    "server lifecycle",
+    "loopback cookies",
+    "staff access lifecycle",
+    "restored old invoice",
+    "stored original attachments"
+  ],
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "pdfReader": "pdfjs-dist 6.5.438",
+  "unitTimeoutMsForFinalRun": 15000,
+  "initialIssues": [
+    "Archive service selector label needed clarification",
+    "Wait for two saved services in the reception fixture",
+    "Two tests still expected a planned invoices screen",
+    "An unrelated staff timing test exceeded its five-second runner limit under load and passed separately",
+    "Prior application build restored before upgrading working data"
+  ]
+}

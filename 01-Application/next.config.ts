@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   outputFileTracingExcludes: { '/*': ['.env*', '.test-work/**/*', 'tests/**/*'] },
   outputFileTracingIncludes: {
+    '/pdf-engine': ['./node_modules/pdfjs-dist/build/pdf.worker.min.mjs'],
     '/api/passport/upload': ['./.native/heic-preview'],
     '/api/passport/device': ['./.native/heic-preview','./.native/usb-photo'],
   },

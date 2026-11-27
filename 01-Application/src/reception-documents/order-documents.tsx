@@ -7,6 +7,8 @@ import { parseMoneyInput } from '@/service-pricing/money-calculation';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import type { AccessLocale } from '@/staff-access/access-contract';
 import { documentDate, documentMoney, type DocumentEntry, type DocumentView, type PaymentChoice, type PaymentSource } from './contract';
+import {InvoiceDetail} from '@/invoice-archive/invoice-detail';
+import {archiveText} from '@/invoice-archive/text';
 import { documentText } from './text';
 import { useDocumentRequest } from './use-documents';
 import './reception-documents.css';
@@ -15,12 +17,13 @@ function OrderDocumentPanel({orderId}:{orderId:string}) {
   const {locale}=useLocalization(), m=documentText[locale], {hasPermission}=useStaffAccess(),request=useDocumentRequest();
   const [view,setView]=useState<DocumentView|null>(null),[choice,setChoice]=useState<PaymentChoice|''>(''),[lang,setLang]=useState<AccessLocale>('de');
   const [source,setSource]=useState<PaymentSource|''>(''),[reference,setReference]=useState(''),[value,setValue]=useState(''),[verified,setVerified]=useState(false);
+  const [openInvoice,setOpenInvoice]=useState<string|null>(null);
   const [adding,setAdding]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState<''|'error'|'conflict'|'details'|'created'>('');
   const retry=useRef<{body:string;id:string}|null>(null), lock=useRef(false);
   const read=useCallback(async():Promise<DocumentView>=>(await (await request({action:'view',orderId})).json()).data,[request,orderId]);
   async function load() {setView(await read());}
   useEffect(()=>{let current=true;read().then(data=>{if(current)setView(data);}).catch(()=>{if(current)setNotice('error');});return ()=>{current=false;};},[read]);
-  const money=(n:number)=>documentMoney(n,locale),latest=view?.history[0],due=latest?.dueCents??view?.grossCents??0,already=latest?.paidCents??0;
+  const money=(n:number)=>documentMoney(n,locale),latest=view?.history[0],already=latest?.paidCents??0,due=Math.max(0,(view?.grossCents??0)-already),a=archiveText[locale];
   let amount=choice==='paid'?due:0;
   if(choice==='advance') {try{amount=parseMoneyInput(value);}catch{amount=0;}}
   const validAmount=choice!=='advance'||(amount>0 && amount<due), pays=choice==='advance'||choice==='paid';
@@ -28,7 +31,7 @@ function OrderDocumentPanel({orderId}:{orderId:string}) {
   async function issue() {
     if(lock.current || !view?.issuer || !choice || !validAmount || (pays && (!verified || !source))) return;
     lock.current=true;setBusy(true);setNotice('');
-    const body={action:'issue',orderId,version:latest?.version??0,choice,locale:lang,amount,source:pays?source:null,reference:pays?reference:'',confirmed:pays&&verified};
+    const body={action:'issue',orderId,...(view.billingRevision?{billingRevision:view.billingRevision}:{}),version:latest?.version??0,choice,locale:lang,amount,source:pays?source:null,reference:pays?reference:'',confirmed:pays&&verified};
     const encoded=JSON.stringify(body);
     if(retry.current?.body!==encoded)retry.current={body:encoded,id:crypto.randomUUID()};
     try{
@@ -52,16 +55,19 @@ function OrderDocumentPanel({orderId}:{orderId:string}) {
   return <section className="panel order-documents" id="order-documents" aria-labelledby="order-document-title" data-testid="order-documents">
     <h2 id="order-document-title">{m.title}</h2>
     {view && <>
-      <p>{m.holder} · <strong>{formOpen?view.payer:latest?.payer??view.payer}</strong>{(formOpen?view.address:latest?.address??view.address).length>0 && <> · {(formOpen?view.address:latest?.address??view.address).join(', ')}</>}</p>
+      <p>{m.holder} · <strong>{view.payer}</strong>{view.address.length>0 && <> · {view.address.join(', ')}</>}</p>
       <dl className="doc-amounts">
-        {([[m.gross,view.grossCents],[m.received,already],[m.due,due]] as const).map(([label,n])=><div key={label}><dt>{label}</dt><dd>{money(n)}</dd></div>)}
+        {([[view.billingRevision?a.total:m.gross,view.grossCents],[m.received,already],[m.due,due],...(already>view.grossCents?[[a.credit,already-view.grossCents] as const]:[])] as const).map(([label,n])=><div key={label}><dt>{label}</dt><dd>{money(n)}</dd></div>)}
       </dl>
       {view.history.length>0 && <div className="doc-history"><h3>{m.history}</h3>{view.history.map(d=><article key={d.id}>
         <div><strong>{m[d.kind]} · {d.number}</strong><p>{documentDate(d.issuedAt,locale)} · {d.locale.toUpperCase()} · {d.employee}</p>
           <p>{m.received} {money(d.paidCents)} · {m.due} {money(d.dueCents)}</p>
           {d.source && <p>{m[d.source]} · {money(d.amountCents)}{d.reference && ' · '+d.reference}</p>}</div>
-        <Button disabled={busy} variant="secondary" onClick={()=>void download(d)}>{m.download}</Button>
+        <div className="archive-actions"><Button disabled={busy} variant="secondary" onClick={()=>void download(d)}>{m.download}</Button>
+          {d.kind==='invoice'&&(hasPermission('workspace:invoices')?<Link href={'/invoices/'+d.id}>{a.openArchive}</Link>:
+            <Button variant="ghost" aria-expanded={openInvoice===d.id} onClick={()=>setOpenInvoice(openInvoice===d.id?null:d.id)}>{a.history}</Button>)}</div>
       </article>)}</div>}
+      {openInvoice&&<InvoiceDetail key={openInvoice} invoiceId={openInvoice} orderId={orderId}/>}
       {!formOpen && due>0 && hasPermission('payments:confirm') && <Button variant="secondary" onClick={()=>{setAdding(true);select('');}}>{m.next}</Button>}
       {formOpen && (view.issuer?<form onSubmit={e=>{e.preventDefault();void issue();}}>
         <fieldset className="doc-choices" disabled={busy}><legend>{m.choice}</legend>

@@ -1,0 +1,21 @@
+.archive-filter,.archive-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;align-items:end}
+.archive-filter>label:not(.checkbox),.archive-form>label{display:grid;gap:.4rem}
+.archive-filter>.archive-actions,.archive-form>.archive-actions,.archive-form>p{grid-column:1/-1}
+.archive-actions,.archive-heading,.archive-row{display:flex;gap: .8rem 1.1rem;align-items:center;flex-wrap:wrap}
+.archive-heading,.archive-row{justify-content:space-between}
+.archive-heading h2,.archive-heading h3,.archive-row p,.archive-heading p{margin:.2rem 0}
+.archive-list .archive-row,.invoice-detail .archive-row{padding:1rem 0;border-top:1px solid var(--rs-os-color-border)}
+.archive-list form,.invoice-detail>.archive-actions{margin-bottom:1.15rem}
+.archive-row>div{min-width:0;overflow-wrap:anywhere}
+.archive-row .archive-actions{margin-top:.5rem}
+.invoice-detail .archive-row{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:58rem){.invoice-detail .archive-row{grid-template-columns:minmax(0,1fr) minmax(16rem,auto);column-gap:2rem}.invoice-detail .archive-row>div:last-child{text-align:end}.invoice-detail .archive-row .archive-actions{justify-content:flex-end}}
+.archive-amounts{display:flex;gap:1.1rem 2rem;flex-wrap:wrap}
+.archive-amounts dt,.archive-row p{font-size:.9rem}
+.archive-amounts dd{font-size:1.45rem;margin:.2rem 0;font-variant-numeric:tabular-nums}
+.archive-form,.invoice-preview{background:var(--rs-os-color-subtle);padding:clamp(.8rem,2vw,1.5rem);border-radius:1rem;margin:1rem 0}
+.archive-form textarea{font:inherit;color:inherit;background:var(--rs-os-color-surface);border:1px solid var(--rs-os-color-control-edge);padding:.6rem;border-radius:.5rem;resize:vertical}
+.invoice-preview canvas{display:block;max-width:100%;height:auto;margin:1rem auto;background:white;box-shadow:0 .3rem 1.2rem #173d3317}
+.invoice-preview canvas[hidden]{display:none}
+.archive-amounts dd,.invoice-detail,.invoice-preview{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.archive-form,.invoice-preview{animation:archive-enter var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing)}@keyframes archive-enter{from{transform:translateY(.35rem)}to{transform:translateY(0)}}}

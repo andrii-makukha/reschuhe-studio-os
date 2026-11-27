@@ -1,33 +1,17 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
-import { accessOrigin, sessionState, signIn } from '../support/access-browser';
+import { accessOrigin, signIn } from '../support/access-browser';
 import { openRestoredAtelier, takeAtelierBackup } from '../support/restored-atelier';
-import { command, data, registered } from '../support/pricing-browser';
+import { command, data } from '../support/pricing-browser';
 import { documentMoney, type DocumentView } from '../../src/reception-documents/contract';
 import { documentText } from '../../src/reception-documents/text';
 
+import {documentApi as api,acceptedDocumentOrder as accepted} from '../support/document-browser';
+
 const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 const plain=(s:string)=>s.replace(/\s+/gu,' ').trim();
-async function api(page:Page,body:object,pdf=false,origin=accessOrigin) {
-  const session=(await sessionState(page.request,origin)).session!;
-  return page.request.post(origin+'/api/reception-documents'+(pdf?'/pdf':''),{headers:{Origin:origin,'X-CSRF-Token':session.csrfToken},data:body});
-}
-async function accepted(page:Page) {
-  const {intake}=await registered(page,'B2C',[{category:'Sneaker',size:'42'}]);
-  await page.goto('/orders/'+intake.id);await page.getByTestId('pricing-create-draft').click();
-  const rates=page.getByRole('region',{name:'Подбор услуг'});
-  for(const label of [/M · Низкая обувь/,/Защитная пропитка/])await rates.getByRole('checkbox',{name:label}).check();
-  await rates.getByRole('button',{name:/Добавить выбранные услуги/}).click();
-  await page.getByTestId('pricing-review').click();
-  const review=page.getByTestId('pricing-review-panel');
-  await review.getByRole('button',{name:'Клиент из заказа · согласование на стойке'}).click();
-  await review.getByTestId('pricing-agreement-confirmed').check();await review.getByTestId('pricing-accept').click();
-  await expect(page.getByTestId('pricing-accepted')).toContainText(/26,98/);
-  await page.getByRole('link',{name:'Документ клиенту ↓'}).click();
-  return intake;
-}
 test('Reception reconciles the three payment states and their archived PDFs against the accepted order',async({page,browser},info)=>{
   test.setTimeout(165000);
   const manager=await browser.newPage({baseURL:accessOrigin}), worker=await browser.newPage({baseURL:accessOrigin});

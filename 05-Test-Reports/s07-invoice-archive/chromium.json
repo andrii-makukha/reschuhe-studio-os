@@ -1,0 +1,43 @@
+{
+  "browser": "chromium",
+  "version": "159.0.8154.6",
+  "invoice": "RE-2026-C-0001",
+  "order": "RS-2026-C-0001",
+  "originalLanguage": "de",
+  "originalGross": 2698,
+  "originalHash": "7fcbebdcb1ca8feec3de3b3cff18ab2a68a4ff699de267e294e3ca84a9911441",
+  "checks": [
+    {
+      "id": "267718a0-70cf-4d52-b3ef-675c308f6dfb",
+      "number": "RK-2026-C-0001-01",
+      "revision": 1,
+      "locale": "de",
+      "net": 2267,
+      "vat": 431,
+      "gross": 2698,
+      "sha256": "14b819c10a5d0383073bdf5a6c694cd6b1c71ccffa6f86d245e28b1a163ba56a",
+      "embeddedOriginal": "7fcbebdcb1ca8feec3de3b3cff18ab2a68a4ff699de267e294e3ca84a9911441",
+      "openedOriginal": "7fcbebdcb1ca8feec3de3b3cff18ab2a68a4ff699de267e294e3ca84a9911441"
+    },
+    {
+      "id": "ca023c5f-c2c0-48da-9a62-dbaa5957650b",
+      "number": "RK-2026-C-0001-02",
+      "revision": 2,
+      "locale": "ru",
+      "net": 2099,
+      "vat": 399,
+      "gross": 2498,
+      "sha256": "5ec2fa28c2738e9bf4d2a0ffc308ad0b8885075912f75bc76d0b44e7e893f418",
+      "embeddedOriginal": "7fcbebdcb1ca8feec3de3b3cff18ab2a68a4ff699de267e294e3ca84a9911441",
+      "openedOriginal": "7fcbebdcb1ca8feec3de3b3cff18ab2a68a4ff699de267e294e3ca84a9911441"
+    }
+  ],
+  "restored": 3,
+  "paidAfterCorrection": 2498,
+  "stalePaymentRejected": true,
+  "concurrentCorrections": [
+    200,
+    409
+  ],
+  "overpaymentOnRestoredCopy": 100
+}

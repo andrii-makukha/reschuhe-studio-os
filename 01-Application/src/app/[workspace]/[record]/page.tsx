@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
+import {uuid as invoiceIdPattern} from '@/server/processing/lot-request';
 import { requirePageAccess } from '@/server/staff-access-http/page-access';
 import { orderWorkspaceRuntime } from '@/server/order-workspace-http/order-runtime';
 import { customerWorkspaceRuntime } from '@/server/customer-workspace-http/customer-runtime';
@@ -39,6 +40,8 @@ export default async function RecordPage({ params }: { params: Promise<{ workspa
     if (errorCode === 'NOT_FOUND' || errorCode === 'INVALID_INPUT') notFound();
     if (errorCode === 'FORBIDDEN') redirect('/access-denied');
     if (errorCode) redirect('/login');
+  } else if (definition.id === 'invoices' && invoiceIdPattern.test(record)) {
+    return <WorkspaceScreen workspaceId="invoices" recordId={record}/>;
   } else {
     const customer = customerById(record);
     const validCustomer = (definition.id === 'customers' && customer?.type === 'b2c') || (definition.id === 'organizations' && customer?.type === 'b2b');

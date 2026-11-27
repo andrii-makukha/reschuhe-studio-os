@@ -40,6 +40,7 @@ export interface ReceptionDocument extends DocumentEntry {
   taxes: readonly TaxGroup[];
 }
 export interface DocumentView {
+  billingRevision:number;
   grossCents: number;
   payer: string;
   address: string[];

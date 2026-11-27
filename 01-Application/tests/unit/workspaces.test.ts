@@ -11,7 +11,7 @@ describe("workspace navigation contract", () => {
     expect(findWorkspaceByPath("/orders/demo-order-003")?.id).toBe("orders");
     expect(findWorkspaceByPath("/orders-invalid")).toBeUndefined();
     expect(findWorkspace("missing")).toBeUndefined();
-    expect(findWorkspace("invoices")?.availability).toBe("planned");
+    expect(findWorkspace("invoices")?.availability).toBe("available");
   });
 });
 
