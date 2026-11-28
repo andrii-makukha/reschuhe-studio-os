@@ -106,7 +106,8 @@ function OrderRecord({ id }: { id: string }) {
  </OrderItemCard>)}</div> : <p className="field-help">{messages.orderCompositionEmpty}</p>}</section>
  {order.lifecycle === 'Draft' && workspace.hasPermission('orders:register') && <section className="panel order-next-step"><div><h2>{messages.orderReviewTitle}</h2><p className="field-help">{messages.orderReviewDescription}</p></div><Button data-testid="order-review" disabled={!order.items.length || Boolean(form) || hasCommand || reviewing} onClick={() => void startReview()}>{reviewing ? messages.stateLoading : messages.orderReview}</Button>{reviewError && <p role="alert" data-testid="order-conflict" className="field-error">{orderErrorMessage(reviewError, messages)}</p>}</section>}
  </>}
- {(order.lifecycle==='Registered'||order.lifecycle==='Accepted')&&<div id="order-pickup"><PickupDesk key={'pickup-'+order.id} orderId={order.id} customerName={order.customer.kind==='B2C'?order.customerSnapshot?.displayName:undefined}/></div>}
+ {(order.lifecycle==='Registered'||order.lifecycle==='Accepted')&&<div id="order-pickup"><PickupDesk key={'pickup-'+order.id} orderId={order.id} customerName={order.customer.kind==='B2C'?order.customerSnapshot?.displayName:undefined}/>
+   {order.lifecycle==='Accepted'&&workspace.hasPermission('workspace:communication')&&<a className="button button-secondary" href="#order-mail" onClick={()=>openMail('readiness')}>{mailText[locale].pickup}</a>}</div>}
  {order.lifecycle === 'Accepted' && workspace.hasPermission('workspace:finance') && <OrderCostPanel key={'cost-'+order.id} orderId={order.id}/>}
  {order.processing && <LiveProcessingSummary key={order.id} orderId={order.id} initial={order.processing}/>}
  {(order.lifecycle === 'Registered' || order.lifecycle === 'Accepted') && <div id="order-services"><OrderPricingWorkspace order={order} origin={origin}/></div>}

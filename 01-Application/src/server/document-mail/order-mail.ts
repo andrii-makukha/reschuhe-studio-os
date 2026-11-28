@@ -36,13 +36,21 @@ export function attachment(db:Sqlite,settings:DataSettings,orderId:string,doc:Ma
   return row?.pdf??fail('INVALID_TARGET');
 }
 // Only the current process can still complete an in-flight attempt. Never retry an orphan automatically.
-export const activeSubmissions=new Set<string>();
+const runtime=globalThis as typeof globalThis&{rsActiveMail?:Set<string>};
+export const activeSubmissions=runtime.rsActiveMail??=new Set<string>();
 export function visibleStatus(state:MailStatus,id:string,instance:string,active:string):MailStatus {
   return state==='submitting'&&(instance!==active||!activeSubmissions.has(id))?'unknown':state;
 }
 export function history(db:Sqlite,orderId:string,instance:string):MailAttempt[] {
-  return many<MailAttempt&{instance:string}>(db,`SELECT m.id,m.document_id documentId,m.number,m.kind,m.recipient,m.sender,
-    m.locale,m.subject,e.display_name employee,m.created_at at,m.state status,m.instance
-    FROM document_mail m JOIN employee_accounts e ON e.id=m.actor_id WHERE m.order_id=? ORDER BY m.rowid DESC`,orderId)
-    .map(({instance:started,status,...item})=>({...item,status:visibleStatus(status,item.id,started,instance)}));
+  type Row=Omit<MailAttempt,'counts'|'automatic'>&{instance:string;rawCounts:string|null;auto:number|null;noticeText:string|null};
+  return many<Row>(db,`SELECT id,documentId,number,kind,recipient,sender,locale,subject,employee,at,status,instance,rawCounts,auto,noticeText
+    FROM (SELECT m.rowid position,m.id AS id,m.document_id documentId,m.number,m.kind,m.recipient,m.sender,
+    m.locale,m.subject,e.display_name employee,m.created_at at,m.state status,m.instance,NULL rawCounts,NULL auto,NULL noticeText
+    FROM document_mail m JOIN employee_accounts e ON e.id=m.actor_id WHERE m.order_id=?
+    UNION ALL SELECT m.rowid,m.id,NULL,o.display_number,'readiness',m.recipient,m.sender,m.locale,m.subject,
+    e.display_name,m.created_at,m.state,m.instance,m.counts,m.automatic,m.body_text FROM pickup_mail m
+    JOIN orders o ON o.id=m.order_id JOIN employee_accounts e ON e.id=m.actor_id WHERE m.order_id=?
+    ) ORDER BY at DESC,position DESC,id DESC`,orderId,orderId)
+    .map(({instance:started,status,rawCounts,auto,noticeText,...item})=>({...item,status:visibleStatus(status,item.id,started,instance),
+      ...(rawCounts&&noticeText?{counts:JSON.parse(rawCounts),automatic:auto===1,bodyText:noticeText}:{})}));
 }

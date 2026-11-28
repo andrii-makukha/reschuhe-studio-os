@@ -10,6 +10,7 @@ import {createStaffAccess} from '../staff-access/staff-access-service';
 import {address,indexed,fail,keys,uuid,type Input} from './lot-request';
 import {agreedServices} from './accepted-scope';
 import {reviewPending} from './work-review';
+import {queueReadyOrder} from '../document-mail/pickup-state';
 import {qualityState} from './quality-state';
 
 const note=(v:unknown)=>typeof v==='string'&&v.trim()&&v.trim().length<=400?v.trim():fail('INVALID_INPUT');
@@ -63,6 +64,7 @@ export function qualityAction(settings:DataSettings,runtimeInstanceId:string,tok
    if(selected.some(id=>!scope.some(s=>s.lineId===id)))return fail('INVALID_INPUT');
    run(db,`INSERT INTO quality_events(root_id,part,assignment_version,version,kind,actor_id,occurred_at,results,selected,reason,instruction,self_reason,command_id,fingerprint)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,root,part,assignment,expected+1,op,actor,now,JSON.stringify(results),JSON.stringify(selected),reason,instruction,self,cmd,fingerprint);
+   if(op==='qc-pass')queueReadyOrder(db,leaf.orderId,actor,now);
    return receipt;
   });
   return history?tx.deferred():tx.immediate();

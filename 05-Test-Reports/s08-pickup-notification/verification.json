@@ -1,0 +1,255 @@
+{
+  "date": "2026-11-28",
+  "installed": {
+    "installed": true,
+    "schema": 36,
+    "restoredBackup": true,
+    "preservedTables": 85,
+    "oldDocumentsAndMailUnchanged": true,
+    "liveTrainingNotices": 0,
+    "browserScenarios": {
+      "chromium": 26,
+      "webkit": 26
+    }
+  },
+  "trainedData": {
+    "chromium": {
+      "version": "159.0.8154.6",
+      "cases": [
+        {
+          "language": "de",
+          "order": "RS-2026-B-0001",
+          "ready": 30,
+          "issued": 0,
+          "history": "accepted"
+        },
+        {
+          "language": "ru",
+          "order": "RS-2026-B-0002",
+          "ready": 30,
+          "issued": 0,
+          "history": "accepted"
+        },
+        {
+          "language": "de",
+          "order": "RS-2026-B-0003",
+          "ready": 8,
+          "issued": 22,
+          "history": "accepted"
+        },
+        {
+          "language": "ru",
+          "order": "RS-2026-B-0004",
+          "ready": 8,
+          "issued": 22,
+          "history": "accepted"
+        }
+      ],
+      "wrongAddressAndRetry": {
+        "language": "ru",
+        "wrongRecipientMessages": 0,
+        "acceptedMessages": 1,
+        "attempts": [
+          "accepted",
+          "failed"
+        ]
+      },
+      "messagesAt22Of30": 0,
+      "acceptedPerCompletedOrder": 1,
+      "historyAfterRestore": true
+    },
+    "webkit": {
+      "version": "27.2",
+      "cases": [
+        {
+          "language": "de",
+          "order": "RS-2026-B-0001",
+          "ready": 30,
+          "issued": 0,
+          "history": "accepted"
+        },
+        {
+          "language": "ru",
+          "order": "RS-2026-B-0002",
+          "ready": 30,
+          "issued": 0,
+          "history": "accepted"
+        },
+        {
+          "language": "de",
+          "order": "RS-2026-B-0003",
+          "ready": 8,
+          "issued": 22,
+          "history": "accepted"
+        },
+        {
+          "language": "ru",
+          "order": "RS-2026-B-0004",
+          "ready": 8,
+          "issued": 22,
+          "history": "accepted"
+        }
+      ],
+      "wrongAddressAndRetry": {
+        "language": "ru",
+        "wrongRecipientMessages": 0,
+        "acceptedMessages": 1,
+        "attempts": [
+          "accepted",
+          "failed"
+        ]
+      },
+      "messagesAt22Of30": 0,
+      "acceptedPerCompletedOrder": 1,
+      "historyAfterRestore": true
+    }
+  },
+  "browserRun": [
+    {
+      "project": "chromium",
+      "scope": "pickup-mail",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:26:59.740Z",
+        "duration": 32182.873,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "document-mail",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:27:35.292Z",
+        "duration": 13620.02,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:27:52.369Z",
+        "duration": 57908.581,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "pickup",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:28:53.349Z",
+        "duration": 12819.033000000001,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "chromium",
+      "scope": "quality",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:29:09.719Z",
+        "duration": 25373.771999999997,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "pickup-mail",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:29:38.295Z",
+        "duration": 24592.285,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "document-mail",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:30:05.955Z",
+        "duration": 13639.222,
+        "expected": 1,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "foundation",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:30:22.625Z",
+        "duration": 62134.791,
+        "expected": 19,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "pickup",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:31:27.837Z",
+        "duration": 13465.729000000001,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    },
+    {
+      "project": "webkit",
+      "scope": "quality",
+      "exitCode": 0,
+      "statistics": {
+        "startTime": "2026-11-28T14:31:44.856Z",
+        "duration": 26245.481,
+        "expected": 2,
+        "skipped": 0,
+        "unexpected": 0,
+        "flaky": 0
+      }
+    }
+  ],
+  "applicationLogicTests": 391,
+  "concurrentBootstrapCases": 90,
+  "productionSessionBoundary": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ],
+  "senderConfigured": false,
+  "liveInboxVerified": false
+}

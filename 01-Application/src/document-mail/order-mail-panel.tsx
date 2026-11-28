@@ -1,7 +1,8 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import {LetterPreview} from './letter-preview';
+import {PickupCompose} from './pickup-compose';
 import {Button,Checkbox,FormField,Select} from '@/components/ui/controls';
 import {useLocalization} from '@/localization/localization-provider';
 import type {Locale} from '@/localization/messages';
@@ -27,8 +28,11 @@ function History({items,busy,onReview}:{items:MailAttempt[];busy:boolean;onRevie
   const [checked,setChecked]=useState('');
   return <section className="mail-history" aria-label={m.history}><h3>{m.history}</h3>
     {items.length===0?<p className="field-help">{m.empty}</p>:items.map(item=><article key={item.id} className="mail-history-entry">
-      <div><strong>{item.number}.pdf</strong><p>{item.recipient} · {item.locale.toUpperCase()}</p>
-      <small>{documentDate(item.at,locale)} · {item.employee}</small></div><div><strong>{m[item.status]}</strong>
+      <div><strong>{item.kind==='readiness'?item.subject:item.number+'.pdf'}</strong>
+      {item.counts&&<><p>{item.automatic?m.autoPickup:m.manualPickup}</p>{item.counts.map(c=><small key={c.unit} className="mail-count-line">
+        {c.unit==='pair'?m.pairs:m.pieces} · {m.available} {c.available} · {m.issued} {c.issued} · {m.total} {c.total}</small>)}</>}<p>{item.recipient} · {item.locale.toUpperCase()}</p>
+      <small>{documentDate(item.at,locale)} · {item.employee}</small>
+      {item.bodyText&&<details className="mail-sent-copy"><summary>{m.savedText}</summary><p lang={item.locale}>{item.bodyText}</p></details>}</div><div><strong>{m[item.status]}</strong>
       {item.status==='unknown'&&<><p className="field-help">{m.reviewHint}</p>{hasPermission('workspace:finance')&&
         <><Checkbox label={m.review} checked={checked===item.id} onChange={e=>setChecked(e.target.checked?item.id:'')}/>
         {checked===item.id&&<div className="mail-actions">{[true,false].map(accepted=><Button key={String(accepted)} disabled={busy} variant="secondary"
@@ -40,6 +44,7 @@ type Notice=''|'error'|'conflict'|'unavailable'|'notConfigured'|'reviewHint';
 function Compose({orderId,customerHref,initialDocument}:{orderId:string;customerHref:string;initialDocument:string}){
   const {locale}=useLocalization(),m=mailText[locale],request=useDocumentRequest('document-mail'),{hasPermission}=useStaffAccess();
   const [view,setView]=useState<MailView|null>(null),[docId,selectDoc]=useState(''),[address,to]=useState(''),[language,lang]=useState<Locale>('de');
+  const [pickup,openPickup]=useState(initialDocument==='readiness');
   const [receipt,setReceipt]=useState<MailAttempt|null>(null);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState<Notice>(''),[preview,showPdf]=useState(false),[confirmed,confirm]=useState(false);
   const lock=useRef(false),retry=useRef<{key:string;id:string}|null>(null);
@@ -49,6 +54,15 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
   },[]);
   useEffect(()=>{let active=true;read().then(v=>{if(active){apply(v);const d=v.documents.find(item=>item.id===initialDocument)??(v.documents.length===1?v.documents[0]:null);if(d){selectDoc(d.id);lang(d.locale);}}})
     .catch(()=>{if(active)setNotice('error');});return ()=>{active=false;};},[read,apply,initialDocument]);
+  useEffect(()=>{
+    if(!pickup||busy)return;
+    let active=true,reading=false;
+    const sync=async()=>{if(document.hidden||lock.current||reading)return;reading=true;
+      try{const v=await read();if(active&&!lock.current)apply(v);}catch{/* The refresh button remains available. */}finally{reading=false;}};
+    const timer=window.setInterval(sync,10000);
+    window.addEventListener('focus',sync);
+    return ()=>{active=false;window.clearInterval(timer);window.removeEventListener('focus',sync);};
+  },[pickup,busy,read,apply]);
   const doc=view?.documents.find(d=>d.id===docId),recipient=view?.recipients.find(r=>r.address===address);
   const letter=doc&&recipient&&view?documentLetter(language,recipient,view.orderNumber,doc):null;
   const prior=view?.history.find(it=>it.documentId===docId&&it.recipient.toLowerCase()===address.toLowerCase());
@@ -62,7 +76,7 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
       apply(next);setReceipt(result?next.history.find(item=>item.id===result.data.id)??null:null);confirm(false);retry.current=null;
     }catch(e){
       const code=e instanceof Error?e.message:'';
-      setNotice(code==='CONFLICT'?'conflict':code==='NOT_AVAILABLE'?'unavailable':code==='MAIL_UNCONFIGURED'?'notConfigured':code==='MAIL_REVIEW_REQUIRED'?'reviewHint':'error');
+      setNotice((code==='CONFLICT'||code==='NOT_READY')?'conflict':code==='NOT_AVAILABLE'?'unavailable':code==='MAIL_UNCONFIGURED'?'notConfigured':code==='MAIL_REVIEW_REQUIRED'?'reviewHint':'error');
       try{apply(await read());}catch{/* The employee can refresh after reconnecting. */}
       confirm(false);
     }finally{lock.current=false;setBusy(false);}
@@ -78,17 +92,18 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
     {!view&&!notice&&<p role="status">{m.loading}</p>}
     {view&&<>
       {!view.sender&&<p className="inline-notice">{m.notConfigured} {hasPermission('workspace:finance')&&<Link href="/communication">{m.configure}</Link>}</p>}
-      {!view.documents.length?<p>{m.noDocs}</p>:<>
-        {!view.recipients.length&&<p className="inline-notice">{m.noAddress} <Link href={customerHref}>{m.customer}</Link></p>}
+      {view.readiness&&<div className="mail-actions" role="group" aria-label={m.nav}>{[false,true].map(isPickup=><Button key={String(isPickup)}
+        variant={pickup===isPickup?'primary':'secondary'} aria-pressed={pickup===isPickup} disabled={busy}
+        onClick={()=>{openPickup(isPickup);setReceipt(null);setNotice('');}}>{isPickup?m.pickup:m.pdfMode}</Button>)}</div>}
+      {(pickup||view.documents.length>0)&&!view.recipients.length&&<p className="inline-notice">{m.noAddress} <Link href={customerHref}>{m.customer}</Link></p>}
+      {pickup&&view.readiness?<PickupCompose key={view.readiness.version} view={view} notice={view.readiness} orderId={orderId} busy={busy} dispatch={dispatch}/>:
+      !view.documents.length?<p>{m.noDocs}</p>:<>
         <fieldset className="mail-grid" disabled={busy}><FormField label={m.document}>{id=><Select id={id} value={docId} onChange={e=>{const d=view.documents.find(item=>item.id===e.target.value);selectDoc(e.target.value);if(d)lang(d.locale);showPdf(false);confirm(false);setNotice('');setReceipt(null);}}>
           <option value="">{m.choose}</option>{view.documents.map(d=><option key={d.id} value={d.id}>{m[d.kind]} · {d.number} · {d.locale.toUpperCase()}</option>)}</Select>}</FormField>
         <FormField label={m.recipient}>{id=><Select id={id} value={address} onChange={e=>{to(e.target.value);confirm(false);setReceipt(null);}}><option value="">{m.selectAddress}</option>
           {view.recipients.map(r=><option key={r.address} value={r.address}>{r.name} · {r.address}</option>)}</Select>}</FormField>
         <FormField label={m.language}>{id=><Select id={id} value={language} onChange={e=>{lang(e.target.value as Locale);confirm(false);setReceipt(null);}}><option value="de">Deutsch</option><option value="ru">Русский</option></Select>}</FormField></fieldset>
-        {letter&&doc&&<><p className="mail-subject"><strong>{m.subject}</strong> · {letter.subject}</p>
-        <article className="mail-letter" lang={language} aria-label={m.preview}><header><Image src="/brand/reschuhe-mail-mark.png" alt="" width={36} height={36} unoptimized/><strong>ReSchuhe Studio</strong></header>
-        <div><p className="mail-reference">{letter.reference}</p><h3>{letter.title}</h3>{letter.paragraphs.map(s=><p key={s}>{s}</p>)}
-        <p className="mail-file">{doc.number}.pdf</p><p className="mail-closing">{letter.closing}</p></div></article></>}
+        {letter&&doc&&<LetterPreview letter={letter} language={language} file={doc.number+'.pdf'}/>}
         {doc&&<div className="mail-attachment"><span>{m.attachment} · <strong>{doc.number}.pdf</strong> · {doc.locale.toUpperCase()}</span>
           <Button variant="secondary" aria-expanded={preview} disabled={busy} onClick={()=>showPdf(!preview)}>{preview?m.hidePdf:m.pdf}</Button></div>}
         {doc&&preview&&<AttachmentPreview orderId={orderId} doc={doc} close={()=>showPdf(false)}/>}
@@ -97,7 +112,7 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
           {uncertain&&<p role="status">{prior?.status==='unknown'?m.reviewHint:m.submitting}</p>}
           <div><Button disabled={busy||!view.sender||uncertain||(repeat&&!confirmed)} onClick={send}>{busy?m.working:repeat?m.resend:m.send}</Button></div></div>}
       </>}
-      {receipt&&<p role="status" className="inline-notice">{m[receipt.status]} · {receipt.number}.pdf · {receipt.recipient}</p>}
+      {receipt&&<p role="status" className="inline-notice">{m[receipt.status]} · {receipt.kind==='readiness'?m.pickup:receipt.number+'.pdf'} · {receipt.recipient}</p>}
       <History items={view.history} busy={busy} onReview={(id,accepted)=>void dispatch({action:'reconcile',orderId,id,accepted})}/>
     </>}
     {notice&&<p role="alert">{m[notice]}</p>}

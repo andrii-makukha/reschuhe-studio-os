@@ -31,7 +31,7 @@ export function findTag(db:Sqlite,input:unknown):Tag {
 type LotRow=Omit<PickupLot,'shelf'|'issued'|'ready'> & {
   ready:number; shelfCode:string|null; shelfName:string|null; issueCode:string|null; at:number; recipient:string; employee:string
 };
-function readLots(db:Sqlite,orderId:string):PickupLot[] {
+export function readPickupLots(db:Sqlite,orderId:string):PickupLot[] {
   const rows=many<LotRow>(db,`SELECT t.code tag,i.position,t.part,a.display_number asset,w.unit,i.category,
     CASE t.part WHEN 1 THEN split.first_qty WHEN 2 THEN split.second_qty ELSE w.quantity END quantity,
     IFNULL(q.kind='qc-pass',0) ready,coalesce(q.version,0) qualityVersion,coalesce(p.version,0) placementVersion,
@@ -95,7 +95,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
       }
       if(action==='pickup-locate') return {orderId:order!.id,number:order!.number};
       if(action==='pickup-order'||action==='pickup-scan'){
-        const lots=readLots(db,order!.id);
+        const lots=readPickupLots(db,order!.id);
         const replacements=tag&&!lots.some(l=>l.tag===tag.code)
           ?many<{code:string}>(db,'SELECT code FROM pickup_tags WHERE root_id=? AND part>0 ORDER BY part',tag.root).map(t=>t.code):[];
         return {orderId:order!.id,number:order!.number,lots,replacements} satisfies PickupOrder;
@@ -118,7 +118,7 @@ export function pickupAction(settings:DataSettings,runtimeInstanceId:string,toke
         if(name&&one(db,'SELECT 1 FROM pickup_locations WHERE name=? COLLATE NOCASE',name))return fail('CONFLICT');
         code=one<{code:string}>(db,'INSERT INTO pickup_locations(name,actor_id,created_at) VALUES(?,?,?) RETURNING code',name||null,actor,now)!.code;
       }else{
-        const lot=readLots(db,order!.id).find(l=>l.tag===tag!.code);
+        const lot=readPickupLots(db,order!.id).find(l=>l.tag===tag!.code);
         if(!lot)return fail('RETIRED_TAG');
         if(lot.issued)return fail('ALREADY_ISSUED');
         if(seen!==lot.placementVersion)return fail('CONFLICT');

@@ -19,3 +19,13 @@
 .mail-history-entry { justify-content: space-between; align-items: flex-start; padding: .8rem 0; border-bottom: 1px solid var(--rs-os-border,#d9e3de); }
 .mail-history-entry p { margin: .2rem 0; }
 .mail-history-entry, .mail-attachment, .mail-letter { overflow-wrap: anywhere; }
+
+.mail-count-line { display:block; }
+.mail-pickup-counts { padding:.85rem 1rem; border:1px solid var(--rs-os-border,#d9e3de); border-radius:.75rem; }
+.mail-pickup-counts dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(7.5rem,1fr)); gap:.75rem; margin:.55rem 0 0; }
+.mail-pickup-counts dt { font-size:.85rem; }
+.mail-pickup-counts dd { margin:.2rem 0 0; font-size:1.3rem; font-variant-numeric:tabular-nums; }
+
+.mail-sent-copy { margin-top:.6rem; max-width:40rem; }
+.mail-sent-copy summary { cursor:pointer; color:inherit; text-decoration:underline; text-underline-offset:.2em; }
+.mail-sent-copy p { white-space:pre-line; line-height:1.5; margin:.65rem 0; }

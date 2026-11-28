@@ -48,7 +48,9 @@ export function assertPrivateAccessDirectory(directory: string): void {
 }
 export function assertPrivateAccessFile(filename: string): void {
   assertNoSymbolicLinks(filename);
-  const entry = fs.lstatSync(filename);
+  assertPrivateFileEntry(fs.lstatSync(filename));
+}
+function assertPrivateFileEntry(entry: fs.Stats): void {
   assertOwner(entry);
   if (!entry.isFile() || entry.isSymbolicLink() || entry.nlink !== 1 || (entry.mode & 0o777) !== 0o600) {
     throw new AccessStorageError('STORAGE_UNAVAILABLE');
@@ -97,12 +99,8 @@ export function assertPrivateAccessStorage(settings: DataSettings, kind: AccessE
   for (const directory of [settings.dataRoot, ...STORAGE_DIRECTORIES.map((item) => resolveStoragePath(settings, item))]) {
     assertPrivateAccessDirectory(directory);
   }
-  assertDatabaseFile(settings);
+  assertDatabaseFile(settings, assertPrivateFileEntry);
   assertPrivateAccessFile(settings.databasePath);
-  for (const suffix of ['-wal', '-shm', '-journal']) {
-    try { assertPrivateAccessFile(`${settings.databasePath}${suffix}`); }
-    catch (error) { if (!isMissing(error)) throw error; }
-  }
 }
 
 /** Presence is checked with lstat, so a dangling marker link cannot select legacy fallback. */

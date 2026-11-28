@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { getDataSettings, type DataSettings } from '../../src/server/config/data-settings';
 import { initializeStorage } from '../../src/server/database/initialize-storage';
-import { openDatabase, DATABASE_BUSY_TIMEOUT_MS } from '../../src/server/database/database-connection';
+import { assertDatabaseFile, openDatabase, DATABASE_BUSY_TIMEOUT_MS } from '../../src/server/database/database-connection';
 import { checkDatabaseHealth, DATABASE_HEALTH_MAX_BYTES } from '../../src/server/database/database-health';
 import { getSystemStatus } from '../../src/server/system/system-status';
 
@@ -124,6 +124,28 @@ describe('explicit empty SQLite foundation', () => {
     expect(checkDatabaseHealth(settings)).toBe(false);
     expect(() => openDatabase(settings)).toThrowError(expect.objectContaining({ code: 'STORAGE_UNSAFE_PATH' }));
     expect(fs.readFileSync(linked)).toEqual(before);
+  });
+
+  it.each([false,true])('rechecks a disappearing SQLite journal and validates its replacement (link %s)', replacement => {
+    initializeStorage(settings);
+    const journal=settings.databasePath+'-wal', marker=path.join(fixture,'closed-journal');
+    const fd=fs.openSync(marker,'wx',0o600);
+    fs.unlinkSync(marker);
+    const removed=fs.fstatSync(fd);
+    fs.closeSync(fd);
+    expect(removed.isFile() && removed.nlink===0).toBe(true);
+    if(replacement)fs.symlinkSync(settings.databasePath,journal);
+    const real=fs.lstatSync;
+    let observations=0;
+    const spy=vi.spyOn(fs,'lstatSync').mockImplementation((target,options)=>{
+      if(target===journal&&++observations===1)return removed;
+      return Reflect.apply(real,fs,[target,options]);
+    });
+    try{
+      if(replacement)expect(()=>assertDatabaseFile(settings)).toThrowError(expect.objectContaining({code:'STORAGE_UNSAFE_PATH'}));
+      else expect(()=>assertDatabaseFile(settings)).not.toThrow();
+      expect(observations).toBe(2);
+    }finally{spy.mockRestore();}
   });
 
   it('rejects symlinked journal files before SQLite can open them', () => {

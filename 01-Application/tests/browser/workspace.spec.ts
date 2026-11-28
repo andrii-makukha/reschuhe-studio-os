@@ -213,6 +213,10 @@ test("empty customer history, filtered empty result and planned module remain di
   await expect(page.getByRole("heading",{name:german.navInvoices,level:1})).toBeVisible();
   await expect(page.getByText(german.shDemo,{exact:true})).toBeVisible();
   await entry(page, "/communication").click();
+  await expect(page.getByRole("heading",{name:german.navCommunication,level:1})).toBeVisible();
+  await expect(page.getByText(german.shDemo,{exact:true})).toBeVisible();
+  await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  await entry(page, "/documents").click();
   await expect(page.getByTestId("planned-state")).toBeVisible();
 });
 

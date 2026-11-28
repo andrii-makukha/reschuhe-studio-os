@@ -8,7 +8,9 @@ import type {DataSettings} from '../config/data-settings';
 import {fail} from '../processing/lot-request';
 
 interface Credential {profile:SenderProfile; password:string}
-const testSenders = new Map<string,Credential>();
+// Test recipients are confined to the isolated dataset, including its background mail worker.
+const runtime=globalThis as typeof globalThis&{rsTestSenders?:Map<string,Credential>};
+const testSenders=runtime.rsTestSenders??=new Map<string,Credential>();
 function keychain(settings:DataSettings,operation:'profile'|'read'|'save',datasetId:string,body?:Credential):Promise<string> {
   return new Promise((resolve,reject)=>{
     const child=execFile(path.join(settings.applicationRoot,'.native','studio-mailbox'),[operation,datasetId],

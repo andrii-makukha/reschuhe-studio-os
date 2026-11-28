@@ -1,3 +1,4 @@
+import type {PickupNotice,PickupCount} from './pickup-notice';
 import type {Locale} from '@/localization/messages';
 
 export type MailDocumentKind = 'invoice' | 'confirmation' | 'correction' | 'card';
@@ -7,12 +8,12 @@ export interface MailDocument {
 }
 export interface MailRecipient {address:string; name:string}
 export interface MailAttempt {
-  id:string; documentId:string; number:string; kind:MailDocumentKind; recipient:string; sender:string;
+  id:string; documentId:string|null; number:string; kind:MailDocumentKind|'readiness'; counts?:PickupCount[]; automatic?:boolean; bodyText?:string; recipient:string; sender:string;
   locale:Locale; subject:string; employee:string; at:number; status:MailStatus;
 }
 export interface MailView {
   orderNumber:string; recipients:MailRecipient[]; documents:MailDocument[]; history:MailAttempt[];
-  sender:string|null;
+  sender:string|null; readiness:PickupNotice|null;
 }
 export interface SenderProfile {address:string; host:string; port:number; username:string}
 export function singleMailbox(value:unknown):value is string {
