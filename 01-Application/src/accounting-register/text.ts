@@ -1,0 +1,33 @@
+const de = {
+  title: 'Belegregister für die Buchhaltung', archive: 'Zum Rechnungsarchiv',
+  from: 'Vom', until: 'Bis einschließlich', apply: 'Zeitraum anzeigen',
+  period: 'Zeitraum nach Ausstellungsdatum', berlin: 'Es gilt das Ausstellungsdatum in Berlin.',
+  summary: 'Summen für den Zeitraum', description: 'Rechnungen zählen mit ihrem vollen Betrag. Bei Berichtigungen zählt die Differenz zum letzten Beleg. Bestätigte Zahlungen stehen separat.',
+  net: 'Netto', vat: 'MwSt.', gross: 'Brutto', billed: 'Rechnungsbetrag inkl. MwSt.', received: 'Bestätigte Zahlungen',
+  count: 'Belege', date: 'Ausgestellt am', number: 'Belegnummer', kind: 'Belegart', order: 'Auftrag',
+  document: 'Beleg', payer: 'Zahlungspflichtige Person oder Firma', invoiceRef: 'Bezugsrechnung', previous: 'Vorheriger Beleg',
+  printed: 'Betrag im PDF', effect: 'Beitrag zur Summe', payment: 'Zahlung laut Beleg', source: 'Zahlungsquelle',
+  invoice: 'Rechnung', correction: 'Berichtigung', confirmation: 'Auftragsbestätigung', till: 'Externe Kasse', bank: 'Bankeingang',
+  language: 'Belegsprache', table: 'Belege im gewählten Zeitraum', more: 'Weitere Belege anzeigen',
+  csv: 'Register als CSV', zip: 'CSV und Original-PDFs als ZIP', loading: 'Register wird geladen…', preparing: 'Download wird vorbereitet…',
+  empty: 'In diesem Zeitraum wurden keine Finanzbelege ausgestellt.', invalid: 'Bitte geben Sie ein gültiges Anfangs- und Enddatum ein.',
+  conflict: 'Seit der Anzeige wurde ein Beleg ausgestellt. Laden Sie den Zeitraum erneut, um die aktuelle Summe zu prüfen.',
+  error: 'Das Register konnte nicht geladen oder heruntergeladen werden.',
+};
+const ru: Record<keyof typeof de, string> = {
+  title: 'Реестр для бухгалтерии', archive: 'В архив счетов',
+  from: 'С', until: 'По включительно', apply: 'Показать период',
+  period: 'Период по дате выпуска', berlin: 'Даты выпуска указаны по времени Берлина.',
+  summary: 'Итоги за период', description: 'Счёт входит в итог полностью. У исправления учитывается разница с предыдущей версией. Подтверждённые оплаты показаны отдельно.',
+  net: 'Без НДС', vat: 'НДС', gross: 'С НДС', billed: 'Сумма по счетам с НДС', received: 'Подтверждённые оплаты',
+  count: 'Документы', date: 'Дата выпуска', number: 'Номер документа', kind: 'Вид документа', order: 'Заказ',
+  document: 'Документ', payer: 'Плательщик', invoiceRef: 'Исходный счёт', previous: 'Предыдущий документ',
+  printed: 'Сумма в PDF', effect: 'Вклад в итог', payment: 'Оплата по документу', source: 'Источник оплаты',
+  invoice: 'Счёт', correction: 'Исправление', confirmation: 'Подтверждение приёма', till: 'Внешняя касса', bank: 'Поступление в банке',
+  language: 'Язык документа', table: 'Документы за выбранный период', more: 'Показать ещё',
+  csv: 'Скачать реестр CSV', zip: 'Скачать CSV и исходные PDF в ZIP', loading: 'Загружаем реестр…', preparing: 'Готовим файл…',
+  empty: 'За этот период финансовых документов нет.', invalid: 'Укажите действительные даты начала и конца периода.',
+  conflict: 'После просмотра появился новый документ. Обновите период, чтобы проверить актуальный итог.',
+  error: 'Не удалось загрузить реестр или скачать файл.',
+};
+export const registerText = { de, ru };

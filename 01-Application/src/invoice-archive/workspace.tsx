@@ -9,6 +9,8 @@ import {useStaffAccess} from '@/staff-access/access-provider';
 import type {ArchiveEntry,ArchiveFilter,ArchivePage} from './contract';
 import {InvoiceDetail} from './invoice-detail';
 import {archiveText} from './text';
+import {AccountingRegisterWorkspace} from '@/accounting-register/workspace';
+import {registerText} from '@/accounting-register/text';
 
 const initial:ArchiveFilter={query:'',from:'',until:'',correctedOnly:false};
 function InvoiceList(){
@@ -45,6 +47,10 @@ function InvoiceList(){
 export function InvoiceArchive({invoiceId}:{invoiceId?:string}){
   const {locale}=useLocalization(),m=archiveText[locale],{session,hasPermission,transportSuspended}=useStaffAccess();
   if(!session||transportSuspended||!hasPermission('workspace:invoices'))return null;
-  return <div key={session.contextId} className="invoice-workspace"><PageHeader title={m.title} action={invoiceId?<Link href="/invoices">{m.back}</Link>:undefined}/>
+  const register=registerText[locale];
+  if(invoiceId==='register')return <div key={session.contextId} className="invoice-workspace"><PageHeader title={register.title}
+    action={<Link href="/invoices">{register.archive}</Link>}/><AccountingRegisterWorkspace/></div>;
+  return <div key={session.contextId} className="invoice-workspace"><PageHeader title={m.title} action={invoiceId?<Link href="/invoices">{m.back}</Link>:
+    <Link href="/invoices/register" className="button button-secondary">{register.title}</Link>}/>
     {invoiceId?<InvoiceDetail key={invoiceId} invoiceId={invoiceId}/>:<InvoiceList/>}</div>;
 }

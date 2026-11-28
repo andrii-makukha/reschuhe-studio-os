@@ -1,0 +1,648 @@
+{
+  "checkedAt": "2026-11-28",
+  "feature": "S07 / F33",
+  "browsers": [
+    {
+      "browser": "chromium",
+      "version": "159.0.8154.6",
+      "period": {
+        "from": "2026-11-30",
+        "until": "2026-12-01"
+      },
+      "locale": "de",
+      "totals": {
+        "net": 2099,
+        "vat": 399,
+        "gross": 2498,
+        "received": 2498
+      },
+      "rows": [
+        {
+          "number": "RE-2026-C-0001",
+          "kind": "invoice",
+          "printed": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "effect": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "received": 1000
+        },
+        {
+          "number": "RK-2026-C-0001-01",
+          "kind": "correction",
+          "printed": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "effect": {
+            "net": 0,
+            "vat": 0,
+            "gross": 0
+          },
+          "received": 0
+        },
+        {
+          "number": "RK-2026-C-0001-02",
+          "kind": "correction",
+          "printed": {
+            "net": 2099,
+            "vat": 399,
+            "gross": 2498
+          },
+          "effect": {
+            "net": -168,
+            "vat": -32,
+            "gross": -200
+          },
+          "received": 0
+        },
+        {
+          "number": "AB-2026-C-0001-2",
+          "kind": "confirmation",
+          "printed": {
+            "net": 2099,
+            "vat": 399,
+            "gross": 2498
+          },
+          "effect": {
+            "net": 0,
+            "vat": 0,
+            "gross": 0
+          },
+          "received": 1498
+        }
+      ],
+      "pdfHashes": {
+        "RE-2026-C-0001": "c120ce50bf3490ad74cf999ba023886a065862ad4c31f7bc5b311516b4c01b1d",
+        "RK-2026-C-0001-01": "eb6aaf3cb0a8b182b205006c66fc7e7e04abbff90d4f0f5df95c1f37a1c40061",
+        "RK-2026-C-0001-02": "e5654e56ec008e4cf6fbac2e591a0abb9779fc252c73e2dbcad11a65daadc567",
+        "AB-2026-C-0001-2": "626769ed1470c05ca4299953b8fc9635c6baee3a5e9797fce3f4d39cf2ed5a8f"
+      },
+      "zipSha256": "59e917a4b1e6c481322d3eaf8c4c1b25c034023c09fbffe117895bea27aaaba5",
+      "restoredZipIdentical": true,
+      "accessDenied": [
+        "Reception",
+        "ProcessingEmployee"
+      ]
+    },
+    {
+      "browser": "webkit",
+      "version": "27.2",
+      "period": {
+        "from": "2026-11-30",
+        "until": "2026-12-01"
+      },
+      "locale": "ru",
+      "totals": {
+        "net": 2099,
+        "vat": 399,
+        "gross": 2498,
+        "received": 2498
+      },
+      "rows": [
+        {
+          "number": "RE-2026-C-0001",
+          "kind": "invoice",
+          "printed": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "effect": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "received": 1000
+        },
+        {
+          "number": "RK-2026-C-0001-01",
+          "kind": "correction",
+          "printed": {
+            "net": 2267,
+            "vat": 431,
+            "gross": 2698
+          },
+          "effect": {
+            "net": 0,
+            "vat": 0,
+            "gross": 0
+          },
+          "received": 0
+        },
+        {
+          "number": "RK-2026-C-0001-02",
+          "kind": "correction",
+          "printed": {
+            "net": 2099,
+            "vat": 399,
+            "gross": 2498
+          },
+          "effect": {
+            "net": -168,
+            "vat": -32,
+            "gross": -200
+          },
+          "received": 0
+        },
+        {
+          "number": "AB-2026-C-0001-2",
+          "kind": "confirmation",
+          "printed": {
+            "net": 2099,
+            "vat": 399,
+            "gross": 2498
+          },
+          "effect": {
+            "net": 0,
+            "vat": 0,
+            "gross": 0
+          },
+          "received": 1498
+        }
+      ],
+      "pdfHashes": {
+        "RE-2026-C-0001": "24098eec6e12cff9dd8271ec9dc903f492616abdeb2e4ff2da715b568910b2b7",
+        "RK-2026-C-0001-01": "ce765bad62734038a94aa50f4857cf02985a8fdc6c9055c58321c6c825da2312",
+        "RK-2026-C-0001-02": "7ca1a81feaf82523ad141331f9fb7014ba06f67f1899769b129e414ba25ccb15",
+        "AB-2026-C-0001-2": "4c6f3f29c57d3e5c476f6bfcd1d60aaef70e94589c4339f54b99a81e4e1edf5f"
+      },
+      "zipSha256": "86d6cfdcbcd3eb19d53b4ebe10e3dd47f693da6647a680e8e3e318a15798c401",
+      "restoredZipIdentical": true,
+      "accessDenied": [
+        "Reception",
+        "ProcessingEmployee"
+      ]
+    }
+  ],
+  "checks": {
+    "unitTests": 382,
+    "passedBrowserTests": {
+      "chromium": 187,
+      "webkit": 187
+    },
+    "suiteRuns": 84,
+    "typesAndLint": true,
+    "productionBuild": true,
+    "workspaceChecked": true,
+    "dependencyAudit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "scope": "all",
+    "lifecycleAndAccess": true,
+    "suites": [
+      {
+        "browser": "chromium",
+        "scope": "accounting-register",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "customer-order-card",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "invoice-archive",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "reception-documents",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "reception-journey",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "guided-intake",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "historical-cost",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "stock-acceptance",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "equipment",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "stock-count",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "material-use",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "customer-signing",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "camera-devices",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "password-recovery",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "work-review",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "express-capacity",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "intake-s02",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "shared-mac",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "foundation",
+        "passed": 19
+      },
+      {
+        "browser": "chromium",
+        "scope": "customers",
+        "passed": 25
+      },
+      {
+        "browser": "chromium",
+        "scope": "intake-photos",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "passports",
+        "passed": 5
+      },
+      {
+        "browser": "chromium",
+        "scope": "orders",
+        "passed": 8
+      },
+      {
+        "browser": "chromium",
+        "scope": "order-ui",
+        "passed": 13
+      },
+      {
+        "browser": "chromium",
+        "scope": "pricing-http",
+        "passed": 10
+      },
+      {
+        "browser": "chromium",
+        "scope": "pricing-ui",
+        "passed": 19
+      },
+      {
+        "browser": "chromium",
+        "scope": "processing",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "responsibility",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "workday-acceptance",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "stock",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "drying",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "treatment",
+        "passed": 1
+      },
+      {
+        "browser": "chromium",
+        "scope": "pickup",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "timesheets",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "amendments",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "corrections",
+        "passed": 4
+      },
+      {
+        "browser": "chromium",
+        "scope": "shifts",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "aftercare",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "quality",
+        "passed": 2
+      },
+      {
+        "browser": "chromium",
+        "scope": "atelier",
+        "passed": 3
+      },
+      {
+        "browser": "chromium",
+        "scope": "branding",
+        "passed": 8
+      },
+      {
+        "browser": "chromium",
+        "scope": "access",
+        "passed": 22
+      },
+      {
+        "browser": "webkit",
+        "scope": "accounting-register",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "customer-order-card",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "invoice-archive",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "reception-documents",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "reception-journey",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "guided-intake",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "historical-cost",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "stock-acceptance",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "equipment",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "stock-count",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "material-use",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "customer-signing",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "camera-devices",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "password-recovery",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "work-review",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "express-capacity",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "intake-s02",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "shared-mac",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "foundation",
+        "passed": 19
+      },
+      {
+        "browser": "webkit",
+        "scope": "customers",
+        "passed": 25
+      },
+      {
+        "browser": "webkit",
+        "scope": "intake-photos",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "passports",
+        "passed": 5
+      },
+      {
+        "browser": "webkit",
+        "scope": "orders",
+        "passed": 8
+      },
+      {
+        "browser": "webkit",
+        "scope": "order-ui",
+        "passed": 13
+      },
+      {
+        "browser": "webkit",
+        "scope": "pricing-http",
+        "passed": 10
+      },
+      {
+        "browser": "webkit",
+        "scope": "pricing-ui",
+        "passed": 19
+      },
+      {
+        "browser": "webkit",
+        "scope": "processing",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "responsibility",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "workday-acceptance",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "stock",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "drying",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "treatment",
+        "passed": 1
+      },
+      {
+        "browser": "webkit",
+        "scope": "pickup",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "timesheets",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "amendments",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "corrections",
+        "passed": 4
+      },
+      {
+        "browser": "webkit",
+        "scope": "shifts",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "aftercare",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "quality",
+        "passed": 2
+      },
+      {
+        "browser": "webkit",
+        "scope": "atelier",
+        "passed": 3
+      },
+      {
+        "browser": "webkit",
+        "scope": "branding",
+        "passed": 8
+      },
+      {
+        "browser": "webkit",
+        "scope": "access",
+        "passed": 22
+      }
+    ]
+  },
+  "installation": {
+    "installed": true,
+    "schema": 34,
+    "restoredBackup": true,
+    "existingDocumentsIdentical": true,
+    "registerRequiresSignIn": true
+  },
+  "liveSignedOut": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "registerShowsSignIn": true,
+      "financialControlsHidden": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "registerShowsSignIn": true,
+      "financialControlsHidden": true
+    }
+  ]
+}

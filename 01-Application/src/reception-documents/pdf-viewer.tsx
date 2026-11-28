@@ -7,7 +7,7 @@ import {useDocumentRequest} from './use-documents';
 import {archiveText} from '@/invoice-archive/text';
 
 export function LocalPdfViewer({title,number,endpoint,read,actions,onClose,testId,unavailableText}:{
-  title:string;number:string;endpoint:'invoice-archive'|'order-card';read:(request:ReturnType<typeof useDocumentRequest>)=>Promise<Response>;actions?:ReactNode;onClose:()=>void;testId:string;unavailableText?:string;
+  title:string;number:string;endpoint:'invoice-archive'|'order-card'|'reception-documents';read:(request:ReturnType<typeof useDocumentRequest>)=>Promise<Response>;actions?:ReactNode;onClose:()=>void;testId:string;unavailableText?:string;
 }){
   const {locale}=useLocalization(),m=archiveText[locale],request=useDocumentRequest(endpoint);
   const [pdf,setPdf]=useState<PDFDocumentProxy|null>(null),[page,setPage]=useState(1),[ready,setReady]=useState(false);

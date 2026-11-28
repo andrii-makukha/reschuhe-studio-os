@@ -21,6 +21,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'accounting-register',files:['tests/browser/accounting-register.spec.ts']},
   {scope:'customer-order-card',files:['tests/browser/customer-order-card.spec.ts']},
   {scope:'invoice-archive',files:['tests/browser/invoice-archive.spec.ts']},
   {scope:'reception-documents',files:['tests/browser/reception-documents.spec.ts']},
@@ -94,6 +95,7 @@ try{
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
       const workday=scope==='workday-acceptance'||options.some(arg=>arg.includes('workday-acceptance.spec'));
       const historicalCost=scope==='historical-cost'||options.some(arg=>arg.includes('historical-cost.spec'));
+      const register=scope==='accounting-register'||options.some(arg=>arg.includes('accounting-register.spec'));
       if(workday||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
@@ -124,7 +126,7 @@ try{
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
       child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
-        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||historicalCost?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||historicalCost||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
       const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);

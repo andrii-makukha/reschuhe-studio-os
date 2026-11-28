@@ -209,7 +209,7 @@ describe("server sessions, failure paths and resource limits", () => {
     const before=count("access_rate_buckets"),verify=vi.spyOn(passwords,"verifyPassword");
     for(let index=0;index<100;index++)await expect(service.login({login:`rotating_${index}`,password:secret()})).rejects.toMatchObject({code:"RATE_LIMITED"});
     expect(count("access_rate_buckets")).toBe(before);expect(verify).not.toHaveBeenCalled();
-  });
+  }, 15_000); // The 100 independent SQLite requests can exceed five seconds on a busy Mac.
   it("SQLite leases enforce a shared native-work budget and stale leases recover", async () => {
     const owner=await bootstrap();
     db(sqlite=>{

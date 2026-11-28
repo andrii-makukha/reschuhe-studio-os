@@ -1,0 +1,21 @@
+.accounting-register { display: grid; gap: 1.25rem; min-width: 0; }
+.register-period { grid-template-columns: repeat(2, minmax(0, 13rem)) auto; justify-content: start; }
+.register-period p { grid-column: 1/-1; margin: 0; }
+.register-totals { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr)); gap: .8rem 1.25rem; margin-block: 1.25rem .85rem; }
+.register-totals div { padding-inline-start: .8rem; border-inline-start: 2px solid var(--rs-os-color-border); }
+.register-totals dt, .register-report td small { color: var(--rs-os-color-muted); font-size: .85rem; }
+.register-totals dd { font-size: clamp(1.2rem,2vw,1.7rem); margin: .2rem 0 0; font-variant-numeric: tabular-nums; }
+.register-totals div:first-child { border-color: var(--rs-os-color-primary); }
+.register-totals div:first-child dd { font-weight: 650; }
+.register-exports { margin-block: 1rem 1.5rem; }
+.register-report { min-width: 0; }
+.register-report td small { display: block; font-variant-numeric: tabular-nums; margin-block-start: .25rem; }
+.register-report td.numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.register-number { padding: .4rem 0; color: var(--rs-os-color-ink); background: transparent; border: 0; font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+@media (max-width: 46rem) {
+  .register-period { grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); }
+  .register-period .button { grid-column: 1/-1; justify-self: start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .register-report { animation: archive-enter var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing); }
+}

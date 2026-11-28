@@ -40,7 +40,7 @@ export default async function RecordPage({ params }: { params: Promise<{ workspa
     if (errorCode === 'NOT_FOUND' || errorCode === 'INVALID_INPUT') notFound();
     if (errorCode === 'FORBIDDEN') redirect('/access-denied');
     if (errorCode) redirect('/login');
-  } else if (definition.id === 'invoices' && invoiceIdPattern.test(record)) {
+  } else if (definition.id === 'invoices' && (record === 'register' || invoiceIdPattern.test(record))) {
     return <WorkspaceScreen workspaceId="invoices" recordId={record}/>;
   } else {
     const customer = customerById(record);
