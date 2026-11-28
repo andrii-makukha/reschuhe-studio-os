@@ -1,3 +1,4 @@
+import {startTestMailbox} from '../tests/support/test-mailbox';
 import { ensureTestShelf } from '../tests/support/intake-shelf-fixture';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'document-mail',files:['tests/browser/document-mail.spec.ts']},
   {scope:'accounting-register',files:['tests/browser/accounting-register.spec.ts']},
   {scope:'customer-order-card',files:['tests/browser/customer-order-card.spec.ts']},
   {scope:'invoice-archive',files:['tests/browser/invoice-archive.spec.ts']},
@@ -82,7 +84,9 @@ try{
     if(interrupted)break;
     // Each browser/suite owns a physical dataset. Real global rate limits remain unchanged; unrelated suites do not consume each other's budget.
     const fixture=createAccessTestRoot();
+    let mailbox:Awaited<ReturnType<typeof startTestMailbox>>|undefined;
     try{
+      if(scope==='document-mail'||options.some(arg=>arg.includes('document-mail.spec')))mailbox=await startTestMailbox(fixture.root);
       const runtimeInstanceId=randomUUID();
       const service=createStaffAccess(fixture.settings,{runtimeInstanceId});
       const credentials:Record<string,{login:string;password:string;id:string}>={};
@@ -126,7 +130,7 @@ try{
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
       child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
-        cwd:process.cwd(),stdio:'inherit',env:{...process.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||historicalCost||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,...mailbox?.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||historicalCost||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
       const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);
@@ -135,7 +139,7 @@ try{
       results.push({project,scope,exitCode:code,statistics});
       if(code!==0)process.exitCode=1;
       child=undefined;
-    }finally{fixture.cleanup();}
+    }finally{mailbox?.stop();fixture.cleanup();}
   }
 }finally{
   process.removeListener('SIGINT',stop);process.removeListener('SIGTERM',stop);

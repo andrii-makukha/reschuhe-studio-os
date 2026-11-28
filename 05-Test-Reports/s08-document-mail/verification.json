@@ -1,0 +1,109 @@
+{
+  "date": "2026-11-28",
+  "scope": "S08 / F30",
+  "browserTests": {
+    "chromium": 12,
+    "webkit": 12
+  },
+  "engines": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ],
+  "testInboxes": [
+    {
+      "browser": "chromium",
+      "results": [
+        {
+          "number": "RE-2026-C-0001",
+          "language": "de",
+          "sha256": "45e39905293e66bfca3861109246885a37aecf0ee7d369763d840df0d1cee2b6"
+        },
+        {
+          "number": "RK-2026-C-0001-01",
+          "language": "ru",
+          "sha256": "003111204fb77a9a74d0965b320bc0b24246186a25e46144466e8fe54651d550"
+        },
+        {
+          "number": "AB-2026-C-0001-2",
+          "language": "de",
+          "sha256": "e0e6000ea84e65212026fc67f67ef68331ba00fbeb51f5fb318d44a13394bb11"
+        },
+        {
+          "number": "RS-2026-C-0001-AK-01",
+          "language": "ru",
+          "sha256": "f59e0518eac474acaaf12ada6304339be70f0ba9edc314c7353d93f326acc075"
+        }
+      ],
+      "historyAfterRestore": 6,
+      "replayMessages": 0,
+      "uncertainRetryBlocked": true
+    },
+    {
+      "browser": "webkit",
+      "results": [
+        {
+          "number": "RE-2026-C-0001",
+          "language": "de",
+          "sha256": "5748e43eee7174558a0486d234662e208d0ed6338c8d4bb35dd17d515c582878"
+        },
+        {
+          "number": "RK-2026-C-0001-01",
+          "language": "ru",
+          "sha256": "d2707fdd75d3cdd6060d47d7abea22f68ca6f92d5d60bbaba3137bcdbd9636aa"
+        },
+        {
+          "number": "AB-2026-C-0001-2",
+          "language": "de",
+          "sha256": "c8bdab14c0c0fc675e72c6b9296ab75d1a9f4a8ebd8dd7d9ba273c288251e712"
+        },
+        {
+          "number": "RS-2026-C-0001-AK-01",
+          "language": "ru",
+          "sha256": "5cab276d21b127cd39c0806d009adcf1c6699e868b777a180d14ae4765d29a61"
+        }
+      ],
+      "historyAfterRestore": 6,
+      "replayMessages": 0,
+      "uncertainRetryBlocked": true
+    }
+  ],
+  "workingInstallation": {
+    "installed": true,
+    "schema": 35,
+    "browsers": [
+      "chromium",
+      "webkit"
+    ],
+    "scenarios": {
+      "chromium": 12,
+      "webkit": 12
+    },
+    "preservedTables": 84,
+    "restoredBackup": true,
+    "unchangedFinancialFiles": true,
+    "workingStudioMailAttempts": 0
+  },
+  "mailProvider": "awaiting owner configuration",
+  "keychainSmoke": "created, read, updated and removed a synthetic credential",
+  "knownNpmVulnerabilities": 0,
+  "unitTests": {
+    "files": 37,
+    "passed": 385
+  },
+  "relatedBrowserSuites": [
+    "document-mail",
+    "accounting-register",
+    "customer-order-card",
+    "invoice-archive",
+    "reception-documents",
+    "foundation"
+  ]
+}

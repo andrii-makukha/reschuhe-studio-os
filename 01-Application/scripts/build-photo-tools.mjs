@@ -9,6 +9,7 @@ const output = resolve(app,'.native');
 mkdirSync(output,{recursive:true,mode:0o700});
 const compiler = '/usr/bin/xcrun';
 const targets = {
+  'studio-mailbox':['Foundation','Security'],
   'heic-preview':['Foundation','CoreGraphics','ImageIO','UniformTypeIdentifiers'],
   'visit-camera':['AppKit','CoreImage','ImageIO','UniformTypeIdentifiers','CoreGraphics'],
   'usb-photo':['AppKit','ImageCaptureCore'],
@@ -23,7 +24,7 @@ for (const [name, frameworks] of Object.entries(targets)) {
     mkdirSync(resolve(contents,'MacOS'),{recursive:true,mode:0o700});
     copyFileSync(plist,resolve(contents,'Info.plist'));
   }
-  const inputs = [source,fileURLToPath(import.meta.url),...(name !== 'heic-preview' ? [plist] : [])];
+  const inputs = [source,fileURLToPath(import.meta.url),...(name === 'usb-photo' || isCamera ? [plist] : [])];
   const current = statSync(binary,{throwIfNoEntry:false});
   if (current && inputs.every(file=>statSync(file).mtimeMs <= current.mtimeMs)) continue;
   const pending = binary+'.'+process.pid;

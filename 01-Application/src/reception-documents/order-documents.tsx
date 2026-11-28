@@ -9,11 +9,12 @@ import type { AccessLocale } from '@/staff-access/access-contract';
 import { documentDate, documentMoney, type DocumentEntry, type DocumentView, type PaymentChoice, type PaymentSource } from './contract';
 import {InvoiceDetail} from '@/invoice-archive/invoice-detail';
 import {archiveText} from '@/invoice-archive/text';
+import {mailText} from '@/document-mail/text';
 import { documentText } from './text';
 import { useDocumentRequest } from './use-documents';
 import './reception-documents.css';
 
-function OrderDocumentPanel({orderId}:{orderId:string}) {
+function OrderDocumentPanel({orderId,onMail}:{orderId:string;onMail:(id:string)=>void}) {
   const {locale}=useLocalization(), m=documentText[locale], {hasPermission}=useStaffAccess(),request=useDocumentRequest();
   const [view,setView]=useState<DocumentView|null>(null),[choice,setChoice]=useState<PaymentChoice|''>(''),[lang,setLang]=useState<AccessLocale>('de');
   const [source,setSource]=useState<PaymentSource|''>(''),[reference,setReference]=useState(''),[value,setValue]=useState(''),[verified,setVerified]=useState(false);
@@ -64,6 +65,7 @@ function OrderDocumentPanel({orderId}:{orderId:string}) {
           <p>{m.received} {money(d.paidCents)} · {m.due} {money(d.dueCents)}</p>
           {d.source && <p>{m[d.source]} · {money(d.amountCents)}{d.reference && ' · '+d.reference}</p>}</div>
         <div className="archive-actions"><Button disabled={busy} variant="secondary" onClick={()=>void download(d)}>{m.download}</Button>
+          {hasPermission('workspace:communication')&&<a href="#order-mail" onClick={()=>onMail(d.id)}>{mailText[locale].newMail}</a>}
           {d.kind==='invoice'&&(hasPermission('workspace:invoices')?<Link href={'/invoices/'+d.id}>{a.openArchive}</Link>:
             <Button variant="ghost" aria-expanded={openInvoice===d.id} onClick={()=>setOpenInvoice(openInvoice===d.id?null:d.id)}>{a.history}</Button>)}</div>
       </article>)}</div>}
@@ -92,7 +94,7 @@ function OrderDocumentPanel({orderId}:{orderId:string}) {
     {!view && notice && <Button variant="secondary" onClick={()=>void load().catch(()=>setNotice('error'))}>{m.retry}</Button>}
   </section>;
 }
-export function OrderDocuments({orderId}:{orderId:string}) {
+export function OrderDocuments({orderId,onMail}:{orderId:string;onMail:(id:string)=>void}) {
   const {session,hasPermission,transportSuspended}=useStaffAccess();
-  return session&&!transportSuspended&&hasPermission('documents:issue')?<OrderDocumentPanel key={session.contextId+orderId} orderId={orderId}/>:null;
+  return session&&!transportSuspended&&hasPermission('documents:issue')?<OrderDocumentPanel key={session.contextId+orderId} onMail={onMail} orderId={orderId}/>:null;
 }

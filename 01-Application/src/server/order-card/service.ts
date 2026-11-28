@@ -68,16 +68,17 @@ export function customerOrderCards(settings:DataSettings,instance:string,token:s
 }
 export function downloadOrderCard(settings:DataSettings,instance:string,token:string,input:Input) {
   keys(input,['id','orderId']);const orderId=documentId(input.orderId),id=documentId(input.id);
-  return withDocumentAccess({settings,instance,token},'documents:issue',false,db=>{
-    const stored=one<{number:string;account_id:string;pdf_layout:Buffer;photo_slots:string;pdf_hash:string}>(db,`SELECT c.number,o.account_id,c.pdf_layout,c.photo_slots,c.pdf_hash
-      FROM customer_order_cards c JOIN orders o ON o.id=c.order_id WHERE c.order_id=? AND c.id=?`,orderId,id);
-    if(!stored)return fail('NOT_AVAILABLE');
-    const slots:PhotoSlot[]=JSON.parse(stored.photo_slots);
-    const allowed=slots.length?chosenPhotos(photoOptions(db,orderId,stored.account_id).photos,slots.map(slot=>slot.id)):[];
-    const byId=new Map(allowed.map(row=>[row.id,row]));
-    return {number:stored.number,pdf:restoreLayout(stored.pdf_layout,slots,photoId=>{
-      const row=byId.get(photoId);if(!row)return fail('NOT_AVAILABLE');
-      return readPhotoFile(photoRoot(settings),row,'display');
-    },stored.pdf_hash)};
-  });
+  return withDocumentAccess({settings,instance,token},'documents:issue',false,db=>readOrderCardPdf(db,settings,orderId,id));
+}
+export function readOrderCardPdf(db:Sqlite,settings:DataSettings,orderId:string,id:string) {
+  const stored=one<{number:string;account_id:string;pdf_layout:Buffer;photo_slots:string;pdf_hash:string}>(db,`SELECT c.number,o.account_id,c.pdf_layout,c.photo_slots,c.pdf_hash
+    FROM customer_order_cards c JOIN orders o ON o.id=c.order_id WHERE c.order_id=? AND c.id=?`,orderId,id);
+  if(!stored)return fail('NOT_AVAILABLE');
+  const slots:PhotoSlot[]=JSON.parse(stored.photo_slots);
+  const allowed=slots.length?chosenPhotos(photoOptions(db,orderId,stored.account_id).photos,slots.map(slot=>slot.id)):[];
+  const byId=new Map(allowed.map(row=>[row.id,row]));
+  return {number:stored.number,pdf:restoreLayout(stored.pdf_layout,slots,photoId=>{
+    const row=byId.get(photoId);if(!row)return fail('NOT_AVAILABLE');
+    return readPhotoFile(photoRoot(settings),row,'display');
+  },stored.pdf_hash)};
 }

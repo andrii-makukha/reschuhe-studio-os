@@ -23,6 +23,7 @@ import { useOrderWorkspace } from "@/order-workspace/order-workspace-provider";
 import { PersistentOrderWorkspace } from "@/order-workspace/persistent-order-workspace";
 import { InventoryWorkspace } from "@/inventory/inventory-workspace";
 import { InvoiceArchive } from '@/invoice-archive/workspace';
+import { CommunicationWorkspace } from '@/document-mail/mailbox-settings';
 import { IssuerSettings } from '@/reception-documents/issuer-settings';
 import { ProcessingQueue } from "@/processing/processing-queue";
 import { PersistentCustomerWorkspace } from "@/customer-workspace/persistent-customer-workspace";
@@ -73,6 +74,7 @@ export function WorkspaceScreen({ workspaceId, recordId }: { workspaceId: Worksp
   const definition = findWorkspace(workspaceId)!;
   if (workspaceId === "finance" && !enabled && hasPermission("workspace:finance")) return <FinanceWorkspace/>;
   if (workspaceId === "invoices") return enabled ? <PageHeader title={messages.navInvoices} description={messages.shDemo}/> : <InvoiceArchive invoiceId={recordId}/>;
+  if (workspaceId === "communication" && hasPermission("workspace:communication")) return enabled ? <PageHeader title={messages.navCommunication} description={messages.shDemo}/> : <CommunicationWorkspace/>;
   if (workspaceId === "inventory") return enabled ? <PageHeader title={messages.navInventory} description={messages.shDemo}/> : <InventoryWorkspace/>;
   if (workspaceId === "shifts") return <ShiftWorkspace />;
   if (workspaceId === "processing" && !enabled && !recordId) return <ProcessingQueue />;

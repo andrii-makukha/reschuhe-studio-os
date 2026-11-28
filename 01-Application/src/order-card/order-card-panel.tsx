@@ -11,6 +11,7 @@ import {documentDate,documentMoney} from '@/reception-documents/contract';
 import {PrivateImage} from '@/passport/private-image';
 import {usePhotoRequest} from '@/passport/photo-client';
 import {photoAngleKey,photoStageKey,type CardEdition,type CardPhoto,type CardView} from './contract';
+import {mailText} from '@/document-mail/text';
 import {cardText} from './text';
 import './order-card.css';
 
@@ -34,7 +35,7 @@ function CardPdf({file,orderId,onClose}:{file:CardEdition;orderId:string;onClose
   return <LocalPdfViewer title={cardText[file.locale].title+' · '+file.number} number={file.number} endpoint="order-card" read={read}
     testId="order-card-pdf" unavailableText={cardText[locale].unavailable} onClose={onClose}/>;
 }
-function CardEditor({orderId}:{orderId:string}){
+function CardEditor({orderId,onMail}:{orderId:string;onMail:(id:string)=>void}){
   const {locale}=useLocalization(),m=cardText[locale],request=useDocumentRequest('order-card');
   const [language,setLanguage]=useState<Locale>('de'),[view,setView]=useState<CardView|null>(null);
   const [selected,setSelected]=useState<string[]>([]),[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false);
@@ -95,22 +96,23 @@ function CardEditor({orderId}:{orderId:string}){
       {view.history.length>0&&<section className="card-editions"><h3>{m.history}</h3>{view.history.map(file=><div key={file.id}>
         <span><strong>{file.number}</strong> · {file.locale==='de'?'Deutsch':'Русский'} · {documentDate(file.issuedAt,locale)} · {m.selected} {file.photoCount}</span>
         <Button variant="secondary" disabled={busy} onClick={()=>setPreview(file)}>{m.open}</Button>
+        <a href="#order-mail" onClick={()=>onMail(file.id)}>{mailText[locale].newMail}</a>
       </div>)}</section>}
     </>}
     {notice&&<p role={notice==='created'?'status':'alert'}>{m[notice]} {notice==='error'&&<Button variant="ghost" onClick={()=>{setNotice('');renew();}}>{m.retry}</Button>}</p>}
     {preview&&<CardPdf key={preview.id} file={preview} orderId={orderId} onClose={()=>setPreview(null)}/>}
   </div>;
 }
-function OrderCardSection({orderId,ready}:{orderId:string;ready:boolean}){
+function OrderCardSection({orderId,ready,onMail}:{orderId:string;ready:boolean;onMail:(id:string)=>void}){
   const {locale}=useLocalization(),m=cardText[locale];const [open,setOpen]=useState(false);
   return <section id="customer-order-card" className="panel order-card-panel" aria-labelledby="customer-order-card-title" data-testid="order-card">
     <div className="section-heading"><div><h2 id="customer-order-card-title">{m.title}</h2><p className="field-help">{m.intro}</p></div>
       {ready?<Button variant="secondary" aria-expanded={open} aria-controls="customer-order-card-editor" onClick={()=>setOpen(value=>!value)}>{open?m.close:m.prepare}</Button>:<a href="#order-services">{m.agreement}</a>}</div>
     {!ready&&<p>{m.awaiting}</p>}
-    <div id="customer-order-card-editor">{open&&ready&&<CardEditor orderId={orderId}/>}</div>
+    <div id="customer-order-card-editor">{open&&ready&&<CardEditor onMail={onMail} orderId={orderId}/>}</div>
   </section>;
 }
-export function OrderCardPanel({orderId,ready}:{orderId:string;ready:boolean}){
+export function OrderCardPanel({orderId,ready,onMail}:{orderId:string;ready:boolean;onMail:(id:string)=>void}){
   const {session,hasPermission,transportSuspended}=useStaffAccess();
-  return session&&!transportSuspended&&hasPermission('documents:issue')?<OrderCardSection key={session.contextId+orderId} orderId={orderId} ready={ready}/>:null;
+  return session&&!transportSuspended&&hasPermission('documents:issue')?<OrderCardSection key={session.contextId+orderId} orderId={orderId} ready={ready} onMail={onMail}/>:null;
 }
