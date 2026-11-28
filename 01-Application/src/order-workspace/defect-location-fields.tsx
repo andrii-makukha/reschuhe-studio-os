@@ -5,10 +5,7 @@ import {useLocalization} from '@/localization/localization-provider';
 import {defectKinds,defectZones,defectSides,maxVisitDefects,type DraftDefect} from './defect-location';
 import type {OrderItem} from './order-contract';
 
-const kinds={soiling:'damageSoiling',scuff:'damageScuff',scratch:'damageScratch',crack:'damageCrack',delamination:'damageDelamination',
-  discoloration:'damageDiscoloration',priorRepair:'damagePriorRepair',openSeam:'damageOpenSeam'} as const;
-const zones={toe:'defectToe',heel:'defectHeel',sole:'defectSole',quarter:'defectQuarter',seam:'defectSeam',lining:'defectLining'} as const;
-const sides={left:'defectLeft',right:'defectRight',both:'defectBoth'} as const;
+import {defectKindLabel as kinds, defectZoneLabel as zones, defectSideLabel as sides} from './defect-location';
 
 export function DefectFields({rows,onChange,disabled=false}:{rows:readonly DraftDefect[];onChange:(rows:DraftDefect[])=>void;disabled?:boolean}) {
   const {messages:m}=useLocalization();

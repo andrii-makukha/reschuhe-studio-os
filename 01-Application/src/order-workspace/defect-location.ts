@@ -8,6 +8,11 @@ export type DefectKind = typeof defectKinds[number];
 export interface VisitDefect {kind:DefectKind; zone:DefectZone; side:DefectSide}
 export const maxVisitDefects = 32;
 
+export const defectKindLabel={soiling:'damageSoiling',scuff:'damageScuff',scratch:'damageScratch',crack:'damageCrack',delamination:'damageDelamination',
+  discoloration:'damageDiscoloration',priorRepair:'damagePriorRepair',openSeam:'damageOpenSeam'} as const;
+export const defectZoneLabel={toe:'defectToe',heel:'defectHeel',sole:'defectSole',quarter:'defectQuarter',seam:'defectSeam',lining:'defectLining'} as const;
+export const defectSideLabel={left:'defectLeft',right:'defectRight',both:'defectBoth'} as const;
+
 export function isDefectKind(value:unknown):value is DefectKind {
   return defectKinds.some(kind=>kind===value);
 }

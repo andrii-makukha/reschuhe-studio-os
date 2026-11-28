@@ -1,0 +1,34 @@
+{
+  "browser": "webkit",
+  "asset": "AS-000001",
+  "visits": [
+    "RS-2026-C-0001",
+    "RS-2026-C-0002"
+  ],
+  "editions": [
+    {
+      "sha256": "9b8d617515f2877b84921cd6f3d94250b5cf0e6974ba321e964fd9db5ad18f89",
+      "photos": 2,
+      "pages": 2,
+      "photoHashes": [
+        "9b66e3a0b851677467ecc5a78002ec37a1ecf9f7fa03dda7b4d74dea2e2f5f22",
+        "6cef2e2b00bb512d7b5a1f98710f920a40e4532916b784249edb8e0668411e96"
+      ]
+    },
+    {
+      "sha256": "8c7b9d47d6e6a4e3f7d96bef94fd5dbc5472a73b23b355eb01eacdfc41a85fd0",
+      "photos": 1,
+      "pages": 2,
+      "photoHashes": [
+        "7e9fee81d1493eb0917920bb8be802d14d99e6b918e3b6110a19202b8746b7f2"
+      ]
+    },
+    {
+      "sha256": "63d6048f0613fb83adf2fcd5b9e59bc662448ebe42ab27d5ccf10acef6358b99",
+      "photos": 0,
+      "pages": 1,
+      "photoHashes": []
+    }
+  ],
+  "restoredExactBytes": true
+}

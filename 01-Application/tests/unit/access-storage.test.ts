@@ -138,7 +138,7 @@ describe('versioned staff schema and guarded connections', () => {
     expect(migrateStaffAccess(settings)).toBe('created');
     const connection = openAccessDatabase(settings);
     try {
-      expect(connection.sqlite.pragma('user_version', { simple: true })).toBe(33);
+      expect(connection.sqlite.pragma('user_version', { simple: true })).toBe(34);
       expect(connection.sqlite.pragma('foreign_keys', { simple: true })).toBe(1);
       expect(connection.sqlite.pragma('journal_mode', { simple: true })).toBe('wal');
       expect(connection.sqlite.pragma('synchronous', { simple: true })).toBe(2);
@@ -177,7 +177,7 @@ describe('versioned staff schema and guarded connections', () => {
     const read = openReadonlyAccessDatabase(settings);
     try {
       expect(read.sqlite.prepare('SELECT COUNT(*) AS total FROM application_metadata').get()).toEqual({ total: 1 });
-      expect(read.sqlite.prepare('SELECT COUNT(*) AS total FROM schema_migrations').get()).toEqual({ total: 33 });
+      expect(read.sqlite.prepare('SELECT COUNT(*) AS total FROM schema_migrations').get()).toEqual({ total: 34 });
       expect(read.sqlite.prepare('SELECT COUNT(*) AS total FROM employee_accounts').get()).toEqual({ total: 0 });
     } finally { read.close(); }
   });
@@ -290,7 +290,7 @@ describe('live WAL health and verified online backup', () => {
       read.close();
       const result = await backupAccessDatabase(settings);
       expect(result.restoreVerified).toBe(true);
-      expect(result.schemaVersion).toBe(33);
+      expect(result.schemaVersion).toBe(34);
       expect(result.datasetId).toBe(readAccessEnvironment(settings).datasetId);
       expect(digest(result.backupPath)).toBe(result.sha256);
       expect(fs.statSync(result.backupPath).mode & 0o777).toBe(0o600);
