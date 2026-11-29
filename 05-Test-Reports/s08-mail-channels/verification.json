@@ -84,7 +84,9 @@
       "missingChannelMessages": 0
     }
   ],
-  "workingSelfCheckAttempts": 0,
-  "mailServiceAccepted": false,
-  "ownerReceiptConfirmed": false
+  "workingSelfCheckAttempts": 1,
+  "mailServiceAccepted": true,
+  "ownerReceiptConfirmed": true,
+  "ownerReceiptLocation": "inbox",
+  "localSentAt": "2026-11-29 09:06 Europe/Berlin"
 }
