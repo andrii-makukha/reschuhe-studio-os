@@ -1,0 +1,46 @@
+{
+  "build": {
+    "installed": true,
+    "protected": true,
+    "schema": 37,
+    "migration": false,
+    "build": "AFf22nvjfHZN34E5P0Mkb"
+  },
+  "postInstall": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ],
+  "managerView": {
+    "build": "AFf22nvjfHZN34E5P0Mkb",
+    "role": "management",
+    "url": "http://127.0.0.1:4317/reports",
+    "view": "empty",
+    "weeks": [
+      [
+        "2026-11-09",
+        "2026-11-15"
+      ],
+      [
+        "2026-11-16",
+        "2026-11-22"
+      ]
+    ],
+    "channel": "all",
+    "openedFrom": [
+      "overview",
+      "reports"
+    ],
+    "pickupCheck": {
+      "issuedPairs": 0,
+      "remainingPairs": 1
+    }
+  }
+}
