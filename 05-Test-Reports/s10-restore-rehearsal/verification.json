@@ -1,0 +1,596 @@
+{
+  "date": "29.11.2026",
+  "mode": "rehearsal",
+  "runTag": "s10-f40-rehearsal-final",
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "browserVersion": "159.0.8154.6",
+      "mode": "rehearsal",
+      "archiveBytes": 1863168,
+      "archiveSha256": "74614486e1142c16acb438ec3f2f6c9e7bf99b0032a55ea03fd0c929943201ea",
+      "volumeIdentityVerified": false,
+      "fsyncCompleted": true,
+      "payloadFiles": 15,
+      "assetNumber": "AS-000001",
+      "openers": [
+        "chromium",
+        "webkit"
+      ],
+      "visits": [
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "orderId": "58887c3f-a29e-4ebb-9e6d-fadcf0a68181",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "tag": "T-000001-95",
+          "condition": "TEST Kratzer an der Ferse"
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "orderId": "8183381c-36d7-449b-bd75-86a11a5efda6",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "tag": "T-000002-92",
+          "condition": "TEST Neuer Abrieb an der Spitze"
+        }
+      ],
+      "ordersMatched": 2,
+      "originals": 4,
+      "workingVersions": 8,
+      "photoHashes": [
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "52e3c5c9-3e51-6780-c38e-68fff2720b2c",
+          "stage": "after",
+          "variant": "original",
+          "source": {
+            "bytes": 33685,
+            "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 33685,
+              "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+            },
+            "webkit": {
+              "bytes": 33685,
+              "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "52e3c5c9-3e51-6780-c38e-68fff2720b2c",
+          "stage": "after",
+          "variant": "display",
+          "source": {
+            "bytes": 46272,
+            "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 46272,
+              "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+            },
+            "webkit": {
+              "bytes": 46272,
+              "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "52e3c5c9-3e51-6780-c38e-68fff2720b2c",
+          "stage": "after",
+          "variant": "thumb",
+          "source": {
+            "bytes": 27416,
+            "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 27416,
+              "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+            },
+            "webkit": {
+              "bytes": 27416,
+              "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "346d5b8c-257d-782a-541a-68858b97f32f",
+          "stage": "before",
+          "variant": "original",
+          "source": {
+            "bytes": 34570,
+            "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 34570,
+              "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+            },
+            "webkit": {
+              "bytes": 34570,
+              "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "346d5b8c-257d-782a-541a-68858b97f32f",
+          "stage": "before",
+          "variant": "display",
+          "source": {
+            "bytes": 46996,
+            "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 46996,
+              "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+            },
+            "webkit": {
+              "bytes": 46996,
+              "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "f46d1913-d9ed-40bb-ac16-6006943864a5",
+          "photoId": "346d5b8c-257d-782a-541a-68858b97f32f",
+          "stage": "before",
+          "variant": "thumb",
+          "source": {
+            "bytes": 27884,
+            "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 27884,
+              "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+            },
+            "webkit": {
+              "bytes": 27884,
+              "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "49a8685b-3151-bb62-c3f2-a13086117f62",
+          "stage": "after",
+          "variant": "original",
+          "source": {
+            "bytes": 34359,
+            "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 34359,
+              "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+            },
+            "webkit": {
+              "bytes": 34359,
+              "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "49a8685b-3151-bb62-c3f2-a13086117f62",
+          "stage": "after",
+          "variant": "display",
+          "source": {
+            "bytes": 46991,
+            "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 46991,
+              "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+            },
+            "webkit": {
+              "bytes": 46991,
+              "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "49a8685b-3151-bb62-c3f2-a13086117f62",
+          "stage": "after",
+          "variant": "thumb",
+          "source": {
+            "bytes": 28389,
+            "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 28389,
+              "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+            },
+            "webkit": {
+              "bytes": 28389,
+              "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "e12cb1d3-e657-44e4-754b-c46ec9e4222f",
+          "stage": "before",
+          "variant": "original",
+          "source": {
+            "bytes": 35131,
+            "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 35131,
+              "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+            },
+            "webkit": {
+              "bytes": 35131,
+              "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "e12cb1d3-e657-44e4-754b-c46ec9e4222f",
+          "stage": "before",
+          "variant": "display",
+          "source": {
+            "bytes": 48035,
+            "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 48035,
+              "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+            },
+            "webkit": {
+              "bytes": 48035,
+              "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "96011fe8-df0c-4ebd-b6d7-047d9088b764",
+          "photoId": "e12cb1d3-e657-44e4-754b-c46ec9e4222f",
+          "stage": "before",
+          "variant": "thumb",
+          "source": {
+            "bytes": 29010,
+            "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+          },
+          "restored": {
+            "chromium": {
+              "bytes": 29010,
+              "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+            },
+            "webkit": {
+              "bytes": 29010,
+              "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+            }
+          }
+        }
+      ],
+      "sourceAndRestoredMatch": true,
+      "sourcePhotosOfflineDuringBrowserChecks": true
+    },
+    "webkit": {
+      "engine": "webkit",
+      "browserVersion": "27.2",
+      "mode": "rehearsal",
+      "archiveBytes": 1863168,
+      "archiveSha256": "d403660aae2e456944853f7f89e1c1f828041a9396a562dd1299da1540d89816",
+      "volumeIdentityVerified": false,
+      "fsyncCompleted": true,
+      "payloadFiles": 15,
+      "assetNumber": "AS-000001",
+      "openers": [
+        "chromium",
+        "webkit"
+      ],
+      "visits": [
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "orderId": "832d1fa5-a951-4f79-96b5-3dabc9a8cc84",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "tag": "T-000001-95",
+          "condition": "TEST Kratzer an der Ferse"
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "orderId": "29940f10-0ded-48d3-be8f-9743cfdcbb8e",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "tag": "T-000002-92",
+          "condition": "TEST Neuer Abrieb an der Spitze"
+        }
+      ],
+      "ordersMatched": 2,
+      "originals": 4,
+      "workingVersions": 8,
+      "photoHashes": [
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "82daa1d6-4d78-1f67-d6fe-ad3323942ec5",
+          "stage": "after",
+          "variant": "original",
+          "source": {
+            "bytes": 33685,
+            "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 33685,
+              "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+            },
+            "chromium": {
+              "bytes": 33685,
+              "sha256": "d4ef11298a14cefc7de4bb500ca16a63583b8132c0a80347d2e512fdfd0a0309"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "82daa1d6-4d78-1f67-d6fe-ad3323942ec5",
+          "stage": "after",
+          "variant": "display",
+          "source": {
+            "bytes": 46272,
+            "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 46272,
+              "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+            },
+            "chromium": {
+              "bytes": 46272,
+              "sha256": "2084aa19bc6a7427e50c03425644cdc19f140e30c7773fb2159e2b3042a11319"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "82daa1d6-4d78-1f67-d6fe-ad3323942ec5",
+          "stage": "after",
+          "variant": "thumb",
+          "source": {
+            "bytes": 27416,
+            "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 27416,
+              "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+            },
+            "chromium": {
+              "bytes": 27416,
+              "sha256": "f7ea88e9125c5fa2d890ea3e6e3c517078e297b2ebff86b9b9de88a8265aaa4d"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "3ca734b5-34c5-6250-b793-680550089c21",
+          "stage": "before",
+          "variant": "original",
+          "source": {
+            "bytes": 34570,
+            "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 34570,
+              "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+            },
+            "chromium": {
+              "bytes": 34570,
+              "sha256": "12016436705aeef8ab7eb7954b1a54e003e9af249f9199b366ccf84c1a94b9cb"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "3ca734b5-34c5-6250-b793-680550089c21",
+          "stage": "before",
+          "variant": "display",
+          "source": {
+            "bytes": 46996,
+            "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 46996,
+              "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+            },
+            "chromium": {
+              "bytes": 46996,
+              "sha256": "4a7f07df677a7293a39f03e47082cc51dc8d407fe6f9acf1704446e22efac1fc"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0001",
+          "visitId": "b1612a8e-7cf6-4560-975a-d5ce4724cce8",
+          "photoId": "3ca734b5-34c5-6250-b793-680550089c21",
+          "stage": "before",
+          "variant": "thumb",
+          "source": {
+            "bytes": 27884,
+            "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 27884,
+              "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+            },
+            "chromium": {
+              "bytes": 27884,
+              "sha256": "f9acfc322db46aa6971202514725c5146efe8056a3512fcb3af6ee22613cf328"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "28adfe05-3791-f5a4-f912-375be2d8a93a",
+          "stage": "after",
+          "variant": "original",
+          "source": {
+            "bytes": 34359,
+            "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 34359,
+              "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+            },
+            "chromium": {
+              "bytes": 34359,
+              "sha256": "202c19a0e2612ecdc3df94e02b325422623958eedc6dc2bfc7478192ded0dac2"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "28adfe05-3791-f5a4-f912-375be2d8a93a",
+          "stage": "after",
+          "variant": "display",
+          "source": {
+            "bytes": 46991,
+            "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 46991,
+              "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+            },
+            "chromium": {
+              "bytes": 46991,
+              "sha256": "48b4124b5a2ae9f9221a6341efc743578285a04a6c8d7cb3c1f08ac011da5f02"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "28adfe05-3791-f5a4-f912-375be2d8a93a",
+          "stage": "after",
+          "variant": "thumb",
+          "source": {
+            "bytes": 28389,
+            "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 28389,
+              "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+            },
+            "chromium": {
+              "bytes": 28389,
+              "sha256": "2e40151ec798066323e6ff07cd9134d4926f2efe1f554fb9ec2ae3e456d45897"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "fb27176a-2a97-0b21-e0ca-33dd27e8c417",
+          "stage": "before",
+          "variant": "original",
+          "source": {
+            "bytes": 35131,
+            "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 35131,
+              "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+            },
+            "chromium": {
+              "bytes": 35131,
+              "sha256": "ff462fa67e5cd73f31c26de0a6a20de75e9ec1c148f7fc20e9574d98dfaf668f"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "fb27176a-2a97-0b21-e0ca-33dd27e8c417",
+          "stage": "before",
+          "variant": "display",
+          "source": {
+            "bytes": 48035,
+            "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 48035,
+              "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+            },
+            "chromium": {
+              "bytes": 48035,
+              "sha256": "b88f4a426127a552bf919c9c6b0e8cebfe52effd19f549fad49dac11c827874f"
+            }
+          }
+        },
+        {
+          "orderNumber": "RS-2026-C-0002",
+          "visitId": "b03253a3-ce7f-4e80-926d-27c895462b25",
+          "photoId": "fb27176a-2a97-0b21-e0ca-33dd27e8c417",
+          "stage": "before",
+          "variant": "thumb",
+          "source": {
+            "bytes": 29010,
+            "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+          },
+          "restored": {
+            "webkit": {
+              "bytes": 29010,
+              "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+            },
+            "chromium": {
+              "bytes": 29010,
+              "sha256": "0d32bca6043601d1b174765509aa8df529f14ff1fba939f48f33af2895187fd5"
+            }
+          }
+        }
+      ],
+      "sourceAndRestoredMatch": true,
+      "sourcePhotosOfflineDuringBrowserChecks": true
+    }
+  },
+  "regressionChecks": {
+    "jpegPassport": [
+      "chromium",
+      "webkit"
+    ],
+    "unitTests": 28,
+    "typecheck": "passed",
+    "lint": "passed"
+  }
+}

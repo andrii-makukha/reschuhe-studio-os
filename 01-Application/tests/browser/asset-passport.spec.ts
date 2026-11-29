@@ -10,6 +10,7 @@ import { accessCommand,accessOrigin,signIn,sessionState } from '../support/acces
 import { data,post,registered,service,tax,price,agree } from '../support/pricing-browser';
 import { act,readBoard,readQueue,markReady } from '../support/pickup-browser';
 import { openRestoredAtelier,takeAtelierBackup } from '../support/restored-atelier';
+import { verifyPortableVisits } from '../support/verify-portable-visits';
 import type { VisitGallery } from '../../src/passport/photo-contract';
 import type { PickupReceipt } from '../../src/pickup/pickup-contract';
 import type { AssetVisit,OrderPage } from '../../src/order-workspace/order-contract';
@@ -208,29 +209,33 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     await bPanel.screenshot({path:info.outputPath('visit-two-ru.png'),animations:'disabled'});
     await desk.setViewportSize({width:390,height:844});await desk.emulateMedia({reducedMotion:'reduce'});
     expect(await desk.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-    const restored=await openRestoredAtelier(browser,takeAtelierBackup());
-    try {
-      const viewer=await restored.page();await restored.login(viewer,'reception');await viewer.goto(restored.origin+new URL(url).pathname+new URL(url).search);
-      await expect(viewer.getByTestId('asset-record')).toContainText(asset.assetNumber!);
-      if(format==='jpeg'){
-        const read=(visitId:string)=>restored.read<PhotoRequestRecord[]>(viewer,'passport','privacy',{action:'list',visitId});
-        const records=await read(a.visitId);expect(records).toHaveLength(1);
-        expect(records[0]!.decisions.map(d=>d.action)).toEqual(['defer','approve']);
-        expect(records[0]!.photos.map(p=>p.id).sort()).toEqual(photosA.map(p=>p.id).sort());
-        expect(await read(b!.visitId)).toEqual([]);
-      }
-      for(const [rows,v,base] of [[photosA,a,0],[photosB,b!,2]] as const){
-        for(const photo of rows){
-          const original=await raw(viewer,v.visitId,photo.id,'original',restored.origin);
-          expect(original.status()).toBe(200);expect(original.headers()['content-type']).toBe('image/'+format);expect(hash(await original.body())).toBe(hash(originals[base+(photo.stage==='after'?1:0)]!));
-          for(const variant of ['thumb','display']) {
-            const restoredImage=await raw(viewer,v.visitId,photo.id,variant,restored.origin);
-            expect(restoredImage.status()).toBe(200);
-            expect((await sharp(await restoredImage.body()).metadata()).format).toBe('jpeg');
+    if (process.env.RS_F40_VERIFY==='1' && format==='heic') {
+      await verifyPortableVisits(browser,desk,[{visit:prior!,photos:photosA},{visit:b!,photos:photosB}],info);
+    } else {
+      const restored=await openRestoredAtelier(browser,takeAtelierBackup());
+      try {
+        const viewer=await restored.page();await restored.login(viewer,'reception');await viewer.goto(restored.origin+new URL(url).pathname+new URL(url).search);
+        await expect(viewer.getByTestId('asset-record')).toContainText(asset.assetNumber!);
+        if(format==='jpeg'){
+          const read=(visitId:string)=>restored.read<PhotoRequestRecord[]>(viewer,'passport','privacy',{action:'list',visitId});
+          const records=await read(a.visitId);expect(records).toHaveLength(1);
+          expect(records[0]!.decisions.map(d=>d.action)).toEqual(['defer','approve']);
+          expect(records[0]!.photos.map(p=>p.id).sort()).toEqual(photosA.map(p=>p.id).sort());
+          expect(await read(b!.visitId)).toEqual([]);
+        }
+        for(const [rows,v,base] of [[photosA,a,0],[photosB,b!,2]] as const){
+          for(const photo of rows){
+            const original=await raw(viewer,v.visitId,photo.id,'original',restored.origin);
+            expect(original.status()).toBe(200);expect(original.headers()['content-type']).toBe('image/'+format);expect(hash(await original.body())).toBe(hash(originals[base+(photo.stage==='after'?1:0)]!));
+            for(const variant of ['thumb','display']) {
+              const restoredImage=await raw(viewer,v.visitId,photo.id,variant,restored.origin);
+              expect(restoredImage.status()).toBe(200);
+              expect((await sharp(await restoredImage.body()).metadata()).format).toBe('jpeg');
+            }
           }
         }
-      }
-    }finally{await restored.close();}
+      }finally{await restored.close();}
+    }
     const guest=await browser.newPage({baseURL:accessOrigin});
     try {
       await guest.goto(url);await expect(guest.getByTestId('app-shell')).toHaveCount(0);await expect(guest.locator('input[type=password]')).toBeVisible();
