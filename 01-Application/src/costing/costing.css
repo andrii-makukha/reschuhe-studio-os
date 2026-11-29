@@ -22,3 +22,5 @@ details.cost-panel { display: block; }
 .cost-totals dd, .cost-policy-current { font-variant-numeric: tabular-nums; }
 
 .cost-setup-status { display: inline-block; margin-inline-start: .75rem; color: var(--rs-os-color-muted); font-weight: 400; }
+.cost-breakdown tr[data-margin-selected="true"] { background: rgb(123 178 150 / 12%); }
+.cost-breakdown tr[data-margin-selected="true"] > th { box-shadow: inset 3px 0 var(--atelier-bone, #f8e7c9); }

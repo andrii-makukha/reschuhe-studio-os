@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { invalidateBusinessPrivacy } from '@/staff-access/access-events';
 
-export function useDocumentRequest(endpoint:'reception-documents'|'invoice-archive'|'order-card'|'accounting-register'|'document-mail'|'day-summary'='reception-documents') {
+export function useDocumentRequest(endpoint:'reception-documents'|'invoice-archive'|'order-card'|'accounting-register'|'document-mail'|'day-summary'|'service-margin'='reception-documents') {
   const {session, refresh}=useStaffAccess();
   const csrf=session?.csrfToken, life=useRef<AbortController|null>(null);
   useEffect(()=>{const c=new AbortController();life.current=c;return ()=>c.abort();},[csrf]);

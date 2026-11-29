@@ -110,7 +110,7 @@ function OrderRecord({ id }: { id: string }) {
  </>}
  {(order.lifecycle==='Registered'||order.lifecycle==='Accepted')&&<div id="order-pickup"><PickupDesk key={'pickup-'+order.id} orderId={order.id} customerName={order.customer.kind==='B2C'?order.customerSnapshot?.displayName:undefined}/>
    {order.lifecycle==='Accepted'&&workspace.hasPermission('workspace:communication')&&<a className="button button-secondary" href="#order-mail" onClick={()=>openMail('readiness')}>{mailText[locale].pickup}</a>}</div>}
- {order.lifecycle === 'Accepted' && workspace.hasPermission('workspace:finance') && <OrderCostPanel key={'cost-'+order.id} orderId={order.id}/>}
+ {order.lifecycle === 'Accepted' && workspace.hasPermission('workspace:finance') && <OrderCostPanel key={'cost-'+order.id} orderId={order.id} focusServiceId={params.get('marginService')}/>}
  {order.processing && <LiveProcessingSummary key={order.id} orderId={order.id} initial={order.processing}/>}
  {(order.lifecycle === 'Registered' || order.lifecycle === 'Accepted') && <div id="order-services"><OrderPricingWorkspace order={order} origin={origin}/></div>}
  {order.lifecycle !== 'Draft' && <OrderCardPanel onMail={openMail} orderId={order.id} ready={order.lifecycle!=='Registered'}/>}

@@ -24,9 +24,15 @@ export function costAction(settings:DataSettings,instance:string,token:string,in
       }
       if (input.action === 'cost-set-overhead') return setOverheadPolicy(db, actor, now, input);
       if(input.action==='cost-order'){
-        keys(input,['action','orderId']);
+        keys(input,['action','orderId','focusServiceId']);
         if(typeof input.orderId!=='string'||!uuid.test(input.orderId))return fail('INVALID_INPUT');
-        return costForOrder(db,input.orderId);
+        if(input.focusServiceId!==undefined && (typeof input.focusServiceId!=='string'||!uuid.test(input.focusServiceId)))return fail('INVALID_INPUT');
+        const cost = costForOrder(db,input.orderId);
+        if(input.focusServiceId===undefined)return cost;
+        const lines = many<{id:string}>(db,`SELECT l.id FROM commercial_acceptances a
+          JOIN commercial_lines l ON l.draft_id=a.draft_id AND l.order_id=a.order_id
+          WHERE a.order_id=? AND l.service_id=?`, input.orderId,input.focusServiceId);
+        return {...cost, focusedLineIds: lines.map(line => line.id)};
       }
       if(input.action==='cost-orders'){
         keys(input,['action','query']);

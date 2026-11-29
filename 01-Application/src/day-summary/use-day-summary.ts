@@ -5,26 +5,27 @@ import { useDocumentRequest } from '@/reception-documents/use-documents';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, businessPrivacyRecoveryEvent, businessTransportSuspendEvent } from '@/staff-access/access-events';
 import type { DaySummary } from './contract';
 
-export function useDaySummary() {
-  const request=useDocumentRequest('day-summary');
-  const [summary,setSummary]=useState<DaySummary|null>(null);
+export function useDashboardRead<T>(endpoint: 'day-summary' | 'service-margin', input: object) {
+  const request=useDocumentRequest(endpoint);
+  const query=JSON.stringify(input);
+  const [result,setResult]=useState<{query:string;data:T}|null>(null);
   const [pending,setPending]=useState(true),[failed,setFailed]=useState(false);
   const refresh=useRef<()=>void>(()=>{});
   useEffect(()=>{
     let epoch=0,blocked=false,running=false;
     function clear() {
       epoch++; running=false; blocked=true;
-      setSummary(null);setPending(false);
+      setResult(null);setPending(false);
     }
     async function read() {
       if(blocked||running||document.visibilityState!=='visible')return;
       const stamp=epoch;running=true;setPending(true);setFailed(false);
       try {
-        const response=await request({action:'view'});
-        const body=await response.json() as {data:DaySummary};
-        if(stamp===epoch)setSummary(body.data);
+        const response=await request(JSON.parse(query) as object);
+        const body=await response.json() as {data:T};
+        if(stamp===epoch)setResult({query,data:body.data});
       }catch{
-        if(stamp===epoch){setSummary(null);setFailed(true);}
+        if(stamp===epoch){setResult(null);setFailed(true);}
       }finally{
         if(stamp===epoch){running=false;setPending(false);}
       }
@@ -44,6 +45,10 @@ export function useDaySummary() {
       window.removeEventListener(businessPrivacyRecoveryEvent,recovered);
       window.removeEventListener('focus',read);document.removeEventListener('visibilitychange',read);
     };
-  },[request]);
-  return {summary,pending,failed,refresh:()=>refresh.current()};
+  },[request,query]);
+  return {summary:result?.query === query ? result.data : null,pending,failed,refresh:()=>refresh.current()};
+}
+
+export function useDaySummary() {
+  return useDashboardRead<DaySummary>('day-summary', {action:'view'});
 }

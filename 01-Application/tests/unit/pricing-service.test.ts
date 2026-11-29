@@ -880,3 +880,114 @@ it('forty minutes of equipment occupancy, ten minutes working on eight pairs and
     workMs:10*minute,breakMs:30*minute,day:{orderMs:10*minute,general:[]}
   });
 });
+
+it('F35–F36 keeps each QC return separate and restates only corrected net revenue in the week of final handover', async () => {
+  const {readServiceMargins} = await import('../../src/server/costing/service-margins');
+  const {readServiceReturns} = await import('../../src/server/costing/service-returns');
+  const {act, board, queue} = await desk();
+  const coat = service({nameDe:'Schutz',nameRu:'Защита'}), clean = service();
+  const intake = registered().order;
+  start(intake);
+  for (const [svc, amount] of [[coat,'20'],[clean,'30']] as const) {
+    line(intake.id,svc.serviceId,price(svc.serviceId,'B2C','pair',amount,'NET').entityId);
+  }
+  pricing.acceptPricing(token,acceptInput(intake.id));
+  const accepted = pricing.getPricing(token,{orderId:intake.id}).acceptance!;
+  const priced = accepted.snapshot.lines;
+  const coatLine = priced.find(l=>l.serviceId===coat.serviceId)!.id;
+  const actor = db(c=>c.prepare("SELECT id FROM employee_accounts WHERE login='owner'").pluck().get()) as string;
+  const materialId=id();
+  act({action:'cost-rate',workerId:actor,cents:3600,expectedVersion:0,commandId:id()});
+  act({action:'material-create',productCode:null,name:'TEST polish',bottleMl:500,commandId:materialId});
+  act({action:'material-receive',materialId,bottles:1,cents:1000,expectedVersion:0,commandId:id()});
+  const current=()=>queue(intake.number!)[0]!;
+  const lotId=current().id;
+  const perform=(action:string,details:Record<string,unknown>)=>act({action,lotId,assignmentVersion:1,commandId:id(),...details});
+  act({action:'claim',lotId,expectedVersion:0,commandId:id()});
+  function work(lineId:string,version:number,ms:number) {
+    perform('start',{lineId,expectedVersion:version});
+    time+=ms;
+    perform('finish',{lineId,expectedVersion:version+1});
+  }
+  function quality(action:string,detail?:object) {
+    const q=current().quality;
+    perform(action,{scopeKey:q.scopeKey,expectedVersion:q.version,...(detail?{detail}:{})});
+  }
+  for (const l of priced) work(l.id,0,60_000);
+  for (const [index,reason] of ['heel','toe'].entries()) {
+    quality('qc-submit');
+    quality('qc-return',{lines:[coatLine],selfReason:'test',reason,instruction:'Redo protection'});
+    perform('material-use',{materialId,expectedVersion:index+1,lineId:coatLine,qualityVersion:current().quality.version,amount:100*(index+1)});
+    work(coatLine,2*(index+1),60_000*(index+1));
+  }
+  quality('qc-submit');
+  quality('qc-pass',{selfReason:'test'});
+  const handover=board(intake.id).lots[0]!;
+  const now=Date.parse('2026-11-16T09:00:00Z');
+  const report=()=>db(c=>readServiceMargins(c,{action:'compare',week:'2026-11-02'},now));
+  expect(report().current.orderCount).toBe(0);
+  act({action:'pickup-issue',orderId:intake.id,tag:handover.tag,expectedVersion:handover.placementVersion,
+    qualityVersion:handover.qualityVersion,recipient:'test',verified:true,commandId:id()});
+  const first=report();
+  expect(first.current).toMatchObject({orderCount:1,netCents:5000,initialCents:120,reworkLaborCents:180,reworkMaterialCents:6,marginCents:4694});
+  expect(first.previous).toMatchObject({orderCount:0,rate:null,marginCents:null});
+  const returns=db(c=>readServiceReturns(c,{action:'returns',orderId:intake.id,serviceId:coat.serviceId})).returns;
+  expect(returns).toMatchObject([
+    {reason:'toe',work:[{workMs:120000}],materials:[{hundredthsMl:200,nameRu:'TEST polish'}]},
+    {reason:'heel',work:[{workMs:60000}],materials:[{hundredthsMl:100,nameRu:'TEST polish'}]},
+  ]);
+  expect(db(c=>readServiceReturns(c,{action:'returns',orderId:intake.id,serviceId:clean.serviceId})).returns).toEqual([]);
+  // Two invoice versions on the already closed order; use only the current corrected amount for its service.
+  db(c=>{
+    const invoice=id();
+    c.prepare('INSERT INTO reception_documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
+      invoice,intake.id,accepted.id,1,'TEST-IN','invoice','de',actor,time,'test',0,0,5950,'{}',Buffer.from('pdf'));
+    const insert=c.prepare('INSERT INTO invoice_corrections VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
+    let previous:string|null=null;
+    for(const [index,net] of [1000,0].entries()){
+      const revision=id(),lines=priced.map(l=>({id:l.id,netCents:l.id===coatLine?net:l.netCents}));
+      insert.run(revision,invoice,index+1,previous,'TEST-RK-'+index,'de',actor,now,'TEST price','test',JSON.stringify({billing:{lines}}),Buffer.from('pdf'));
+      previous=revision;
+    }
+  });
+  const amended=report(), serviceRow=amended.services.find(row=>row.serviceId===coat.serviceId)!;
+  expect(serviceRow.current).toMatchObject({orderCount:1,netCents:0,rate:null,marginCents:-246,reworkLaborCents:180,reworkMaterialCents:6});
+  expect(amended.services.find(row=>row.serviceId===clean.serviceId)!.current).toEqual(first.services.find(row=>row.serviceId===clean.serviceId)!.current);
+  expect(amended.current).toMatchObject({orderCount:1,netCents:3000,marginCents:2694,rate:2694/3000});
+  expect(amended.services.flatMap(s=>s.orders)).toHaveLength(2);
+  expect(db(c=>readServiceMargins(c,{action:'compare',week:'2026-11-02',channel:'club'},now)).services).toEqual([]);
+  db(c=>{
+    // Simulate a pre-F28 issued order using its real pickup ledger and an empty snapshot table on this connection only.
+    c.exec('CREATE TEMP TABLE closed_order_costs AS SELECT * FROM main.closed_order_costs WHERE 0');
+    const legacy=readServiceMargins(c,{action:'compare',week:'2026-11-02'},now);
+    expect(legacy.current).toMatchObject({orderCount:1,incompleteOrders:1,netCents:3000,marginCents:null,rate:null});
+    expect(legacy.services.every(s=>s.current.orderCount===1 && s.current.reworkLaborCents===null)).toBe(true);
+  });
+});
+
+it('F35 compares completed Berlin weeks across DST and keeps two positions of the same service in one order', async () => {
+  const {readServiceMargins}=await import('../../src/server/costing/service-margins');
+  const {order}=ready({quantities:[1,1]});
+  pricing.acceptPricing(token,acceptInput(order.id));
+  const accepted=pricing.getPricing(token,{orderId:order.id}).acceptance!;
+  const complete=Date.parse('2027-03-29T00:00:00+02:00'), after=Date.parse('2027-04-05T00:05:00+02:00');
+  function facts(at:number) {
+    const lines=accepted.snapshot.lines.map(l=>({lineId:l.id,rework:false,totalCents:200}));
+    return JSON.stringify({closedAt:at,lines,unattributedVolume:0});
+  }
+  db(c=>{
+    c.prepare('INSERT INTO closed_order_costs VALUES(?,?,?)').run(order.id,complete-1,facts(complete-1));
+    const report=readServiceMargins(c,{action:'compare'},after);
+    const net=accepted.snapshot.calculation.netCents;
+    expect(report.previousWeek).toEqual({from:'2027-03-22',through:'2027-03-28'});
+    expect(report.currentWeek).toEqual({from:'2027-03-29',through:'2027-04-04'});
+    expect(report.previous).toMatchObject({orderCount:1,netCents:net,initialCents:400,marginCents:net-400});
+    expect(report.services).toHaveLength(1);
+    expect(report.services[0]!.orders).toHaveLength(1);
+    expect(report.current.orderCount).toBe(0);
+    expect(readServiceMargins(c,{action:'compare',previousWeek:'2027-03-15'},after).services).toEqual([]);
+    for(const bad of [{week:'2027-04-05'},{week:'2027-03-28'},{previousWeek:'2027-03-29'},{week:null},{week:'2027-02-29'},{channel:'ALL'}]){
+      expect(()=>readServiceMargins(c,{action:'compare',...bad},after)).toThrow('INVALID_INPUT');
+    }
+  });
+});

@@ -1,0 +1,488 @@
+{
+  "unitTests": 399,
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "previousWeek": {
+        "from": "2026-11-30",
+        "through": "2026-12-06"
+      },
+      "currentWeek": {
+        "from": "2026-12-07",
+        "through": "2026-12-13"
+      },
+      "serviceProtection": {
+        "serviceId": "9ffcaa6f-e0b6-4f61-a82d-3fd40c09a97c",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "previous": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 2000,
+          "initialCents": 420,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 1580,
+          "rate": 0.79
+        },
+        "current": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 2000,
+          "initialCents": 420,
+          "reworkLaborCents": 400,
+          "reworkMaterialCents": 20,
+          "marginCents": 1160,
+          "rate": 0.58
+        },
+        "orders": [
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 2000,
+            "initialCents": 420,
+            "reworkLaborCents": 400,
+            "reworkMaterialCents": 20,
+            "marginCents": 1160,
+            "rate": 0.58,
+            "orderId": "1924c812-9c10-4d3e-b61a-4125dcd04cc7",
+            "orderNumber": "RS-2026-B-0003",
+            "closedAt": 1796632200000,
+            "period": "current"
+          },
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 2000,
+            "initialCents": 420,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 1580,
+            "rate": 0.79,
+            "orderId": "c783d5a6-916b-4fec-8090-2c4c1a49f24d",
+            "orderNumber": "RS-2026-B-0002",
+            "closedAt": 1796027520000,
+            "period": "previous"
+          }
+        ]
+      },
+      "serviceCare": {
+        "serviceId": "396c303c-5f71-461b-92e6-ba4299740461",
+        "nameDe": "Reinigung",
+        "nameRu": "Чистка",
+        "previous": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 3000,
+          "initialCents": 820,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 2180,
+          "rate": 0.7266666666666667
+        },
+        "current": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 3000,
+          "initialCents": 420,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 2580,
+          "rate": 0.86
+        },
+        "orders": [
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 3000,
+            "initialCents": 420,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 2580,
+            "rate": 0.86,
+            "orderId": "1924c812-9c10-4d3e-b61a-4125dcd04cc7",
+            "orderNumber": "RS-2026-B-0003",
+            "closedAt": 1796632200000,
+            "period": "current"
+          },
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 3000,
+            "initialCents": 820,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 2180,
+            "rate": 0.7266666666666667,
+            "orderId": "c783d5a6-916b-4fec-8090-2c4c1a49f24d",
+            "orderNumber": "RS-2026-B-0002",
+            "closedAt": 1796027520000,
+            "period": "previous"
+          }
+        ]
+      },
+      "unpriced": {
+        "orderCount": 1,
+        "incompleteOrders": 1,
+        "netCents": 1000,
+        "initialCents": null,
+        "reworkLaborCents": 0,
+        "reworkMaterialCents": 0,
+        "marginCents": null,
+        "rate": null
+      },
+      "sourceOrder": "RS-2026-B-0003",
+      "closedRework": {
+        "laborCents": 400,
+        "materialCents": 20,
+        "overheadCents": 200,
+        "fullCents": 620
+      },
+      "returns": [
+        {
+          "id": "62e25666-1268-488d-841e-d888996f4189.0.2.806b4dda-4b35-4b79-b72f-8a6eee48a826",
+          "occurredAt": 1796631600000,
+          "position": 1,
+          "part": 0,
+          "reason": "Schutz ungleichmäßig",
+          "instruction": "Schutz erneuern",
+          "work": [
+            {
+              "startedAt": 1796631600000,
+              "endedAt": 1796632200000,
+              "workMs": 600000
+            }
+          ],
+          "materials": [
+            {
+              "nameDe": "Pflegemittel",
+              "nameRu": "Pflegemittel",
+              "at": 1796631600000,
+              "hundredthsMl": 1000
+            }
+          ]
+        }
+      ],
+      "currentAggregate": {
+        "orderCount": 1,
+        "incompleteOrders": 0,
+        "netCents": 5000,
+        "initialCents": 840,
+        "reworkLaborCents": 400,
+        "reworkMaterialCents": 20,
+        "marginCents": 3740,
+        "rate": 0.748
+      },
+      "openOrderExcluded": true,
+      "forbiddenRoles": [
+        "reception",
+        "processing",
+        "admin"
+      ],
+      "noPreviousSalesShowsNoComparison": true,
+      "emptyPrivateReport": true,
+      "clubRestored": true,
+      "languages": [
+        "de",
+        "ru"
+      ],
+      "mobileWidth": 390,
+      "reducedMotionMs": 0,
+      "motionSamples": [
+        0,
+        0.008,
+        0.02,
+        0.037,
+        0.061,
+        0.094,
+        0.185,
+        0.242,
+        0.306,
+        0.372,
+        0.437,
+        0.499,
+        0.557,
+        0.609,
+        0.656,
+        0.699,
+        0.737,
+        0.77,
+        0.801,
+        0.828,
+        0.852,
+        0.873,
+        0.893,
+        0.91,
+        0.925,
+        0.938,
+        0.95,
+        0.96,
+        0.969,
+        0.976,
+        0.983,
+        0.988,
+        0.992,
+        0.995,
+        0.998,
+        0.999,
+        1
+      ],
+      "keyboardDrilldown": true,
+      "openedExactOrder": true,
+      "chartAlsoInReports": true
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "previousWeek": {
+        "from": "2026-11-30",
+        "through": "2026-12-06"
+      },
+      "currentWeek": {
+        "from": "2026-12-07",
+        "through": "2026-12-13"
+      },
+      "serviceProtection": {
+        "serviceId": "f1fd103a-e36f-46c6-94d3-4c601b94f90a",
+        "nameDe": "Imprägnierung",
+        "nameRu": "Защита",
+        "previous": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 2000,
+          "initialCents": 420,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 1580,
+          "rate": 0.79
+        },
+        "current": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 2000,
+          "initialCents": 420,
+          "reworkLaborCents": 400,
+          "reworkMaterialCents": 20,
+          "marginCents": 1160,
+          "rate": 0.58
+        },
+        "orders": [
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 2000,
+            "initialCents": 420,
+            "reworkLaborCents": 400,
+            "reworkMaterialCents": 20,
+            "marginCents": 1160,
+            "rate": 0.58,
+            "orderId": "d5e4fc78-d484-4d09-9afb-f1e80899a946",
+            "orderNumber": "RS-2026-B-0003",
+            "closedAt": 1796632200000,
+            "period": "current"
+          },
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 2000,
+            "initialCents": 420,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 1580,
+            "rate": 0.79,
+            "orderId": "e8c2511c-23e6-4303-9e60-b85927bee415",
+            "orderNumber": "RS-2026-B-0002",
+            "closedAt": 1796027520000,
+            "period": "previous"
+          }
+        ]
+      },
+      "serviceCare": {
+        "serviceId": "b5ceba32-5c09-45f6-b29f-066c58e2d418",
+        "nameDe": "Reinigung",
+        "nameRu": "Чистка",
+        "previous": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 3000,
+          "initialCents": 820,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 2180,
+          "rate": 0.7266666666666667
+        },
+        "current": {
+          "orderCount": 1,
+          "incompleteOrders": 0,
+          "netCents": 3000,
+          "initialCents": 420,
+          "reworkLaborCents": 0,
+          "reworkMaterialCents": 0,
+          "marginCents": 2580,
+          "rate": 0.86
+        },
+        "orders": [
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 3000,
+            "initialCents": 420,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 2580,
+            "rate": 0.86,
+            "orderId": "d5e4fc78-d484-4d09-9afb-f1e80899a946",
+            "orderNumber": "RS-2026-B-0003",
+            "closedAt": 1796632200000,
+            "period": "current"
+          },
+          {
+            "orderCount": 1,
+            "incompleteOrders": 0,
+            "netCents": 3000,
+            "initialCents": 820,
+            "reworkLaborCents": 0,
+            "reworkMaterialCents": 0,
+            "marginCents": 2180,
+            "rate": 0.7266666666666667,
+            "orderId": "e8c2511c-23e6-4303-9e60-b85927bee415",
+            "orderNumber": "RS-2026-B-0002",
+            "closedAt": 1796027520000,
+            "period": "previous"
+          }
+        ]
+      },
+      "unpriced": {
+        "orderCount": 1,
+        "incompleteOrders": 1,
+        "netCents": 1000,
+        "initialCents": null,
+        "reworkLaborCents": 0,
+        "reworkMaterialCents": 0,
+        "marginCents": null,
+        "rate": null
+      },
+      "sourceOrder": "RS-2026-B-0003",
+      "closedRework": {
+        "laborCents": 400,
+        "materialCents": 20,
+        "overheadCents": 200,
+        "fullCents": 620
+      },
+      "returns": [
+        {
+          "id": "2483a4f2-05f4-403d-ad99-dfca3275d385.0.2.ebab4299-518d-4da4-b265-c8385275b2f3",
+          "occurredAt": 1796631600000,
+          "position": 1,
+          "part": 0,
+          "reason": "Schutz ungleichmäßig",
+          "instruction": "Schutz erneuern",
+          "work": [
+            {
+              "startedAt": 1796631600000,
+              "endedAt": 1796632200000,
+              "workMs": 600000
+            }
+          ],
+          "materials": [
+            {
+              "nameDe": "Pflegemittel",
+              "nameRu": "Pflegemittel",
+              "at": 1796631600000,
+              "hundredthsMl": 1000
+            }
+          ]
+        }
+      ],
+      "currentAggregate": {
+        "orderCount": 1,
+        "incompleteOrders": 0,
+        "netCents": 5000,
+        "initialCents": 840,
+        "reworkLaborCents": 400,
+        "reworkMaterialCents": 20,
+        "marginCents": 3740,
+        "rate": 0.748
+      },
+      "openOrderExcluded": true,
+      "forbiddenRoles": [
+        "reception",
+        "processing",
+        "admin"
+      ],
+      "noPreviousSalesShowsNoComparison": true,
+      "emptyPrivateReport": true,
+      "clubRestored": true,
+      "languages": [
+        "de",
+        "ru"
+      ],
+      "mobileWidth": 390,
+      "reducedMotionMs": 0,
+      "motionSamples": [
+        0.004,
+        0.01,
+        0.021,
+        0.04,
+        0.064,
+        0.096,
+        0.133,
+        0.183,
+        0.242,
+        0.299,
+        0.359,
+        0.422,
+        0.486,
+        0.539,
+        0.594,
+        0.638,
+        0.683,
+        0.719,
+        0.755,
+        0.786,
+        0.815,
+        0.837,
+        0.86,
+        0.879,
+        0.899,
+        0.914,
+        0.927,
+        0.939,
+        0.952,
+        0.96,
+        0.969,
+        0.976,
+        0.983,
+        0.988,
+        0.992,
+        0.995,
+        0.998,
+        0.999,
+        1
+      ],
+      "keyboardDrilldown": true,
+      "openedExactOrder": true,
+      "chartAlsoInReports": true
+    }
+  },
+  "scenarios": {
+    "chromium": {
+      "service-margin": 1,
+      "shift-plan": 1,
+      "day-summary": 1,
+      "invoice-archive": 1,
+      "historical-cost": 2,
+      "atelier": 3
+    },
+    "webkit": {
+      "service-margin": 1,
+      "shift-plan": 1,
+      "day-summary": 1,
+      "invoice-archive": 1,
+      "historical-cost": 2,
+      "atelier": 3
+    }
+  },
+  "productionDataInFixtures": false
+}

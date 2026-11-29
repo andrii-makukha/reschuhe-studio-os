@@ -1,5 +1,5 @@
 "use client";
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import Link from 'next/link';
 import {Button,FormField,PageHeader,Select,TextInput} from '@/components/ui/controls';
 import {formatCurrency,formatDate,formatNumber,formatPairQuantity,formatPieceQuantity} from '@/localization/formatting';
@@ -33,10 +33,24 @@ const copy={
     direct:'В расчёт входят завершённые рабочие интервалы и зарегистрированный расход материалов.',detail:'Открыть карточку заказа',invalid:'Введите ставку от 0,01 до 10 000,00 €.'}
 } as const;
 
-export function OrderCostPanel({orderId}:{orderId:string}){
+export function OrderCostPanel({orderId, focusServiceId}:{orderId:string; focusServiceId?:string|null}){
   const {locale,messages}=useLocalization(),m=copy[locale];
   const [nonce,refresh]=useState(0);
-  const {value,error}=usePickupRead<OrderCost>({action:'cost-order',orderId},{nonce,poll:true});
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  const service = focusServiceId && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(focusServiceId) ? focusServiceId : null;
+  const {value,error}=usePickupRead<OrderCost & {focusedLineIds?:string[]}>(
+    {action:'cost-order',orderId,...(service ? {focusServiceId:service} : {})},{nonce,poll:true}
+  );
+  const hasSelection = Boolean(value?.focusedLineIds?.length);
+  useEffect(() => {
+    const details = detailsRef.current;
+    if (!hasSelection || !details) return;
+    details.open = true;
+    const target = details.querySelector<HTMLElement>('tr[data-margin-selected="true"][data-phase="rework"]')
+      ?? details.querySelector<HTMLElement>('tr[data-margin-selected="true"]') ?? details.querySelector('summary');
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'center', behavior:'instant'});
+  }, [orderId, service, hasSelection]);
   const money=(c:number|null)=>c===null?'—':formatCurrency(c/100,locale);
   const minutes=(ms:number)=>formatNumber(ms/60000,locale)+' '+m.min;
   const volume=(q:number)=>formatNumber(q/100,locale)+(locale==='de'?' ml':' мл');
@@ -50,10 +64,11 @@ export function OrderCostPanel({orderId}:{orderId:string}){
     <div className="cost-table"><table><caption className="field-help">{m.direct}</caption><thead><tr>{[m.service,m.phase,m.time,m.total,m.overhead,m.full].map(h=><th key={h} scope="col">{h}</th>)}</tr></thead>
       <tbody>{value.lines.map(row=><tr key={row.lineId+row.rework}><th scope="row">{row.position} · {locale==='de'?row.nameDe:row.nameRu}<small className="field-help cost-quantity">{row.unit==='pair'?formatPairQuantity(row.quantity,locale):formatPieceQuantity(row.quantity,locale)}</small></th>
         <td>{row.rework?m.redo:m.initial}</td><td>{minutes(row.workMs)}</td><td>{money(row.totalCents)}</td><td>{money(row.overheadCents)}</td><td><strong>{money(row.fullCents)}</strong></td></tr>)}</tbody></table></div>
-    <details className="cost-breakdown"><summary>{m.details}</summary>
+    <details className="cost-breakdown" data-testid="order-cost-breakdown" id="order-cost-breakdown" ref={detailsRef}><summary>{m.details}</summary>
       <div className="cost-table"><table><thead><tr>{[m.service,m.phase,m.labor,m.used,m.material,m.allocation].map(h =>
         <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{value.lines.map(row => <tr key={row.lineId+row.rework}>
+        <tbody>{value.lines.map(row => <tr key={row.lineId+row.rework} data-phase={row.rework ? 'rework' : 'initial'}
+          data-margin-selected={value.focusedLineIds?.includes(row.lineId) || undefined} tabIndex={value.focusedLineIds?.includes(row.lineId) ? -1 : undefined}>
           <th scope="row">{row.position} · {locale==='de'?row.nameDe:row.nameRu}</th><td>{row.rework?m.redo:m.initial}</td>
           <td>{money(row.laborCents)}</td><td>{volume(row.volume)}</td><td>{money(row.materialCents)}</td>
           <td>{row.overheadShares.length ? row.overheadShares.map(share => <div key={share.version}>

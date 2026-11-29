@@ -5,15 +5,18 @@ import { useLocalization } from '@/localization/localization-provider';
 import { formatCurrency } from '@/localization/formatting';
 import { useWorkspace } from '@/workspaces/workspace-provider';
 import { useOrderWorkspace } from '@/order-workspace/order-workspace-provider';
-import { PageHeader, Button, StatePanel } from '@/components/ui/controls';
+import { PageHeader, Button } from '@/components/ui/controls';
 import { serviceKeys, week, type Channel, type Service } from './atelier-week-demo';
 import '../motion/rolling-readout.js';
+import { MarginDashboard } from './margin-dashboard';
+import { useStaffAccess } from '@/staff-access/access-provider';
 
 export function AtelierWeeks(){
  const {messages:m,locale}=useLocalization(),{enabled,setEnabled}=useWorkspace(),{requestGlobalNavigation}=useOrderWorkspace();
  const [service,choose]=useState<Service>('coat'),[channel,setChannel]=useState<Channel>('all');
- const header=<PageHeader eyebrow={m.navReports} title={m.wkTitle} description={enabled?m.wkDescription:m.wkLiveNote}/>;
- if(!enabled)return <>{header}<StatePanel title={m.wkLiveTitle} description={m.wkDemoHint} action={<Button onClick={()=>requestGlobalNavigation(()=>setEnabled(true))}>{m.wkPreview}</Button>}/></>;
+ const {hasPermission}=useStaffAccess();
+ const header=<PageHeader eyebrow={m.navReports} title={m.wkTitle} description={enabled?m.wkDescription:undefined}/>;
+ if(!enabled)return <>{header}{hasPermission('workspace:finance') && <MarginDashboard demoAction={<Button onClick={()=>requestGlobalNavigation(()=>setEnabled(true))}>{m.wkPreview}</Button>}/>}</>;
  const names={clean:m.wkClean,coat:m.wkCoat,tone:m.wkTone,leather:m.wkLeather};
  const reasons={clean:m.wkCleanReason,coat:m.wkCoatReason,tone:m.wkToneReason,leather:m.wkNoReturn};
  const dates=[0,1].map(i=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',timeZone:'Europe/Berlin'}).formatRange(
