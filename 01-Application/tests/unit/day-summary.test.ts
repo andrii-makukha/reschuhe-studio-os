@@ -61,3 +61,41 @@ test('registered intake is visible before agreement, with no draft quantities in
     } finally { db.close(); }
   } finally { fixture.cleanup(); }
 });
+
+test('F37 observes corrected shift facts, current general work, eligibility and Dry Box faults', () => {
+  const fixture = createAccessTestRoot({schemaVersion:37});
+  const db = new Database(fixture.settings.databasePath);
+  try {
+    const [midnight] = berlinDayBounds('2026-10-25');
+    const now = midnight + 90 * 60_000;
+    const employee = (role: string, mustChange = 0) => {
+      const id = randomUUID();
+      db.prepare("INSERT INTO employee_accounts VALUES(?,?,'TEST Worker','de',1,1,1,10,10)").run(id,id);
+      db.prepare('INSERT INTO employee_roles VALUES(?,?)').run(id,role);
+      db.prepare("INSERT INTO password_credentials VALUES(?,'TEST fixture',1,?,10)").run(id,mustChange);
+      db.prepare("INSERT INTO shift_events VALUES(?,1,1,'start',?,?)").run(id,midnight-60_000,randomUUID());
+      return id;
+    };
+    const master = employee('ProcessingEmployee');
+    employee('Reception');
+    employee('ProcessingEmployee',1);
+    const read = () => readDaySummary(db,now).shiftPlan;
+    expect(read().workers.map(w => [w.id,w.status])).toEqual([[master,'available']]);
+    db.prepare("INSERT INTO general_work_events VALUES(?,1,1,'cleaning',?,?)").run(master,midnight+10_000,randomUUID());
+    expect(read().workers[0]).toMatchObject({status:'general',spans:[
+      {kind:'shift',start:midnight,end:now,itemId:null}, {kind:'general',start:midnight+10_000,end:now,itemId:null},
+    ]});
+    db.prepare("INSERT INTO shift_events VALUES(?,2,1,'break',?,?)").run(master,midnight+20_000,randomUUID());
+    expect(read().workers[0]).toMatchObject({status:'onBreak',spans:[
+      {kind:'shift',start:midnight,end:midnight+20_000}, {kind:'general',start:midnight+10_000,end:midnight+20_000},
+      {kind:'break',start:midnight+20_000,end:now},
+    ]});
+    expect(read().dryBox).toMatchObject({capacity:12,free:12,bookable:12,outOfOrder:false});
+    db.prepare(`INSERT INTO equipment_events(item_id,version,kind,command_id,at,actor,responsible,note)
+      SELECT id,1,'fault',?,?,?,?, 'TEST' FROM drying_places WHERE name='Bieffe Dry Box'`)
+      .run(randomUUID(),now,master,master);
+    expect(read().dryBox).toMatchObject({capacity:12,free:12,bookable:0,outOfOrder:true});
+    db.prepare("UPDATE employee_accounts SET active=0 WHERE id=?").run(master);
+    expect(read().workers).toEqual([]);
+  } finally { db.close(); fixture.cleanup(); }
+});

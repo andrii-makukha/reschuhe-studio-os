@@ -25,7 +25,52 @@ export interface DayShift {
   start: number;
   activeOrder: { id: string; number: string } | null;
 }
+export interface ShiftPlanSpan {
+  start: number;
+  end: number;
+  kind: 'shift' | 'break' | 'work' | 'general' | 'booking';
+  itemId: string | null;
+  orderNumber: string | null;
+}
+export interface ShiftPlanWorker {
+  id: string;
+  name: string;
+  status: 'available' | 'onBreak' | 'order' | 'general' | 'reserved';
+  spans: ShiftPlanSpan[];
+}
+export interface ShiftPlanOrder {
+  itemId: string;
+  position: number;
+  orderId: string;
+  orderNumber: string;
+  dueDate: string | null;
+  risk: 'overdue' | 'atRisk' | 'scheduled' | 'unknown';
+  reason: 'overdue' | 'shortfall' | 'hold' | 'drying' | 'review' | 'intake' | 'covered' | 'noEstimate' | 'noReservation';
+  /** Remaining estimated service time across this item's outstanding physical lots. */
+  neededMinutes: number | null;
+  /** Usable minutes from this item's own reservations, respecting ownership and concurrent physical lots. */
+  bookedMinutes: number | null;
+  candidateIds: string[];
+}
+export interface ShiftPlanDryBox {
+  name: string;
+  capacity: number;
+  occupied: number;
+  free: number;
+  /** Drying sessions are exclusive. Remaining physical space can still be unavailable for loading. */
+  bookable: number;
+  outOfOrder: boolean;
+  orderNumber: string | null;
+}
+export interface ShiftPlan {
+  from: number;
+  until: number;
+  workers: ShiftPlanWorker[];
+  orders: ShiftPlanOrder[];
+  dryBox: ShiftPlanDryBox | null;
+}
 export interface DaySummary {
+  shiftPlan: ShiftPlan;
   today: string;
   observedAt: number;
   /** Current physical lots awaiting handover, including carry-over from earlier days. */

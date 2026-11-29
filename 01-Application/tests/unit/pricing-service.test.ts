@@ -4,6 +4,8 @@ import { randomBytes,randomUUID } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { afterEach,beforeEach,describe,expect,it,vi } from 'vitest';
+import { readDaySummary } from '../../src/server/day-summary/read-summary';
+import { processingAction } from '../../src/server/processing/responsibility';
 import { shiftAction } from '../../src/server/shifts/service';
 import { createOrderPricing } from '../../src/server/service-pricing/pricing-service';
 import { createOrderWorkspace } from '../../src/server/order-workspace/order-service';
@@ -122,6 +124,95 @@ describe('direct acceptance guards after server review',()=>{
 });
 
 describe('fresh authority, replay and native atomic acceptance',()=>{
+ it('F37 subtracts active service time from a norm, leaves pauses out, and stops estimating an overrun', async () => {
+  const worker = await employee('f37-clock', ['ProcessingEmployee']);
+  const {order,service} = ready({quantities:[2]});
+  pricing.saveCapacity(token,{action:'norm',serviceId:service.serviceId,unit:'pair',minutes:5,previous:null});
+  pricing.acceptPricing(token,acceptInput(order.id));
+  startShift(worker.session.token);
+  const view = () => db(c => readDaySummary(c,time).shiftPlan);
+  const lot = db(c => readDaySummary(c,time).lots[0]!);
+  const lineId = pricing.getPricing(token,{orderId:order.id}).acceptance!.snapshot.lines[0]!.id;
+  const operate = (input: Record<string,unknown>) => processingAction(fixture.settings,runtimeInstanceId,worker.session.token,{
+    ...input,lotId:lot.id,commandId:id(),
+  },time);
+  operate({action:'claim',expectedVersion:0});
+  const task = (action:string, expectedVersion:number) => operate({action,lineId,expectedVersion,assignmentVersion:1,
+    ...(action==='pause' ? {reason:'TEST waiting'} : {})});
+  expect(view().orders[0]).toMatchObject({neededMinutes:10,bookedMinutes:null,risk:'unknown',reason:'noReservation'});
+  task('start',0);
+  time += 3 * 60_000;
+  task('pause',1);
+  time += 2 * 60_000;
+  expect(view().orders[0]).toMatchObject({neededMinutes:7,candidateIds:[worker.account.id]});
+  task('resume',2);
+  time += 7 * 60_000;
+  expect(view().orders[0]).toMatchObject({neededMinutes:null,risk:'unknown',reason:'noEstimate',candidateIds:[]});
+  task('finish',3);
+  expect(view().orders[0]).toMatchObject({neededMinutes:0,reason:'review',candidateIds:[]});
+ });
+ it('F37 cannot shift the spare minutes of an assigned 8-pair lot to its 22-pair sibling', async () => {
+  const a = await employee('f37-22', ['ProcessingEmployee']);
+  const b = await employee('f37-8', ['ProcessingEmployee']);
+  const { order,service:care } = ready({quantities:[30]});
+  const fee = service().serviceId;
+  line(order.id,fee,price(fee).entityId);
+  const feeLine = pricing.getPricing(token,{orderId:order.id}).draft!.lines.find(l => l.service.serviceId === fee)!;
+  pricing.saveCapacity(token,{action:'norm',serviceId:care.serviceId,unit:'pair',minutes:3,previous:null});
+  const window = (workerId:string, start:string, end:string) => pricing.saveCapacity(token,{action:'window',id:id(),
+    workerId,start:'2027-01-12T'+start,end:'2027-01-12T'+end});
+  window(a.account.id,'09:00','09:45');
+  window(b.account.id,'09:45','10:30');
+  pricing.acceptPricing(token,{...acceptInput(order.id),expressFeeLineIds:[feeLine.id]});
+  const read = () => db(c => readDaySummary(c,time));
+  const root = read().lots[0]!.id;
+  processingAction(fixture.settings,runtimeInstanceId,token,{action:'split',lotId:root,expectedVersion:0,
+    first:22,second:8,commandId:id()},time);
+  expect(read().shiftPlan.orders[0]).toMatchObject({risk:'scheduled',neededMinutes:90,bookedMinutes:90});
+  for (const lot of read().lots) {
+    processingAction(fixture.settings,runtimeInstanceId,token,{action:'assign',lotId:lot.id,expectedVersion:0,
+      targetId:lot.quantity === 22 ? a.account.id : b.account.id,commandId:id()},time);
+  }
+  // A's 66 minutes of work can use only 45. B's lot needs only 24 of its 45.
+  expect(read().shiftPlan.orders[0]).toMatchObject({risk:'atRisk',reason:'shortfall',neededMinutes:90,bookedMinutes:69});
+ });
+ it('F37 counts simultaneous reserved labour only after a physical split and removes revoked workers', async () => {
+  const at = (clock: string) => Date.parse('2027-01-12T' + clock + ':00+01:00');
+  time = at('08:00');
+  token = (await auth.login({login:'owner',password})).token;
+  const a = await employee('f37-morning-a', ['ProcessingEmployee']);
+  const b = await employee('f37-morning-b', ['ProcessingEmployee']);
+  const care = service().serviceId, express = service().serviceId;
+  const order = registered({quantities:[2]}).order;
+  start(order);
+  line(order.id, care, price(care).entityId);
+  line(order.id, express, price(express).entityId);
+  const fee = pricing.getPricing(token,{orderId:order.id}).draft!.lines.find(l => l.service.serviceId === express)!;
+  pricing.saveCapacity(token,{action:'norm',serviceId:care,unit:'pair',minutes:30,previous:null});
+  for (const worker of [a,b]) {
+    startShift(worker.session.token);
+    pricing.saveCapacity(token,{action:'window',id:id(),workerId:worker.account.id,
+      start:'2027-01-12T09:00',end:'2027-01-12T09:30'});
+  }
+  pricing.acceptPricing(token,{...acceptInput(order.id),expressFeeLineIds:[fee.id]});
+  // The accepted booking preserves its original planned duration even if the norm is edited later.
+  pricing.saveCapacity(token,{action:'norm',serviceId:care,unit:'pair',minutes:5,previous:30});
+  const view = (clock: string) => db(c => readDaySummary(c,at(clock)));
+  const unsplit = view('08:45');
+  expect(unsplit.shiftPlan.orders).toMatchObject([{risk:'atRisk',reason:'shortfall',neededMinutes:60,bookedMinutes:30}]);
+  const lot = unsplit.lots[0]!;
+  processingAction(fixture.settings,runtimeInstanceId,token,{action:'split',lotId:lot.id,expectedVersion:0,
+    first:1,second:1,commandId:id()},time);
+  const split = view('08:45').shiftPlan;
+  expect(split.orders).toMatchObject([{risk:'scheduled',reason:'covered',neededMinutes:60,bookedMinutes:60}]);
+  expect([...split.orders[0]!.candidateIds].sort()).toEqual([a.account.id,b.account.id].sort());
+  expect(split.workers.every(w => w.spans.some(s => s.kind === 'booking' && s.itemId === order.items[0]!.id))).toBe(true);
+  expect(view('09:10').shiftPlan.orders[0]).toMatchObject({risk:'atRisk',neededMinutes:60,bookedMinutes:40});
+  db(c => c.prepare('UPDATE employee_accounts SET active=0 WHERE id=?').run(a.account.id));
+  const short = view('08:45').shiftPlan;
+  expect(short.workers.map(w => w.id)).toEqual([b.account.id]);
+  expect(short.orders[0]).toMatchObject({risk:'atRisk',neededMinutes:60,bookedMinutes:30,candidateIds:[b.account.id]});
+ });
  it('books two parallel masters once when two independent express orders compete for the same deadline',async()=>{
   const workerA=await employee('express-a',['ProcessingEmployee']),workerB=await employee('express-b',['ProcessingEmployee']);
   const care=service().serviceId,surcharge=service().serviceId,carePrice=price(care).entityId,feePrice=price(surcharge).entityId;

@@ -22,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'shift-plan',files:['tests/browser/shift-plan.spec.ts']},
   {scope:'day-summary',files:['tests/browser/day-summary.spec.ts']},
   {scope:'mail-channels',files:['tests/browser/mail-channels.spec.ts']},
   {scope:'pickup-mail',files:['tests/browser/pickup-mail.spec.ts']},
@@ -101,9 +102,10 @@ try{
       if (scope!=='intake-s02' && !options.some(s=>s.includes('intake-s02.spec'))) ensureTestShelf(fixture.settings,runtimeInstanceId,administrator.token);
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
       const workday=scope==='workday-acceptance'||options.some(arg=>arg.includes('workday-acceptance.spec'));
+      const shiftPlan=scope==='shift-plan'||options.some(arg=>arg.includes('shift-plan.spec'));
       const historicalCost=scope==='historical-cost'||options.some(arg=>arg.includes('historical-cost.spec'));
       const register=scope==='accounting-register'||options.some(arg=>arg.includes('accounting-register.spec'));
-      if(workday||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac','day-summary'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac|day-summary)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(workday||shiftPlan||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac','day-summary'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac|day-summary)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
@@ -133,7 +135,7 @@ try{
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
       child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
-        cwd:process.cwd(),stdio:'inherit',env:{...process.env,...mailbox?.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||historicalCost||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,...mailbox?.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||shiftPlan||historicalCost||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
       const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);

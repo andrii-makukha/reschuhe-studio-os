@@ -1,0 +1,302 @@
+{
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "day": "2026-12-06",
+      "observedLocalTime": "10:07",
+      "risk": {
+        "itemId": "c2e9fe4a-bea0-47a8-9940-b909ce0c8a56",
+        "position": 1,
+        "orderId": "53af0053-5fd7-48ec-a3ad-eead7e0eda27",
+        "orderNumber": "RS-2026-B-0001",
+        "dueDate": "2026-12-06",
+        "risk": "atRisk",
+        "reason": "shortfall",
+        "neededMinutes": 120,
+        "bookedMinutes": 113,
+        "candidateIds": [
+          "a6776678-dc9c-4600-b268-2c4e681ddd04"
+        ]
+      },
+      "withinReservation": {
+        "itemId": "be90e9dc-dd8e-43c9-afcf-a5bd3a88d885",
+        "position": 1,
+        "orderId": "6bd9f677-4f4d-4292-91ac-ea118a7752db",
+        "orderNumber": "RS-2026-B-0002",
+        "dueDate": "2026-12-06",
+        "risk": "scheduled",
+        "reason": "covered",
+        "neededMinutes": 15,
+        "bookedMinutes": 15,
+        "candidateIds": [
+          "a6776678-dc9c-4600-b268-2c4e681ddd04"
+        ]
+      },
+      "unknownOrder": "RS-2026-B-0003",
+      "workers": [
+        {
+          "name": "TEST processing",
+          "status": "order"
+        },
+        {
+          "name": "TEST processing2",
+          "status": "available"
+        }
+      ],
+      "dryBox": {
+        "initial": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 0,
+          "free": 12,
+          "bookable": 12,
+          "outOfOrder": false,
+          "orderNumber": null
+        },
+        "during": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 8,
+          "free": 4,
+          "bookable": 0,
+          "outOfOrder": false,
+          "orderNumber": "RS-2026-B-0004"
+        },
+        "after": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 0,
+          "free": 12,
+          "bookable": 12,
+          "outOfOrder": false,
+          "orderNumber": null
+        }
+      },
+      "selectedWorkerClaimed": true,
+      "concurrentLoadBlocked": "DRY_PLACE_BUSY",
+      "nowInsideReservedBar": true,
+      "noCandidateOnBreak": true,
+      "afterClosedShift": [
+        "TEST processing"
+      ],
+      "spanKinds": [
+        "shift",
+        "work",
+        "booking",
+        "general",
+        "break"
+      ],
+      "settledVisibleBudget": [
+        120,
+        113
+      ],
+      "drillDownOrder": "RS-2026-B-0001",
+      "keyboard": true,
+      "localized": [
+        "de",
+        "ru"
+      ],
+      "mobileViewport": 390,
+      "distinctVisibleBays": 12,
+      "renderedScaleSamples": [
+        0,
+        0.012,
+        0.028,
+        0.054,
+        0.091,
+        0.14,
+        0.2,
+        0.272,
+        0.35,
+        0.428,
+        0.502,
+        0.569,
+        0.629,
+        0.682,
+        0.729,
+        0.769,
+        0.805,
+        0.836,
+        0.863,
+        0.887,
+        0.908,
+        0.926,
+        0.941,
+        0.954,
+        0.966,
+        0.975,
+        0.983,
+        0.989,
+        0.993,
+        0.997,
+        0.999,
+        1
+      ],
+      "reducedMotionMaxMs": 0,
+      "accessDenied": [
+        "reception",
+        "processing"
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "day": "2026-12-06",
+      "observedLocalTime": "10:07",
+      "risk": {
+        "itemId": "129f0bc7-9c23-42c1-bfd6-2419d47c68c0",
+        "position": 1,
+        "orderId": "c18840d2-0231-458b-867b-b362937c5882",
+        "orderNumber": "RS-2026-B-0001",
+        "dueDate": "2026-12-06",
+        "risk": "atRisk",
+        "reason": "shortfall",
+        "neededMinutes": 120,
+        "bookedMinutes": 113,
+        "candidateIds": [
+          "a27989ea-a0d3-4a45-965b-539d656bf454"
+        ]
+      },
+      "withinReservation": {
+        "itemId": "7e6b845d-a05e-4e9c-9793-c0915761a0b7",
+        "position": 1,
+        "orderId": "3ca5c237-91ee-4adb-9f16-b49aa22c94ee",
+        "orderNumber": "RS-2026-B-0002",
+        "dueDate": "2026-12-06",
+        "risk": "scheduled",
+        "reason": "covered",
+        "neededMinutes": 15,
+        "bookedMinutes": 15,
+        "candidateIds": [
+          "a27989ea-a0d3-4a45-965b-539d656bf454"
+        ]
+      },
+      "unknownOrder": "RS-2026-B-0003",
+      "workers": [
+        {
+          "name": "TEST processing",
+          "status": "order"
+        },
+        {
+          "name": "TEST processing2",
+          "status": "available"
+        }
+      ],
+      "dryBox": {
+        "initial": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 0,
+          "free": 12,
+          "bookable": 12,
+          "outOfOrder": false,
+          "orderNumber": null
+        },
+        "during": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 8,
+          "free": 4,
+          "bookable": 0,
+          "outOfOrder": false,
+          "orderNumber": "RS-2026-B-0004"
+        },
+        "after": {
+          "name": "Bieffe Dry Box",
+          "capacity": 12,
+          "occupied": 0,
+          "free": 12,
+          "bookable": 12,
+          "outOfOrder": false,
+          "orderNumber": null
+        }
+      },
+      "selectedWorkerClaimed": true,
+      "concurrentLoadBlocked": "DRY_PLACE_BUSY",
+      "nowInsideReservedBar": true,
+      "noCandidateOnBreak": true,
+      "afterClosedShift": [
+        "TEST processing"
+      ],
+      "spanKinds": [
+        "shift",
+        "work",
+        "booking",
+        "general",
+        "break"
+      ],
+      "settledVisibleBudget": [
+        120,
+        113
+      ],
+      "drillDownOrder": "RS-2026-B-0001",
+      "keyboard": true,
+      "localized": [
+        "de",
+        "ru"
+      ],
+      "mobileViewport": 390,
+      "distinctVisibleBays": 12,
+      "renderedScaleSamples": [
+        0,
+        0.071,
+        0.112,
+        0.164,
+        0.227,
+        0.298,
+        0.374,
+        0.443,
+        0.517,
+        0.58,
+        0.634,
+        0.684,
+        0.731,
+        0.768,
+        0.804,
+        0.834,
+        0.859,
+        0.883,
+        0.903,
+        0.922,
+        0.937,
+        0.951,
+        0.961,
+        0.972,
+        0.981,
+        0.986,
+        0.991,
+        0.995,
+        0.998,
+        0.999,
+        1
+      ],
+      "reducedMotionMaxMs": 0,
+      "accessDenied": [
+        "reception",
+        "processing"
+      ]
+    }
+  },
+  "scenarios": {
+    "chromium": {
+      "shift-plan": 1,
+      "day-summary": 1,
+      "express-capacity": 1,
+      "foundation": 6,
+      "drying": 2,
+      "atelier": 3
+    },
+    "webkit": {
+      "shift-plan": 1,
+      "day-summary": 1,
+      "express-capacity": 1,
+      "foundation": 6,
+      "drying": 2,
+      "atelier": 3
+    }
+  },
+  "unitTests": 397,
+  "timeZone": "Europe/Berlin",
+  "productionDataInFixtures": false
+}

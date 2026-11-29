@@ -1,0 +1,21 @@
+{
+  "build": {
+    "installed": true,
+    "protected": true,
+    "schema": 37,
+    "migration": false,
+    "build": "4mzDiCdbEgMxj6hmOmBgg"
+  },
+  "postInstall": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ]
+}
