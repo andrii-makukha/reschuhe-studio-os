@@ -21,12 +21,12 @@ describe('document mail boundaries',()=>{
   it('shows only the current order contact and account mailbox, including for a club',()=>{
     const db=new Database(':memory:');
     try{
-      db.exec(`CREATE TABLE orders(id,display_number,account_id,contact_id);
+      db.exec(`CREATE TABLE orders(id,display_number,account_id,contact_id,kind);
       CREATE TABLE customer_accounts(id,email_raw); CREATE TABLE private_customers(account_id,display_name);
       CREATE TABLE organizations(account_id,name);CREATE TABLE organization_contacts(id,organization_id,status,email_raw,display_name);
       INSERT INTO customer_accounts VALUES ('club','office@example.invalid'),('else','else@example.invalid');
       INSERT INTO organizations VALUES ('club','Test Club');
-      INSERT INTO orders VALUES ('order','RS-1','club','lead');
+      INSERT INTO orders VALUES ('order','RS-1','club','lead','B2B');
       INSERT INTO organization_contacts VALUES ('lead','club','active','lead@example.invalid','Team Lead'),
       ('other','club','active','other@example.invalid','Other'),('lead','else','active','outside@example.invalid','Outside');`);
       expect(envelope(db,'order').recipients.map(r=>r.address)).toEqual(['lead@example.invalid','office@example.invalid']);

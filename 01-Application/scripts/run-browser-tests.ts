@@ -22,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'mail-channels',files:['tests/browser/mail-channels.spec.ts']},
   {scope:'pickup-mail',files:['tests/browser/pickup-mail.spec.ts']},
   {scope:'document-mail',files:['tests/browser/document-mail.spec.ts']},
   {scope:'accounting-register',files:['tests/browser/accounting-register.spec.ts']},
@@ -87,7 +88,7 @@ try{
     const fixture=createAccessTestRoot();
     let mailbox:Awaited<ReturnType<typeof startTestMailbox>>|undefined;
     try{
-      if(['document-mail','pickup-mail'].includes(scope)||options.some(arg=>/(?:pickup|document)-mail\.spec/.test(arg)))mailbox=await startTestMailbox(fixture.root);
+      if(['document-mail','pickup-mail','mail-channels'].includes(scope)||options.some(arg=>/(?:pickup-mail|document-mail|mail-channels)\.spec/.test(arg)))mailbox=await startTestMailbox(fixture.root);
       const runtimeInstanceId=randomUUID();
       const service=createStaffAccess(fixture.settings,{runtimeInstanceId});
       const credentials:Record<string,{login:string;password:string;id:string}>={};

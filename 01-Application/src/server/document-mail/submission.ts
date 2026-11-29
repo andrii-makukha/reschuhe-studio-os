@@ -6,7 +6,7 @@ import type {MailStatus} from '@/document-mail/contract';
 import {letterHtml,mailLogoCid,type studioLetter} from '@/document-mail/letter';
 import type {DataSettings} from '../config/data-settings';
 import {openAccessDatabase} from '../database/access-database';
-import {activeSubmissions} from './order-mail';
+import {activeSubmissions,type AttemptTable} from './order-mail';
 import {failedStatus,transport,type sendingMailbox} from './mailbox';
 
 export interface Submission {
@@ -14,7 +14,7 @@ export interface Submission {
   pdf?:{number:string;bytes:Buffer};
 }
 export async function submitMail(settings:DataSettings,instance:string,credential:Awaited<ReturnType<typeof sendingMailbox>>,
-  table:'document_mail'|'pickup_mail',message:Submission) {
+  table:AttemptTable,message:Submission) {
   const {id,recipient,locale,letter,pdf}=message, sender=credential.profile.address;
   activeSubmissions.add(id);
   let state:MailStatus='failed';

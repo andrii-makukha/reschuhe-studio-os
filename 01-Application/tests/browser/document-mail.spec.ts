@@ -56,7 +56,7 @@ test('Reception sends the selected immutable PDF in DE and RU, reconciles delive
     await data(await api(page,'order-card',{action:'issue',orderId:id,locale:'de',version:0,photos:[photo.id],review:cardView.review,confirmed:true,commandId:card}));
 
     await manager.goto('/communication');
-    const settings=manager.getByRole('region',{name:cfg.settings});
+    const settings=manager.getByRole('region',{name:cfg.B2C});
     await settings.getByRole('button',{name:cfg.setup}).click();
     await settings.getByLabel(cfg.address,{exact:true}).fill(from);await settings.getByLabel(cfg.host,{exact:true}).fill('127.0.0.1');
     await settings.getByLabel(cfg.port,{exact:true}).fill(process.env.RS_TEST_MAIL_PORT!);await settings.getByLabel(cfg.user,{exact:true}).fill('test-sender');

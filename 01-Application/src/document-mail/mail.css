@@ -29,3 +29,6 @@
 .mail-sent-copy { margin-top:.6rem; max-width:40rem; }
 .mail-sent-copy summary { cursor:pointer; color:inherit; text-decoration:underline; text-underline-offset:.2em; }
 .mail-sent-copy p { white-space:pre-line; line-height:1.5; margin:.65rem 0; }
+
+.mail-channels { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap:clamp(1rem,2vw,1.5rem); align-items:start; }
+.mail-channels .mail-panel { min-width:0; overflow-wrap:anywhere; }

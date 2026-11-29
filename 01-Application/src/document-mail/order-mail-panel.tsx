@@ -10,7 +10,7 @@ import {useStaffAccess} from '@/staff-access/access-provider';
 import {documentDate} from '@/reception-documents/contract';
 import {LocalPdfViewer} from '@/reception-documents/pdf-viewer';
 import {useDocumentRequest} from '@/reception-documents/use-documents';
-import {documentLetter} from './letter';
+import {documentLetter,mailboxCheckLetter} from './letter';
 import {mailText} from './text';
 import type {MailAttempt,MailDocument,MailView} from './contract';
 import './mail.css';
@@ -28,7 +28,8 @@ function History({items,busy,onReview}:{items:MailAttempt[];busy:boolean;onRevie
   const [checked,setChecked]=useState('');
   return <section className="mail-history" aria-label={m.history}><h3>{m.history}</h3>
     {items.length===0?<p className="field-help">{m.empty}</p>:items.map(item=><article key={item.id} className="mail-history-entry">
-      <div><strong>{item.kind==='readiness'?item.subject:item.number+'.pdf'}</strong>
+      <div><strong>{item.documentId?item.number+'.pdf':item.subject}</strong>
+      {item.documentId&&<p>{item.subject}</p>}<p>{m.from} · {item.sender}</p>
       {item.counts&&<><p>{item.automatic?m.autoPickup:m.manualPickup}</p>{item.counts.map(c=><small key={c.unit} className="mail-count-line">
         {c.unit==='pair'?m.pairs:m.pieces} · {m.available} {c.available} · {m.issued} {c.issued} · {m.total} {c.total}</small>)}</>}<p>{item.recipient} · {item.locale.toUpperCase()}</p>
       <small>{documentDate(item.at,locale)} · {item.employee}</small>
@@ -41,6 +42,26 @@ function History({items,busy,onReview}:{items:MailAttempt[];busy:boolean;onRevie
   </section>;
 }
 type Notice=''|'error'|'conflict'|'unavailable'|'notConfigured'|'reviewHint';
+function MailboxCheck({view,orderId,busy,dispatch}:{view:MailView;orderId:string;busy:boolean;dispatch:(body:Record<string,unknown>)=>Promise<void>}) {
+  const {locale}=useLocalization(),m=mailText[locale];
+  const [repeat,setRepeat]=useState(false);
+  const retry=useRef<{key:string;id:string}|null>(null);
+  const last=view.history.find(it=>it.kind==='check'&&it.sender.toLowerCase()===view.sender?.toLowerCase());
+  const accepted=last?.status==='accepted'||last?.status==='checkedAccepted';
+  const uncertain=last?.status==='submitting'||last?.status==='unknown';
+  const letter=mailboxCheckLetter(locale,view.channel,view.orderNumber);
+  function send(){
+    const body={action:'check-mailbox',orderId,sender:view.sender,locale,previous:last?.id??null};
+    const key=JSON.stringify(body);
+    if(retry.current?.key!==key)retry.current={key,id:crypto.randomUUID()};
+    setRepeat(false);void dispatch({...body,commandId:retry.current.id});
+  }
+  return <details className="mail-sent-copy" data-testid="mailbox-check"><summary>{m.check}</summary>
+    <p>{m.checkHelp}</p><p>{m.recipient} · {view.sender}</p><p>{m.subject} · {letter.subject}</p>
+    {accepted&&<Checkbox label={m.checkAgain} checked={repeat} onChange={e=>setRepeat(e.target.checked)}/>}
+    <Button variant="secondary" disabled={busy||uncertain||(accepted&&!repeat)} onClick={send}>{m.checkButton}</Button>
+  </details>;
+}
 function Compose({orderId,customerHref,initialDocument}:{orderId:string;customerHref:string;initialDocument:string}){
   const {locale}=useLocalization(),m=mailText[locale],request=useDocumentRequest('document-mail'),{hasPermission}=useStaffAccess();
   const [view,setView]=useState<MailView|null>(null),[docId,selectDoc]=useState(''),[address,to]=useState(''),[language,lang]=useState<Locale>('de');
@@ -91,6 +112,7 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
   return <div className="mail-stack" data-testid="mail-compose">
     {!view&&!notice&&<p role="status">{m.loading}</p>}
     {view&&<>
+      <p><strong>{m[view.channel]}</strong>{view.sender&&<> · {m.from} · {view.sender}</>}</p>
       {!view.sender&&<p className="inline-notice">{m.notConfigured} {hasPermission('workspace:finance')&&<Link href="/communication">{m.configure}</Link>}</p>}
       {view.readiness&&<div className="mail-actions" role="group" aria-label={m.nav}>{[false,true].map(isPickup=><Button key={String(isPickup)}
         variant={pickup===isPickup?'primary':'secondary'} aria-pressed={pickup===isPickup} disabled={busy}
@@ -107,12 +129,13 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
         {doc&&<div className="mail-attachment"><span>{m.attachment} · <strong>{doc.number}.pdf</strong> · {doc.locale.toUpperCase()}</span>
           <Button variant="secondary" aria-expanded={preview} disabled={busy} onClick={()=>showPdf(!preview)}>{preview?m.hidePdf:m.pdf}</Button></div>}
         {doc&&preview&&<AttachmentPreview orderId={orderId} doc={doc} close={()=>showPdf(false)}/>}
-        {letter&&<div className="mail-stack">{view.sender&&<p className="field-help">{m.from} · {view.sender}</p>}
+        {letter&&<div className="mail-stack">
           {repeat&&<Checkbox label={m.repeat} checked={confirmed} disabled={busy} onChange={e=>confirm(e.target.checked)}/>}
           {uncertain&&<p role="status">{prior?.status==='unknown'?m.reviewHint:m.submitting}</p>}
           <div><Button disabled={busy||!view.sender||uncertain||(repeat&&!confirmed)} onClick={send}>{busy?m.working:repeat?m.resend:m.send}</Button></div></div>}
       </>}
-      {receipt&&<p role="status" className="inline-notice">{m[receipt.status]} · {receipt.kind==='readiness'?m.pickup:receipt.number+'.pdf'} · {receipt.recipient}</p>}
+      {view.sender&&hasPermission('workspace:finance')&&<MailboxCheck key={view.sender} view={view} orderId={orderId} busy={busy} dispatch={dispatch}/>}
+      {receipt&&<p role="status" className="inline-notice">{m[receipt.status]} · {receipt.kind==='check'?m.check:receipt.kind==='readiness'?m.pickup:receipt.number+'.pdf'} · {receipt.recipient}</p>}
       <History items={view.history} busy={busy} onReview={(id,accepted)=>void dispatch({action:'reconcile',orderId,id,accepted})}/>
     </>}
     {notice&&<p role="alert">{m[notice]}</p>}

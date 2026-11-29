@@ -16,9 +16,9 @@ async function api(page:Page,body:Record<string,unknown>,origin=accessOrigin) {
 }
 const view=(p:Page,id:string,origin=accessOrigin)=>api(p,{action:'view',orderId:id},origin).then(r=>data<MailView>(r));
 const inbox=async()=>(await readdir(process.env.RS_DATA_ROOT!)).filter(f=>f.endsWith('.eml'));
-const from='studio@example.invalid';
+const from='clubs@example.invalid';
 const m=mailText.ru;
-const msg=(name:string)=>JSON.parse(execFileSync('/usr/bin/python3',['tests/support/read-test-message.py',path.join(process.env.RS_DATA_ROOT!,name)],{encoding:'utf8'})) as {to:string[];subject:string;text:string;html:string;attachments:unknown[]};
+const msg=(name:string)=>JSON.parse(execFileSync('/usr/bin/python3',['tests/support/read-test-message.py',path.join(process.env.RS_DATA_ROOT!,name)],{encoding:'utf8'})) as {from:string;to:string[];subject:string;text:string;html:string;attachments:unknown[]};
 test('22 of 30 await rework without email; final QC sends one bilingual pickup notice for the actual remaining goods',async({page,browser},info)=>{
   test.setTimeout(170000);
   const manager=await browser.newPage({baseURL:accessOrigin}),worker=await browser.newPage({baseURL:accessOrigin});
@@ -26,8 +26,8 @@ test('22 of 30 await rework without email; final QC sends one bilingual pickup n
   try{
     await signIn(manager,'management',{navigate:false});await signIn(worker,'processing',{navigate:false});await signIn(page,'reception');
     await page.getByRole('button',{name:'Русский',exact:true}).click();
-    await data(await api(manager,{action:'save-sender',address:from,host:'127.0.0.1',port:Number(process.env.RS_TEST_MAIL_PORT),
-      username:'test-sender',password:'mail-test-only'}));
+    await data(await api(manager,{action:'save-sender',channel:'B2B',previous:null,address:from,host:'127.0.0.1',port:Number(process.env.RS_TEST_MAIL_PORT),
+      username:'test-business',password:'business-test-only'}));
     const svc=await service(manager,{nameDe:'Schutz',nameRu:'Защита'}),rule=await tax(manager);
     const rate=await price(manager,svc.receipt.entityId,rule.receipt.entityId,{kind:'B2B'});
     for(const [language,earlyPickup] of [['de',false],['ru',false],['de',true],['ru',true]] as const){
@@ -81,7 +81,7 @@ test('22 of 30 await rework without email; final QC sends one bilingual pickup n
       expect((await api(page,stale)).status()).toBe(409);
       const files=(await inbox()).filter(f=>!before.includes(f));expect(files).toHaveLength(1);
       const letter=msg(files[0]!);
-      expect(letter.to).toEqual([email]);expect(letter.attachments).toEqual([]);
+      expect(letter.from).toBe(from);expect(letter.to).toEqual([email]);expect(letter.attachments).toEqual([]);
       expect(letter.html).toContain('lang="'+language+'"');expect(letter.html).toContain('ReSchuhe Studio');
       const quantity=earlyPickup?8:30,issued=30-quantity;
       const invitation=language==='de'?'Sie können jetzt '+quantity+' Paare bei uns im Studio abholen.':'Теперь в студии можно забрать '+quantity+' пар.';
@@ -121,8 +121,8 @@ test('a corrected address and a refused handoff require reception to retry; only
   try{
     await signIn(manager,'management',{navigate:false});await signIn(worker,'processing',{navigate:false});await signIn(page,'reception');
     await page.getByRole('button',{name:'Русский',exact:true}).click();
-    await data(await api(manager,{action:'save-sender',address:from,host:'127.0.0.1',port:Number(process.env.RS_TEST_MAIL_PORT),
-      username:'test-sender',password:'mail-test-only'}));
+    await data(await api(manager,{action:'save-sender',channel:'B2C',previous:null,address:'private@example.invalid',host:'127.0.0.1',port:Number(process.env.RS_TEST_MAIL_PORT),
+      username:'test-private',password:'private-test-only'}));
     const {intake,c}=await registered(page,'B2C',[{category:'Sneaker'}]),id=intake.id;
     const first=await data<{version:number}>(await post(page,'customer-workspace','update-private',{
       commandId:randomUUID(),id:c.accountId,expectedVersion:c.version,displayName:'TEST Lea',email:'former@example.invalid'}));
@@ -147,7 +147,7 @@ test('a corrected address and a refused handoff require reception to retry; only
     await page.reload();await page.getByRole('link',{name:m.pickup,exact:true}).click();
     const state=await view(page,id);expect(state.history.map(e=>e.status)).toEqual(['accepted','failed']);
     await expect(panel.getByRole('region',{name:m.history}).getByRole('article')).toHaveCount(2);
-    const files=(await inbox()).filter(f=>!before.includes(f));expect(files).toHaveLength(1);expect(msg(files[0]!).to).toEqual([finalAddress]);
+    const files=(await inbox()).filter(f=>!before.includes(f));expect(files).toHaveLength(1);expect(msg(files[0]!).from).toBe('private@example.invalid');expect(msg(files[0]!).to).toEqual([finalAddress]);
     await writeFile(info.outputPath('recipient-retry.json'),JSON.stringify({language:'ru',wrongRecipientMessages:0,
       acceptedMessages:files.length,attempts:state.history.map(r=>r.status)}));
   }finally{await writeFile(path.join(process.env.RS_DATA_ROOT!,'mail-mode'),'accept');await manager.close();await worker.close();}

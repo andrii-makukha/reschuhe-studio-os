@@ -1,5 +1,6 @@
 import 'server-only';
 import {randomUUID} from 'node:crypto';
+import type {CustomerKind} from '@/customer-workspace/customer-contract';
 import type {Locale} from '@/localization/messages';
 import {singleMailbox,type MailRecipient,type MailStatus} from '@/document-mail/contract';
 import {pickupLetter,type PickupNotice} from '@/document-mail/pickup-notice';
@@ -9,7 +10,7 @@ import type {DataSettings} from '../config/data-settings';
 import {documentId,type DocumentContext,withDocumentAccess} from '../reception-documents/document-access';
 import {fail,keys,type Input} from '../processing/lot-request';
 import {sendingMailbox} from './mailbox';
-import {envelope} from './order-mail';
+import {envelope,otherAttempt} from './order-mail';
 import {pickupNotice} from './pickup-state';
 import {submitMail,type Submission} from './submission';
 
@@ -20,10 +21,10 @@ function selected(input:Input):Preference {
   return {orderId:documentId(input.orderId),recipient,locale};
 }
 function currentRecipient(db:Sqlite,choice:Preference) {
-  const {orderNumber,recipients}=envelope(db,choice.orderId);
+  const {orderNumber,recipients,channel}=envelope(db,choice.orderId);
   const to=recipients.find(r=>r.address===choice.recipient);
   if(!to)return fail('CONFLICT');
-  return {to,orderNumber};
+  return {to,orderNumber,channel};
 }
 export function savePickupPreference(ctx:DocumentContext,input:Input) {
   keys(input,['action','orderId','recipient','locale','version']);
@@ -62,19 +63,20 @@ export async function sendPickupNow(ctx:DocumentContext,input:Input) {
   const {sender,name,snapshot}=input;
   if(!singleMailbox(sender)||typeof name!=='string'||typeof snapshot!=='string'||!/^[a-f0-9]{64}$/.test(snapshot))return fail('INVALID_INPUT');
   const replay=(db:Sqlite,actor:string)=>{
-    if(one(db,'SELECT 1 FROM document_mail WHERE id=?',id))return fail('CONFLICT');
+    if(otherAttempt(db,id,'pickup_mail'))return fail('CONFLICT');
     const old=one(db,'SELECT 1 FROM pickup_mail WHERE id=?',id);
     if(!old)return false;
     if(!one(db,`SELECT 1 FROM pickup_mail WHERE id=? AND order_id=? AND actor_id=? AND recipient=? AND recipient_name=?
       AND sender=? AND locale=? AND snapshot=? AND previous_id IS ? AND automatic=0`,id,choice.orderId,actor,choice.recipient,name,sender,choice.locale,snapshot,previous))return fail('CONFLICT');
     return true;
   };
-  if(withDocumentAccess(ctx,'workspace:communication',false,replay))return {id};
-  const credential=await sendingMailbox(ctx.settings);
+  const channel=withDocumentAccess(ctx,'workspace:communication',false,(db,actor)=>replay(db,actor)?null:envelope(db,choice.orderId).channel);
+  if(channel===null)return {id};
+  const credential=await sendingMailbox(ctx.settings,channel);
   const message=withDocumentAccess(ctx,'workspace:communication',true,(db,actor)=>{
     if(replay(db,actor))return null;
-    const {to,orderNumber}=currentRecipient(db,choice),notice=pickupNotice(db,choice.orderId);
-    if(!notice||notice.snapshot!==snapshot||credential.profile.address!==sender||to.name!==name)return fail('CONFLICT');
+    const {to,orderNumber,channel:current}=currentRecipient(db,choice),notice=pickupNotice(db,choice.orderId);
+    if(current!==channel||!notice||notice.snapshot!==snapshot||credential.profile.address!==sender||to.name!==name)return fail('CONFLICT');
     return reserve(db,{...choice,id,previous,sender,to,orderNumber,actor,instance:ctx.instance,notice,automatic:false});
   });
   if(message)await submitMail(ctx.settings,ctx.instance,credential,'pickup_mail',message);
@@ -85,14 +87,19 @@ export async function sendPickupNow(ctx:DocumentContext,input:Input) {
 // A missing or changed address, two possible contacts, or a refused handoff needs reception.
 export async function drainPickupMail(settings:DataSettings,instance:string) {
   const reader=openReadonlyAccessDatabase(settings);
-  let pending:{id:string}[];
-  try{pending=many(reader.sqlite,'SELECT order_id id FROM pickup_notice_orders WHERE queued=1 ORDER BY ready_at LIMIT 20');}
+  let pending:{id:string;channel:CustomerKind}[];
+  try{pending=many(reader.sqlite,`SELECT id,channel FROM (
+      SELECT o.id,o.kind channel, row_number() OVER (PARTITION BY o.kind ORDER BY n.ready_at,o.id) position
+      FROM pickup_notice_orders n JOIN orders o ON o.id=n.order_id WHERE n.queued=1
+    ) WHERE position<=20 ORDER BY position,channel`);}
   finally{reader.close();}
-  if(!pending.length)return;
-  let credential:Awaited<ReturnType<typeof sendingMailbox>>|null;
-  try{credential=await sendingMailbox(settings);}
-  catch(error){if(!(error instanceof Error&&error.message==='MAIL_UNCONFIGURED'))throw error;credential=null;}
-  for(const {id:orderId} of pending){
+  for(const {id:orderId,channel} of pending){
+    let credential:Awaited<ReturnType<typeof sendingMailbox>>|null;
+    try{credential=await sendingMailbox(settings,channel);}
+    catch(error){
+      if(!(error instanceof Error&&error.message==='MAIL_UNCONFIGURED'))continue;
+      credential=null;
+    }
     const connection=openAccessDatabase(settings),db=connection.sqlite;
     let message:Submission|null;
     try{message=db.transaction(()=>{
@@ -100,8 +107,8 @@ export async function drainPickupMail(settings:DataSettings,instance:string) {
       if(!plan)return null;
       db.prepare('UPDATE pickup_notice_orders SET queued=0 WHERE order_id=?').run(orderId);
       if(!credential||lastAttempt(db,orderId))return null;
-      const notice=pickupNotice(db,orderId),{orderNumber,recipients}=envelope(db,orderId);
-      if(!notice||!notice.counts.some(c=>c.available)||notice.counts.some(c=>c.pending))return null;
+      const notice=pickupNotice(db,orderId),{orderNumber,recipients,channel:current}=envelope(db,orderId);
+      if(current!==channel||!notice||!notice.counts.some(c=>c.available)||notice.counts.some(c=>c.pending))return null;
       const to=notice.recipient?recipients.find(r=>r.address===notice.recipient):recipients.length===1?recipients[0]:null;
       if(!to)return null;
       return reserve(db,{id:randomUUID(),previous:null,orderId,orderNumber,to,locale:notice.locale,sender:credential.profile.address,

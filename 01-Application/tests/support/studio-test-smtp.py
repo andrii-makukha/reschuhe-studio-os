@@ -20,6 +20,7 @@ class Receiver(socketserver.StreamRequestHandler):
         reply('220 studio.test ESMTP')
         recipient = False
         authenticated = False
+        restricted_sender = None
         while raw := self.rfile.readline(8192):
             line = raw.decode('ascii', errors='replace').strip()
             command = line.split(' ', 1)[0].upper()
@@ -30,10 +31,18 @@ class Receiver(socketserver.StreamRequestHandler):
                 if supplied == 'PLAIN':
                     reply('334 ')
                     supplied = self.rfile.readline(2048).decode().strip()
-                authenticated = supplied == base64.b64encode(b'\x00test-sender\x00mail-test-only').decode()
+                accounts = {
+                    b'\x00test-sender\x00mail-test-only': None,
+                    b'\x00test-private\x00private-test-only': 'private@example.invalid',
+                    b'\x00test-business\x00business-test-only': 'clubs@example.invalid',
+                }
+                login = base64.b64decode(supplied)
+                authenticated = login in accounts
+                restricted_sender = accounts.get(login)
                 reply('235 2.7.0 OK' if authenticated else '535 5.7.8 Authentication failed')
             elif command == 'MAIL':
-                reply('250 OK' if authenticated else '530 Authentication required')
+                allowed = not restricted_sender or ('<' + restricted_sender + '>') in line.lower()
+                reply('250 OK' if authenticated and allowed else '550 Sender rejected')
             elif command == 'RCPT':
                 recipient = authenticated and line.lower().endswith('@example.invalid>')
                 reply('250 OK' if recipient else '550 Invalid test recipient')

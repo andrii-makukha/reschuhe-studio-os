@@ -5,13 +5,25 @@
 // lookup reads the generic attributes of the item, without requesting its secret.
 int main(int argc, const char *argv[]) {
   @autoreleasepool {
-    if (argc != 3) return 2;
+    if (argc != 3 && argc != 4) return 2;
     NSString *operation = [NSString stringWithUTF8String:argv[1]];
     NSString *account = [NSString stringWithUTF8String:argv[2]];
     if (![[NSUUID alloc] initWithUUIDString:account]) return 2;
+    NSString *slot = argc == 4 ? [NSString stringWithUTF8String:argv[3]] : @"legacy";
+    BOOL legacy = [slot isEqual:@"legacy"];
+    if (!legacy && ![slot isEqual:@"B2B"] && ![slot isEqual:@"B2C"]) return 2;
+    NSString *originalService = @"de.reschuhe.studio.document-mail";
+    NSString *service = legacy ? originalService : [originalService stringByAppendingFormat:@".%@", slot];
+    NSString *label = legacy ? @"ReSchuhe Studio · SMTP" : [@"ReSchuhe Studio · SMTP · " stringByAppendingString:slot];
     NSMutableDictionary *query = [@{(__bridge id)kSecClass:(__bridge id)kSecClassGenericPassword,
-      (__bridge id)kSecAttrService:@"de.reschuhe.studio.document-mail",
+      (__bridge id)kSecAttrService:service,
       (__bridge id)kSecAttrAccount:account} mutableCopy];
+    if ([operation isEqual:@"assign"] && !legacy) {
+      query[(__bridge id)kSecAttrService] = originalService;
+      NSDictionary *changes = @{(__bridge id)kSecAttrService:service, (__bridge id)kSecAttrLabel:label};
+      // Move the existing item in place. Its password and access controls stay in Keychain.
+      return SecItemUpdate((__bridge CFDictionaryRef)query,(__bridge CFDictionaryRef)changes) == errSecSuccess ? 0 : 1;
+    }
     if ([operation isEqual:@"save"]) {
       NSData *input = [[NSFileHandle fileHandleWithStandardInput] readDataToEndOfFile];
       NSDictionary *json = [NSJSONSerialization JSONObjectWithData:input options:0 error:NULL];
@@ -19,7 +31,7 @@ int main(int argc, const char *argv[]) {
           ![json[@"password"] isKindOfClass:NSString.class]) return 2;
       NSData *profile = [NSJSONSerialization dataWithJSONObject:json[@"profile"] options:0 error:NULL];
       NSDictionary *fields = @{(__bridge id)kSecAttrGeneric:profile,
-        (__bridge id)kSecAttrLabel:@"ReSchuhe Studio · SMTP",(__bridge id)kSecValueData:[json[@"password"] dataUsingEncoding:NSUTF8StringEncoding]};
+        (__bridge id)kSecAttrLabel:label,(__bridge id)kSecValueData:[json[@"password"] dataUsingEncoding:NSUTF8StringEncoding]};
       OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)query,(__bridge CFDictionaryRef)fields);
       if (status == errSecItemNotFound) {
         [query addEntriesFromDictionary:fields];

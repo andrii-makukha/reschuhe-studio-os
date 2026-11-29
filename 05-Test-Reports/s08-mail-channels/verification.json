@@ -1,0 +1,90 @@
+{
+  "installed": true,
+  "schema": 37,
+  "restoredBackup": true,
+  "preservedTables": 87,
+  "oldDocumentsAndMailUnchanged": true,
+  "b2cAssigned": true,
+  "oldB2cVerified": true,
+  "b2bConfigured": false,
+  "browserScenarios": {
+    "chromium": 4,
+    "webkit": 4
+  },
+  "native": {
+    "syntheticKeychain": true,
+    "legacyMovedOnce": true,
+    "twoCredentialsIndependent": true,
+    "cleanup": true
+  },
+  "localAccess": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ],
+  "unitTests": 391,
+  "browserEvidence": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "proof": [
+        {
+          "channel": "B2B",
+          "language": "de",
+          "from": "clubs@example.invalid",
+          "recipient": "clubs@example.invalid",
+          "subject": "Testnachricht · B2B · RS-2026-B-0001 · ReSchuhe Studio",
+          "exactText": true,
+          "replayMessages": 0
+        },
+        {
+          "channel": "B2C",
+          "language": "ru",
+          "from": "private@example.invalid",
+          "recipient": "private@example.invalid",
+          "subject": "Контрольное письмо · B2C · RS-2026-C-0001 · ReSchuhe Studio",
+          "exactText": true,
+          "replayMessages": 0
+        }
+      ],
+      "businessPdf": true,
+      "missingChannelMessages": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "proof": [
+        {
+          "channel": "B2B",
+          "language": "de",
+          "from": "clubs@example.invalid",
+          "recipient": "clubs@example.invalid",
+          "subject": "Testnachricht · B2B · RS-2026-B-0001 · ReSchuhe Studio",
+          "exactText": true,
+          "replayMessages": 0
+        },
+        {
+          "channel": "B2C",
+          "language": "ru",
+          "from": "private@example.invalid",
+          "recipient": "private@example.invalid",
+          "subject": "Контрольное письмо · B2C · RS-2026-C-0001 · ReSchuhe Studio",
+          "exactText": true,
+          "replayMessages": 0
+        }
+      ],
+      "businessPdf": true,
+      "missingChannelMessages": 0
+    }
+  ],
+  "workingSelfCheckAttempts": 0,
+  "mailServiceAccepted": false,
+  "ownerReceiptConfirmed": false
+}

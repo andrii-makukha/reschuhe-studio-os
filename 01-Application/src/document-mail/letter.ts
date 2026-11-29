@@ -1,4 +1,5 @@
 import type {Locale} from '@/localization/messages';
+import type {CustomerKind} from '@/customer-workspace/customer-contract';
 import type {MailDocument,MailRecipient} from './contract';
 
 const words = {
@@ -20,6 +21,15 @@ const words = {
 export function documentLetter(locale:Locale, recipient:MailRecipient, order:string, doc:MailDocument) {
   const m=words[locale],title=m[doc.kind], subject=title+' · '+doc.number+' · ReSchuhe Studio';
   return studioLetter(locale,recipient,order,title,subject,[m[(doc.kind+'Body') as 'invoiceBody'|'confirmationBody'|'correctionBody'|'cardBody']],doc.number);
+}
+export function mailboxCheckLetter(locale:Locale,channel:CustomerKind,order:string) {
+  const title=locale==='ru'?'Контрольное письмо':'Testnachricht';
+  const subject=title+' · '+channel+' · '+order+' · ReSchuhe Studio';
+  const reference=(locale==='ru'?'Заказ ':'Auftrag ')+order;
+  const paragraphs=[locale==='ru'?'Проверяем доставку с почты студии на её собственный адрес. Запись об отправке доступна в истории этого заказа.':
+    'Mit dieser Nachricht prüfen wir die Zustellung an das eigene Studio-Postfach. Der Versand ist im Verlauf dieses Auftrags dokumentiert.'];
+  const closing='ReSchuhe Studio';
+  return {title,subject,reference,paragraphs,closing,text:[title,reference,...paragraphs,closing].join('\n\n')};
 }
 export function studioLetter(locale:Locale,recipient:MailRecipient,order:string,title:string,subject:string,body:string[],pdfNumber?:string) {
   const m=words[locale];

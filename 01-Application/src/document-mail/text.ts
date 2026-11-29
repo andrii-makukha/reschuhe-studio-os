@@ -1,4 +1,9 @@
 const de={
+ B2C:'Privatkunden · B2C',B2B:'Unternehmen & Vereine · B2B',channelOrders:'Aufträge öffnen',allOrders:'Alle Aufträge',
+ legacyMailbox:'Bisheriges Studio-Postfach',assignMailbox:'Vorhandenes Postfach zuordnen',inUse:'Diese Absenderadresse ist dem anderen Bereich zugeordnet.',
+ mailboxChanged:'Die Zuordnung hat sich geändert. Öffnen Sie die aktuellen Postfachangaben erneut.',
+ check:'Testnachricht',checkButton:'Testnachricht an das eigene Postfach senden',checkAgain:'Eine weitere Testnachricht an das Studio senden',
+ checkHelp:'Die Testnachricht enthält nur die Auftragsnummer und wird an das Studio-Postfach gesendet.',
  pickup:'Abholbenachrichtigung',savedText:'Wortlaut der Nachricht',pdfMode:'Dokument mit PDF',available:'Abholbereit',pending:'In Bearbeitung',issued:'Schon abgeholt',
  total:'Gesamt',pairs:'Schuhpaare',pieces:'Einzelartikel',collected:'Alles wurde abgeholt.',
  alreadySent:'Die Abholbenachrichtigung wurde bereits vom Mailserver angenommen.',
@@ -31,6 +36,11 @@ const de={
  busy:'Bitte warten …',newMail:'Neue E-Mail',selectAddress:'Adresse auswählen …'
 };
 const ru:typeof de={
+ B2C:'Частные клиенты · B2C',B2B:'Компании и клубы · B2B',channelOrders:'Открыть заказы',allOrders:'Все заказы',
+ legacyMailbox:'Прежний ящик студии',assignMailbox:'Привязать сохранённый ящик',inUse:'Этот адрес отправителя уже закреплён за другим направлением.',
+ mailboxChanged:'Настройки ящика изменились. Обновите данные перед сохранением.',
+ check:'Контрольное письмо',checkButton:'Отправить контрольное письмо себе',checkAgain:'Отправить ещё одно контрольное письмо на адрес студии',
+ checkHelp:'В контрольном письме указан только номер заказа. Получателем будет почта студии.',
  pickup:'Уведомление о готовности',savedText:'Текст уведомления',pdfMode:'Документ с PDF',available:'Можно забрать',pending:'В работе',issued:'Уже выдано',
  total:'Всего',pairs:'Пары обуви',pieces:'Штучные изделия',collected:'Все изделия уже выданы.',
  alreadySent:'Почтовый сервер уже принял уведомление о готовности.',
