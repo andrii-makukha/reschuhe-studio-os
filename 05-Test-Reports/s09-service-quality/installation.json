@@ -1,0 +1,15 @@
+{
+  "schemaBefore": 37,
+  "schemaAfter": 38,
+  "preservedTables": 88,
+  "previousRowsPreserved": true,
+  "integrity": "ok",
+  "foreignKeyViolations": 0,
+  "restoredBackup": true,
+  "installed": true,
+  "build": "WKOhTfTwzGI6_18Edm1oV",
+  "protectedEndpoints": [
+    "service-quality",
+    "customer-feedback"
+  ]
+}

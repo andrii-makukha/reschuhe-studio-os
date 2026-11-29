@@ -11,6 +11,8 @@ import { FloorDial, Readout } from './dial';
 import { dayText, type DayText } from './text';
 import { useDaySummary } from './use-day-summary';
 import { ShiftPlanDashboard } from './shift-plan';
+import { QualityDashboard } from '@/reports/quality-dashboard';
+import { qualityText } from '@/reports/quality-text';
 import { MarginDashboard } from '@/reports/margin-dashboard';
 import { marginText } from '@/reports/margin-text';
 import { useStaffAccess } from '@/staff-access/access-provider';
@@ -111,27 +113,29 @@ function LotRow({lot,locale,text:m}:{lot:DayLot;locale:Locale;text:DayText}) {
 
 export function DaySummaryDashboard() {
   const {locale}=useLocalization(),m=dayText[locale];
-  const [view, setView] = useState<'close' | 'plan' | 'margin'>('close');
+  const [view, setView] = useState<'close' | 'plan' | 'margin' | 'quality'>('close');
   const {hasPermission}=useStaffAccess();
   const canMargin=hasPermission('workspace:finance') && hasPermission('workspace:reports');
   const financialView=view==='margin' && canMargin;
+  const qualityView = view === 'quality' && hasPermission('workspace:reports');
   const {summary,pending,failed,refresh}=useDaySummary();
   return <div className="day-board" data-testid="day-summary">
     <header className="day-header">
       <div>{summary&&<p className="day-date">{formatDate(summary.observedAt,locale,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>}
-        <h1 id="page-heading" tabIndex={-1}>{financialView ? marginText[locale].tab : view === 'plan' ? planText[locale].title : m.title}</h1></div>
+        <h1 id="page-heading" tabIndex={-1}>{qualityView ? qualityText[locale].title : financialView ? marginText[locale].tab : view === 'plan' ? planText[locale].title : m.title}</h1></div>
       <div className="sp-header-actions">
         <div className="sp-switch" role="group" aria-label={planText[locale].view}>
           <button type="button" data-testid="plan-close" aria-pressed={view === 'close'} onClick={() => setView('close')}>{m.title}</button>
           <button type="button" data-testid="plan-open" aria-pressed={view === 'plan'} onClick={() => setView('plan')}>{planText[locale].title}</button>
           {canMargin && <button type="button" data-testid="margin-open" aria-pressed={financialView} onClick={() => setView('margin')}>{marginText[locale].tab}</button>}
+          <button type="button" data-testid="quality-open" aria-pressed={qualityView} onClick={() => setView('quality')}>{qualityText[locale].tab}</button>
         </div>
-        {!financialView && <div className="day-update">{summary&&<span>{m.snapshot} · <time dateTime={new Date(summary.observedAt).toISOString()}>{clock(summary.observedAt,locale)}</time></span>}
+        {!financialView && !qualityView && <div className="day-update">{summary&&<span>{m.snapshot} · <time dateTime={new Date(summary.observedAt).toISOString()}>{clock(summary.observedAt,locale)}</time></span>}
         <button type="button" className="button button-secondary" data-testid="day-refresh" onClick={refresh} disabled={pending}>
           <span className="day-sync" aria-hidden="true">↻</span>{m.refresh}</button></div>}
       </div>
     </header>
-    {financialView ? <MarginDashboard/> : summary ? (view === 'plan'
+    {qualityView ? <QualityDashboard/> : financialView ? <MarginDashboard/> : summary ? (view === 'plan'
       ? <ShiftPlanDashboard plan={summary.shiftPlan} observedAt={summary.observedAt} locale={locale}/>
       : <SummaryBody data={summary} locale={locale} text={m}/>)
       : <p className="day-wait" role={failed?'alert':'status'}>{failed?m.failed:m.loading}</p>}

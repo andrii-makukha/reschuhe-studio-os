@@ -783,6 +783,16 @@ describe('09 visits and claims after a physical handover',()=>{
   expect(act({action:'aftercare-get',orderId,tag},reception.session.token)).toMatchObject({asset:null,claimCount:1,
    claims:[{code:'RK-000001',quantity:8,resolution:{outcome:close.outcome}}]});
   expect(board(orderId).lots).toMatchObject([{quantity:22,issued:{code:'H-000001'}},{quantity:8,issued:null}]);
+  const {readQualityReport,readQualitySource}=await import('../../src/server/service-quality/service-quality');
+  db(c=>{
+    const report=readQualityReport(c,{action:'summary'});
+    expect(report.claimCount).toBe(1);
+    expect(report.claims).toMatchObject([{id:'RK-000001',orderId,tag,reason:claim.reason,outcome:close.outcome}]);
+    expect(report.claims[0]).not.toHaveProperty('serviceId');
+    expect(report.reviewCount).toBe(0);
+    expect(readQualitySource(c,{action:'source',orderId,id:'RK-000001'})).toEqual({kind:'claim',record:report.claims[0]});
+    expect(()=>readQualitySource(c,{action:'source',orderId:id(),id:'RK-000001'})).toThrow('NOT_AVAILABLE');
+  });
  });
 
  it('keeps the claim, its remedial visit and both tag lookups after restoring the backup under a fresh session',async()=>{
@@ -922,6 +932,22 @@ it('F35–F36 keeps each QC return separate and restates only corrected net reve
   }
   quality('qc-submit');
   quality('qc-pass',{selfReason:'test'});
+  // A service checked three times is still one checked lot/service. Only the two actual
+  // returns count as events, and the clean line on the same QC sheets was never returned.
+  const {readQualityReport,readQualitySource}=await import('../../src/server/service-quality/service-quality');
+  db(c=>{
+    const report=readQualityReport(c,{action:'summary'});
+    expect(report.services.map(s=>[s.serviceId,s.checked,s.returned,s.events])).toEqual([
+      [coat.serviceId,1,1,2],[clean.serviceId,1,0,0],
+    ]);
+    const sources=report.services[0]!.returns;
+    expect(sources.map(s=>s.reason)).toEqual(['toe','heel']);
+    for (const record of sources) {
+      expect(readQualitySource(c,{action:'source',orderId:intake.id,id:record.id})).toEqual({kind:'return',record});
+      expect(()=>readQualitySource(c,{action:'source',orderId:id(),id:record.id})).toThrow('NOT_AVAILABLE');
+    }
+    expect(report).toMatchObject({claims:[],claimCount:0,reviews:[],reviewCount:0,reviewGroups:[]});
+  });
   const handover=board(intake.id).lots[0]!;
   const now=Date.parse('2026-11-16T09:00:00Z');
   const report=()=>db(c=>readServiceMargins(c,{action:'compare',week:'2026-11-02'},now));
@@ -989,5 +1015,30 @@ it('F35 compares completed Berlin weeks across DST and keeps two positions of th
     for(const bad of [{week:'2027-04-05'},{week:'2027-03-28'},{previousWeek:'2027-03-29'},{week:null},{week:'2027-02-29'},{channel:'ALL'}]){
       expect(()=>readServiceMargins(c,{action:'compare',...bad},after)).toThrow('INVALID_INPUT');
     }
+  });
+});
+
+it('F52 counts all feedback while limiting excerpts and keeps order-wide observations separate from services', async () => {
+  const {readQualityReport} = await import('../../src/server/service-quality/service-quality');
+  const {order, service: original} = ready({quantities: [1, 1]});
+  pricing.acceptPricing(token, acceptInput(order.id));
+  pricing.reviseService(token, {serviceId:original.serviceId, expectedVersion:original.version, ...fields,
+    nameDe:'TEST neuer Name', status:'active', commandId:id()});
+  db(c => {
+    const actor = c.prepare("SELECT id FROM employee_accounts WHERE login='owner'").pluck().get();
+    const insert = c.prepare(`INSERT INTO customer_feedback
+      (id, order_id, service_id, theme, sentiment, comment, recorded_at, recorded_by) VALUES(?,?,?,?,?,?,?,?)`);
+    for (let index = 1; index <= 21; index++) {
+      insert.run(id(), order.id, original.serviceId, 'result', 'positive', 'TEST ' + index, time + index, actor);
+    }
+    insert.run(id(), order.id, null, 'timing', 'negative', 'TEST Termin', time + 22, actor);
+    const report = readQualityReport(c, {action:'summary'});
+    expect(report).toMatchObject({services:[], claimCount:0, reviewCount:22, reviewGroups:[
+      {theme:'result', sentiment:'positive', count:21}, {theme:'timing', sentiment:'negative', count:1},
+    ]});
+    expect(report.reviews).toHaveLength(21);
+    expect(report.reviews[0]).toMatchObject({orderId:order.id, orderNumber:order.number, comment:'TEST Termin', serviceId:null, nameDe:null, nameRu:null});
+    expect(report.reviews[1]).toMatchObject({serviceId:original.serviceId, nameDe:fields.nameDe, comment:'TEST 21'});
+    expect(report.reviews.at(-1)?.comment).toBe('TEST 2');
   });
 });

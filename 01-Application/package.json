@@ -35,6 +35,7 @@
     "reviews:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-work-reviews.ts",
     "cards:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-order-cards.ts",
     "invoices:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-invoice-archive.ts",
+    "feedback:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-feedback.ts",
     "mail:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-document-mail.ts",
     "documents:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-reception-documents.ts",
     "overhead:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-costing.ts --overhead",

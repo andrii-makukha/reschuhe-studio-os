@@ -5,7 +5,7 @@ import { useDocumentRequest } from '@/reception-documents/use-documents';
 import { accessInvalidatedEvent, businessPrivacyResetEvent, businessPrivacyRecoveryEvent, businessTransportSuspendEvent } from '@/staff-access/access-events';
 import type { DaySummary } from './contract';
 
-export function useDashboardRead<T>(endpoint: 'day-summary' | 'service-margin', input: object) {
+export function useDashboardRead<T>(endpoint: 'day-summary' | 'service-margin' | 'service-quality', input: object) {
   const request=useDocumentRequest(endpoint);
   const query=JSON.stringify(input);
   const [result,setResult]=useState<{query:string;data:T}|null>(null);

@@ -1,0 +1,82 @@
+{
+  "date": "29.11.2026",
+  "unitTests": 401,
+  "browserScenarios": {
+    "service-quality": 1,
+    "service-margin": 1,
+    "quality": 2
+  },
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protection": {
+        "returned": 1,
+        "inspected": 2
+      },
+      "cleaning": {
+        "returned": 0,
+        "inspected": 2
+      },
+      "reviewCount": 2,
+      "claimCount": 1,
+      "sourceOrders": {
+        "rework": "RS-2026-B-0003",
+        "negativeReview": "RS-2026-B-0003",
+        "positiveReview": "RS-2026-B-0002",
+        "claim": "RS-2026-B-0002"
+      },
+      "qcSource": "/orders/f8206027-0f92-49e4-8776-f4f8cbdcf67f?quality=2f7544de-d06a-4b85-a3b4-7277aea13687.0.2.8b743354-63f6-4f19-85c0-2213a3eb0d01#order-quality-source",
+      "reviewSource": "/orders/f8206027-0f92-49e4-8776-f4f8cbdcf67f?feedback=4cf0d9b8-7a11-431b-8ac1-ce8b61b3bf1c#order-feedback",
+      "claimSource": "/orders/208f4e39-9a98-4ee9-bb50-0f621dfd896e?quality=RK-000001#order-quality-source",
+      "localized": [
+        "de",
+        "ru"
+      ],
+      "smallScreen": 390,
+      "denied": [
+        "ProcessingEmployee",
+        "Reception",
+        "Admin"
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "protection": {
+        "returned": 1,
+        "inspected": 2
+      },
+      "cleaning": {
+        "returned": 0,
+        "inspected": 2
+      },
+      "reviewCount": 2,
+      "claimCount": 1,
+      "sourceOrders": {
+        "rework": "RS-2026-B-0003",
+        "negativeReview": "RS-2026-B-0003",
+        "positiveReview": "RS-2026-B-0002",
+        "claim": "RS-2026-B-0002"
+      },
+      "qcSource": "/orders/0bd23b7e-0d2b-4ce0-b349-c3b326aba650?quality=c1d203d8-6f96-464c-902b-0a293ac56983.0.2.b08dc539-07c1-452d-8233-266426f4a22c#order-quality-source",
+      "reviewSource": "/orders/0bd23b7e-0d2b-4ce0-b349-c3b326aba650?feedback=b4525642-c094-4302-967b-222da900b6eb#order-feedback",
+      "claimSource": "/orders/24cc8531-01b9-4977-a138-af6758a09567?quality=RK-000001#order-quality-source",
+      "localized": [
+        "de",
+        "ru"
+      ],
+      "smallScreen": 390,
+      "denied": [
+        "ProcessingEmployee",
+        "Reception",
+        "Admin"
+      ]
+    }
+  },
+  "screenshotsSha256": {
+    "quality-ru-chromium.png": "d9f2ab0233f6af4df743a21c0e18857382a8242c0a176e628353e8194116de1f",
+    "quality-de-webkit.png": "df6b5f2658b369422ab6a52e2ccd1df94d842107fedace5f4c959778ef25a8cf",
+    "quality-mobile-webkit.png": "3a0d015964876697e4faadb50a14daf29890ca08ddcc76ae5f2124ff31f42141"
+  }
+}
