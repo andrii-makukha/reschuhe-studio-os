@@ -1,0 +1,191 @@
+{
+  "date": "29.11.2026",
+  "tests": {
+    "chromium": {
+      "studio-interface.spec.ts": [
+        "staff navigate the bilingual studio with reduced motion and choose the language of the customer order card independently"
+      ],
+      "customer-order-card.spec.ts": [
+        "a club card keeps a group and an identified pair separate and concurrent issuance creates one revision",
+        "the reception issues two visit-specific customer cards, selects exact images and reopens the same PDF after restore"
+      ],
+      "customer-signing.spec.ts": [
+        "a club representative signs the German offline address with both optional choices cleared",
+        "offline tablet signs only its issued version and the desk archives a reproducible customer copy"
+      ],
+      "timesheets.spec.ts": [
+        "reconciles every day of week and month with the employee journal and downloaded PDFs, then restores the issued editions",
+        "shows an open shift and a proposed break, blocks approval, allows a clearly marked draft, and protects the archive"
+      ],
+      "atelier-visual.spec.ts": [
+        "actual login and workspace keep the glass cast, still mode, keyboard and narrow layout",
+        "shared Atelier sole responds with depth and light, pauses, changes angle, and keeps a graphic when WebGL is unavailable",
+        "weekly studio dashboard separates the live empty state from the two demo weeks"
+      ],
+      "brand-identity.spec.ts": [
+        "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in de",
+        "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in ru",
+        "login brand and language stay readable through text200 in a narrow short window in de",
+        "login brand and language stay readable through text200 in a narrow short window in ru",
+        "saved order and expanded intake labels fit beside the brand at text200 in de",
+        "saved order and expanded intake labels fit beside the brand at text200 in ru",
+        "sidebar brand remains fully contained at intermediate text scales through200 in de",
+        "sidebar brand remains fully contained at intermediate text scales through200 in ru"
+      ]
+    },
+    "webkit": {
+      "studio-interface.spec.ts": [
+        "staff navigate the bilingual studio with reduced motion and choose the language of the customer order card independently"
+      ],
+      "customer-order-card.spec.ts": [
+        "a club card keeps a group and an identified pair separate and concurrent issuance creates one revision",
+        "the reception issues two visit-specific customer cards, selects exact images and reopens the same PDF after restore"
+      ],
+      "customer-signing.spec.ts": [
+        "a club representative signs the German offline address with both optional choices cleared",
+        "offline tablet signs only its issued version and the desk archives a reproducible customer copy"
+      ],
+      "timesheets.spec.ts": [
+        "reconciles every day of week and month with the employee journal and downloaded PDFs, then restores the issued editions",
+        "shows an open shift and a proposed break, blocks approval, allows a clearly marked draft, and protects the archive"
+      ],
+      "atelier-visual.spec.ts": [
+        "actual login and workspace keep the glass cast, still mode, keyboard and narrow layout",
+        "shared Atelier sole responds with depth and light, pauses, changes angle, and keeps a graphic when WebGL is unavailable",
+        "weekly studio dashboard separates the live empty state from the two demo weeks"
+      ],
+      "brand-identity.spec.ts": [
+        "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in de",
+        "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in ru",
+        "login brand and language stay readable through text200 in a narrow short window in de",
+        "login brand and language stay readable through text200 in a narrow short window in ru",
+        "saved order and expanded intake labels fit beside the brand at text200 in de",
+        "saved order and expanded intake labels fit beside the brand at text200 in ru",
+        "sidebar brand remains fully contained at intermediate text scales through200 in de",
+        "sidebar brand remains fully contained at intermediate text scales through200 in ru"
+      ]
+    }
+  },
+  "observed": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "locales": [
+        "de",
+        "ru"
+      ],
+      "screens": [
+        "/login",
+        "/customers",
+        "/orders",
+        "/processing",
+        "/shifts",
+        "/inventory",
+        "/operations"
+      ],
+      "roles": [
+        "reception",
+        "processing",
+        "management"
+      ],
+      "customerCardLocalesIndependent": true,
+      "reducedMotion": true,
+      "keyboardAngle": true,
+      "inventoryImages": 8,
+      "unexpectedPageErrors": 0
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "locales": [
+        "de",
+        "ru"
+      ],
+      "screens": [
+        "/login",
+        "/customers",
+        "/orders",
+        "/processing",
+        "/shifts",
+        "/inventory",
+        "/operations"
+      ],
+      "roles": [
+        "reception",
+        "processing",
+        "management"
+      ],
+      "customerCardLocalesIndependent": true,
+      "reducedMotion": true,
+      "keyboardAngle": true,
+      "inventoryImages": 8,
+      "unexpectedPageErrors": 0
+    }
+  },
+  "screenshotsSha256": {
+    "chromium-customer-card-de.png": "58c25c9238f56b8a20f1bf52bda53a732ff342b58f11b56ec3cf9c1c2817b66d",
+    "chromium-customer-card-ru.png": "f906f3e2eef4f94ad2e8a6056331ce0104e49b5eb688dcfcf725225ef42b2f60",
+    "webkit-customer-card-de.png": "9c91d963ab50eaf902db4978af4f51ec037d660cfb5bedeab1d2903bb8816cff",
+    "webkit-customer-card-ru.png": "fdc301484e52a461b27a9cd7a66d293c18f031304363f4cb3d93fd7ce65a3ed1",
+    "overview-de-text200-webkit.png": "b5b5f86093b06cc9e5f8c817e196a4f00c647ca0de9a5a87bfa32c0d84c46f6d"
+  },
+  "runTags": [
+    "s10-f03-final"
+  ],
+  "finalInterfaceRun": "s10-f03-final",
+  "initialFindings": [
+    {
+      "engine": "chromium",
+      "case": "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in de",
+      "spec": "brand-identity.spec.ts",
+      "initial": "failed",
+      "final": "passed"
+    },
+    {
+      "engine": "webkit",
+      "case": "collapsed navigation keeps its canonical mark, controls and Escape focus through text200 in de",
+      "spec": "brand-identity.spec.ts",
+      "initial": "failed",
+      "final": "passed"
+    }
+  ],
+  "germanTextZoom": {
+    "case": "owner DE, day summary, 768 × 620 CSS pixels, increased text",
+    "source": "isolated fixture, same DOM before and after CSS",
+    "scales": [
+      100,
+      125,
+      150,
+      175,
+      200
+    ],
+    "scrollWidthsBefore": {
+      "chromium": {
+        "100": 768,
+        "125": 768,
+        "150": 768,
+        "175": 768,
+        "200": 821
+      },
+      "webkit": {
+        "100": 768,
+        "125": 768,
+        "150": 768,
+        "175": 768,
+        "200": 821
+      }
+    },
+    "scrollWidthsAfterAt200": {
+      "chromium": 768,
+      "webkit": 768
+    },
+    "overflowingContentBefore": [
+      "Heute erfasste Bestandsabweichungen",
+      "↗"
+    ],
+    "overflowingElementsAfterAt200": 0
+  },
+  "unitTestsPassed": 407,
+  "unitTests": 407,
+  "build": "BPRGZJmjiWYEYqMHXX1h4"
+}

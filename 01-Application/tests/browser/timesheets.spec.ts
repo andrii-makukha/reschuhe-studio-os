@@ -10,6 +10,7 @@ import type { ShiftView } from '../../src/shifts/shift-contract';
 import type { CorrectionReceipt } from '../../src/shifts/corrections-contract';
 import { sheetDuration, type TimesheetView } from '../../src/shifts/timesheet-contract';
 import { timesheetText } from '../../src/shifts/timesheet-text';
+import { PDFDocument } from 'pdf-lib';
 
 const {de,ru}=timesheetText, where='/shifts/timesheet', anchor='2026-10-25', hour=3600000;
 const sheet=(p:Page,body:Record<string,unknown>)=>post(p,'shifts','timesheets',body);
@@ -19,6 +20,7 @@ async function download(download:Download,path:string) {
   const pages=JSON.parse(execFileSync('/usr/bin/swift',['tests/support/read-timesheet-pdf.swift',path],{encoding:'utf8',timeout:45000})) as string[];
   expect(pages.length).toBeGreaterThan(0);
   const bytes=await readFile(path);
+  expect((await PDFDocument.load(bytes,{updateMetadata:false})).getAuthor()).toBe('ReSchuhe Studio');
   expect(bytes.toString('ascii',0,5)).toBe('%PDF-');
   return {pages,text:pages.join('\n'),sha256:createHash('sha256').update(bytes).digest('hex')};
 }

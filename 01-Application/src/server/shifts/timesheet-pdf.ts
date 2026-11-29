@@ -11,7 +11,7 @@ export async function renderTimesheet(view: TimesheetView, locale: AccessLocale,
   const m=timesheetText[locale], {logo,font:source}=studioPdfAssets();
   const doc=await PDFDocument.create({updateMetadata:false});
   const issuedAt=issue?.at??view.observedAt;
-  doc.setTitle(m.title+' · '+view.first); doc.setAuthor('ReSchuhe Atelier');
+  doc.setTitle(m.title+' · '+view.first); doc.setAuthor('ReSchuhe Studio');
   doc.setCreationDate(new Date(issuedAt)); doc.setModificationDate(new Date(issuedAt)); doc.setLanguage(locale);
   doc.registerFontkit(fontkit);
   const font=await doc.embedFont(source,{subset:true});
@@ -28,7 +28,7 @@ export async function renderTimesheet(view: TimesheetView, locale: AccessLocale,
   function pageStart() {
     page=doc.addPage(PageSizes.A4);
     page.drawSvgPath(logo,{x:left-5,y:height-25,scale:.009,color:emerald});
-    text('ReSchuhe   /   Atelier',left+35,height-47,12,emerald);
+    text('ReSchuhe Studio',left+35,height-47,12,emerald);
     rightText(issue?m.approved+'   /   '+m.version+' '+issue.version:m.draft,right,height-47);
     line(height-64);y=height-91;
   }

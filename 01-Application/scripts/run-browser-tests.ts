@@ -22,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'studio-interface',files:['tests/browser/studio-interface.spec.ts']},
   {scope:'system-health',files:['tests/browser/system-health.spec.ts']},
   {scope:'service-quality',files:['tests/browser/service-quality.spec.ts']},
   {scope:'service-margin',files:['tests/browser/service-margin.spec.ts']},

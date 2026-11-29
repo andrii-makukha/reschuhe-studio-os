@@ -1,0 +1,32 @@
+{
+  "chromium": {
+    "version": "159.0.8154.6",
+    "build": "BPRGZJmjiWYEYqMHXX1h4",
+    "screen": "login",
+    "languages": [
+      "de",
+      "ru"
+    ],
+    "studioBrand": true,
+    "localizedWelcome": true,
+    "normalPointerMotionObserved": true,
+    "reducedPoseStable": true,
+    "activeDecorativeAnimations": 0,
+    "manualKeyboardAngleAvailable": true
+  },
+  "webkit": {
+    "version": "27.2",
+    "build": "BPRGZJmjiWYEYqMHXX1h4",
+    "screen": "login",
+    "languages": [
+      "de",
+      "ru"
+    ],
+    "studioBrand": true,
+    "localizedWelcome": true,
+    "normalPointerMotionObserved": true,
+    "reducedPoseStable": true,
+    "activeDecorativeAnimations": 0,
+    "manualKeyboardAngleAvailable": true
+  }
+}

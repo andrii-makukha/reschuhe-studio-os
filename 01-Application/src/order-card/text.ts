@@ -1,16 +1,16 @@
 export const cardText={
   de:{
-    title:'Auftragskarte',copy:'Kundenexemplar',prepare:'Kundenkarte vorbereiten',intro:'Vereinbarte Leistungen, Zustand bei der Annahme und Fotos für diesen Auftrag.',
-    language:'Sprache der Kundenkarte',awaiting:'Nach der Preisvereinbarung können Sie hier die Kundenkarte erstellen.',agreement:'Leistungen und Preis vereinbaren',services:'Vereinbarte Leistungen',condition:'Zustand bei der Annahme',
+    title:'Auftragskarte',copy:'Kundenexemplar',prepare:'Auftragskarte vorbereiten',intro:'Vereinbarte Leistungen, Zustand bei der Annahme und Fotos für diesen Auftrag.',
+    language:'Sprache der Auftragskarte',awaiting:'Nach der Preisvereinbarung können Sie hier die Auftragskarte erstellen.',agreement:'Leistungen und Preis vereinbaren',services:'Vereinbarte Leistungen',condition:'Zustand bei der Annahme',
     unknown:'Kein Zustand dokumentiert',selection:'Fotos für das Kundenexemplar',empty:'Für diese Position sind keine Fotos zur Auswahl verfügbar.',
     confirm:'Ich habe geprüft, dass die ausgewählten Fotos diesem Kunden übergeben werden dürfen.',
-    selected:'Ausgewählte Fotos',issue:'Auftragskarte als PDF erstellen',history:'Ausgestellte Kundenkarten',
-    loading:'Karte wird geladen …',error:'Die Karte konnte nicht geladen werden.',retry:'Erneut laden',created:'Kundenkarte erstellt.',
+    selected:'Ausgewählte Fotos',issue:'Auftragskarte als PDF erstellen',history:'Ausgestellte Auftragskarten',
+    loading:'Karte wird geladen …',error:'Die Karte konnte nicht geladen werden.',retry:'Erneut laden',created:'Auftragskarte erstellt.',
     unavailable:'Die Fotoauswahl hat sich geändert. Bitte prüfen Sie die Aufnahmen und erstellen Sie bei Bedarf eine neue Karte.',
     conflict:'Der Auftrag oder die Versionsliste hat sich geändert. Bitte prüfen Sie die Karte erneut.',
     blocked:'Für die Kundendokumentation sind Fotos derzeit gesperrt. Eine Karte ohne Fotos ist möglich.',noPhotos:'Ohne Fotos',
     order:'Auftrag',customer:'Kunde',contact:'Kontaktperson',accepted:'Vereinbart am',due:'Vereinbarter Termin',gross:'Vereinbarter Gesamtpreis',
-    position:'Position',photos:'Fotodokumentation',more:'Weitere Fotos anzeigen',close:'Schließen',open:'Kundenkarte öffnen',preparing:'PDF wird erstellt …',
+    position:'Position',photos:'Fotodokumentation',more:'Weitere Fotos anzeigen',close:'Schließen',open:'Auftragskarte öffnen',preparing:'PDF wird erstellt …',
     photoLimit:'Diese Auswahl ist zu groß für ein einzelnes PDF. Bitte wählen Sie weniger Fotos.',
   },
   ru:{
