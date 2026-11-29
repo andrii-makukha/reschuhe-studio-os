@@ -1,0 +1,75 @@
+{
+  "date": "29.11.2026",
+  "unitTests": 407,
+  "browserScenarios": {
+    "system-health": 1,
+    "service-quality": 1,
+    "service-margin": 1,
+    "shift-plan": 1,
+    "day-summary": 1,
+    "mail-channels": 1,
+    "pickup-mail": 2,
+    "document-mail": 1
+  },
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "unknownBackup": true,
+      "restoredAt": 1795949765243,
+      "missingArtifactDetected": true,
+      "controlSeparate": true,
+      "independentChannels": true,
+      "failureAt": 1795949767195,
+      "lastAcceptedAt": 1795949768534,
+      "sourceOrder": "RS-2026-C-0001",
+      "uncertainResolved": true,
+      "openIssuesAfterResolution": 0,
+      "readOnlyRefresh": true,
+      "rolesDenied": [
+        "Admin",
+        "Reception",
+        "ProcessingEmployee"
+      ],
+      "languages": [
+        "de",
+        "ru"
+      ],
+      "mobileWidth": 390
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "unknownBackup": true,
+      "restoredAt": 1795949777440,
+      "missingArtifactDetected": true,
+      "controlSeparate": true,
+      "independentChannels": true,
+      "failureAt": 1795949779456,
+      "lastAcceptedAt": 1795949781317,
+      "sourceOrder": "RS-2026-C-0001",
+      "uncertainResolved": true,
+      "openIssuesAfterResolution": 0,
+      "readOnlyRefresh": true,
+      "rolesDenied": [
+        "Admin",
+        "Reception",
+        "ProcessingEmployee"
+      ],
+      "languages": [
+        "de",
+        "ru"
+      ],
+      "mobileWidth": 390
+    }
+  },
+  "systemHealthRechecked": {
+    "chromium": true,
+    "webkit": true
+  },
+  "screenshotsSha256": {
+    "health-ru-chromium.png": "ac65cebb4f6a97b258fac83e9361fa6e8756d179d326f52bf14a5d7066430de0",
+    "health-de-webkit.png": "7a2dadc2e9272a64e47e6f9094cb81de789096b824095a658cf9a3ea7ebdc4b2",
+    "health-mobile-webkit.png": "40681b5da7d7c6809788acb58c5f14deb5a9ef295b9c92ee42a3d6e651a95e31"
+  }
+}

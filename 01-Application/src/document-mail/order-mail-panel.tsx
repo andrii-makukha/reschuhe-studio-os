@@ -23,10 +23,17 @@ function AttachmentPreview({doc,orderId,close}:{doc:MailDocument;orderId:string;
   return <LocalPdfViewer title={doc.number+'.pdf'} number={doc.number} endpoint={endpoint} read={read}
     testId="mail-pdf" unavailableText={mailText[locale].unavailable} onClose={close}/>;
 }
-function History({items,busy,onReview}:{items:MailAttempt[];busy:boolean;onReview:(id:string,accepted:boolean)=>void}){
+function History({items,busy,onReview,focusHistory}:{focusHistory?:boolean;items:MailAttempt[];busy:boolean;onReview:(id:string,accepted:boolean)=>void}){
   const {locale}=useLocalization(),m=mailText[locale],{hasPermission}=useStaffAccess();
   const [checked,setChecked]=useState('');
-  return <section className="mail-history" aria-label={m.history}><h3>{m.history}</h3>
+  const panel=useRef<HTMLElement>(null);
+  useEffect(()=>{
+    if (focusHistory && panel.current) {
+      panel.current.focus({preventScroll:true});
+      panel.current.scrollIntoView({block:'start',behavior:'instant'});
+    }
+  },[focusHistory]);
+  return <section ref={panel} tabIndex={-1} data-testid="order-mail-history" className="mail-history" aria-label={m.history}><h3>{m.history}</h3>
     {items.length===0?<p className="field-help">{m.empty}</p>:items.map(item=><article key={item.id} className="mail-history-entry">
       <div><strong>{item.documentId?item.number+'.pdf':item.subject}</strong>
       {item.documentId&&<p>{item.subject}</p>}<p>{m.from} · {item.sender}</p>
@@ -62,7 +69,7 @@ function MailboxCheck({view,orderId,busy,dispatch}:{view:MailView;orderId:string
     <Button variant="secondary" disabled={busy||uncertain||(accepted&&!repeat)} onClick={send}>{m.checkButton}</Button>
   </details>;
 }
-function Compose({orderId,customerHref,initialDocument}:{orderId:string;customerHref:string;initialDocument:string}){
+function Compose({orderId,customerHref,initialDocument,focusHistory}:{orderId:string;customerHref:string;initialDocument:string;focusHistory?:boolean}){
   const {locale}=useLocalization(),m=mailText[locale],request=useDocumentRequest('document-mail'),{hasPermission}=useStaffAccess();
   const [view,setView]=useState<MailView|null>(null),[docId,selectDoc]=useState(''),[address,to]=useState(''),[language,lang]=useState<Locale>('de');
   const [pickup,openPickup]=useState(initialDocument==='readiness');
@@ -136,13 +143,13 @@ function Compose({orderId,customerHref,initialDocument}:{orderId:string;customer
       </>}
       {view.sender&&hasPermission('workspace:finance')&&<MailboxCheck key={view.sender} view={view} orderId={orderId} busy={busy} dispatch={dispatch}/>}
       {receipt&&<p role="status" className="inline-notice">{m[receipt.status]} · {receipt.kind==='check'?m.check:receipt.kind==='readiness'?m.pickup:receipt.number+'.pdf'} · {receipt.recipient}</p>}
-      <History items={view.history} busy={busy} onReview={(id,accepted)=>void dispatch({action:'reconcile',orderId,id,accepted})}/>
+      <History focusHistory={focusHistory} items={view.history} busy={busy} onReview={(id,accepted)=>void dispatch({action:'reconcile',orderId,id,accepted})}/>
     </>}
     {notice&&<p role="alert">{m[notice]}</p>}
     <div><Button disabled={busy} variant="ghost" onClick={()=>void dispatch()}>{m.refresh}</Button></div>
   </div>;
 }
-export function OrderMailPanel(props:{orderId:string;customerHref:string;initialDocument:string;initiallyOpen:boolean}){
+export function OrderMailPanel(props:{orderId:string;customerHref:string;initialDocument:string;initiallyOpen:boolean;focusHistory?:boolean}){
   const {locale}=useLocalization(),m=mailText[locale],[open,toggle]=useState(props.initiallyOpen);
   const {session,transportSuspended,hasPermission}=useStaffAccess();
   if(!session||transportSuspended||!hasPermission('workspace:communication'))return null;

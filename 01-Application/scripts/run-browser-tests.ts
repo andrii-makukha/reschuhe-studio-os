@@ -22,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'system-health',files:['tests/browser/system-health.spec.ts']},
   {scope:'service-quality',files:['tests/browser/service-quality.spec.ts']},
   {scope:'service-margin',files:['tests/browser/service-margin.spec.ts']},
   {scope:'shift-plan',files:['tests/browser/shift-plan.spec.ts']},
@@ -92,7 +93,7 @@ try{
     const fixture=createAccessTestRoot();
     let mailbox:Awaited<ReturnType<typeof startTestMailbox>>|undefined;
     try{
-      if(['document-mail','pickup-mail','mail-channels'].includes(scope)||options.some(arg=>/(?:pickup-mail|document-mail|mail-channels)\.spec/.test(arg)))mailbox=await startTestMailbox(fixture.root);
+      if(['system-health','document-mail','pickup-mail','mail-channels'].includes(scope)||options.some(arg=>/(?:system-health|pickup-mail|document-mail|mail-channels)\.spec/.test(arg)))mailbox=await startTestMailbox(fixture.root);
       const runtimeInstanceId=randomUUID();
       const service=createStaffAccess(fixture.settings,{runtimeInstanceId});
       const credentials:Record<string,{login:string;password:string;id:string}>={};
