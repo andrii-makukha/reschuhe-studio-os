@@ -1,0 +1,32 @@
+const de = {
+  title: 'Tagesabschluss', snapshot: 'Stand', refresh: 'Aktualisieren',
+  loading: 'Tagesübersicht wird geladen …', failed: 'Die Tagesübersicht ist derzeit nicht verfügbar.',
+  floor: 'Im Studio', unit: 'Einheit', pair: 'Paare', piece: 'Stück',
+  intake: 'In Abstimmung', working: 'Vor der Prüfung', review: 'Zur Prüfung', rework: 'Nacharbeit', ready: 'Freigegeben',
+  issued: 'Heute ausgegeben', attention: 'Offene Entscheidungen', overdue: 'Aufträge über Termin',
+  stopped: 'Gestoppte Partien', corrections: 'Offene Zeitkorrekturen', stock: 'Heute erfasste Bestandsabweichungen',
+  openShifts: 'Offene Schichten', shifts: 'Schichtjournal', start: 'Beginn', onBreak: 'Pause', onShift: 'Im Dienst',
+  noShifts: 'Alle Schichten sind geschlossen.', detail: 'Partien', none: 'Keine Partien in dieser Ansicht.',
+  noAssignee: 'Noch nicht zugewiesen', assignee: 'Zuständig', service: 'Leistung', reason: 'Grund', instruction: 'Aufgabe',
+  due: 'Termin', hold: 'Unterbrochen', awaiting: 'Kundenentscheidung',
+  all: 'Alle Phasen', inventoryScope: 'Aktueller Bestand, einschließlich Vortagen',
+  state: 'Arbeitsphase',
+} as const;
+
+type Text = Record<keyof typeof de,string>;
+const ru: Text = {
+  title: 'Итог дня', snapshot: 'Обновлено', refresh: 'Обновить',
+  loading: 'Загружаем итог дня…', failed: 'Сейчас не удалось получить итог дня.',
+  floor: 'В студии', unit: 'Единица учёта', pair: 'Пары', piece: 'Изделия в шт.',
+  intake: 'На согласовании', working: 'До контроля', review: 'На проверке', rework: 'На доработке', ready: 'Прошли контроль',
+  issued: 'Выдано сегодня', attention: 'Требуют внимания', overdue: 'Просроченные заказы',
+  stopped: 'Остановленные партии', corrections: 'Поправки времени на утверждение', stock: 'Расхождения при пересчёте за день',
+  openShifts: 'Открытые смены', shifts: 'Журнал смен', start: 'Начало', onBreak: 'Перерыв', onShift: 'На смене',
+  noShifts: 'Все смены закрыты.', detail: 'Партии', none: 'Здесь пока нет партий.',
+  noAssignee: 'Мастер не назначен', assignee: 'Ответственный', service: 'Услуга', reason: 'Причина', instruction: 'Задание',
+  due: 'Срок', hold: 'Работа остановлена', awaiting: 'Решение клиента',
+  all: 'Все этапы', inventoryScope: 'Сейчас в студии, включая партии с прошлых дней',
+  state: 'Этап работы',
+};
+export const dayText = { de, ru };
+export type DayText = Text;

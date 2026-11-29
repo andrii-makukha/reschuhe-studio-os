@@ -1,0 +1,82 @@
+import 'server-only';
+
+import type { DayLot, DayShift, DaySummary } from '@/day-summary/contract';
+import type { OrderUnit } from '@/order-workspace/order-contract';
+import { berlinDate, berlinDayBounds } from '@/shifts/berlin-calendar';
+import { many, one, type Sqlite } from '../customer-workspace/customer-repository';
+import { leafId, physicalLeafSource, quantity } from '../processing/leaves';
+import { openTreatmentPredicate } from '../processing/treatment-schema';
+import { teamNow } from '../shifts/ledger';
+
+type LotRow = Omit<DayLot, 'overdue' | 'services' | 'hold'> & {
+  selectedServices: string;
+  holdKind: 'stopped' | 'await-client' | 'release' | null;
+  holdNote: string | null;
+};
+
+function readLots(db: Sqlite, today: string): DayLot[] {
+  // Use the same split/assignment/physical handover records as the operational queue.
+  // The latest return stays visible during its recheck and disappears when QC passes.
+  const rows = many<LotRow>(db, `
+    WITH outstanding AS (
+      SELECT ${leafId} id, w.id root, slot.part, o.id orderId, o.display_number orderNumber,
+        o.lifecycle, i.category, w.unit, ${quantity} quantity, owner.display_name assignee,
+        coalesce((SELECT b.promised_day FROM express_bookings b WHERE b.item_id=i.id LIMIT 1), i.due_date) dueDate
+      ${physicalLeafSource} AND o.lifecycle IN ('Registered','Accepted') AND handover.id IS NULL
+    )
+    SELECT l.id, l.orderId, l.orderNumber, l.category, l.unit, l.quantity, l.assignee, l.dueDate,
+      CASE WHEN l.lifecycle='Registered' THEN 'intake' WHEN q.kind='qc-pass' THEN 'ready'
+        WHEN q.kind='qc-submit' THEN 'review' WHEN q.kind='qc-return' THEN 'rework' ELSE 'working' END stage,
+      redo.reason, redo.instruction, h.kind holdKind, h.note holdNote,
+      (SELECT json_group_array(json_object('nameDe',r.name_de,'nameRu',r.name_ru) ORDER BY picked.key)
+        FROM json_each(redo.selected) picked
+        JOIN commercial_lines line ON line.id=picked.value AND line.order_id=l.orderId
+        JOIN service_catalog_revisions r ON r.service_id=line.service_id AND r.version=line.service_version
+      ) selectedServices
+    FROM outstanding l
+    LEFT JOIN quality_events q ON q.root_id=l.root AND q.part=l.part AND q.version=(
+      SELECT max(latest.version) FROM quality_events latest WHERE latest.root_id=l.root AND latest.part=l.part
+    )
+    LEFT JOIN quality_events redo ON redo.root_id=l.root AND redo.part=l.part AND redo.kind='qc-return'
+      AND redo.version=CASE q.kind WHEN 'qc-return' THEN q.version WHEN 'qc-submit' THEN q.version-1 END
+    LEFT JOIN work_reviews h ON h.id=(
+      SELECT max(review.id) FROM work_reviews review WHERE review.root_id=l.root AND review.part=l.part
+    )
+    ORDER BY l.dueDate IS NULL, l.dueDate, l.orderNumber, l.root, l.part`);
+  return rows.map(({ selectedServices, holdKind, holdNote, ...lot }) => ({
+    ...lot,
+    overdue: lot.stage !== 'ready' && lot.dueDate !== null && lot.dueDate < today,
+    services: JSON.parse(selectedServices) as DayLot['services'],
+    hold: holdKind && holdKind !== 'release' && holdNote ? { kind: holdKind, note: holdNote } : null,
+  }));
+}
+
+function readOpenShifts(db: Sqlite): DayShift[] {
+  const open = teamNow(db);
+  if (!open.length) return [];
+  const timers = many<{ employee: string; id: string; number: string }>(db, `
+    SELECT t.worker_id employee, o.id, o.display_number number FROM treatment_events t
+    JOIN work_lots w ON w.id=t.root_id JOIN orders o ON o.id=w.order_id
+    WHERE ${openTreatmentPredicate}`);
+  const orders = new Map(timers.map(({ employee, id, number }) => [employee, { id, number }]));
+  return open.map(({ id, name, state, start }) => ({ id, name, state, start, activeOrder: orders.get(id) ?? null }));
+}
+
+/** Execute inside one authorized, read-only transaction to keep quantities and detail consistent. */
+export function readDaySummary(db: Sqlite, now = Date.now()): DaySummary {
+  const today = berlinDate(now);
+  const [from, dayEnd] = berlinDayBounds(today);
+  const until = Math.min(dayEnd, now + 1);
+  const issuedToday: Record<OrderUnit, number> = { pair: 0, piece: 0 };
+  for (const row of many<{ unit: OrderUnit; quantity: number }>(db, `
+    SELECT w.unit, sum(h.quantity) quantity FROM pickup_handovers h
+    JOIN pickup_tags t ON t.id=h.tag_id JOIN work_lots w ON w.id=t.root_id
+    WHERE h.occurred_at>=? AND h.occurred_at<? GROUP BY w.unit`, from, until)) {
+    issuedToday[row.unit] = row.quantity;
+  }
+  const signals = one<{ pendingCorrections: number; stockDifferencesToday: number }>(db, `
+    SELECT (SELECT count(*) FROM shift_corrections r LEFT JOIN shift_correction_decisions d ON d.request_id=r.id WHERE d.request_id IS NULL)
+      + (SELECT count(*) FROM shift_amendments r LEFT JOIN shift_amendment_decisions d ON d.request_id=r.id WHERE d.request_id IS NULL) pendingCorrections,
+      (SELECT count(*) FROM stock_movements WHERE at>=? AND at<? AND count_reason IS NOT NULL AND delta<>0) stockDifferencesToday`, from, until)!;
+  return { today, observedAt: now, lots: readLots(db,today), openShifts: readOpenShifts(db), issuedToday, ...signals };
+}

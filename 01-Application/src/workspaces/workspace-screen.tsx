@@ -4,6 +4,7 @@ import { CustomerWorkspaceLink as Link } from "@/customer-workspace/customer-wor
 import { usePricingWorkspace } from "@/service-pricing/pricing-workspace-provider";
 import { useState } from "react";
 import { useLocalization } from "@/localization/localization-provider";
+import { DaySummaryDashboard } from '@/day-summary/dashboard';
 import {FinanceWorkspace} from "@/costing/workspace";
 import { AtelierWeeks } from "@/reports/atelier-weeks";
 import { AtelierScene } from "@/atelier/glass-cast";
@@ -33,7 +34,8 @@ import { ShiftWorkspace } from '@/shifts/shift-workspace';
 function Overview() {
   const { messages } = useLocalization();
   const { enabled } = useWorkspace();
-  const { hasPermission } = useStaffAccess();
+  const { hasPermission, session } = useStaffAccess();
+  if (!enabled && session && hasPermission("workspace:reports")) return <DaySummaryDashboard key={session.contextId} />;
   const entryWorkspace = ["customers", "orders", "processing"].map(id => workspaceDefinitions.find(item => item.id === id)!).find(item => hasPermission(`workspace:${item.id}`));
   const canViewBatch = hasPermission("workspace:orders") || hasPermission("workspace:processing");
   return <><PageHeader eyebrow={messages.applicationName} title={messages.navOverview} />

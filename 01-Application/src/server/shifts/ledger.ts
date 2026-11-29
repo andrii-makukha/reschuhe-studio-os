@@ -62,8 +62,9 @@ export function attendanceSlice(previous: AttendanceFact | undefined, rows: Atte
   if (to >= from) add(to, open);
   return {workMs, breakMs, intervals, open, shiftKeys};
 }
-function teamNow(db: Sqlite): ShiftMember[] {
-  const members=many<ShiftMember & {first:number}>(db,`SELECT a.id,a.display_name name,a.active,h.first,
+type OpenShiftMember = ShiftMember & { state: Exclude<ShiftMember['state'], 'off'> };
+export function teamNow(db: Sqlite): OpenShiftMember[] {
+  const members=many<OpenShiftMember & {first:number}>(db,`SELECT a.id,a.display_name name,a.active,h.first,
     CASE h.action WHEN 'break' THEN 'onBreak' ELSE 'working' END state,first.at start,h.at since
     FROM employee_accounts a JOIN effective_shift_marks h ON h.employee_id=a.id
       AND (h.version,h.position)=(SELECT version,position FROM effective_shift_marks WHERE employee_id=a.id ORDER BY version DESC,position DESC LIMIT 1)

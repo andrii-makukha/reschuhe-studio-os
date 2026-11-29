@@ -1,0 +1,164 @@
+{
+  "browsers": {
+    "chromium": {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "order": "RS-2026-B-0001",
+      "registeredPairs": 30,
+      "returned": {
+        "review": {
+          "pairs": 0,
+          "pieces": 0
+        },
+        "ready": {
+          "pairs": 22,
+          "pieces": 0
+        },
+        "rework": {
+          "pairs": 8,
+          "pieces": 0
+        }
+      },
+      "ready": {
+        "review": {
+          "pairs": 0,
+          "pieces": 0
+        },
+        "ready": {
+          "pairs": 30,
+          "pieces": 0
+        },
+        "rework": {
+          "pairs": 0,
+          "pieces": 0
+        }
+      },
+      "firstOpenShifts": 2,
+      "lastOpenShifts": 0,
+      "issuedToday": {
+        "pair": 22,
+        "piece": 0
+      },
+      "remaining": 8,
+      "keyboardDrilldown": true,
+      "reducedMotion": true,
+      "transitionObserved": true,
+      "mobileWidth": 390,
+      "accessChecked": true,
+      "geometry": [
+        {
+          "rework": 8,
+          "ready": 22,
+          "sampledPositions": 30,
+          "outsidePixels": 0
+        },
+        {
+          "rework": 0,
+          "ready": 30,
+          "sampledPositions": 30,
+          "outsidePixels": 0
+        }
+      ]
+    },
+    "webkit": {
+      "engine": "webkit",
+      "version": "27.2",
+      "order": "RS-2026-B-0001",
+      "registeredPairs": 30,
+      "returned": {
+        "review": {
+          "pairs": 0,
+          "pieces": 0
+        },
+        "ready": {
+          "pairs": 22,
+          "pieces": 0
+        },
+        "rework": {
+          "pairs": 8,
+          "pieces": 0
+        }
+      },
+      "ready": {
+        "review": {
+          "pairs": 0,
+          "pieces": 0
+        },
+        "ready": {
+          "pairs": 30,
+          "pieces": 0
+        },
+        "rework": {
+          "pairs": 0,
+          "pieces": 0
+        }
+      },
+      "firstOpenShifts": 2,
+      "lastOpenShifts": 0,
+      "issuedToday": {
+        "pair": 22,
+        "piece": 0
+      },
+      "remaining": 8,
+      "keyboardDrilldown": true,
+      "reducedMotion": true,
+      "transitionObserved": true,
+      "mobileWidth": 390,
+      "accessChecked": true,
+      "geometry": [
+        {
+          "rework": 8,
+          "ready": 22,
+          "sampledPositions": 30,
+          "outsidePixels": 0
+        },
+        {
+          "rework": 0,
+          "ready": 30,
+          "sampledPositions": 30,
+          "outsidePixels": 0
+        }
+      ]
+    }
+  },
+  "scenarios": {
+    "chromium": {
+      "day-summary": 1,
+      "foundation": 6,
+      "atelier": 3,
+      "access": 15
+    },
+    "webkit": {
+      "day-summary": 1,
+      "foundation": 6,
+      "atelier": 3,
+      "access": 15
+    }
+  },
+  "unitTests": 393,
+  "timeZone": "Europe/Berlin",
+  "productionDataInFixtures": false,
+  "finalScreenshotReruns": {
+    "chromium": 1,
+    "webkit": 1
+  },
+  "installed": {
+    "installed": true,
+    "protected": true,
+    "schema": 37,
+    "migration": false,
+    "build": "RKAjlX2OQkLhKGNk3HjAb"
+  },
+  "installedAccessChecks": [
+    {
+      "engine": "chromium",
+      "version": "159.0.8154.6",
+      "protected": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "protected": true
+    }
+  ]
+}

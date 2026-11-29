@@ -1,3 +1,4 @@
+import { dayText } from '../../src/day-summary/text';
 import { expect, request as isolatedRequest, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -338,7 +339,7 @@ test('a delayed genuine 401 from the previous session cannot clear a newly signe
     expect(before.status()).toBe(200);
     // Compare booleans so a failed assertion cannot print any session token or DTO.
     expect((await before.json()).data.session?.contextId === originalSession.contextId).toBe(true);
-    await page.getByRole('heading', { name: german.navOverview, exact: true }).click();
+    await page.getByRole('heading', { name: dayText.de.title, exact: true }).click();
     await captured;
     await page.getByRole('button', { name: german.accessSignOut, exact: true }).click();
     await expect(page.getByRole('heading', { name: german.accessLoginTitle, exact: true })).toBeVisible();

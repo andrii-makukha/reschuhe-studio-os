@@ -1,3 +1,4 @@
+import { dayText } from '../../src/day-summary/text';
 import { signIn } from '../support/access-browser';
 import { chromium, expect, test } from '@playwright/test';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page }) => { await signIn(page,'owner'); });
 
 test('DE → RU → DE, persistence after browser page reopening, semantic language and keyboard', async ({ page, context }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: german.navOverview, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: dayText.de.title, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect(page.getByRole('main')).toHaveCount(1);
   const skipLink = page.getByRole('link', { name: german.skipToContent, exact: true });
@@ -26,18 +27,18 @@ test('DE → RU → DE, persistence after browser page reopening, semantic langu
     return style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) >= 2;
   })).toBe(true);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: dayText.ru.title, exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   await expect(page.getByRole('button', { name: 'Русский', exact: true })).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => Object.keys(localStorage).every(key => key === 'reschuhe-studio-os.locale'))).toBe(true);
   await page.close();
   const reopened = await context.newPage();
   await reopened.goto('/');
-  await expect(reopened.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+  await expect(reopened.getByRole('heading', { level: 1, name: dayText.ru.title, exact: true })).toBeVisible();
   await reopened.reload();
   await expect(reopened.locator('html')).toHaveAttribute('lang', 'ru');
   await reopened.getByRole('button', { name: 'Deutsch', exact: true }).click();
-  await expect(reopened.getByRole('heading', { level: 1, name: german.navOverview, exact: true })).toBeVisible();
+  await expect(reopened.getByRole('heading', { level: 1, name: dayText.de.title, exact: true })).toBeVisible();
 });
 
 test('works when browser storage is denied', async ({ page }) => {
@@ -46,7 +47,7 @@ test('works when browser storage is denied', async ({ page }) => {
   });
   await page.goto('/');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: dayText.ru.title, exact: true })).toBeVisible();
 });
 
 test('installed interface uses loopback only with all external network requests blocked', async ({ context }) => {
@@ -61,7 +62,7 @@ test('installed interface uses loopback only with all external network requests 
   await page.goto('/');
   await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Русский', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: dayText.ru.title, exact: true })).toBeVisible();
   const navigation = page.getByRole('navigation', {name: russian.navigationLabel, exact: true});
   for (const path of ['/customers', '/organizations', '/orders', '/processing', '/finance', '/invoices', '/communication', '/settings']) {
     const link = navigation.locator(`a[href="${path}"]`);
@@ -131,7 +132,7 @@ test('language preference survives a complete browser process restart', async ()
     context = await chromium.launchPersistentContext(profile, { headless: true });
     page = await context.newPage();
     await page.goto('http://127.0.0.1:4318');
-    await expect(page.getByRole('heading', { level: 1, name: russian.navOverview, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: dayText.ru.title, exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   } finally {
     await context.close();

@@ -22,6 +22,7 @@ for(let index=0;index<args.length;index++){
 const projects=[...new Set(requested.length?requested:['chromium','webkit'])];
 if(projects.some(project=>project!=='chromium'&&project!=='webkit'))throw new Error('Only configured Chromium/WebKit projects are supported');
 const suites=[
+  {scope:'day-summary',files:['tests/browser/day-summary.spec.ts']},
   {scope:'mail-channels',files:['tests/browser/mail-channels.spec.ts']},
   {scope:'pickup-mail',files:['tests/browser/pickup-mail.spec.ts']},
   {scope:'document-mail',files:['tests/browser/document-mail.spec.ts']},
@@ -102,7 +103,7 @@ try{
       const workday=scope==='workday-acceptance'||options.some(arg=>arg.includes('workday-acceptance.spec'));
       const historicalCost=scope==='historical-cost'||options.some(arg=>arg.includes('historical-cost.spec'));
       const register=scope==='accounting-register'||options.some(arg=>arg.includes('accounting-register.spec'));
-      if(workday||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(workday||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac','day-summary'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac|day-summary)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
