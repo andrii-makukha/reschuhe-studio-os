@@ -6,6 +6,7 @@ import { lstatSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import {archiveText} from '../../src/invoice-archive/text';
+import { dayText } from '../../src/day-summary/text';
 import { german } from "../../src/localization/dictionaries/german";
 import { russian } from "../../src/localization/dictionaries/russian";
 import { workspaceDefinitions } from "../../src/workspaces/workspace-model";
@@ -47,7 +48,7 @@ test("every workspace has a direct route, a single shell and correct current nav
     expect(response?.status()).toBe(200);
     await expect(page.getByTestId("app-shell")).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
-    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "invoices" ? archiveText.de.title : workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: workspace.id === "overview" ? dayText.de.title : workspace.id === "invoices" ? archiveText.de.title : workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
   }
   await page.goto("/orders");
@@ -72,7 +73,8 @@ test("DEMO is opt-in, preserves list context, and resets on reload without busin
     const customerRead = request.method() === 'POST' && pathname.startsWith('/api/customer-workspace/') && reads.has(pathname.split('/').at(-1)!);
     const orderRead = request.method() === 'POST' && pathname.startsWith('/api/order-workspace/') && new Set(['search-orders','get-order','review-order','search-assets','get-asset','asset-history']).has(pathname.split('/').at(-1)!);
     const pricingRead = request.method() === 'POST' && pathname.startsWith('/api/service-pricing/') && new Set(['search-services','get-service','service-history','price-history','list-tax-configurations','tax-history','get-pricing','review-pricing']).has(pathname.split('/').at(-1)!);
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead) writes.push(`${request.method()} ${request.url()}`);
+    const daySummaryRead = request.method() === 'POST' && pathname === '/api/day-summary' && request.postData() === JSON.stringify({ action: 'view' });
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead && !daySummaryRead) writes.push(`${request.method()} ${request.url()}`);
   });
   await page.goto("/customers");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);

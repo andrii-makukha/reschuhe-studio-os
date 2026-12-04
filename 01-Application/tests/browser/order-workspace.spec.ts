@@ -82,7 +82,7 @@ test('RAM edits use dirty navigation guard; Back retains same actor form and log
 test('late old-actor order read cannot repopulate private DOM after logout and another employee login',async({page})=>{
  const c=await openDraft(page);await addPair(page,'TEST late private order');const id=orderId(page);let release!:()=>void,reached!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{reached=resolve;});
  await page.route('**/api/order-workspace/get-order',async route=>{const response=await route.fetch();reached();await held;try{await route.fulfill({response});}catch{/* Expected cancellation of the old actor's read. */}});
- await page.goto(`/orders/${id}`);await intercepted;await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);release();await page.unroute('**/api/order-workspace/get-order');
+ await page.goto(`/orders/${id}`);await intercepted;await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);await page.waitForURL(/\/login(?:[?#]|$)/);release();await page.unroute('**/api/order-workspace/get-order');
  await signIn(page,'admin');await expect(page.getByText('TEST late private order',{exact:true})).toHaveCount(0);expect((await command(page,'get-order',{id})).status()).toBe(403);expect((await command(page,'search-orders',{accountId:c.accountId})).status()).toBe(403);
 });
 

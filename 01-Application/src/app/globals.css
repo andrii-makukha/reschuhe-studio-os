@@ -215,7 +215,6 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .history-list a { min-height: 44px; display: inline-flex; align-items: center; }
 .settings-controls { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; margin-top: 16px; }
 .application-footer { display: flex; justify-content: space-between; gap: 16px; padding: 16px 32px; border-top: 1px solid var(--rs-os-color-border); color: var(--rs-os-color-muted); font-size: 0.6875rem; }
-.application-footer > span:last-child { flex-shrink: 0; }
 @media (min-width: 1600px) { .workspace-main { padding: 40px 48px; } }
 @media (max-width: 1180px) { .overview-grid { grid-template-columns: 1fr; } .technical-status { margin-bottom: 24px; } .workspace-label, .environment-tag { display: none; } }
 @media (max-width: 900px) {
