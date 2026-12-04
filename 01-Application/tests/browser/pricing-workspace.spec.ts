@@ -140,3 +140,33 @@ test('tax picker reaches later bounded pages and saved current selection outside
  await openTerms(page,o.order);await addLine(page,o.order,0,c);await page.getByTestId('pricing-edit-line').click();await page.getByTestId('pricing-source-selection').selectOption('manual');await field(page,'amount').fill('7,25');await field(page,'reason').fill('TEST later-page tax');const picker=page.getByTestId('pricing-tax-picker');for(let attempt=0;attempt<6&&await picker.locator(`option[value="${target}"]`).count()===0;attempt++){await picker.getByRole('button',{name:german.customerNextPage,exact:true}).click();await expect(picker.getByTestId('pricing-tax-selection')).toBeEnabled();}
  await expect(picker.locator(`option[value="${target}"]`)).toHaveCount(1);await picker.getByTestId('pricing-tax-selection').selectOption(target);await page.getByTestId('pricing-line-save').click();await expect(page.getByTestId('pricing-line-editor')).toHaveCount(0);await page.getByTestId('pricing-edit-line').click();await expect(page.getByTestId('pricing-tax-selection')).toHaveValue(target);await expect(page.getByTestId('pricing-tax-selection').locator('option:checked')).toContainText('TEST later page 20');await expect(page.getByTestId('pricing-tax-selection').locator('option:checked')).not.toContainText(german.pricingStale);
 });
+
+test('draft gross readout animates a newly calculated amount and exposes the exact final total immediately', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const firstService = await catalog(page);
+  const secondService = await catalog(page, 'B2C', 'GROSS', '5,00');
+  const {order} = await registered(page, 'B2C', [{}]);
+  await openTerms(page, order);
+  await addLine(page, order, 0, firstService);
+  const readout = page.getByTestId('pricing-totals').locator('rs-readout');
+  await expect(readout).toHaveText(/19,99/);
+  await page.evaluate(() => {
+    const observed = new MutationObserver(records => {
+      for (const record of records) {
+        const target=record.target;
+        if (target instanceof HTMLElement && target.matches('rs-readout[rolling]')) {
+          document.documentElement.dataset.observedGross = target.textContent || '';
+        }
+      }
+    });
+    observed.observe(document.body,{attributes:true,subtree:true,attributeFilter:['rolling']});
+  });
+  await addLine(page, order, 0, secondService);
+  await expect(readout).toHaveText(/24,99/);
+  await expect(page.locator('html')).toHaveAttribute('data-observed-gross',/24,99/);
+  await expect(readout).not.toHaveAttribute('rolling','');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.reload();
+  await expect(readout).toHaveText(/24,99/);
+  await expect(readout).not.toHaveAttribute('rolling','');
+});
