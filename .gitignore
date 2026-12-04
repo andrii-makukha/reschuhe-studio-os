@@ -40,3 +40,6 @@ playwright-report/
 !/05-Test-Reports/stage-06-brand-*-brand-verify-02.png
 
 /01-Application/.native/
+
+# Stage06 regression diagnostics (about 1,445 PNG, 4.7 GB) stay local; versioned evidence is already tracked.
+/05-Test-Reports/stage-06-*.png
