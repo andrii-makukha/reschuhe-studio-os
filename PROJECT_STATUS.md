@@ -116,6 +116,8 @@ S05 принят владельцем. В разделе «Финансы» и �
 
 Обновлено 23 ноября 2026 года, Europe/Berlin.
 
+**План открытия студии.** [Досье по ответам владельца](03-Documentation/00-Project-Management/ReSchuhe_Studio_OS_Досье.md) и [редактируемый трекер разработки](03-Documentation/00-Project-Management/ReSchuhe_Studio_OS_Трекер.xlsx) фиксируют требования, критерии приёмки и открытые вопросы. После каждого этапа обновить отметки функций, дату, ссылку на проверку и замечания владельца.
+
 **S03 / F47 · Карточка перед съёмкой.** Проверены два визита одной пары, QR с AS, заказом и этапом и четыре снимка в каждом из двух браузеров. Владелец на своём iPhone отсканировал все четыре учебные карточки и подтвердил AS, заказ и этап на каждой. Первоначальный показ квадрата QR исправлен. Четыре новых снимка с физического телефона в этом прогоне не получены. [Протокол](05-Test-Reports/s03-visit-card/README.md).
 
 **F01 · Вход владельца восстановлен на рабочем Mac.** После исправления запуска через Terminal владелец подтвердил вход с новым паролем. [Результат](05-Test-Reports/staff-password-recovery/mac-launch.md).
@@ -168,11 +170,27 @@ S05 принят владельцем. В разделе «Финансы» и �
 
 **07.2 · Назначение, передача и разделение — реализованы и проверены на Mac.** Мастер видит доступные и свои задания. Руководитель делит 30 на 22 + 8, назначает части разным людям, передаёт с причиной. Открытая карточка приёмки сохраняет итог 30. Гонка двух мастеров — один победитель. Схема 5; 35 прежних таблиц сохранены, вход на 4317 работает. Следующий шаг — 07.3: старт, пауза, возобновление и завершение услуги. [Отчёт 07.2](05-Test-Reports/stage-07-responsibility/README.md).
 
-Обновлено:5ноября2026, Europe/Berlin.
+**07.1 · Реальная очередь мастерской — реализована локально.** В «Обработке» у мастера и руководителя видны сохранённые согласованные партии; в карточке заказа приёмщик видит их состояние и число. Назначения и разделение групп появились в следующей поставке 07.2. [Как работает](03-Documentation/02-Business-Workflows/PROCESSING_QUEUE_07_1_RU.md) · [что проверено](05-Test-Reports/stage-07-queue/README.md).
+
+Актуальная программа внутренней OS от 12 ноября — [план разработки](03-Documentation/00-Project-Management/STUDIO_OS_DEVELOPMENT_ROADMAP_RU.md) и [план функционала](03-Documentation/00-Project-Management/STUDIO_OS_FUNCTIONAL_PLAN_RU.md). Уточнение владельца по отдельной кассе, счетам и почте зафиксировано в ADR-046. В макетах смены и маржи добавлено движение чисел и панелей, в приложении — прокрутка вычисленного итога черновика и более мягкое появление рабочего места. [Проверки и просмотр](05-Test-Reports/stage-07-motion/README.md).
+
+Уточнены переходы между услугами и открытие рабочих разделов. [Актуальные миллисекунды, измерения Chromium/WebKit и ролик 120 кадров/с](05-Test-Reports/stage-07-soft-opening/README.md).
 
 **ПРАВКА ПЕРЕД STAGE07 — READY FOR OWNER REVIEW**
 
 Канонический RS и компоновка при увеличении текста завершены. Полный brand-verify-02 exit0:289unit/native и246browser, все35таблиц сохранены, один preview проверен. [Отдельный отчет](05-Test-Reports/BRAND_IDENTITY_REPORT.md). На момент этой проверки Stage07 ещё не был начат.
+
+11 ноября подготовлены [план разработки и критерии приёмки](03-Documentation/00-Project-Management/STUDIO_OS_DELIVERY_PLAN_RU.md) и [интерактивный макет партии 22 + 8](04-Design-References/STAGE_07_PROCESSING_WALKTHROUGH_RU.html). Это проект следующего релиза. На действующей версии повторно пройдены 65 тестов сотрудников, заказов и коммерческих условий.
+
+В прототипе первой открывается сцена «Слепок партии». Во вкладке «Обзор» сохранена прежняя линза. [Видео, 10 секунд](04-Design-References/STAGE_07_ATELIER_PREVIEW.mp4) · [результаты Chromium и WebKit](05-Test-Reports/stage-07-atelier/README.md). Изменение относится только к дизайн-макету.
+
+К тому же учебному заказу добавлен [«Ритм смены»](04-Design-References/STAGE_07_PROCESSING_WALKTHROUGH_RU.html#shift): поминутная связь событий и ручного труда, оборудования, очереди и проверки. [Результаты проверки макета](05-Test-Reports/stage-07-shift/README.md).
+
+В макете доработки руководитель может проверить влияние труда и материалов на маржу, мастер получает причину и задание для восьми пар. [Оба экрана и результаты проверки](05-Test-Reports/stage-07-rework/README.md).
+
+[Учебный обзор маржи студии](04-Design-References/STAGE_07_STUDIO_MARGIN_RU.html) связывает стоимость и частоту возвратов с конкретными заказами. [Проверка выборок и переходов](05-Test-Reports/stage-07-period/README.md).
+
+12 ноября в макете руководителя появилось [сравнение двух недель по услугам](04-Design-References/STAGE_07_WEEK_COMPARISON_RU.html). Изменение маржи разделено на обычные затраты и влияние доработок; из причины можно перейти к исходному заказу. [Расчёт и проверка в Chromium и WebKit](05-Test-Reports/stage-07-weeks/README.md). Данные учебные.
 
 Историческое закрытие Stage06,05.11.2026 — **READY FOR OWNER REVIEW**: каталог, сохраняемые условия и первый Accepted; его verify-02 exit0,289unit/native/230browser, source193файла до/после совпал. Это датированный результат прежнего кода, не подтверждение текущей правки. [Неизменяемый отчет Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md).
 
@@ -212,13 +230,13 @@ Main проверен как development, dataset `8bf70d40-643d-454e-bc7e-6374b
 
 ## Проверки и вход
 
-Текущая брендовая правка: финальный verify-02 и handoff еще в работе. [BRAND_IDENTITY_REPORT](05-Test-Reports/BRAND_IDENTITY_REPORT.md) фиксирует ее отдельные результаты.
+Проверка брендовой правки завершена 5 ноября. Результаты опубликованы в [отчёте](05-Test-Reports/BRAND_IDENTITY_REPORT.md).
 
 Исторический Stage06,05.11.2026: полный verify-02 PASS —289unit/native в21файле;115Chromium+115WebKit,0skipped/flaky/unexpected. Typecheck/lint/workspace/build, dev/start/stop/main preservation, cookies, actual restart commercial Draft/Accepted/RSAS/history и missing/corrupt storage PASS.193source SHA a751de9cb6cd194b2d7248f37472ebab747762fc40e36290e84feeb3139e41da совпал. Audit0 известных advisories. Точные PASS/FAIL/NOT VERIFIED, source proof и screenshots — только в [финальном отчете Stage06](05-Test-Reports/STAGE_06_SERVICES_PRICING_REPORT.md). Ручной Safari/VoiceOver/настоящий browser zoom/другой Mac отдельно не проверены; автоматический WebKit и text scaling их не заменяют.
 
 Исторический Stage05 остается **READY FOR OWNER REVIEW**,233unit/174browser, source proof159файлов; [его неизменяемый отчет](05-Test-Reports/STAGE_05_ORDER_ASSET_REPORT.md) не является проверкой Stage06. Статус READY не означает APPROVED BY OWNER.
 
-Вход существующего владельца: [127.0.0.1:4317/login](http://127.0.0.1:4317/login). Один owned preview wrapper75734/Next75735, session5980; test ports4318–4320свободны. [Актуальное evidence](05-Test-Reports/BRAND_IDENTITY_PREVIEW.json): hydrated login вChromium/WebKit, setupRequiredfalse, поляпусты, парольне вводился. Bootstrap повторять не нужно. TEST-путь: [README](README.md), архитектурный контракт: [SERVICES_PRICING_IMPLEMENTATION](03-Documentation/02-Business-Workflows/SERVICES_PRICING_IMPLEMENTATION.md).
+Адрес входа на этом Mac — [вход сотрудников](http://127.0.0.1:4317/login). При проверке 5 ноября форма открылась в Chromium и WebKit, владелец уже был настроен. Процесс и занятые порты проверяются при конкретном запуске. [Запись той проверки](05-Test-Reports/BRAND_IDENTITY_PREVIEW.json) · [Инструкция по запуску](README.md).
 
 ## Ограничения и OWNER REVIEW
 

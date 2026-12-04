@@ -1,0 +1,47 @@
+{
+  "date": "2026-11-11",
+  "scope": "standalone synthetic design walkthrough",
+  "htmlSha256": "10a29f6444ecb5b5fdb03d4a1c537d94e14975ae42cd5d5a97965e67afc36d8a",
+  "browsers": [
+    {
+      "engine": "chromium",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.1828549352907089,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.24366235271392697,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    }
+  ],
+  "preview": {
+    "format": "H.264",
+    "width": 1084,
+    "height": 450,
+    "durationSeconds": 10,
+    "frameRate": 24,
+    "decodedAtSeconds": [
+      0,
+      6,
+      9
+    ]
+  }
+}

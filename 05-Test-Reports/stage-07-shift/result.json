@@ -1,0 +1,55 @@
+{
+  "shift": [
+    {
+      "browser": "chromium",
+      "minutes": 181,
+      "events": 9,
+      "layouts": 12,
+      "keyboard": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "result": "pass"
+    },
+    {
+      "browser": "webkit",
+      "minutes": 181,
+      "events": 9,
+      "layouts": 12,
+      "keyboard": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "result": "pass"
+    }
+  ],
+  "atelier": [
+    {
+      "engine": "chromium",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.19542592234885067,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.23556113579293028,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    }
+  ],
+  "sha256": "5f75dee39c13850058322dad960fd71b7d09a25fad8a3c78c7ece4b1754a8f39"
+}

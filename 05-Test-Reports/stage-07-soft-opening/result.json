@@ -1,0 +1,193 @@
+{
+  "date": "2026-11-12",
+  "checks": {
+    "soft": [
+      {
+        "browser": "chromium",
+        "version": "156.0.8078.4",
+        "durationsMs": [
+          150,
+          300,
+          420
+        ],
+        "markerMidflight": true,
+        "apertureTextAnchored": true,
+        "repeatedSelection": true,
+        "mobileAlignment": true,
+        "reducedMotion": true
+      },
+      {
+        "browser": "webkit",
+        "version": "27.2",
+        "durationsMs": [
+          150,
+          300,
+          420
+        ],
+        "markerMidflight": true,
+        "apertureTextAnchored": true,
+        "repeatedSelection": true,
+        "mobileAlignment": true,
+        "reducedMotion": true
+      }
+    ],
+    "motion": [
+      {
+        "browser": "chromium",
+        "version": "156.0.8078.4",
+        "changingDigitPositions": true,
+        "interruption": true,
+        "stableAccessibleValue": true,
+        "keyboard": true,
+        "reducedMotion": true,
+        "modelCounter": true,
+        "pageErrors": 0
+      },
+      {
+        "browser": "webkit",
+        "version": "27.2",
+        "changingDigitPositions": true,
+        "interruption": true,
+        "stableAccessibleValue": true,
+        "keyboard": true,
+        "reducedMotion": true,
+        "modelCounter": true,
+        "pageErrors": 0
+      }
+    ],
+    "weeks": [
+      {
+        "browser": "chromium",
+        "version": "156.0.8078.4",
+        "status": "pass",
+        "serviceSelections": 10,
+        "channels": 3,
+        "layoutChecks": 10,
+        "priorWeekReturnCredit": true,
+        "sourceDrillAndReload": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "pageErrors": 0
+      },
+      {
+        "browser": "webkit",
+        "version": "27.2",
+        "status": "pass",
+        "serviceSelections": 10,
+        "channels": 3,
+        "layoutChecks": 10,
+        "priorWeekReturnCredit": true,
+        "sourceDrillAndReload": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "pageErrors": 0
+      }
+    ],
+    "period": [
+      {
+        "browser": "chromium",
+        "cohorts": 9,
+        "reasonSelections": 3,
+        "screenSizesAndScales": 10,
+        "clubReconciles": true,
+        "returnToOrder": true,
+        "localOnly": true,
+        "status": "pass"
+      },
+      {
+        "browser": "webkit",
+        "cohorts": 9,
+        "reasonSelections": 3,
+        "screenSizesAndScales": 10,
+        "clubReconciles": true,
+        "returnToOrder": true,
+        "localOnly": true,
+        "status": "pass"
+      }
+    ]
+  },
+  "application": {
+    "interrupted": false,
+    "results": [
+      {
+        "project": "chromium",
+        "scope": "selected",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-12T09:07:44.656Z",
+          "duration": 9191.684,
+          "expected": 4,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "selected",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-12T09:07:56.210Z",
+          "duration": 10561.426000000001,
+          "expected": 4,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      }
+    ]
+  },
+  "unitTestsPassed": 5,
+  "cadenceBefore": [
+    {
+      "browser": "chromium",
+      "intervals": 227,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    {
+      "browser": "webkit",
+      "intervals": 227,
+      "medianMs": 17,
+      "p95Ms": 18,
+      "p99Ms": 24,
+      "maxMs": 35
+    }
+  ],
+  "cadenceAfter": [
+    {
+      "browser": "chromium",
+      "intervals": 227,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    {
+      "browser": "webkit",
+      "intervals": 227,
+      "medianMs": 17,
+      "p95Ms": 19,
+      "p99Ms": 28,
+      "maxMs": 31
+    }
+  ],
+  "movie": {
+    "width": 1056,
+    "height": 760,
+    "durationSeconds": 3.7,
+    "decodedFrames": 444,
+    "fps": 120,
+    "adjacentMovingImagesDiffer": true
+  },
+  "sha256": {
+    "04-Design-References/STAGE_07_STUDIO_MARGIN_RU.html": "0d4fd5764f19c1d689c04b3a63f0376bc8499be841dc14ac5b15cc8e9baec68a",
+    "01-Application/src/motion/rolling-readout.js": "f8ba3fed115cd2d7f6fc746631c17c6520f6048f24217b12695310525ac0ce1b",
+    "01-Application/src/motion/motion-tokens.css": "3a1e65d86ade36eba46f1175e1d40b4e8cf1b6927f96139592fcfd1e98782d9f",
+    "04-Design-References/STAGE_07_SOFT_OPENING_120FPS.mp4": "795adec93a045dcaf16964af9bc573a5da751ce6a394fd5455918285246cfc70",
+    "05-Test-Reports/stage-07-soft-opening/verify.cjs": "f620d5271be14d00dc2f9104a7f32b65ba2bfbc694829fc8f135a63b50650ed5",
+    "03-Documentation/00-Project-Management/STUDIO_OS_DEVELOPMENT_ROADMAP_RU.pdf": "0cb7970983087a0543cf3b2a8081517d819d45fac8fd6fdd46a3161b6fc1f15e"
+  }
+}

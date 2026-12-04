@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-12",
+  "scope": "offline manager design prototype; synthetic order service allocations",
+  "comparison": [
+    {
+      "browser": "chromium",
+      "version": "156.0.8078.4",
+      "status": "pass",
+      "serviceSelections": 10,
+      "channels": 3,
+      "layoutChecks": 10,
+      "priorWeekReturnCredit": true,
+      "sourceDrillAndReload": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "pageErrors": 0
+    },
+    {
+      "browser": "webkit",
+      "version": "27.2",
+      "status": "pass",
+      "serviceSelections": 10,
+      "channels": 3,
+      "layoutChecks": 10,
+      "priorWeekReturnCredit": true,
+      "sourceDrillAndReload": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "pageErrors": 0
+    }
+  ],
+  "previousOverviewRegression": [
+    {
+      "browser": "chromium",
+      "cohorts": 9,
+      "reasonSelections": 3,
+      "screenSizesAndScales": 10,
+      "clubReconciles": true,
+      "returnToOrder": true,
+      "localOnly": true,
+      "status": "pass"
+    },
+    {
+      "browser": "webkit",
+      "cohorts": 9,
+      "reasonSelections": 3,
+      "screenSizesAndScales": 10,
+      "clubReconciles": true,
+      "returnToOrder": true,
+      "localOnly": true,
+      "status": "pass"
+    }
+  ],
+  "previousBoardSHA256": "d29fb4a42db2a18a4ed4da452d65399e8a69ae5ea5dffdbb871f72c70cfbccbc",
+  "sha256": {
+    "04-Design-References/STAGE_07_STUDIO_MARGIN_RU.html": "b690b7d2afc3d6f801aced22a48f6d6881c4d39886b2b696fb803c5afaacf0f8",
+    "04-Design-References/STAGE_07_WEEK_COMPARISON_RU.html": "7bec0501d8bb92f04dbdde80546f007719c26454bc23ec6c33cbaad5be3ff233",
+    "04-Design-References/STAGE_07_WEEK_COMPARISON_PREVIEW.webp": "844f5b456180cabb1542eb2a494766b00a41195344d715fdc1387065cd11593d",
+    "05-Test-Reports/stage-07-weeks/verify.cjs": "cdd81ca887c6d807bac73da8f15fb72087b9ce60830c4307df1d81fd99edf98a",
+    "05-Test-Reports/stage-07-weeks/chromium-wide.png": "229e515ba748c49832d700a9d5b7948b688cd48164bbd3197c328947dc19475f",
+    "05-Test-Reports/stage-07-weeks/webkit-mobile.png": "29bd510b80f49ffe35b68f920bc41645951bc23c130a354595e7a47cafbf3816"
+  }
+}

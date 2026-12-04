@@ -1,0 +1,193 @@
+{
+  "date": "2026-11-12",
+  "application": {
+    "interrupted": false,
+    "results": [
+      {
+        "project": "chromium",
+        "scope": "selected",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-12T08:55:21.910Z",
+          "duration": 9478.038999999999,
+          "expected": 4,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      },
+      {
+        "project": "webkit",
+        "scope": "selected",
+        "exitCode": 0,
+        "statistics": {
+          "startTime": "2026-11-12T08:55:39.071Z",
+          "duration": 10231.465,
+          "expected": 4,
+          "skipped": 0,
+          "unexpected": 0,
+          "flaky": 0
+        }
+      }
+    ]
+  },
+  "prototype": {
+    "movement": [
+      {
+        "browser": "chromium",
+        "version": "156.0.8078.4",
+        "changingDigitPositions": true,
+        "interruption": true,
+        "stableAccessibleValue": true,
+        "keyboard": true,
+        "reducedMotion": true,
+        "modelCounter": true,
+        "pageErrors": 0
+      },
+      {
+        "browser": "webkit",
+        "version": "27.2",
+        "changingDigitPositions": true,
+        "interruption": true,
+        "stableAccessibleValue": true,
+        "keyboard": true,
+        "reducedMotion": true,
+        "modelCounter": true,
+        "pageErrors": 0
+      }
+    ],
+    "weeks": [
+      {
+        "browser": "chromium",
+        "version": "156.0.8078.4",
+        "status": "pass",
+        "serviceSelections": 10,
+        "channels": 3,
+        "layoutChecks": 10,
+        "priorWeekReturnCredit": true,
+        "sourceDrillAndReload": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "pageErrors": 0
+      },
+      {
+        "browser": "webkit",
+        "version": "27.2",
+        "status": "pass",
+        "serviceSelections": 10,
+        "channels": 3,
+        "layoutChecks": 10,
+        "priorWeekReturnCredit": true,
+        "sourceDrillAndReload": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "pageErrors": 0
+      }
+    ],
+    "period": [
+      {
+        "browser": "chromium",
+        "cohorts": 9,
+        "reasonSelections": 3,
+        "screenSizesAndScales": 10,
+        "clubReconciles": true,
+        "returnToOrder": true,
+        "localOnly": true,
+        "status": "pass"
+      },
+      {
+        "browser": "webkit",
+        "cohorts": 9,
+        "reasonSelections": 3,
+        "screenSizesAndScales": 10,
+        "clubReconciles": true,
+        "returnToOrder": true,
+        "localOnly": true,
+        "status": "pass"
+      }
+    ],
+    "rework": [
+      {
+        "engine": "chromium",
+        "minutes": 181,
+        "scenarioCombinations": 7,
+        "roleLayouts": 20,
+        "isolatedWorkerPayload": true,
+        "status": "pass"
+      },
+      {
+        "engine": "webkit",
+        "minutes": 181,
+        "scenarioCombinations": 7,
+        "roleLayouts": 20,
+        "isolatedWorkerPayload": true,
+        "status": "pass"
+      }
+    ],
+    "shift": [
+      {
+        "browser": "chromium",
+        "minutes": 181,
+        "events": 9,
+        "layouts": 12,
+        "keyboard": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "result": "pass"
+      },
+      {
+        "browser": "webkit",
+        "minutes": 181,
+        "events": 9,
+        "layouts": 12,
+        "keyboard": true,
+        "reducedMotion": true,
+        "externalRequests": 0,
+        "result": "pass"
+      }
+    ],
+    "atelier": [
+      {
+        "engine": "chromium",
+        "result": "pass",
+        "events": 9,
+        "views": 4,
+        "layoutCases": 48,
+        "changedPixelFraction": 0.16600734015839289,
+        "pausedPixelFraction": 0,
+        "localOnly": true,
+        "noRuntimeErrors": true,
+        "vectorFallback": true,
+        "lossAndRestore": true,
+        "pauseAndReducedMotion": true
+      },
+      {
+        "engine": "webkit",
+        "result": "pass",
+        "events": 9,
+        "views": 4,
+        "layoutCases": 48,
+        "changedPixelFraction": 0.1771682441568476,
+        "pausedPixelFraction": 0,
+        "localOnly": true,
+        "noRuntimeErrors": true,
+        "vectorFallback": true,
+        "lossAndRestore": true,
+        "pauseAndReducedMotion": true
+      }
+    ]
+  },
+  "motionUnitTests": 5,
+  "pdfPages": {
+    "development": 5,
+    "functionality": 6
+  },
+  "sha256": {
+    "01-Application/src/motion/rolling-readout.js": "5c2a8fef0c2e8e83c16a44feab2ced905c709dd879341d0d190c65c5d8232c80",
+    "04-Design-References/STAGE_07_SMOOTH_MOTION_RU.webp": "2852b85b5231c21ec6b8136d778246b47c2b870d2b955fec229ab41aa261b761",
+    "05-Test-Reports/stage-07-motion/verify.cjs": "d84dc8e13fa02568a1527553deb6c2120ea8a8f633b28815e75b4bc47a748546",
+    "03-Documentation/00-Project-Management/STUDIO_OS_DEVELOPMENT_ROADMAP_RU.pdf": "c54c72821179e7b4f743b4a84638856c8fe87b8d65d8147c122cbcd1616b5dd6",
+    "03-Documentation/00-Project-Management/STUDIO_OS_FUNCTIONAL_PLAN_RU.pdf": "e1f845e48e538a1c1ea57e0cd12e8e88c486b0e9e4f32d4842321b686a148d38",
+    "04-Design-References/STAGE_07_STUDIO_MARGIN_RU.html": "33544e6fb72a26d74f4d85465fe8e9056674e3bba8435c23adb7b0a28324ffa3"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "final": [
+    {
+      "engine": "chromium",
+      "minutes": 181,
+      "scenarioCombinations": 7,
+      "roleLayouts": 20,
+      "isolatedWorkerPayload": true,
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "minutes": 181,
+      "scenarioCombinations": 7,
+      "roleLayouts": 20,
+      "isolatedWorkerPayload": true,
+      "status": "pass"
+    }
+  ],
+  "shift": [
+    {
+      "browser": "chromium",
+      "minutes": 181,
+      "events": 9,
+      "layouts": 12,
+      "keyboard": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "result": "pass"
+    },
+    {
+      "browser": "webkit",
+      "minutes": 181,
+      "events": 9,
+      "layouts": 12,
+      "keyboard": true,
+      "reducedMotion": true,
+      "externalRequests": 0,
+      "result": "pass"
+    }
+  ],
+  "atelier": [
+    {
+      "engine": "chromium",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.15828472088081902,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    },
+    {
+      "engine": "webkit",
+      "result": "pass",
+      "events": 9,
+      "views": 4,
+      "layoutCases": 48,
+      "changedPixelFraction": 0.23758161097160518,
+      "pausedPixelFraction": 0,
+      "localOnly": true,
+      "noRuntimeErrors": true,
+      "vectorFallback": true,
+      "lossAndRestore": true,
+      "pauseAndReducedMotion": true
+    }
+  ],
+  "sha256": {
+    "STAGE_07_PROCESSING_WALKTHROUGH_RU.html": "ee9cea3ba8c38fb56a2a46ffba88ca6b3637e0853cd1bea948ae292602caee4b",
+    "STAGE_07_REWORK_MANAGER_RU.html": "62fd57346cf7e48d91e41a08c3e996ad33129c1457f2cedc5fc71ce17e0d9b23",
+    "STAGE_07_REWORK_WORKER_RU.html": "5772d8564bb85195a93f67c1e6be7061d017e6bbdd32bbf9bc7479d3afb817b3"
+  }
+}

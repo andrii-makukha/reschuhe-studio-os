@@ -1,0 +1,46 @@
+{
+  "delivered": [
+    {
+      "browser": "chromium",
+      "cohorts": 9,
+      "reasonSelections": 3,
+      "screenSizesAndScales": 10,
+      "clubReconciles": true,
+      "returnToOrder": true,
+      "localOnly": true,
+      "status": "pass"
+    },
+    {
+      "browser": "webkit",
+      "cohorts": 9,
+      "reasonSelections": 3,
+      "screenSizesAndScales": 10,
+      "clubReconciles": true,
+      "returnToOrder": true,
+      "localOnly": true,
+      "status": "pass"
+    }
+  ],
+  "rework": [
+    {
+      "engine": "chromium",
+      "minutes": 181,
+      "scenarioCombinations": 7,
+      "roleLayouts": 20,
+      "isolatedWorkerPayload": true,
+      "status": "pass"
+    },
+    {
+      "engine": "webkit",
+      "minutes": 181,
+      "scenarioCombinations": 7,
+      "roleLayouts": 20,
+      "isolatedWorkerPayload": true,
+      "status": "pass"
+    }
+  ],
+  "sha256": {
+    "STAGE_07_STUDIO_MARGIN_RU.html": "d29fb4a42db2a18a4ed4da452d65399e8a69ae5ea5dffdbb871f72c70cfbccbc",
+    "STAGE_07_REWORK_MANAGER_RU.html": "c4199d5e375c4588ee7a36f13a83a731b670c98d7163328a7e1246f5b77dec91"
+  }
+}
