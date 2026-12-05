@@ -20,5 +20,8 @@ for (const name of candidates) {
   if (!/\.(?:ts|tsx|mjs|json|md|css|example)$/.test(name) || name.endsWith('package-lock.json')) continue;
   assert.equal(obviousSecret.test(readFileSync(resolve(root,name), 'utf8')), false, `Possible secret: ${name}`);
 }
-assert.equal(git('remote'), '', 'Stage00 requires no Git remote');
-console.log(`PASS workspace path, Git boundary, ignore rules, no remote; obvious-secret patterns checked in ${candidates.length} candidate files (not a complete security audit).`);
+// Owner decision 04.12.2026: one private backup remote, nothing else.
+assert.equal(git('remote'), 'origin', 'Only the private backup remote origin is allowed');
+assert.equal(git('remote', 'get-url', '--all', 'origin'), 'https://github.com/andrii-makukha/reschuhe-studio-os.git', 'origin must be the private backup repository');
+assert.equal(git('remote', 'get-url', '--push', '--all', 'origin'), 'https://github.com/andrii-makukha/reschuhe-studio-os.git', 'origin push URL must be the private backup repository');
+console.log(`PASS workspace path, Git boundary, ignore rules, only the private backup remote; obvious-secret patterns checked in ${candidates.length} candidate files (not a complete security audit).`);
