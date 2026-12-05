@@ -1,6 +1,6 @@
 // npm run app:package — builds ReSchuhe Studio OS.app from a committed ref (default: main).
 // Typecheck, lint, unit tests and the production build run on the exported release; any failure stops before install.
-// The release is exported with git archive into <project>/.release/<commit>/ (outside Git, no nested
+// The release is exported with git archive into <project>/.studio-release-<commit>/ (ignored by Git, no nested
 // repository), so branch work, tests and verify builds never change what the installed app runs.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -12,10 +12,11 @@ const projectRoot = resolve(workingApplication, '..');
 const APP_NAME = 'ReSchuhe Studio OS';
 // Run on the exported copy of the ref before anything is installed; build last.
 const RELEASE_CHECKS = ['typecheck', 'lint', 'test', 'build'];
+const RELEASE_PREFIX = '.studio-release-';
 
 function parse(argv) {
   const options = { ref: 'main', installDir: '/Applications', port: 4317, dataRoot: join(projectRoot, '02-Studio-Data'),
-    releaseRoot: join(projectRoot, '.release'), bundleId: 'studio.reschuhe.os', sourceDir: null, keep: 2 };
+    releaseRoot: projectRoot, bundleId: 'studio.reschuhe.os', sourceDir: null, keep: 2 };
   for (let i = 0; i < argv.length; i += 1) {
     const [flag, value] = [argv[i], argv[i + 1]];
     if (flag === '--ref') options.ref = value;
@@ -43,23 +44,28 @@ async function portAnswers(port) {
 }
 
 function exportRelease(options, commit) {
-  const target = join(options.releaseRoot, commit.slice(0, 12));
-  const application = join(target, '01-Application');
+  // The release must sit directly in the project root: the data-access guard accepts the studio data only as
+  // <application>/../02-Studio-Data, exactly as for the working copy. The guard is not relaxed for releases.
+  const application = join(options.releaseRoot, `${RELEASE_PREFIX}${commit.slice(0, 12)}`);
   const stampFile = join(application, '.next', 'rs-studio-app.json');
   // A release is reused only if this same commit already passed every release check.
   if (existsSync(stampFile) && JSON.parse(readFileSync(stampFile, 'utf8')).checks?.join() === RELEASE_CHECKS.join()) {
     step(`Release ${commit.slice(0, 12)} already checked and built — reused`); return application;
   }
   mkdirSync(options.releaseRoot, { recursive: true, mode: 0o700 });
-  const staging = join(options.releaseRoot, `.staging-${commit.slice(0, 12)}-${process.pid}`);
+  const staging = join(options.releaseRoot, `${RELEASE_PREFIX}staging-${commit.slice(0, 12)}-${process.pid}`);
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { mode: 0o700 });
   try {
-    // The recovery launcher sits at the project root; a unit test checks it, so it travels with the release.
     step(`Export ${commit.slice(0, 12)} (git archive, no .git inside)`);
-    const archive = execFileSync('git', ['-C', projectRoot, 'archive', '--format=tar', commit, '01-Application', 'ReSchuhe Recovery.terminal'], { maxBuffer: 1024 * 1024 * 1024 });
+    const archive = execFileSync('git', ['-C', projectRoot, 'archive', '--format=tar', `${commit}:01-Application`], { maxBuffer: 1024 * 1024 * 1024 });
     execFileSync('/usr/bin/tar', ['-x', '-C', staging], { input: archive });
-    const stagedApp = join(staging, '01-Application');
+    const stagedApp = staging;
+    // A unit test reads the recovery launcher next to the application; outside the project root supply it from the ref.
+    const recovery = join(options.releaseRoot, 'ReSchuhe Recovery.terminal');
+    if (options.releaseRoot !== projectRoot && !existsSync(recovery)) {
+      writeFileSync(recovery, execFileSync('git', ['-C', projectRoot, 'show', `${commit}:ReSchuhe Recovery.terminal`]));
+    }
     const nvmrc = readFileSync(join(stagedApp, '.nvmrc'), 'utf8').trim();
     if (process.version !== `v${nvmrc}`) throw new Error(`Release needs Node v${nvmrc}, running ${process.version}`);
     const sameLock = readFileSync(join(stagedApp, 'package-lock.json')).equals(readFileSync(join(workingApplication, 'package-lock.json')));
@@ -77,8 +83,8 @@ function exportRelease(options, commit) {
     }
     const buildId = readFileSync(join(stagedApp, '.next', 'BUILD_ID'), 'utf8').trim();
     writeFileSync(join(stagedApp, '.next', 'rs-studio-app.json'), JSON.stringify({ commit, ref: options.ref, buildId, node: process.version, checks: RELEASE_CHECKS, packagedAt: new Date().toISOString() }, null, 2) + '\n');
-    rmSync(target, { recursive: true, force: true });
-    renameSync(staging, target);
+    rmSync(application, { recursive: true, force: true });
+    renameSync(staging, application);
     return application;
   } finally { rmSync(staging, { recursive: true, force: true }); }
 }
@@ -142,10 +148,10 @@ function install(bundle, installDir) {
 
 function prune(options, keepApplication) {
   if (!existsSync(options.releaseRoot)) return;
-  const releases = readdirSync(options.releaseRoot).filter(name => /^[0-9a-f]{12}$/.test(name))
+  const releases = readdirSync(options.releaseRoot).filter(name => new RegExp(`^${RELEASE_PREFIX.replace('.', '\\.')}[0-9a-f]{12}$`).test(name))
     .map(name => ({ name, time: statSync(join(options.releaseRoot, name)).mtimeMs })).sort((a, b) => b.time - a.time);
   for (const { name } of releases.slice(options.keep)) {
-    if (join(options.releaseRoot, name, '01-Application') === keepApplication) continue;
+    if (join(options.releaseRoot, name) === keepApplication) continue;
     step(`Remove old release ${name}`);
     rmSync(join(options.releaseRoot, name), { recursive: true, force: true });
   }
@@ -164,7 +170,7 @@ if (options.sourceDir) {
   const commit = read('git', ['-C', projectRoot, 'rev-parse', '--verify', `${options.ref}^{commit}`], projectRoot);
   application = exportRelease(options, commit);
 }
-const workDir = join(options.releaseRoot, `.bundle-${process.pid}`);
+const workDir = join(options.releaseRoot, `${RELEASE_PREFIX}bundle-${process.pid}`);
 mkdirSync(workDir, { recursive: true, mode: 0o700 });
 try {
   const bundle = buildBundle(options, application, workDir);

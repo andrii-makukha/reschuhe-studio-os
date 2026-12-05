@@ -48,3 +48,4 @@ next-env.d.ts
 
 # Installed-app releases exported from committed refs (npm run app:package)
 /.release/
+/.studio-release-*/

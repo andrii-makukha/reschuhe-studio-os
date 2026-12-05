@@ -15,9 +15,9 @@ for (const ignored of ['02-Studio-Data/Database/studio.sqlite','01-Application/.
   assert.ok(git('check-ignore', '--no-index', ignored));
 }
 // Generated files (Next.js types, builds, native tools, releases, test output) are never tracked.
-const generated = /(?:^|\/)(?:next-env\.d\.ts|[^/]+\.tsbuildinfo)$|(?:^|\/)(?:\.next|\.native|\.release|\.test-work|node_modules|test-results|playwright-report|coverage)\//;
+const generated = /(?:^|\/)(?:next-env\.d\.ts|[^/]+\.tsbuildinfo)$|(?:^|\/)(?:\.next|\.native|\.release|\.studio-release-[^/]+|\.test-work|node_modules|test-results|playwright-report|coverage)\//;
 assert.deepEqual(tracked.filter((name) => generated.test(name)), [], 'Generated files must not be tracked');
-for (const ignored of ['01-Application/next-env.d.ts','01-Application/tsconfig.tsbuildinfo','01-Application/.native/check','.release/check']) {
+for (const ignored of ['01-Application/next-env.d.ts','01-Application/tsconfig.tsbuildinfo','01-Application/.native/check','.release/check','.studio-release-0123456789ab/check']) {
   assert.ok(git('check-ignore', '--no-index', ignored), `${ignored} must be ignored`);
 }
 const candidates = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(Boolean);
