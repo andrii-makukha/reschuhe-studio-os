@@ -13,6 +13,7 @@
     "dev": "node scripts/local-server.mjs dev",
     "build": "NEXT_TELEMETRY_DISABLED=1 next build",
     "start": "node scripts/local-server.mjs start",
+    "app:package": "node scripts/package-studio-app.mjs",
     "typecheck": "NEXT_TELEMETRY_DISABLED=1 next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",

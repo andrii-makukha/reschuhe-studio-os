@@ -43,3 +43,6 @@ playwright-report/
 
 # Stage06 regression diagnostics (about 1,445 PNG, 4.7 GB) stay local; versioned evidence is already tracked.
 /05-Test-Reports/stage-06-*.png
+
+# Installed-app releases exported from committed refs (npm run app:package)
+/.release/
