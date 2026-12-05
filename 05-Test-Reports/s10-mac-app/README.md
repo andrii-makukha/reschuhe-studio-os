@@ -26,4 +26,14 @@
 
 - Упаковка из `main` и установка в `/Applications` (NOT VERIFIED). Ветка не слита, слияние решает владелец.
 - Работа с основной базой, печать, загрузка PDF и выбор фото в окне приложения на реальных сценариях (NOT VERIFIED, нужна ручная проверка владельцем).
-- Полный `npm run verify` на этой ветке (NOT VERIFIED).
+
+## Полный `npm run verify`, 05.12.2026
+
+Первый прогон завершился с кодом 1. Typecheck, lint, unit 407/407, `check:workspace` и build прошли. В браузерных тестах два сбоя, из-за них цепочка остановилась до lifecycle-проверок.
+
+| Сбой | Повтор |
+|---|---|
+| Chromium `pricing-workspace.spec.ts:91`, вход прерван `net::ERR_ABORTED` на `/operations` | 1 из 1 PASS, затем 4 из 5 PASS: в одном повторе `app-shell` не появился за 5 с. Нестабильный тест; F42 не меняет код приложения и тесты, поэтому сбой существовал до F42. Нужна отдельная задача. |
+| WebKit `customer-workspace.spec.ts:136`, две консольные ошибки WebKit «access control checks» на `/api/staff-access/watch` и `/session` | 1 из 1 PASS, 5 из 5 PASS |
+
+Пропущенные проверки запущены отдельно: `test:lifecycle`, `test:cookies` и `test:access-lifecycle` PASS. Итог: verify без чистого прогона одной командой (PARTIAL). Остаётся нестабильный тест цен в Chromium.
