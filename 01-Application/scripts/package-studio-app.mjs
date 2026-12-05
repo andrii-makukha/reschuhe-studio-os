@@ -111,7 +111,7 @@ function buildBundle(options, application, workDir) {
   mkdirSync(join(bundle, 'Contents', 'Resources'), { recursive: true });
   const cc = (source, output, frameworks) => run('/usr/bin/xcrun', ['clang', '-fobjc-arc', '-O2', '-Wall', '-Wextra', '-Werror', '-Wno-unused-parameter',
     '-mmacosx-version-min=14.0', ...frameworks.flatMap(f => ['-framework', f]), source, '-o', output]);
-  cc(join(application, 'native', 'studio-app.m'), join(bundle, 'Contents', 'MacOS', 'studio-app'), ['AppKit', 'WebKit']);
+  cc(join(application, 'native', 'studio-app.m'), join(bundle, 'Contents', 'MacOS', 'studio-app'), ['AppKit', 'WebKit', 'Security', 'LocalAuthentication']);
   const iconTool = join(workDir, 'app-icon'), iconset = join(workDir, 'AppIcon.iconset');
   cc(join(application, 'native', 'app-icon.m'), iconTool, ['AppKit']);
   rmSync(iconset, { recursive: true, force: true });

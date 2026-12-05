@@ -271,6 +271,9 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .access-form { display: grid; gap: 12px; margin-top: 24px; }
 .access-form .form-field { margin-bottom: 8px; }
 .access-form > .button { justify-self: start; }
+.access-remembered { display: grid; gap: 8px; justify-items: start; margin-top: 8px; }
+.access-remembered > h2 { margin: 0; }
+.access-remember { display: grid; gap: 4px; }
 .access-password { display: flex; gap: 8px; align-items: stretch; }
 .access-password .input { flex: 1; }
 .access-password .button { flex: 0 0 auto; }

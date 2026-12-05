@@ -1,5 +1,6 @@
 import {feedbackSchema} from '../feedback/schema';
 import {mailboxCheckSchema} from '../document-mail/check-schema';
+import {rememberedSignInSchema} from '../staff-access/remembered-schema';
 import {pickupMailSchema} from '../document-mail/pickup-schema';
 import {documentMailSchema} from '../document-mail/schema';
 import {orderCardSchema} from '../order-card/schema';
@@ -43,7 +44,7 @@ import { AMENDMENT_SCHEMA_SQL } from '../shifts/amendment-schema';
 import { TIMESHEET_SCHEMA_SQL } from '../shifts/timesheet-schema';
 import { PHOTO_SCHEMA_SQL } from '../passport/schema';
 import { HEIC_PHOTO_SCHEMA_SQL } from '../passport/heic-schema';
-export const CURRENT_DATABASE_SCHEMA_VERSION = 38;
+export const CURRENT_DATABASE_SCHEMA_VERSION = 39;
 // V1's CHECK(schema_version=1) requires a controlled rebuild of this unreferenced singleton.
 // Staff/customer rows are never copied, deleted, seeded or reset by this operation.
 const METADATA_VERSION_TWO_SQL = `
@@ -168,6 +169,7 @@ const migrations = [
   {version:36,sql:pickupMailSchema,checksum:createHash('sha256').update(pickupMailSchema).digest('hex')},
   {version:37,sql:mailboxCheckSchema,checksum:createHash('sha256').update(mailboxCheckSchema).digest('hex')},
   {version:38,sql:feedbackSchema,checksum:createHash('sha256').update(feedbackSchema).digest('hex')},
+  {version:39,sql:rememberedSignInSchema,checksum:createHash('sha256').update(rememberedSignInSchema).digest('hex')},
 ] as const;
 interface MetadataRow {
   singleton: number;
@@ -243,7 +245,7 @@ function assertMetadataPreserved(before: MetadataRow, after: MetadataRow, target
     || before.environment !== after.environment || before.bootstrap_completed !== after.bootstrap_completed
     || before.created_at !== after.created_at || after.schema_version !== target) incompatible();
 }
-function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38, legacyTestOnly = false): 'created' | 'existing' {
+function migrateTo(settings: DataSettings, target: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39, legacyTestOnly = false): 'created' | 'existing' {
   let preflight: Database.Database | undefined;
   let connection: ReturnType<typeof openDatabase> | undefined;
   try {
@@ -372,6 +374,7 @@ export function migrateToPassportVersion(settings: DataSettings) { return migrat
 
 export function migrateToDryingVersion(settings:DataSettings) {return migrateTo(settings,24);}
 
+export function migrateToCustomerFeedback(settings:DataSettings) { return migrateTo(settings,38); }
 export function migrateToMailboxChecks(settings:DataSettings) { return migrateTo(settings,37); }
 export function migrateToPickupMail(settings:DataSettings) { return migrateTo(settings,36); }
 export function migrateToDocumentMail(settings:DataSettings) {return migrateTo(settings,35);}

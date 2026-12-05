@@ -12,6 +12,7 @@ import { OrderWorkspaceProvider } from "@/order-workspace/order-workspace-provid
 import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
 import { AccessScreen } from "./access-screen";
 import { accessInvalidatedEvent, businessTransportSuspendEvent } from "./access-events";
+import { forgetRemembered, macKeychainAvailable, replaceRemembered, storeRemembered, unlockRemembered, type RememberedEntry } from "./mac-keychain";
 import { hasAccessPermission, permissionsForRoles, type AccessRole, type AccessApiResponse, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessSession, type SessionState } from "./access-contract";
 
 export class AccessRequestError extends Error {
@@ -32,7 +33,10 @@ type AccessState = {
   localePending: boolean;
   transportSuspended: boolean;
   refresh: () => Promise<void>;
-  login: (login: string, password: string) => Promise<void>;
+  /** remember: Touch ID prompt text; only Admin and Management in the Mac app are remembered. */
+  login: (login: string, password: string, remember?: { reason: string }) => Promise<void>;
+  /** false when Touch ID was cancelled or no token is stored. */
+  resumeRemembered: (entry: RememberedEntry, reason: string) => Promise<boolean>;
   logout: () => Promise<void>;
   revealRecovery: () => Promise<void>;
   changeLocale: (locale: AccessLocale) => Promise<void>;
@@ -57,6 +61,10 @@ function validSessionState(value: unknown): value is SessionState {
   const expectedPermissions: readonly AccessPermission[] = person.mustChangePassword ? ["profile:write"] : permissionsForRoles(person.roles as AccessRole[]);
   const expectedPermissionSet = new Set<string>(expectedPermissions);
   return session.permissions.length === expectedPermissions.length && new Set(session.permissions).size === expectedPermissions.length && session.permissions.every(permission => expectedPermissionSet.has(permission));
+}
+
+function mayRememberSignIn(session: AccessSession): boolean {
+  return !session.employee.mustChangePassword && (session.employee.roles.includes("Admin") || session.employee.roles.includes("Management"));
 }
 
 async function fetchAccess<T>(resource: string, init?: RequestInit): Promise<T> {
@@ -264,7 +272,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     }
   }, [broadcast, invalidate, refresh, router]);
 
-  const login = useCallback(async (loginName: string, password: string) => {
+  const login = useCallback(async (loginName: string, password: string, remember?: { reason: string }) => {
     pendingLogout.current = null;
     invalidate(undefined, false);
     invalidationPending.current = true;
@@ -278,6 +286,13 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       applySession(data.session);
       setError(null); setNotice(null); setStatus("ready");
       broadcast("refresh");
+      // Remembering is best effort: a cancelled Touch ID or a refused role never undoes the password sign-in.
+      if (remember && macKeychainAvailable() && mayRememberSignIn(data.session)) {
+        try {
+          const issued = await fetchAccess<{ deviceToken: string }>("remember-sign-in", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": data.session.csrfToken }, body: "{}" });
+          await storeRemembered({ employeeId: data.session.employee.id, displayName: data.session.employee.displayName }, issued.deviceToken, remember.reason);
+        } catch { /* the session stays valid; the next opening asks for the password */ }
+      }
       router.replace("/operations");
       router.refresh();
     } catch (caught) {
@@ -286,8 +301,38 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       throw caught;
     }
   }, [applySession, broadcast, invalidate, router]);
+  const resumeRemembered = useCallback(async (entry: RememberedEntry, reason: string) => {
+    const deviceToken = await unlockRemembered(entry.employeeId, reason);
+    if (!deviceToken) return false;
+    pendingLogout.current = null;
+    invalidate(undefined, false);
+    invalidationPending.current = true;
+    broadcast("invalidate");
+    const epoch = requestEpoch.current;
+    try {
+      if (!loginCsrf.current) loginCsrf.current = (await fetchAccess<SessionState>("session")).loginCsrfToken;
+      const data = await fetchAccess<{ session: AccessSession; deviceToken: string }>("resume-remembered", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": loginCsrf.current }, body: JSON.stringify({ deviceToken }) });
+      if (epoch !== requestEpoch.current || data.session.employee.id !== entry.employeeId) throw new AccessRequestError("UNAUTHENTICATED");
+      await replaceRemembered(entry.employeeId, data.deviceToken);
+      invalidationPending.current = false;
+      applySession(data.session);
+      setError(null); setNotice(null); setStatus("ready");
+      broadcast("refresh");
+      router.replace("/operations");
+      router.refresh();
+      return true;
+    } catch (caught) {
+      invalidationPending.current = false;
+      broadcast("refresh");
+      // Ended on the server (sign-out, 30 days, password or role change): drop it from this Mac as well.
+      if (caught instanceof AccessRequestError && caught.code === "INVALID_CREDENTIALS") await forgetRemembered(entry.employeeId);
+      throw caught;
+    }
+  }, [applySession, broadcast, invalidate, router]);
   const logout = useCallback(async () => {
     const current = sessionRef.current;
+    // Only an explicit sign-out forgets the remembered sign-in; closing the app or idle expiry keeps it.
+    if (current && macKeychainAvailable()) void forgetRemembered(current.employee.id);
     if (current) pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken };
     invalidate();
     invalidationPending.current = false;
@@ -414,7 +459,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     const {loginCsrfToken}=await fetchAccess<SessionState>("session");
     await fetchAccess<null>("reveal-recovery",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":loginCsrfToken},body:"{}"});
   }
-  return <Context.Provider value={{ revealRecovery, session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ revealRecovery, session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, resumeRemembered, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
 }
 export function useStaffAccess(): AccessState {
   const value = useContext(Context);

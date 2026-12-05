@@ -99,6 +99,16 @@ export async function POST(request: NextRequest, context: Context) {
       result.cookies.set(LOGIN_COOKIE, '', { ...accessCookieOptions, maxAge: 0 });
       return result;
     }
+    if (operation === 'resume-remembered') {
+      // Same login CSRF as a password sign-in; the device token comes from the Mac's keychain after Touch ID.
+      assertBodyKeys(body,['deviceToken']);
+      assertLoginCsrf(request.headers.get('x-csrf-token'), request.cookies.get(LOGIN_COOKIE)?.value, launch);
+      const resumed = await service.resumeRememberedSignIn(text(body,'deviceToken'));
+      const result = response({ session: resumed.session, deviceToken: resumed.deviceToken });
+      result.cookies.set(SESSION_COOKIE, resumed.token, { ...accessCookieOptions, maxAge: Math.max(1, Math.floor((resumed.session.expiresAt - Date.now()) / 1000)) });
+      result.cookies.set(LOGIN_COOKIE, '', { ...accessCookieOptions, maxAge: 0 });
+      return result;
+    }
     const current = token(request); const session = service.getSession(current);
     if (!session) throw { code: 'UNAUTHENTICATED' };
     const csrf = request.headers.get('x-csrf-token');
@@ -116,6 +126,7 @@ export async function POST(request: NextRequest, context: Context) {
       assertBodyKeys(body,[]); await service.logout(current);
       const result = response(null); result.cookies.set(SESSION_COOKIE,'',{...accessCookieOptions,maxAge:0}); return result;
     }
+    if (operation === 'remember-sign-in') { assertBodyKeys(body,[]); return response(await service.rememberSignIn(current)); }
     if (operation === 'activity') { assertBodyKeys(body,[]); return response({session:service.getSession(current,{touch:true})}); }
     if (operation === 'reauthenticate') { assertBodyKeys(body,['currentPassword']); return response({session:await service.reauthenticate(current,text(body,'currentPassword'))}); }
     if (operation === 'change-password') {

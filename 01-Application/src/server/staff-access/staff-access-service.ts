@@ -15,14 +15,17 @@ type Sqlite = Database.Database;
 type Value = string | number | null;
 interface EmployeeRow { id: string; login: string; display_name: string; locale: AccessLocale; active: number; version: number; auth_version: number; must_change: number; password_hash: string; credential_version: number }
 interface SessionRow { id: string; token_hash: string; employee_id: string; dataset_id: string; runtime_instance_id: string; auth_version: number; issued_at: number; last_activity_at: number; absolute_expires_at: number; idle_expires_at: number; reauthenticated_at: number; revoked_at: number | null }
+interface RememberedRow { id: string; employee_id: string; dataset_id: string; token_hash: string; previous_token_hash: string | null; auth_version: number; created_at: number; expires_at: number; last_used_at: number; revoked_at: number | null }
 interface CommandRow { payload_digest: string; secret_verifier: string | null; response_json: string }
 interface SessionContext { employee: EmployeeRow; session: SessionRow; roles: AccessRole[]; permissions: readonly AccessPermission[] }
 export interface AccessPolicy {
-  idleMs: number; absoluteMs: number; recentAuthenticationMs: number;
+  idleMs: number; absoluteMs: number; recentAuthenticationMs: number; rememberedMs: number;
   accountWindowMs: number; accountAttempts: number; globalWindowMs: number; globalAttempts: number;
 }
 export const DEVELOPMENT_ACCESS_POLICY: Readonly<AccessPolicy> = Object.freeze({
   idleMs: 15 * 60_000, absoluteMs: 8 * 60 * 60_000, recentAuthenticationMs: 5 * 60_000,
+  // Owner decision 05.12.2026: remembered sign-in on this Mac, Admin and Management only, 30 days.
+  rememberedMs: 30 * 24 * 60 * 60_000,
   accountWindowMs: 5 * 60_000, accountAttempts: 8, globalWindowMs: 60_000, globalAttempts: 60,
 });
 export const DEVELOPMENT_ACCESS_RETENTION = Object.freeze({
@@ -77,6 +80,9 @@ function mapError(error: unknown): AccessError {
   }
   return new AccessError("STORAGE_UNAVAILABLE");
 }
+
+/** Only leadership may stay signed in on the shared studio Mac; operators always enter their password. */
+export function mayRememberSignIn(currentRoles: readonly AccessRole[]): boolean { return currentRoles.includes("Admin") || currentRoles.includes("Management"); }
 
 function canResetStaffPassword(actor:AccessEmployee,target:AccessEmployee,ownerId:string|null) {
   if(!actor.roles.includes("Admin")||!target.active||actor.id===target.id||target.id===ownerId)return false;
@@ -179,6 +185,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     execute(db, "DELETE FROM access_security_events WHERE occurred_at<? AND event<>'AdministratorBootstrapped'", time - DEVELOPMENT_ACCESS_RETENTION.securityEventsMs);
     execute(db, "DELETE FROM access_commands WHERE created_at<?", time - DEVELOPMENT_ACCESS_RETENTION.commandsMs);
     execute(db, "DELETE FROM employee_sessions WHERE absolute_expires_at<? OR (revoked_at IS NOT NULL AND revoked_at<?)", time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs, time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs);
+    execute(db, "DELETE FROM remembered_devices WHERE expires_at<? OR (revoked_at IS NOT NULL AND revoked_at<?)", time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs, time - DEVELOPMENT_ACCESS_RETENTION.expiredSessionsMs);
   }
   async function nativeWork<T>(action: () => Promise<T>): Promise<T> {
     const leaseId = randomUUID();
@@ -258,6 +265,52 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       if (!result) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
       return result;
     }),
+    /** Issues a device token for this Mac right after a password sign-in (recent authentication). */
+    rememberSignIn: (token: string) => safe(() => database((db, datasetId) => db.transaction(() => {
+      const current = requireContext(db, datasetId, token, undefined, false, true);
+      if (!mayRememberSignIn(current.roles)) return fail("FORBIDDEN");
+      const deviceToken = randomBytes(32).toString("base64url"), time = now();
+      // One remembered sign-in per employee: a new one replaces the previous one.
+      execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", time, current.employee.id);
+      execute(db, "INSERT INTO remembered_devices(id,employee_id,dataset_id,token_hash,previous_token_hash,auth_version,created_at,expires_at,last_used_at,revoked_at) VALUES(?,?,?,?,NULL,?,?,?,?,NULL)",
+        randomUUID(), current.employee.id, datasetId, digest(deviceToken), current.employee.auth_version, time, time + policy.rememberedMs, time);
+      audit(db, "SignInRemembered", current.employee.id, current.employee.id, "THIS_MAC");
+      return { deviceToken, expiresAt: time + policy.rememberedMs };
+    }).immediate())),
+    /** Exchanges a remembered device token for a new session and rotates the device token. */
+    resumeRememberedSignIn: (deviceToken: string) => safe(() => {
+      if (!tokenPattern.test(deviceToken)) return fail("INVALID_CREDENTIALS");
+      database(db => { if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1) fail("SETUP_REQUIRED"); });
+      admitAttempt("remembered", deviceToken);
+      const result = database((db, datasetId) => db.transaction(() => {
+        const hash = digest(deviceToken), time = now();
+        const row = one<RememberedRow>(db, "SELECT * FROM remembered_devices WHERE token_hash=?", hash);
+        if (!row) {
+          // A rotated-out token presented again means a copy exists elsewhere: end that remembered sign-in.
+          const reused = one<RememberedRow>(db, "SELECT * FROM remembered_devices WHERE previous_token_hash=? AND revoked_at IS NULL", hash);
+          if (reused) { execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE id=?", time, reused.id); audit(db, "RememberedSignInEnded", null, reused.employee_id, "REUSED_TOKEN"); }
+          return null;
+        }
+        const employee = employeeById(db, row.employee_id);
+        const currentRoles = employee ? employeeRoles(db, employee.id) : [];
+        if (row.revoked_at !== null || row.dataset_id !== datasetId || time < row.created_at || time >= row.expires_at || !employee || employee.active !== 1
+          || employee.auth_version !== row.auth_version || employee.must_change === 1 || !mayRememberSignIn(currentRoles)) {
+          if (row.revoked_at === null) { execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE id=?", time, row.id); audit(db, "RememberedSignInEnded", null, row.employee_id, "NO_LONGER_VALID"); }
+          return null;
+        }
+        const nextDeviceToken = randomBytes(32).toString("base64url");
+        execute(db, "UPDATE remembered_devices SET previous_token_hash=token_hash,token_hash=?,last_used_at=? WHERE id=?", digest(nextDeviceToken), time, row.id);
+        const token = randomBytes(32).toString("base64url"), id = randomUUID();
+        // reauthenticated_at=0: sensitive operations still ask for the password.
+        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,NULL)", id, digest(token), employee.id, datasetId, options.runtimeInstanceId, employee.auth_version, time, time, time + policy.absoluteMs, time + policy.idleMs);
+        execute(db, "DELETE FROM access_rate_buckets WHERE id=?", `account:remembered:${hash}`);
+        audit(db, "RememberedSignIn", employee.id, employee.id, "TOUCH_ID_THIS_MAC");
+        const currentContext = context(db, datasetId, token) ?? fail("STORAGE_UNAVAILABLE");
+        return { token, deviceToken: nextDeviceToken, session: sessionView(db, token, currentContext) };
+      }).immediate());
+      if (!result) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
+      return result;
+    }),
     getSession: (token: string, { touch = false }: { touch?: boolean } = {}) => safeSync(() => (touch ? database : readonlyDatabase)((db, datasetId) => {
       const action = () => {
         const current = context(db, datasetId, token);
@@ -275,6 +328,8 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       const current = context(db, datasetId, token);
       if (!current) return;
       execute(db, "UPDATE employee_sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL", now(), current.session.id);
+      // An explicit sign-out also ends the remembered sign-in on this Mac.
+      execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", now(), current.employee.id);
       audit(db, "LogoutCompleted", current.employee.id, current.employee.id);
     }).immediate())),
     reauthenticate: (token: string, currentPassword: string) => safe(async () => {

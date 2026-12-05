@@ -9,6 +9,7 @@
 | Полный `verify` на `1a5872b` | FAIL: `page.goto('/operations')` в `signIn` (`tests/support/access-browser.ts:60`) прерван `net::ERR_ABORTED` |
 | Отдельно, 1 раз | PASS |
 | Отдельно, `--repeat-each=5` | 4 PASS, 1 FAIL: после входа Admin и `goto('/operations')` за 5 с не появился `app-shell`. Снимок страницы — форма входа на `/login` |
+| Полный `verify` 05.12.2026 на ветке remembered sign-in | FAIL: `app-shell` не появился; повтор отдельно — PASS |
 | WebKit | Сбоев не было |
 
 F42 не менял код приложения и тесты. Сбой существовал до F42.

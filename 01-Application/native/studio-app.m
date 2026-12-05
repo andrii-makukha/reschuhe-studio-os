@@ -2,6 +2,8 @@
 // The server is started through scripts/studio-app-launcher.mjs; this file only shows it.
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
+#import <Security/Security.h>
+#import <LocalAuthentication/LocalAuthentication.h>
 #include <signal.h>
 
 static NSString *RSLanguage(void) {
@@ -45,6 +47,7 @@ static NSString *RSText(NSString *key) {
         @"STORAGE_UNAVAILABLE": @"Der Studio-Server erreicht die Studiodaten nicht. Die Daten wurden nicht verändert.",
         @"SCHEMA_INCOMPATIBLE": @"Die Studiodaten passen nicht zu dieser Version. Es wurde nichts umgestellt.",
         @"generic": @"Der Studio-Server konnte nicht gestartet werden.",
+        @"touchIdReason": @"die Anmeldung bei ReSchuhe Studio OS zu bestätigen",
       },
       @"ru": @{
         @"starting": @"ReSchuhe Studio OS запускается …",
@@ -76,6 +79,7 @@ static NSString *RSText(NSString *key) {
         @"STORAGE_UNAVAILABLE": @"Сервер студии не получил доступ к данным студии. Данные не изменены.",
         @"SCHEMA_INCOMPATIBLE": @"Данные студии не подходят к этой версии. Ничего не преобразовано.",
         @"generic": @"Не удалось запустить сервер студии.",
+        @"touchIdReason": @"подтвердить вход в ReSchuhe Studio OS",
       },
     };
   });
@@ -91,7 +95,7 @@ static NSString *RSText(NSString *key) {
 - (void)print;
 @end
 
-@interface RSAppDelegate : NSObject <NSApplicationDelegate, WKScriptMessageHandler>
+@interface RSAppDelegate : NSObject <NSApplicationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply>
 @property(nonatomic, strong) NSMutableArray<RSWindowController *> *windows;
 @property(nonatomic, strong) NSTask *launcher;
 @property(nonatomic, strong) NSPipe *launcherInput;
@@ -264,6 +268,105 @@ static NSString *RSText(NSString *key) {
   for (RSWindowController *window in _windows) if (window.webView == message.webView) { [window print]; return; }
 }
 
+// Remembered sign-in (owner decision 05.12.2026): Admin and Management only, enforced by the server.
+// The device token lives in the login keychain under this app's access list. Without an Apple Developer ID
+// the Secure Enclave cannot bind it to Touch ID, so this app requires Touch ID (no Mac password fallback)
+// before releasing it, and drops it when the enrolled fingerprints changed since it was stored.
+static NSString *RSKeychainService(void) {
+  return [(NSBundle.mainBundle.bundleIdentifier ?: @"studio.reschuhe.os") stringByAppendingString:@".remembered-sign-in"];
+}
+static BOOL RSMatches(id value, NSString *pattern) {
+  return [value isKindOfClass:NSString.class] && [(NSString *)value rangeOfString:pattern options:NSRegularExpressionSearch].location != NSNotFound;
+}
+static NSString *const RSIdPattern = @"^[0-9a-fA-F-]{36}$";
+static NSString *const RSTokenPattern = @"^[A-Za-z0-9_-]{43}$";
+static NSMutableDictionary *RSKeychainQuery(NSString *employeeId) {
+  NSMutableDictionary *query = [@{(id)kSecClass: (id)kSecClassGenericPassword, (id)kSecAttrService: RSKeychainService()} mutableCopy];
+  if (employeeId) query[(id)kSecAttrAccount] = employeeId;
+  return query;
+}
+
+- (NSArray<NSDictionary *> *)keychainEntries {
+  NSMutableDictionary *query = RSKeychainQuery(nil);
+  query[(id)kSecMatchLimit] = (id)kSecMatchLimitAll;
+  query[(id)kSecReturnAttributes] = @YES;
+  CFTypeRef found = NULL;
+  if (SecItemCopyMatching((__bridge CFDictionaryRef)query, &found) != errSecSuccess || !found) return @[];
+  NSArray *items = (__bridge_transfer NSArray *)found;
+  NSMutableArray *entries = [NSMutableArray new];
+  for (NSDictionary *item in items) {
+    NSString *account = item[(id)kSecAttrAccount];
+    NSData *name = item[(id)kSecAttrGeneric];
+    NSString *displayName = [name isKindOfClass:NSData.class] ? [[NSString alloc] initWithData:name encoding:NSUTF8StringEncoding] : nil;
+    if (RSMatches(account, RSIdPattern) && displayName.length > 0 && displayName.length <= 120) [entries addObject:@{@"employeeId": account, @"displayName": displayName}];
+  }
+  return entries;
+}
+
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message replyHandler:(void (^)(id _Nullable, NSString * _Nullable))replyHandler {
+  NSDictionary *refused = @{@"ok": @NO};
+  if (![message.name isEqualToString:@"rsKeychain"] || !message.frameInfo.isMainFrame || ![self isStudioURL:message.frameInfo.request.URL]
+      || ![message.body isKindOfClass:NSDictionary.class]) { replyHandler(refused, nil); return; }
+  NSDictionary *body = message.body;
+  NSString *operation = body[@"op"];
+  if ([operation isEqual:@"list"]) { replyHandler(@{@"ok": @YES, @"entries": [self keychainEntries]}, nil); return; }
+  if (!RSMatches(body[@"employeeId"], RSIdPattern)) { replyHandler(refused, nil); return; }
+  NSString *employeeId = [body[@"employeeId"] lowercaseString];
+  if ([operation isEqual:@"forget"]) {
+    SecItemDelete((__bridge CFDictionaryRef)RSKeychainQuery(employeeId));
+    replyHandler(@{@"ok": @YES}, nil); return;
+  }
+  if ([operation isEqual:@"replace"]) {
+    if (!RSMatches(body[@"token"], RSTokenPattern)) { replyHandler(refused, nil); return; }
+    NSDictionary *change = @{(id)kSecValueData: [body[@"token"] dataUsingEncoding:NSUTF8StringEncoding]};
+    OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)RSKeychainQuery(employeeId), (__bridge CFDictionaryRef)change);
+    replyHandler(@{@"ok": @(status == errSecSuccess)}, nil); return;
+  }
+  BOOL store = [operation isEqual:@"store"], unlock = [operation isEqual:@"unlock"];
+  NSString *displayName = body[@"displayName"];
+  if ((!store && !unlock) || (store && (!RSMatches(body[@"token"], RSTokenPattern) || ![displayName isKindOfClass:NSString.class]
+      || displayName.length == 0 || displayName.length > 120 || [displayName rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location != NSNotFound))) {
+    replyHandler(refused, nil); return;
+  }
+  NSString *reason = [body[@"reason"] isKindOfClass:NSString.class] && [body[@"reason"] length] > 0 && [body[@"reason"] length] <= 200 ? body[@"reason"] : RSText(@"touchIdReason");
+  NSString *token = body[@"token"];
+  LAContext *context = [LAContext new];
+  context.localizedFallbackTitle = @""; // Touch ID only: the shared Mac's password is known to all staff.
+  NSError *unavailable = nil;
+  if (![context canEvaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics error:&unavailable]) { replyHandler(@{@"ok": @NO, @"reason": @"BIOMETRY_UNAVAILABLE"}, nil); return; }
+  [context evaluatePolicy:LAPolicyDeviceOwnerAuthenticationWithBiometrics localizedReason:reason reply:^(BOOL success, NSError *error) {
+    NSData *domainState = context.evaluatedPolicyDomainState;
+    dispatch_async(dispatch_get_main_queue(), ^{
+      if (!success || !domainState) { replyHandler(@{@"ok": @NO}, nil); return; }
+      NSString *fingerprints = [domainState base64EncodedStringWithOptions:0];
+      if (store) {
+        SecItemDelete((__bridge CFDictionaryRef)RSKeychainQuery(employeeId));
+        NSMutableDictionary *item = RSKeychainQuery(employeeId);
+        item[(id)kSecAttrLabel] = @"ReSchuhe Studio OS · Touch ID";
+        item[(id)kSecAttrGeneric] = [displayName dataUsingEncoding:NSUTF8StringEncoding];
+        item[(id)kSecAttrComment] = fingerprints;
+        item[(id)kSecValueData] = [token dataUsingEncoding:NSUTF8StringEncoding];
+        replyHandler(@{@"ok": @(SecItemAdd((__bridge CFDictionaryRef)item, NULL) == errSecSuccess)}, nil);
+        return;
+      }
+      NSMutableDictionary *query = RSKeychainQuery(employeeId);
+      query[(id)kSecReturnData] = @YES;
+      query[(id)kSecReturnAttributes] = @YES;
+      query[(id)kSecMatchLimit] = (id)kSecMatchLimitOne;
+      CFTypeRef found = NULL;
+      if (SecItemCopyMatching((__bridge CFDictionaryRef)query, &found) != errSecSuccess || !found) { replyHandler(@{@"ok": @NO}, nil); return; }
+      NSDictionary *item = (__bridge_transfer NSDictionary *)found;
+      if (![item[(id)kSecAttrComment] isEqual:fingerprints]) {
+        // A fingerprint was added or removed since this sign-in was remembered: it is no longer trusted.
+        SecItemDelete((__bridge CFDictionaryRef)RSKeychainQuery(employeeId));
+        replyHandler(@{@"ok": @NO, @"reason": @"BIOMETRY_CHANGED"}, nil); return;
+      }
+      NSString *value = [[NSString alloc] initWithData:item[(id)kSecValueData] encoding:NSUTF8StringEncoding];
+      replyHandler(RSMatches(value, RSTokenPattern) ? @{@"ok": @YES, @"token": value} : @{@"ok": @NO}, nil);
+    });
+  }];
+}
+
 - (WKWebViewConfiguration *)configuration {
   WKWebViewConfiguration *configuration = [WKWebViewConfiguration new];
   configuration.websiteDataStore = WKWebsiteDataStore.defaultDataStore;
@@ -273,6 +376,7 @@ static NSString *RSText(NSString *key) {
   NSString *bridge = @"(()=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.rsPrint;if(h){window.print=()=>h.postMessage(null);}})();";
   [content addUserScript:[[WKUserScript alloc] initWithSource:bridge injectionTime:WKUserScriptInjectionTimeAtDocumentStart forMainFrameOnly:YES]];
   [content addScriptMessageHandler:self name:@"rsPrint"];
+  [content addScriptMessageHandlerWithReply:self contentWorld:WKContentWorld.pageWorld name:@"rsKeychain"];
   configuration.userContentController = content;
   return configuration;
 }
