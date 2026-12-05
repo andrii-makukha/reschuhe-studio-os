@@ -55,8 +55,9 @@ function exportRelease(options, commit) {
   rmSync(staging, { recursive: true, force: true });
   mkdirSync(staging, { mode: 0o700 });
   try {
+    // The recovery launcher sits at the project root; a unit test checks it, so it travels with the release.
     step(`Export ${commit.slice(0, 12)} (git archive, no .git inside)`);
-    const archive = execFileSync('git', ['-C', projectRoot, 'archive', '--format=tar', commit, '01-Application'], { maxBuffer: 1024 * 1024 * 1024 });
+    const archive = execFileSync('git', ['-C', projectRoot, 'archive', '--format=tar', commit, '01-Application', 'ReSchuhe Recovery.terminal'], { maxBuffer: 1024 * 1024 * 1024 });
     execFileSync('/usr/bin/tar', ['-x', '-C', staging], { input: archive });
     const stagedApp = join(staging, '01-Application');
     const nvmrc = readFileSync(join(stagedApp, '.nvmrc'), 'utf8').trim();
