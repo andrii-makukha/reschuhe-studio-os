@@ -116,6 +116,17 @@ while (Date.now() - started < START_TIMEOUT_MS) {
   await delay(250);
 }
 if (!ready) { server.kill('SIGTERM'); await Promise.race([exited, delay(STOP_TIMEOUT_MS)]); fail('START_TIMEOUT', output); }
+// The page alone is not enough: the studio must actually reach its data (read-only session check, no write).
+async function storageState() {
+  try {
+    const response = await fetch(origin + '/api/staff-access/session', { signal: AbortSignal.timeout(5000), headers: { Origin: origin } });
+    const body = await response.json();
+    if (body?.ok === true) return 'ok';
+    return ['STORAGE_UNAVAILABLE', 'SCHEMA_INCOMPATIBLE'].includes(body?.error) ? body.error : 'STORAGE_UNAVAILABLE';
+  } catch { return 'STORAGE_UNAVAILABLE'; }
+}
+const storage = await storageState();
+if (storage !== 'ok') { emit('RS_ERROR', storage); await stop(`storage check: ${storage}`, 1); }
 const sockets = listeners();
 if (!sockets.includes(`127.0.0.1:${port}`) || sockets.includes(`*:${port}`) || sockets.includes(`[::]:${port}`)) {
   emit('RS_ERROR', 'NOT_LOOPBACK'); await stop('not loopback-only', 1);

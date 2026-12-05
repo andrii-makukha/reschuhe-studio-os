@@ -42,6 +42,8 @@ static NSString *RSText(NSString *key) {
         @"START_TIMEOUT": @"Der Studio-Server hat nicht rechtzeitig geantwortet.",
         @"NOT_LOOPBACK": @"Der Studio-Server war nicht ausschließlich lokal erreichbar und wurde gestoppt.",
         @"LAUNCHER_MISSING": @"Die installierte Version wurde nicht gefunden.",
+        @"STORAGE_UNAVAILABLE": @"Der Studio-Server erreicht die Studiodaten nicht. Die Daten wurden nicht verändert.",
+        @"SCHEMA_INCOMPATIBLE": @"Die Studiodaten passen nicht zu dieser Version. Es wurde nichts umgestellt.",
         @"generic": @"Der Studio-Server konnte nicht gestartet werden.",
       },
       @"ru": @{
@@ -71,6 +73,8 @@ static NSString *RSText(NSString *key) {
         @"START_TIMEOUT": @"Сервер студии не ответил вовремя.",
         @"NOT_LOOPBACK": @"Сервер студии был доступен не только локально и остановлен.",
         @"LAUNCHER_MISSING": @"Установленная версия не найдена.",
+        @"STORAGE_UNAVAILABLE": @"Сервер студии не получил доступ к данным студии. Данные не изменены.",
+        @"SCHEMA_INCOMPATIBLE": @"Данные студии не подходят к этой версии. Ничего не преобразовано.",
         @"generic": @"Не удалось запустить сервер студии.",
       },
     };
