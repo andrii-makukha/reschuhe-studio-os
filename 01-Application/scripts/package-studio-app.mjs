@@ -1,4 +1,5 @@
 // npm run app:package — builds ReSchuhe Studio OS.app from a committed ref (default: main).
+// Typecheck, lint, unit tests and the production build run on the exported release; any failure stops before install.
 // The release is exported with git archive into <project>/.release/<commit>/ (outside Git, no nested
 // repository), so branch work, tests and verify builds never change what the installed app runs.
 import { execFileSync } from 'node:child_process';
@@ -9,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 const workingApplication = fileURLToPath(new URL('../', import.meta.url));
 const projectRoot = resolve(workingApplication, '..');
 const APP_NAME = 'ReSchuhe Studio OS';
+// Run on the exported copy of the ref before anything is installed; build last.
+const RELEASE_CHECKS = ['typecheck', 'lint', 'test', 'build'];
 
 function parse(argv) {
   const options = { ref: 'main', installDir: '/Applications', port: 4317, dataRoot: join(projectRoot, '02-Studio-Data'),
@@ -42,7 +45,11 @@ async function portAnswers(port) {
 function exportRelease(options, commit) {
   const target = join(options.releaseRoot, commit.slice(0, 12));
   const application = join(target, '01-Application');
-  if (existsSync(join(application, '.next', 'rs-studio-app.json'))) { step(`Release ${commit.slice(0, 12)} already built — reused`); return application; }
+  const stampFile = join(application, '.next', 'rs-studio-app.json');
+  // A release is reused only if this same commit already passed every release check.
+  if (existsSync(stampFile) && JSON.parse(readFileSync(stampFile, 'utf8')).checks?.join() === RELEASE_CHECKS.join()) {
+    step(`Release ${commit.slice(0, 12)} already checked and built — reused`); return application;
+  }
   mkdirSync(options.releaseRoot, { recursive: true, mode: 0o700 });
   const staging = join(options.releaseRoot, `.staging-${commit.slice(0, 12)}-${process.pid}`);
   rmSync(staging, { recursive: true, force: true });
@@ -62,10 +69,13 @@ function exportRelease(options, commit) {
       step('Dependencies: npm ci from the release lockfile');
       run('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund'], stagedApp);
     }
-    step('Production build of the release');
-    run('npm', ['run', 'build'], stagedApp, { env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });
+    // Any failing check throws here: the staging copy is removed and nothing is installed.
+    for (const script of RELEASE_CHECKS) {
+      step(`Release check: npm run ${script}`);
+      run('npm', ['run', script], stagedApp, { env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' } });
+    }
     const buildId = readFileSync(join(stagedApp, '.next', 'BUILD_ID'), 'utf8').trim();
-    writeFileSync(join(stagedApp, '.next', 'rs-studio-app.json'), JSON.stringify({ commit, ref: options.ref, buildId, node: process.version, packagedAt: new Date().toISOString() }, null, 2) + '\n');
+    writeFileSync(join(stagedApp, '.next', 'rs-studio-app.json'), JSON.stringify({ commit, ref: options.ref, buildId, node: process.version, checks: RELEASE_CHECKS, packagedAt: new Date().toISOString() }, null, 2) + '\n');
     rmSync(target, { recursive: true, force: true });
     renameSync(staging, target);
     return application;

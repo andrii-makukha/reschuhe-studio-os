@@ -14,6 +14,12 @@ assert.equal(tracked.some((name) => name.startsWith('02-Studio-Data/')), false);
 for (const ignored of ['02-Studio-Data/Database/studio.sqlite','01-Application/.env.local','01-Application/node_modules/check','01-Application/.next/check','01-Application/test-results/check']) {
   assert.ok(git('check-ignore', '--no-index', ignored));
 }
+// Generated files (Next.js types, builds, native tools, releases, test output) are never tracked.
+const generated = /(?:^|\/)(?:next-env\.d\.ts|[^/]+\.tsbuildinfo)$|(?:^|\/)(?:\.next|\.native|\.release|\.test-work|node_modules|test-results|playwright-report|coverage)\//;
+assert.deepEqual(tracked.filter((name) => generated.test(name)), [], 'Generated files must not be tracked');
+for (const ignored of ['01-Application/next-env.d.ts','01-Application/tsconfig.tsbuildinfo','01-Application/.native/check','.release/check']) {
+  assert.ok(git('check-ignore', '--no-index', ignored), `${ignored} must be ignored`);
+}
 const candidates = git('ls-files', '--cached', '--others', '--exclude-standard').split('\n').filter(Boolean);
 const obviousSecret = /(?:sk-proj-[A-Za-z0-9_-]{24,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[A-Z0-9]{16}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/;
 for (const name of candidates) {
