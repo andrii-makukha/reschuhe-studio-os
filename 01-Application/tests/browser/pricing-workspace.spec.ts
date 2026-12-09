@@ -90,7 +90,9 @@ test('dirty commercial input survives Back and B2B mixed-customer origin; logout
 
 test('late old-actor pricing read cannot restore private prices after logout and technical Admin login',async({page})=>{
  const c=await catalog(page),o=await registered(page,'B2C',[{}]);await openTerms(page,o.order);await addLine(page,o.order,0,c);let release!:()=>void,reached!:()=>void;const held=new Promise<void>(resolve=>{release=resolve;}),intercepted=new Promise<void>(resolve=>{reached=resolve;});await page.route('**/api/service-pricing/get-pricing',async route=>{const response=await route.fetch();reached();await held;try{await route.fulfill({response});}catch{/* Old actor read was cancelled. */}});
- await page.reload();await intercepted;await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);release();await page.unroute('**/api/service-pricing/get-pricing');await signIn(page,'admin');await expect(page.getByTestId('pricing-section')).toHaveCount(0);expect((await command(page,'get-pricing',{orderId:o.order.id})).status()).toBe(403);
+ // T-001: the UI logout response clears the session cookie. Admin signs in through the shared cookie jar only after it
+ // arrived, otherwise a slower logout response would erase the new Admin cookie (a test race, not a product path).
+ await page.reload();await intercepted;const loggedOut=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/staff-access/logout');await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);release();await page.unroute('**/api/service-pricing/get-pricing');expect((await loggedOut).status()).toBe(200);await expect(page).toHaveURL(/\/login$/);await signIn(page,'admin');await expect(page.getByTestId('pricing-section')).toHaveCount(0);expect((await command(page,'get-pricing',{orderId:o.order.id})).status()).toBe(403);
 });
 
 test('keyboard, focus, reduced motion, short window and text200 keep the commercial form usable with automatic accessibility checks',async({page},info)=>{
