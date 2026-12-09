@@ -1,6 +1,6 @@
-/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+/* F57 step 1: this file's colour tokens refer to the theme tokens in src/app/theme.css (light and dark). */
 :root {
-  --rs-os-archive-shadow-1: #173d3317;
+  --rs-os-archive-shadow-1: var(--rs-os-color-shadow);
 }
 .archive-filter,.archive-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;align-items:end}
 .archive-filter>label:not(.checkbox),.archive-form>label{display:grid;gap:.4rem}

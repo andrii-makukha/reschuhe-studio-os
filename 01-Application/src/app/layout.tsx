@@ -36,7 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     initialSession = token ? staffAccessRuntime().service.getSession(token) : null;
   } catch { /* Public setup/unavailable state is rechecked by AccessProvider; no fallback identity. */ }
   return (
-    <html lang="de">
+    <html lang="de" data-theme="light">
       <body className={onest.variable}>
         <LocalizationProvider><AccessProvider initialSession={initialSession}><AccessWorkspaceBoundary status={getSystemStatus()}><ApplicationShell>{children}</ApplicationShell></AccessWorkspaceBoundary></AccessProvider></LocalizationProvider>
       </body>

@@ -8,6 +8,7 @@ import {data} from '../support/pricing-browser';
 import {act} from '../support/pickup-browser';
 import {clock,today} from '../support/shift-browser';
 import {makeShiftPlan,shiftPlanClock} from '../support/shift-plan-scenario';
+import { checkBothThemes } from '../support/theme-check';
 
 async function requestPlan(page:Page){
   const state=await sessionState(page.request);
@@ -147,6 +148,7 @@ test('F37 forecasts an express shortfall during a live shift and shows staff and
     const deText=(await detail.innerText()).trim();
     await settledBudget(120,113);
     await page.screenshot({path:info.outputPath('shift-desktop-de.png'),fullPage:true});
+    await checkBothThemes(page,info,'f57-shift-plan');
     await page.getByRole('button',{name:'Русский',exact:true}).click();
     await expect(plan).toBeVisible();
     await expect(detail).toContainText(batch.risk.number);

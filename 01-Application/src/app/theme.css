@@ -1,0 +1,129 @@
+/*
+  F57 step 1: the 47 theme tokens of Studio OS (owner-approved mapping 09.12.2026,
+  03-Documentation/03-Design-System/F57_THEME_TOKEN_MAPPING.md). Light is the default and, until the
+  personal setting arrives with schema 40 (F73), the only theme in use. Dark is selected with
+  <html data-theme="dark"> and is exercised by the browser tests.
+  Module stylesheets refer to these tokens only; they hold no colour values of their own.
+*/
+:root, [data-theme="light"] {
+  color-scheme: light;
+  /* Base */
+  --rs-os-color-background: #f6f5ef;
+  --rs-os-color-surface: #ffffff;
+  --rs-os-color-surface-raised: #fbfbf8;
+  --rs-os-color-subtle: #edf3f1;
+  --rs-os-color-selected: #d7e4e0;
+  --rs-os-color-text: #171c1a;
+  --rs-os-color-muted: #515b55;
+  --rs-os-color-border: #dce1dd;
+  --rs-os-color-grid: #e6eae7;
+  --rs-os-color-primary: #357a66;
+  --rs-os-color-primary-hover: #2f6b5a;
+  --rs-os-color-primary-active: #285c4c;
+  --rs-os-color-on-primary: #ffffff;
+  /* Navigation rail and accent. champagne-strong is a fill under text only (1.5:1 against the page);
+     the text on it is on-champagne in both themes. Lines and markers use chart-2. */
+  --rs-os-color-rail: #064e3b;
+  --rs-os-color-rail-text: #e3eee8;
+  --rs-os-color-rail-muted: #a9c9bb;
+  --rs-os-color-champagne: #f8e7c9;
+  --rs-os-color-on-champagne: #064e3b;
+  --rs-os-color-champagne-strong: #e8c58d;
+  /* States */
+  --rs-os-color-success: #1f5a38;
+  --rs-os-color-success-surface: #eaf5ee;
+  --rs-os-color-warning: #764b00;
+  --rs-os-color-warning-surface: #fff5dc;
+  --rs-os-color-information: #245c87;
+  --rs-os-color-information-surface: #eaf2f8;
+  --rs-os-color-error: #963a31;
+  --rs-os-color-error-surface: #fcece9;
+  --rs-os-color-focus: #357a66;
+  /* Charts (one axis per chart) and the five-step scale */
+  --rs-os-chart-1: #1f8a68;
+  --rs-os-chart-2: #c27a14;
+  --rs-os-chart-3: #2f6fb3;
+  --rs-os-chart-4: #a3508e;
+  --rs-os-chart-soft: 14%;
+  --rs-os-scale-0: #eef5f1;
+  --rs-os-scale-1: #bad6cb;
+  --rs-os-scale-2: #86b8a6;
+  --rs-os-scale-3: #539980;
+  --rs-os-scale-4: #1f7a5a;
+  /* Translucent layers and shadows */
+  --rs-os-color-line-soft: rgb(23 28 26 / 10%);
+  --rs-os-color-veil: rgb(6 78 59 / 4%);
+  --rs-os-color-tint: rgb(53 122 102 / 10%);
+  --rs-os-color-scrim: rgb(16 37 31 / 40%);
+  --rs-os-color-shadow: #10251f29;
+  --rs-os-color-edge-light: transparent;
+  /* Kept from the earlier palette: headings ink and the 3:1 edge of form controls */
+  --rs-os-color-ink: #064e3b;
+  --rs-os-color-control-edge: #527362;
+}
+/* Paper: the letter preview and the pickup tag are printed or sent on white paper and look the same in
+   both themes (owner decision 09.12.2026). The letter itself, the PDFs and the signing page carry their own colours. */
+:root {
+  --rs-os-paper: #ffffff;
+  --rs-os-paper-text: #171c1a;
+  --rs-os-paper-line: #d9e3de;
+  --rs-os-paper-brand: #064e3b;
+  --rs-os-paper-accent: #357a66;
+  --rs-os-paper-tint: #edf4ef;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --rs-os-color-background: #0e231c;
+  --rs-os-color-surface: #163329;
+  --rs-os-color-surface-raised: #1b3b30;
+  --rs-os-color-subtle: #21443a;
+  --rs-os-color-selected: #294a3b;
+  --rs-os-color-text: #f4f7ed;
+  --rs-os-color-muted: #b4c7bb;
+  --rs-os-color-border: #2e4f42;
+  --rs-os-color-grid: #2a4a3e;
+  --rs-os-color-primary: #f8e7c9;
+  --rs-os-color-primary-hover: #f3ddb4;
+  --rs-os-color-primary-active: #ead09d;
+  --rs-os-color-on-primary: #153429;
+  --rs-os-color-rail: #08190f;
+  --rs-os-color-rail-text: #dce9df;
+  --rs-os-color-rail-muted: #8fb3a0;
+  --rs-os-color-champagne: #f8e7c9;
+  --rs-os-color-on-champagne: #153429;
+  --rs-os-color-champagne-strong: #e6bd7c;
+  --rs-os-color-success: #a5dfbb;
+  --rs-os-color-success-surface: #1e4535;
+  --rs-os-color-warning: #f3d58a;
+  --rs-os-color-warning-surface: #3a3320;
+  --rs-os-color-information: #a9cdeb;
+  --rs-os-color-information-surface: #1d3a4a;
+  --rs-os-color-error: #f2b8ae;
+  --rs-os-color-error-surface: #4a2522;
+  --rs-os-color-focus: #f5d99b;
+  --rs-os-chart-1: #2fa07c;
+  --rs-os-chart-2: #d08a28;
+  --rs-os-chart-3: #4c8ddb;
+  --rs-os-chart-4: #c064a8;
+  --rs-os-chart-soft: 22%;
+  --rs-os-scale-0: #1b3b30;
+  --rs-os-scale-1: #2d5b4a;
+  --rs-os-scale-2: #3e7c63;
+  --rs-os-scale-3: #509c7c;
+  --rs-os-scale-4: #62bc96;
+  --rs-os-color-line-soft: rgb(220 233 223 / 18%);
+  --rs-os-color-veil: rgb(255 255 255 / 7%);
+  --rs-os-color-tint: rgb(123 178 150 / 14%);
+  --rs-os-color-scrim: rgb(3 15 12 / 72%);
+  --rs-os-color-shadow: #05150dcc;
+  --rs-os-color-edge-light: rgb(220 237 206 / 7%);
+  --rs-os-color-ink: #dce9df;
+  --rs-os-color-control-edge: #8ba99a;
+}
+:root {
+  --rs-os-chart-1-soft: color-mix(in srgb, var(--rs-os-chart-1) var(--rs-os-chart-soft), transparent);
+  --rs-os-chart-2-soft: color-mix(in srgb, var(--rs-os-chart-2) var(--rs-os-chart-soft), transparent);
+  --rs-os-chart-3-soft: color-mix(in srgb, var(--rs-os-chart-3) var(--rs-os-chart-soft), transparent);
+  --rs-os-chart-4-soft: color-mix(in srgb, var(--rs-os-chart-4) var(--rs-os-chart-soft), transparent);
+}

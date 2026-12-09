@@ -9,6 +9,7 @@ import {verifyDialGeometry} from '../support/day-summary-geometry';
 import {act,readBoard} from '../support/pickup-browser';
 import {data,registered} from '../support/pricing-browser';
 import {clock,today} from '../support/shift-browser';
+import { checkBothThemes } from '../support/theme-check';
 
 async function report(page:Page){
   const state=await sessionState(page.request);
@@ -94,6 +95,7 @@ test('F24 traces a live 22/8 batch from the animated daily overview to the ledge
     const splitGeometry=await verifyDialGeometry(board,8,22);
     await expect(board.locator('rs-readout[rolling]')).toHaveCount(0);
     await board.screenshot({path:info.outputPath('desktop-22-8-ru.png')});
+    await checkBothThemes(page,info,'f57-day-summary');
 
     await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize({width:390,height:844});

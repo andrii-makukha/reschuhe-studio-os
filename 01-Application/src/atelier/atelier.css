@@ -1,123 +1,113 @@
-/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+/* F57 step 1: this file's colour tokens refer to the theme tokens in src/app/theme.css (light and dark). */
 :root {
-  --rs-os-atelier-atelier-paper: #f4f7ed;
-  --rs-os-atelier-atelier-bone: #f8e7c9;
-  --rs-os-atelier-atelier-night: #10291f;
-  --rs-os-atelier-atelier-hair: #c4ddcb38;
-  --rs-os-atelier-atelier-shine: #eef7d819;
-  --rs-os-atelier-surface-1: #112d24;
-  --rs-os-atelier-surface-2: #48715e72;
-  --rs-os-atelier-surface-3: #102a21;
-  --rs-os-atelier-surface-4: #214839;
-  --rs-os-atelier-surface-5: #17392f;
-  --rs-os-atelier-surface-6: #284d3e;
-  --rs-os-atelier-surface-7: #18392e;
-  --rs-os-atelier-surface-8: #f7f7eb;
-  --rs-os-atelier-surface-9: #18392c;
-  --rs-os-atelier-surface-10: #0e271e;
-  --rs-os-atelier-text-1: #153429;
-  --rs-os-atelier-surface-11: #315d48;
-  --rs-os-atelier-surface-12: #d1e5cf;
-  --rs-os-atelier-text-2: #143327;
-  --rs-os-atelier-surface-13: #c9e2cb;
-  --rs-os-atelier-text-3: #112d22;
-  --rs-os-atelier-surface-14: #deefd9;
-  --rs-os-atelier-surface-15: #102c23;
-  --rs-os-atelier-text-4: #a9beb1;
-  --rs-os-atelier-text-5: #a3b7ab;
-  --rs-os-atelier-surface-16: #31483d;
-  --rs-os-atelier-line-1: #586d60;
-  --rs-os-atelier-mark-1: #80b196;
-  --rs-os-atelier-surface-17: #314d3e;
-  --rs-os-atelier-text-6: #e0ebdd;
-  --rs-os-atelier-text-7: #43331d;
-  --rs-os-atelier-surface-18: #214134;
-  --rs-os-atelier-surface-19: #18362b;
-  --rs-os-atelier-surface-20: #18372b;
-  --rs-os-atelier-surface-21: #071e17ba;
-  --rs-os-atelier-surface-22: #294d3e;
-  --rs-os-atelier-surface-23: #19372b;
-  --rs-os-atelier-surface-24: #294a3b;
-  --rs-os-atelier-surface-25: #19382d;
-  --rs-os-atelier-surface-26: #153227;
-  --rs-os-atelier-surface-27: #204b36;
-  --rs-os-atelier-surface-28: #183a2d;
-  --rs-os-atelier-line-2: #a5dfbb;
-  --rs-os-atelier-surface-29: #3d3d2c;
-  --rs-os-atelier-surface-30: #2b3528;
-  --rs-os-atelier-line-3: #e4c78c;
-  --rs-os-atelier-surface-31: #102a2188;
-  --rs-os-atelier-line-4: #bcd6be50;
-  --rs-os-atelier-surface-32: #c4e7cb15;
-  --rs-os-atelier-surface-33: #e3edc509;
-  --rs-os-atelier-shadow-1: #d8ebd520;
-  --rs-os-atelier-shadow-2: #071f141a;
-  --rs-os-atelier-surface-34: #122e23;
-  --rs-os-atelier-line-5: #b7d3bb55;
-  --rs-os-atelier-surface-35: #37614c;
-  --rs-os-atelier-surface-36: #214333;
-  --rs-os-atelier-surface-37: #0a1b16;
-  --rs-os-atelier-surface-38: #102b23;
-  --rs-os-atelier-surface-39: #142d23;
-  --rs-os-atelier-surface-40: #243d2f;
-  --rs-os-atelier-surface-41: #c6e0a50a;
-  --rs-os-atelier-surface-42: #fbe3ab0c;
-  --rs-os-atelier-text-8: #d0dfd4;
-  --rs-os-atelier-text-9: #d4e0d1;
-  --rs-os-atelier-surface-43: #152f25;
-  --rs-os-atelier-line-6: #a9c2a860;
-  --rs-os-atelier-surface-44: #2d513d;
-  --rs-os-atelier-surface-45: #bddec112;
-  --rs-os-atelier-text-10: #cdded1;
-  --rs-os-atelier-surface-46: #adc1b3;
-  --rs-os-atelier-surface-47: #9ae4b8;
-  --rs-os-atelier-surface-48: #173429;
-  --rs-os-atelier-surface-49: #18372d;
-  --rs-os-atelier-surface-50: #d6e5bf14;
-  --rs-os-atelier-line-7: #d7cfa983;
-  --rs-os-atelier-surface-51: #365347;
-  --rs-os-atelier-surface-52: #a6d6b3;
-  --rs-os-atelier-surface-53: #71a38b;
-  --rs-os-atelier-surface-54: #809b8b;
-  --rs-os-atelier-surface-55: #f3d299;
-  --rs-os-atelier-surface-56: #bb9361;
-  --rs-os-atelier-surface-57: #faf5e7;
-  --rs-os-atelier-surface-58: #e7efdf;
-  --rs-os-atelier-text-11: #193c2b;
-  --rs-os-atelier-text-12: #45634e;
-  --rs-os-atelier-line-8: #a4b4a2;
-  --rs-os-atelier-surface-59: #142d24;
-  --rs-os-atelier-text-13: #deebdd;
-  --rs-os-atelier-surface-60: #faefd8;
-  --rs-os-atelier-surface-61: #cfe2d2;
-  --rs-os-atelier-text-14: #1a3b2c;
-  --rs-os-atelier-text-15: #f2f5ea;
-  --rs-os-atelier-surface-62: #254a36;
-  --rs-os-atelier-text-16: #c9dbcd;
-  --rs-os-atelier-surface-63: #456151;
-  --rs-os-atelier-surface-64: #e8c58d;
-  --rs-os-atelier-surface-65: #b69a68;
-  --rs-os-atelier-surface-66: #ace2bb;
-  --rs-os-atelier-surface-67: #79a88c;
-  --rs-os-atelier-surface-68: #e6bd7c;
-  --rs-os-atelier-surface-69: #d3dde0;
-  --rs-os-atelier-surface-70: #94dda9;
-  --rs-os-atelier-surface-71: #030f0ce3;
-  --rs-os-atelier-surface-72: #0618108c;
-  --rs-os-atelier-surface-73: #87b99b39;
+  --rs-os-atelier-atelier-paper: var(--rs-os-color-text);
+  --rs-os-atelier-atelier-bone: var(--rs-os-color-primary);
+  --rs-os-atelier-atelier-night: var(--rs-os-color-on-primary);
+  --rs-os-atelier-atelier-hair: var(--rs-os-color-border);
+  --rs-os-atelier-atelier-shine: var(--rs-os-color-veil);
+  --rs-os-atelier-surface-1: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-2: var(--rs-os-color-tint);
+  --rs-os-atelier-surface-3: var(--rs-os-color-background);
+  --rs-os-atelier-surface-4: var(--rs-os-color-success-surface);
+  --rs-os-atelier-surface-5: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-6: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-7: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-8: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-9: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-10: var(--rs-os-color-background);
+  --rs-os-atelier-text-1: var(--rs-os-color-on-primary);
+  --rs-os-atelier-surface-11: var(--rs-os-scale-1);
+  --rs-os-atelier-surface-12: var(--rs-os-color-selected);
+  --rs-os-atelier-text-2: var(--rs-os-color-text);
+  --rs-os-atelier-surface-13: var(--rs-os-color-primary);
+  --rs-os-atelier-text-3: var(--rs-os-color-text);
+  --rs-os-atelier-surface-14: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-15: var(--rs-os-color-surface);
+  --rs-os-atelier-text-4: var(--rs-os-color-muted);
+  --rs-os-atelier-text-5: var(--rs-os-color-muted);
+  --rs-os-atelier-surface-16: var(--rs-os-color-selected);
+  --rs-os-atelier-line-1: var(--rs-os-color-border);
+  --rs-os-atelier-mark-1: var(--rs-os-scale-4);
+  --rs-os-atelier-surface-17: var(--rs-os-color-selected);
+  --rs-os-atelier-text-6: var(--rs-os-color-text);
+  --rs-os-atelier-text-7: var(--rs-os-color-on-champagne);
+  --rs-os-atelier-surface-18: var(--rs-os-color-subtle);
+  --rs-os-atelier-surface-19: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-20: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-21: var(--rs-os-color-scrim);
+  --rs-os-atelier-surface-22: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-23: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-24: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-25: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-26: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-27: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-28: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-line-2: var(--rs-os-color-success);
+  --rs-os-atelier-surface-29: var(--rs-os-color-warning-surface);
+  --rs-os-atelier-surface-30: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-line-3: var(--rs-os-color-warning);
+  --rs-os-atelier-surface-31: var(--rs-os-color-background);
+  --rs-os-atelier-line-4: var(--rs-os-color-line-soft);
+  --rs-os-atelier-surface-32: var(--rs-os-color-veil);
+  --rs-os-atelier-surface-33: var(--rs-os-color-veil);
+  --rs-os-atelier-shadow-1: var(--rs-os-color-edge-light);
+  --rs-os-atelier-shadow-2: var(--rs-os-color-shadow);
+  --rs-os-atelier-surface-34: var(--rs-os-color-surface);
+  --rs-os-atelier-line-5: var(--rs-os-color-line-soft);
+  --rs-os-atelier-surface-35: var(--rs-os-scale-1);
+  --rs-os-atelier-surface-36: var(--rs-os-color-success-surface);
+  --rs-os-atelier-surface-37: var(--rs-os-color-background);
+  --rs-os-atelier-surface-38: var(--rs-os-color-background);
+  --rs-os-atelier-surface-39: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-40: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-41: var(--rs-os-color-veil);
+  --rs-os-atelier-surface-42: var(--rs-os-color-veil);
+  --rs-os-atelier-text-8: var(--rs-os-color-text);
+  --rs-os-atelier-text-9: var(--rs-os-color-text);
+  --rs-os-atelier-surface-43: var(--rs-os-color-surface);
+  --rs-os-atelier-line-6: var(--rs-os-color-line-soft);
+  --rs-os-atelier-surface-44: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-45: var(--rs-os-color-veil);
+  --rs-os-atelier-text-10: var(--rs-os-color-text);
+  --rs-os-atelier-surface-46: var(--rs-os-scale-4);
+  --rs-os-atelier-surface-47: var(--rs-os-color-success);
+  --rs-os-atelier-surface-48: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-49: var(--rs-os-color-surface);
+  --rs-os-atelier-surface-50: var(--rs-os-color-veil);
+  --rs-os-atelier-line-7: var(--rs-os-color-line-soft);
+  --rs-os-atelier-surface-51: var(--rs-os-scale-1);
+  --rs-os-atelier-surface-52: var(--rs-os-scale-4);
+  --rs-os-atelier-surface-53: var(--rs-os-scale-3);
+  --rs-os-atelier-surface-54: var(--rs-os-scale-3);
+  --rs-os-atelier-surface-55: var(--rs-os-chart-2);
+  --rs-os-atelier-surface-56: var(--rs-os-chart-2);
+  --rs-os-atelier-surface-57: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-58: var(--rs-os-color-selected);
+  --rs-os-atelier-text-11: var(--rs-os-color-text);
+  --rs-os-atelier-text-12: var(--rs-os-color-muted);
+  --rs-os-atelier-line-8: var(--rs-os-color-muted);
+  --rs-os-atelier-surface-59: var(--rs-os-color-surface);
+  --rs-os-atelier-text-13: var(--rs-os-color-text);
+  --rs-os-atelier-surface-60: var(--rs-os-color-champagne);
+  --rs-os-atelier-surface-61: var(--rs-os-color-champagne);
+  --rs-os-atelier-text-14: var(--rs-os-color-on-champagne);
+  --rs-os-atelier-text-15: var(--rs-os-color-text);
+  --rs-os-atelier-surface-62: var(--rs-os-color-selected);
+  --rs-os-atelier-text-16: var(--rs-os-color-text);
+  --rs-os-atelier-surface-63: var(--rs-os-scale-1);
+  --rs-os-atelier-surface-64: var(--rs-os-chart-2);
+  --rs-os-atelier-surface-65: var(--rs-os-chart-2);
+  --rs-os-atelier-surface-66: var(--rs-os-color-selected);
+  --rs-os-atelier-surface-67: var(--rs-os-scale-4);
+  --rs-os-atelier-surface-68: var(--rs-os-chart-2);
+  --rs-os-atelier-surface-69: var(--rs-os-color-surface-raised);
+  --rs-os-atelier-surface-70: var(--rs-os-scale-4);
+  --rs-os-atelier-surface-71: var(--rs-os-color-scrim);
+  --rs-os-atelier-surface-72: var(--rs-os-color-scrim);
+  --rs-os-atelier-surface-73: var(--rs-os-color-tint);
 }
-/* The atelier is the working application's default appearance. Studio-owned assets only. */
+/* The atelier scene: geometry and motion. Colours come from the theme (src/app/theme.css). Studio-owned assets only. */
 :root {
-  color-scheme:dark;
-  --rs-os-color-background:#10271f; --rs-os-color-surface:#18382d;
-  --rs-os-color-text:#f0f6ee; --rs-os-color-muted:#c1d2c7;
-  --rs-os-color-border:#516e60; --rs-os-color-control-edge:#8ba99a;
-  --rs-os-color-ink:#d2ebdb; --rs-os-color-subtle:#244b3d; --rs-os-color-selected:#335746;
-  --rs-os-color-primary:#b5debf; --rs-os-color-primary-hover:#c9e9d0; --rs-os-color-primary-active:#a6cdb0;
-  --rs-os-color-success:#d3f4d9; --rs-os-color-success-surface:#284e3d;
-  --rs-os-color-warning:#ffe5b5; --rs-os-color-warning-surface:#473f2d;
-  --rs-os-color-error:#ffcec4; --rs-os-color-error-surface:#492e2b;
-  --rs-os-color-information:#d4e9f6; --rs-os-color-information-surface:#263e46;
   --rs-os-radius-control:.7rem; --rs-os-radius-card:1.05rem; --rs-os-radius-panel:1.3rem;
   --atelier-paper:var(--rs-os-atelier-atelier-paper); --atelier-bone:var(--rs-os-atelier-atelier-bone); --atelier-night:var(--rs-os-atelier-atelier-night);
   --atelier-hair:var(--rs-os-atelier-atelier-hair); --atelier-shine:inset 0 1px 0 var(--rs-os-atelier-atelier-shine);
@@ -130,9 +120,15 @@
 }
 .brand-symbol{background:var(--rs-os-atelier-surface-8);border-radius:29%}
 .sidebar,.access-topbar,.topbar{background:var(--rs-os-atelier-surface-3);border-color:var(--atelier-hair)}
-.sidebar{border-inline-end:1px solid var(--atelier-hair);background:linear-gradient(156deg,var(--rs-os-atelier-surface-9),var(--rs-os-atelier-surface-10) 64%)}
-.sidebar a[aria-current="page"],.access-topbar .language-selector button[aria-pressed="true"]{color:var(--rs-os-atelier-text-1)}
-.sidebar a[aria-current="page"]::before{background:var(--rs-os-atelier-surface-11)}
+/* F57 step 1: the navigation rail is dark emerald in both themes (STAGE_11 README, --rail). */
+.sidebar{border-inline-end:1px solid var(--rs-os-color-line-soft);background:var(--rs-os-color-rail);color:var(--rs-os-color-rail-text)}
+.sidebar .nav-group>p,.sidebar .sidebar-footer,.sidebar .brand-product{color:var(--rs-os-color-rail-muted)}
+.sidebar .nav-group a{color:var(--rs-os-color-rail-text)}
+.sidebar .nav-group a:hover{background:color-mix(in srgb,var(--rs-os-color-rail-text) 10%,transparent)}
+.sidebar a[aria-current="page"]{color:var(--rs-os-color-on-champagne);background:var(--rs-os-color-champagne)}
+.sidebar a[aria-current="page"]::before{background:var(--rs-os-color-on-champagne)}
+.sidebar :focus-visible{outline-color:var(--rs-os-color-champagne)}
+.access-topbar .language-selector button[aria-pressed="true"]{color:var(--rs-os-color-on-champagne)}
 .access-topbar .language-selector button:hover{background:var(--rs-os-atelier-surface-12);color:var(--rs-os-atelier-text-2)}
 .topbar,.access-topbar{box-shadow:var(--atelier-shine);border-block-end:1px solid var(--atelier-hair)}
 .access-topbar{padding-block:12px}.access-topbar .brand-identity{gap:.8rem}

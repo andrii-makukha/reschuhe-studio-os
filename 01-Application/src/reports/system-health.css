@@ -1,28 +1,28 @@
-/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+/* F57 step 1: this file's colour tokens refer to the theme tokens in src/app/theme.css (light and dark). */
 :root {
-  --rs-os-health-sh-line: #d5e4c736;
-  --rs-os-health-sh-muted: #c5d5c5;
-  --rs-os-health-sh-ok: #83b997;
-  --rs-os-health-sh-warn: #e8b278;
-  --rs-os-health-sh-unknown: #bfc8c3;
-  --rs-os-health-text-1: #f2f3e6;
-  --rs-os-health-line-1: #e9b773;
-  --rs-os-health-sh-line-2: #45614e47;
-  --rs-os-health-sh-muted-2: #405949;
-  --rs-os-health-sh-ok-2: #3c7856;
-  --rs-os-health-sh-warn-2: #995910;
-  --rs-os-health-sh-unknown-2: #69736e;
-  --rs-os-health-text-2: #213f2f;
-  --rs-os-health-surface-1: #f5efda;
-  --rs-os-health-surface-2: #d8e6d0;
-  --rs-os-health-shadow-1: #ffffee60;
-  --rs-os-health-surface-3: #f9faea85;
-  --rs-os-health-surface-4: #6e7770a8;
-  --rs-os-health-surface-5: #284738;
-  --rs-os-health-surface-6: #193327;
-  --rs-os-health-shadow-2: #dbefc60e;
-  --rs-os-health-shadow-3: #0a1d12;
-  --rs-os-health-text-3: #c9e5c8;
+  --rs-os-health-sh-line: var(--rs-os-color-line-soft);
+  --rs-os-health-sh-muted: var(--rs-os-color-muted);
+  --rs-os-health-sh-ok: var(--rs-os-color-success);
+  --rs-os-health-sh-warn: var(--rs-os-color-warning);
+  --rs-os-health-sh-unknown: var(--rs-os-color-muted);
+  --rs-os-health-text-1: var(--rs-os-color-text);
+  --rs-os-health-line-1: var(--rs-os-color-warning);
+  --rs-os-health-sh-line-2: var(--rs-os-color-line-soft);
+  --rs-os-health-sh-muted-2: var(--rs-os-color-muted);
+  --rs-os-health-sh-ok-2: var(--rs-os-color-success);
+  --rs-os-health-sh-warn-2: var(--rs-os-color-warning);
+  --rs-os-health-sh-unknown-2: var(--rs-os-color-muted);
+  --rs-os-health-text-2: var(--rs-os-color-text);
+  --rs-os-health-surface-1: var(--rs-os-color-surface-raised);
+  --rs-os-health-surface-2: var(--rs-os-color-selected);
+  --rs-os-health-shadow-1: var(--rs-os-color-edge-light);
+  --rs-os-health-surface-3: var(--rs-os-color-surface-raised);
+  --rs-os-health-surface-4: var(--rs-os-color-tint);
+  --rs-os-health-surface-5: var(--rs-os-color-selected);
+  --rs-os-health-surface-6: var(--rs-os-color-surface);
+  --rs-os-health-shadow-2: var(--rs-os-color-edge-light);
+  --rs-os-health-shadow-3: var(--rs-os-color-shadow);
+  --rs-os-health-text-3: var(--rs-os-color-text);
 }
 .sh-board {
   --sh-gap:clamp(.8rem,1.5vw,1.35rem);--sh-pad:clamp(1rem,2vw,1.8rem);

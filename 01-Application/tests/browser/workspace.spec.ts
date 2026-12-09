@@ -325,7 +325,8 @@ test("navigation dialog stays readable and keyboard accessible across the deskto
   await expect(dialog).toBeVisible();
   await page.setViewportSize({ width: 1512, height: 982 });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(210, 235, 219)");
+  // F57 step 1: the dialog is a light surface; its links use --rs-os-color-ink of the light theme (#064e3b).
+  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(6, 78, 59)");
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
   const orders = dialog.getByRole("link", { name: german.navOrders, exact: true });

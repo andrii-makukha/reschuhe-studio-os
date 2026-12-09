@@ -1,0 +1,21 @@
+import json,re,glob,sys
+p,app=sys.argv[1],sys.argv[2]; A=json.load(open(p))
+V={'bg':'color-background','sf':'color-surface','sf2':'color-surface-raised','chip':'color-subtle','sel':'color-selected','tx':'color-text','mu':'color-muted',
+   'bd':'color-border','grid':'color-grid','pr':'color-primary','pr-hover':'color-primary-hover','on':'color-on-primary','rail':'color-rail','railt':'color-rail-text','railm':'color-rail-muted',
+   'act':'color-champagne','actt':'color-on-champagne','act-strong':'color-champagne-strong','ok':'color-success','oks':'color-success-surface',
+   'warn':'color-warning','warns':'color-warning-surface','info':'color-information','infos':'color-information-surface','err':'color-error','errs':'color-error-surface',
+   'focus':'color-focus','c1':'chart-1','c2':'chart-2','c3':'chart-3','c4':'chart-4','c1s':'chart-1-soft','c2s':'chart-2-soft','c3s':'chart-3-soft','c4s':'chart-4-soft',
+   'h0':'scale-0','h1':'scale-1','h2':'scale-2','h3':'scale-3','h4':'scale-4','line-soft':'color-line-soft','veil':'color-veil','tint':'color-tint','scrim':'color-scrim',
+   'shadow':'color-shadow','edge-light':'color-edge-light','ink':'color-ink','paper':'paper','paper-text':'paper-text','paper-line':'paper-line','paper-brand':'paper-brand','paper-accent':'paper-accent','paper-tint':'paper-tint'}
+n=0
+for f in glob.glob(app+'/src/**/*.css',recursive=True):
+    s=open(f,encoding='utf8').read()
+    if 'F57 step 1:' not in s: continue
+    def sub(m):
+        global n
+        name=m.group(1)
+        if name not in A: return m.group(0)
+        n+=1; return '  --'+name+': var(--rs-os-'+V[A[name]]+');'
+    s2=re.sub(r'^  --(rs-os-[a-z0-9-]+): var\([^;]+\);',sub,s,flags=re.M)
+    open(f,'w',encoding='utf8').write(s2)
+print('applied',n)

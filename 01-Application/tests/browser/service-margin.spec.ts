@@ -4,6 +4,7 @@ import type {MarginReturns,ServiceMarginReport} from '../../src/reports/service-
 import {accessOrigin,sessionState,signIn} from '../support/access-browser';
 import {data} from '../support/pricing-browser';
 import {twoMarginWeeks} from '../support/service-margin-scenario';
+import { checkBothThemes } from '../support/theme-check';
 
 async function marginAction(page:Page,input:Record<string,string>={action:'compare'}) {
   const state=await sessionState(page.request);
@@ -101,6 +102,7 @@ test('two completed weeks reconcile service margins and the source order separat
     await expect(board.getByTestId('margin-open-order')).toHaveAttribute('href',target);
     await settle();
     await page.screenshot({path:info.outputPath('margin-desktop-de.png'),fullPage:true});
+    await checkBothThemes(page,info,'f57-margin');
     await page.getByRole('button',{name:'Русский',exact:true}).click();
     await expect(service(f.protection.id)).toContainText('Защита');await expect(detail).toContainText(f.later.number);
     await settle();
