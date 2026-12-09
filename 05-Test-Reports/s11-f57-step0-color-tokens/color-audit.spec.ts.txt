@@ -1,0 +1,31 @@
+import { writeFile } from 'node:fs/promises';
+import { test } from '@playwright/test';
+import { signIn } from '../support/access-browser';
+
+// Temporary F57 step 0 audit (not committed): computed colours of every element and pseudo-element per screen.
+const props = ['color','background-color','background-image','border-top-color','border-right-color','border-bottom-color','border-left-color',
+  'outline-color','box-shadow','text-shadow','fill','stroke','caret-color','text-decoration-color','column-rule-color'];
+const routes = ['/operations','/customers','/orders','/processing','/inventory','/invoices','/invoices/register','/finance','/reports','/communication','/shifts','/shifts/timesheet','/settings','/settings/services'];
+async function collect(page: import('@playwright/test').Page) {
+  await page.waitForLoadState('networkidle');
+  return page.evaluate(names => {
+    const out: string[] = [];
+    document.querySelectorAll('body *').forEach((el, i) => {
+      for (const pseudo of [null, '::before', '::after']) {
+        const s = getComputedStyle(el, pseudo);
+        if (pseudo && (s.content === 'none' || s.content === 'normal')) continue;
+        out.push(i + ' ' + el.tagName + '.' + (el.getAttribute('class') ?? '') + (pseudo ?? '') + ' ' + names.map(n => n + '=' + s.getPropertyValue(n)).join('|'));
+      }
+    });
+    return out;
+  }, props);
+}
+test('F57 computed colour audit', async ({ page }, info) => {
+  test.setTimeout(300_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const result: Record<string, string[]> = {};
+  await page.goto('/login'); result['/login'] = await collect(page); await page.screenshot({path:process.env.F57_AUDIT_OUT+'-'+info.project.name+'_login.png',fullPage:true,animations:'disabled',caret:'hide'});
+  await signIn(page, 'owner');
+  for (const route of routes) { await page.goto(route); result[route] = await collect(page); await page.screenshot({path:process.env.F57_AUDIT_OUT+'-'+info.project.name+route.replaceAll('/','_')+'.png',fullPage:true,animations:'disabled',caret:'hide'}); }
+  await writeFile(process.env.F57_AUDIT_OUT! + '-' + info.project.name + '.json', JSON.stringify(result));
+});

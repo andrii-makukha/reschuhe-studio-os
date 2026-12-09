@@ -1,3 +1,8 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-costing-surface-1: rgb(123 178 150 / 12%);
+  --rs-os-costing-shadow-1: #f8e7c9;
+}
 .cost-panel { display: grid; gap: 1rem; min-width: 0; }
 details.cost-panel { display: block; }
 .cost-panel summary { cursor: pointer; font-weight: 650; }
@@ -22,5 +27,5 @@ details.cost-panel { display: block; }
 .cost-totals dd, .cost-policy-current { font-variant-numeric: tabular-nums; }
 
 .cost-setup-status { display: inline-block; margin-inline-start: .75rem; color: var(--rs-os-color-muted); font-weight: 400; }
-.cost-breakdown tr[data-margin-selected="true"] { background: rgb(123 178 150 / 12%); }
-.cost-breakdown tr[data-margin-selected="true"] > th { box-shadow: inset 3px 0 var(--atelier-bone, #f8e7c9); }
+.cost-breakdown tr[data-margin-selected="true"] { background: var(--rs-os-costing-surface-1); }
+.cost-breakdown tr[data-margin-selected="true"] > th { box-shadow: inset 3px 0 var(--atelier-bone, var(--rs-os-costing-shadow-1)); }

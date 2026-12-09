@@ -1,6 +1,7 @@
 import 'server-only';
 import fontkit from '@pdf-lib/fontkit';
-import {PDFDocument,PageSizes,rgb,type PDFPage} from 'pdf-lib';
+import {PDFDocument,PageSizes,type PDFPage} from 'pdf-lib';
+import {pdfPalette} from '../pdf/palette';
 import {getMessages} from '@/localization/messages';
 import {formatDate} from '@/localization/formatting';
 import {photoAngleKey,photoStageKey,type IssuedCard} from '@/order-card/contract';
@@ -15,7 +16,7 @@ export async function renderOrderCard(card:IssuedCard,images:Buffer[]) {
   doc.setCreationDate(new Date(card.issuedAt));doc.setModificationDate(new Date(card.issuedAt));
   doc.registerFontkit(fontkit);
   const font=await doc.embedFont(assets.font,{subset:true});
-  const ink=rgb(.075,.15,.13),green=rgb(.025,.30,.23),muted=rgb(.27,.36,.32),rule=rgb(.80,.85,.82),pale=rgb(.94,.96,.94);
+  const {ink,green,muted,rule,pale}=pdfPalette.orderCard;
   const [width,height]=PageSizes.A4, left=44, right=width-left;
   let page:PDFPage, y=0;
   function text(value:string,x:number,at:number,size:number,color=ink) {page.drawText(value,{x,y:at,size,font,color});}

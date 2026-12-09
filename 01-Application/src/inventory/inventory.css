@@ -1,34 +1,58 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-stock-line-1: #adc4b9;
+  --rs-os-stock-surface-1: #f1f5f1;
+  --rs-os-stock-text-1: #24473b;
+  --rs-os-stock-surface-2: #245e4e;
+  --rs-os-stock-text-2: #183a2d;
+  --rs-os-stock-line-2: #cbd9d0;
+  --rs-os-stock-surface-3: #fafbf8;
+  --rs-os-stock-shadow-1: #183a2d0d;
+  --rs-os-stock-surface-4: #e0ece4;
+  --rs-os-stock-text-3: #155641;
+  --rs-os-stock-text-4: #3d6052;
+  --rs-os-stock-shadow-2: #183a2d1a;
+  --rs-os-stock-surface-5: #bdd7e7;
+  --rs-os-stock-surface-6: #c1e3be;
+  --rs-os-stock-surface-7: #c6def2;
+  --rs-os-stock-surface-8: #9dbbdd;
+  --rs-os-stock-surface-9: #accade;
+  --rs-os-stock-surface-10: #ddbaeb;
+  --rs-os-stock-surface-11: #eeebad;
+  --rs-os-stock-surface-12: #dbce99;
+  --rs-os-stock-surface-13: #d7cadb;
+}
 .inventory-page {max-inline-size:72rem;margin-inline:auto}
 .inventory-toolbar,.inventory-switch,.inventory-caption small {display:flex;align-items:center;gap:.5rem}
 .inventory-toolbar {justify-content:space-between;flex-wrap:wrap;margin:1rem 0}
-.inventory-switch {padding:.2rem;border:1px solid #adc4b9;border-radius:1rem;background:#f1f5f1}
-.inventory-switch button {font:inherit;color:#24473b;background:transparent;border:0;border-radius:.8rem;padding:.55rem .85rem;cursor:pointer}
-.inventory-switch button[aria-pressed=true] {color:white;background:#245e4e}
+.inventory-switch {padding:.2rem;border:1px solid var(--rs-os-stock-line-1);border-radius:1rem;background:var(--rs-os-stock-surface-1)}
+.inventory-switch button {font:inherit;color:var(--rs-os-stock-text-1);background:transparent;border:0;border-radius:.8rem;padding:.55rem .85rem;cursor:pointer}
+.inventory-switch button[aria-pressed=true] {color:white;background:var(--rs-os-stock-surface-2)}
 .inventory-cards {padding:0;list-style:none;display:grid;gap:.8rem;margin:0 0 1rem}
 .inventory-cards.grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
-.inventory-tile {position:relative;display:grid;grid-template-columns:1fr;width:100%;height:100%;text-align:start;color:#183a2d;font:inherit;border:1px solid #cbd9d0;overflow:hidden;border-radius:1rem;background:#fafbf8;box-shadow:0 4px 12px #183a2d0d;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
+.inventory-tile {position:relative;display:grid;grid-template-columns:1fr;width:100%;height:100%;text-align:start;color:var(--rs-os-stock-text-2);font:inherit;border:1px solid var(--rs-os-stock-line-2);overflow:hidden;border-radius:1rem;background:var(--rs-os-stock-surface-3);box-shadow:0 4px 12px var(--rs-os-stock-shadow-1);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
 .inventory-tile,.inventory-art {padding:0}
 .inventory-art,.inventory-plain {display:block;width:100%;height:5.4rem;overflow:hidden}
-.inventory-plain {background:#e0ece4;color:#245e4e;padding:1rem}
+.inventory-plain {background:var(--rs-os-stock-surface-4);color:var(--rs-os-stock-surface-2);padding:1rem}
 .inventory-caption {display:grid;gap:.35rem;padding:.7rem .85rem}
-.inventory-caption small {letter-spacing:.035em}.inventory-caption b {color:#155641}
-.inventory-caption strong {line-height:1.2}.inventory-caption>span {font-size:.84rem;color:#3d6052}
+.inventory-caption small {letter-spacing:.035em}.inventory-caption b {color:var(--rs-os-stock-text-3)}
+.inventory-caption strong {line-height:1.2}.inventory-caption>span {font-size:.84rem;color:var(--rs-os-stock-text-4)}
 .inventory-cards.list {gap:.4rem}.list .inventory-tile {grid-template-columns:5rem 1fr;align-items:center}.list .inventory-art,.list .inventory-plain {height:100%;min-height:3.5rem}.list .inventory-caption{grid-template-columns:minmax(6rem,.45fr) 1fr auto;align-items:center}
 .inventory-sheet,.inventory-form,.inventory-detail,.inventory-form fieldset {display:grid;gap:.85rem;min-width:0}.inventory-sheet {margin-block:.5rem;max-height:70dvh;overflow:auto;padding:.3rem}.inventory-sheet textarea {width:100%;resize:vertical}.inventory-sheet details summary,.inventory-custom summary{cursor:pointer;padding-block:.55rem}
-.inventory-sheet .inventory-switch {justify-self:start}.inventory-sheet p{margin:0;line-height:1.55}.inventory-form{margin-block:.7rem}.inventory-form fieldset{border:1px solid #cbd9d0;border-radius:.8rem}.inventory-detail .table-toolbar{gap:.8rem;align-items:end}.inventory-custom{max-width:32rem}
-@media(hover:hover) and (prefers-reduced-motion:no-preference){.inventory-tile:hover{transform:translateY(-2px);box-shadow:0 7px 18px #183a2d1a}}
+.inventory-sheet .inventory-switch {justify-self:start}.inventory-sheet p{margin:0;line-height:1.55}.inventory-form{margin-block:.7rem}.inventory-form fieldset{border:1px solid var(--rs-os-stock-line-2);border-radius:.8rem}.inventory-detail .table-toolbar{gap:.8rem;align-items:end}.inventory-custom{max-width:32rem}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.inventory-tile:hover{transform:translateY(-2px);box-shadow:0 7px 18px var(--rs-os-stock-shadow-2)}}
 @media(max-width:640px){.inventory-cards.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.list .inventory-caption{grid-template-columns:1fr}.inventory-switch button{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.inventory-tile{transition:none}}
 
-.inventory-art {background:#bdd7e7}
-.inventory-art[data-code=A] {background:#c1e3be}
-.inventory-art[data-code=B] {background:#c6def2}
-.inventory-art[data-code=C] {background:#9dbbdd}
-.inventory-art[data-code=D] {background:#accade}
-.inventory-art[data-code=H] {background:#ddbaeb}
-.inventory-art[data-code=I] {background:#eeebad}
-.inventory-art[data-code=J] {background:#dbce99}
-.inventory-art[data-code=K] {background:#d7cadb}
+.inventory-art {background:var(--rs-os-stock-surface-5)}
+.inventory-art[data-code=A] {background:var(--rs-os-stock-surface-6)}
+.inventory-art[data-code=B] {background:var(--rs-os-stock-surface-7)}
+.inventory-art[data-code=C] {background:var(--rs-os-stock-surface-8)}
+.inventory-art[data-code=D] {background:var(--rs-os-stock-surface-9)}
+.inventory-art[data-code=H] {background:var(--rs-os-stock-surface-10)}
+.inventory-art[data-code=I] {background:var(--rs-os-stock-surface-11)}
+.inventory-art[data-code=J] {background:var(--rs-os-stock-surface-12)}
+.inventory-art[data-code=K] {background:var(--rs-os-stock-surface-13)}
 .inventory-sheet p[lang]{white-space:pre-line}
 
 .equipment-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr))}

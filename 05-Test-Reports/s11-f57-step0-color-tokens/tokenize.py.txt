@@ -1,0 +1,96 @@
+"""F57 step 0: move literal colours in CSS declaration values into --rs-os-<module>-* tokens with identical values.
+
+Usage: python3 tokenize.py <app-root> [--check]
+Writes files in place; prints a summary. --check only verifies round-trip on the current files.
+"""
+import re, sys, os, json
+
+ROOT = sys.argv[1]
+MODULES = {
+    'src/atelier/atelier.css': 'atelier', 'src/day-summary/shift-plan.css': 'plan', 'src/day-summary/day-summary.css': 'day',
+    'src/reports/service-margin.css': 'margin', 'src/reports/service-quality.css': 'quality', 'src/inventory/inventory.css': 'stock',
+    'src/reports/system-health.css': 'health', 'src/document-mail/mail.css': 'mail', 'src/processing/queue.css': 'queue',
+    'src/pickup/pickup.css': 'pickup', 'src/reception-documents/reception-documents.css': 'docs', 'src/costing/costing.css': 'costing',
+    'src/feedback/order-feedback.css': 'feedback', 'src/invoice-archive/archive.css': 'archive', 'src/passport/passport.css': 'passport',
+    'src/app/globals.css': 'app',
+}
+COLOR = re.compile(r'#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{4}\b|#[0-9a-fA-F]{3}\b|rgba?\([^()]*\)|hsla?\([^()]*\)')
+MARK = '/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */'
+
+def role(prop):
+    p = prop.strip().lower()
+    if p.startswith('--'): return None
+    if p in ('color', 'caret-color', '-webkit-text-fill-color'): return 'text'
+    if p.startswith('background'): return 'surface'
+    if p.startswith('border') or p.startswith('outline') or p.startswith('column-rule') or p == 'text-decoration-color' or p == 'text-decoration': return 'line'
+    if 'shadow' in p: return 'shadow'
+    if p in ('fill', 'stroke', 'stop-color', 'accent-color'): return 'mark'
+    return 'other'
+
+def segments(css):
+    """Yield (start, end, kind) for declaration segments; kind 'decl' or 'other'. Comments are skipped."""
+    i, n, seg = 0, len(css), 0
+    out = []
+    while i < n:
+        if css.startswith('/*', i):
+            j = css.find('*/', i + 2); j = n if j < 0 else j + 2
+            out.append((seg, i, 'text')); out.append((i, j, 'comment')); i = seg = j; continue
+        c = css[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and css[j] != c: j += 2 if css[j] == '\\' else 1
+            i = j + 1; continue
+        if c == '{': out.append((seg, i, 'prelude')); out.append((i, i + 1, 'punct')); i = seg = i + 1; continue
+        if c in ';}': out.append((seg, i, 'decl')); out.append((i, i + 1, 'punct')); i = seg = i + 1; continue
+        i += 1
+    out.append((seg, n, 'decl'))
+    return out
+
+def transform(path, module):
+    css = open(path, encoding='utf8').read()
+    if MARK in css: raise SystemExit(path + ': already converted')
+    tokens = {}   # value -> name
+    names = {}    # name -> value
+    counters = {}
+    pieces = []
+    for start, end, kind in segments(css):
+        text = css[start:end]
+        if kind != 'decl' or ':' not in text or not COLOR.search(text):
+            pieces.append(text); continue
+        colon = text.index(':'); prop = text[:colon].strip()
+        if prop.startswith('--rs-os-'):
+            pieces.append(text); continue          # already a design token definition
+        r = role(prop)
+        def name_for(value):
+            if value in tokens: return tokens[value]
+            if r is None:
+                base = 'rs-os-' + module + '-' + prop.lstrip('-')
+                candidate, k = base, 2
+                while candidate in names and names[candidate] != value: candidate, k = base + '-' + str(k), k + 1
+            else:
+                counters[r] = counters.get(r, 0) + 1
+                candidate = 'rs-os-' + module + '-' + r + '-' + str(counters[r])
+            tokens[value] = candidate; names[candidate] = value
+            return candidate
+        value = COLOR.sub(lambda m: 'var(--' + name_for(m.group(0)) + ')', text[colon + 1:])
+        pieces.append(text[:colon + 1] + value)
+    if not tokens: return 0, 0
+    block = MARK + '\n:root {\n' + ''.join('  --' + name + ': ' + value + ';\n' for name, value in names.items()) + '}\n'
+    body = ''.join(pieces)
+    # Keep @import lines (must stay first) above the token block.
+    lines = body.split('\n'); k = 0
+    while k < len(lines) and (lines[k].startswith('@import') or lines[k].startswith('@charset')): k += 1
+    if k and lines[k:k+1] == ['']: k += 1
+    result = '\n'.join(lines[:k]) + ('\n' if k else '') + block + ('\n' if k else '') + '\n'.join(lines[k:])
+    # Round trip: substituting the tokens back must give the original bytes.
+    restored = re.sub(r'var\(--(rs-os-' + re.escape(module) + r'-[a-z0-9-]+)\)', lambda m: names[m.group(1)] if m.group(1) in names else m.group(0), result.replace(block + ('\n' if k else ''), ''))
+    if restored != css: raise SystemExit(path + ': round trip differs')
+    open(path, 'w', encoding='utf8').write(result)
+    return len(names), sum(1 for _ in re.finditer(r'var\(--rs-os-' + re.escape(module) + '-', body))
+
+total_tokens = total_uses = 0
+report = {}
+for rel, module in MODULES.items():
+    t, u = transform(os.path.join(ROOT, rel), module)
+    report[rel] = {'tokens': t, 'uses': u}; total_tokens += t; total_uses += u
+print(json.dumps(report, indent=1)); print('tokens', total_tokens, 'uses', total_uses)

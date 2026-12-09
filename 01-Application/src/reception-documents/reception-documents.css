@@ -1,3 +1,9 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-docs-text-1: #08624c;
+  --rs-os-docs-surface-1: #f1f6f3;
+  --rs-os-docs-line-1: #cbd6d1;
+}
 .order-documents, .doc-settings { scroll-margin-top: 1.5rem; }
 .order-documents h2, .doc-history h3 { margin-top: 0; }
 .doc-amounts, .doc-fields, .doc-choices > div { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
@@ -7,12 +13,12 @@
 .doc-choices { margin: 0; padding: 0; border: 0; }
 .doc-choices legend, .doc-settings summary { font-size: 1.06rem; font-weight: 650; }
 .doc-choices label { padding: .8rem; border: 1px solid currentColor; border-radius: .75rem; display: flex; align-items: center; gap: .55rem; cursor: pointer; }
-.doc-choices label:has(:checked) { color: var(--rs-os-accent, #08624c); background: var(--rs-os-surface-muted, #f1f6f3); }
+.doc-choices label:has(:checked) { color: var(--rs-os-accent, var(--rs-os-docs-text-1)); background: var(--rs-os-surface-muted, var(--rs-os-docs-surface-1)); }
 .doc-fields { margin: 1rem 0; align-items: end; }
 .doc-fields label:not(.checkbox) { display: grid; gap: .35rem; }
 .doc-fields .doc-preview, .doc-fields > .checkbox, .doc-fields > div { grid-column: 1 / -1; }
 .doc-preview { margin: 0; font-variant-numeric: tabular-nums; }
 .doc-settings summary { cursor: pointer; }
 .doc-history { margin: 1rem 0; }
-.doc-history article { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .75rem 0; border-top: 1px solid var(--rs-os-border, #cbd6d1); }
+.doc-history article { display: flex; gap: 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: .75rem 0; border-top: 1px solid var(--rs-os-border, var(--rs-os-docs-line-1)); }
 .doc-history p { margin: .25rem 0; }

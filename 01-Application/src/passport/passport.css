@@ -1,3 +1,7 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-passport-surface-1: #11291f;
+}
 .pp-gallery { margin-block:1rem .35rem; border-block-start:1px solid var(--rs-os-color-border); padding-top:1rem; min-width:0; }
 .pp-gallery .section-heading,.pp-actions,.pp-filters { display:flex; align-items:center; flex-wrap:wrap; gap:.65rem 1rem; }
 .pp-gallery h3,.pp-gallery h4 { margin:.25rem 0 .55rem; }
@@ -8,7 +12,7 @@
 .pp-phase { background:var(--rs-os-color-subtle); border:1px solid var(--rs-os-color-border); border-radius:.85rem; padding:.85rem; min-width:0; }
 .pp-phase[data-phase="defect"] { grid-column:1 / -1; }
 .pp-phase figure { margin:0 0 .7rem; }.pp-phase figure:last-child { margin-bottom:0; }
-.pp-thumb,.pp-full { display:block; object-fit:contain; width:100%; max-width:100%; background:#11291f; border-radius:.55rem; }
+.pp-thumb,.pp-full { display:block; object-fit:contain; width:100%; max-width:100%; background:var(--rs-os-passport-surface-1); border-radius:.55rem; }
 .pp-thumb { aspect-ratio:1; }.pp-full { max-height:52dvh; }
 .pp-phase figcaption { display:grid; justify-items:start; gap:.2rem; padding-top:.45rem; overflow-wrap:anywhere; }
 .pp-phase figcaption small { font-size:.78rem; }

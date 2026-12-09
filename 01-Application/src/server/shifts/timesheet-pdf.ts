@@ -1,6 +1,7 @@
 import 'server-only';
 import { studioPdfAssets } from '../documents/pdf-assets';
-import { PDFDocument, PageSizes, rgb, type PDFPage } from 'pdf-lib';
+import { PDFDocument, PageSizes, type PDFPage } from 'pdf-lib';
+import { pdfPalette } from '../pdf/palette';
 import fontkit from '@pdf-lib/fontkit';
 import { timesheetText } from '@/shifts/timesheet-text';
 import { sheetDate, sheetDuration, sheetStamp, sheetTime, type PeriodApproval, type TimesheetView } from '@/shifts/timesheet-contract';
@@ -15,7 +16,7 @@ export async function renderTimesheet(view: TimesheetView, locale: AccessLocale,
   doc.setCreationDate(new Date(issuedAt)); doc.setModificationDate(new Date(issuedAt)); doc.setLanguage(locale);
   doc.registerFontkit(fontkit);
   const font=await doc.embedFont(source,{subset:true});
-  const ink=rgb(.09,.13,.12), emerald=rgb(.025,.30,.23), muted=rgb(.29,.35,.32), rule=rgb(.83,.88,.85), mist=rgb(.94,.97,.95);
+  const {ink, emerald, muted, rule, mist}=pdfPalette.timesheet;
   const [width,height]=PageSizes.A4, left=42, right=width-left;
   let page: PDFPage, y=0;
   function text(s:string,x:number,at:number,size=9,color=ink) {

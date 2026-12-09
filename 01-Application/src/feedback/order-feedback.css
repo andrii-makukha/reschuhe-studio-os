@@ -1,10 +1,15 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-feedback-line-1: #d7dfdc;
+  --rs-os-feedback-line-2: #357a66;
+}
 .order-feedback { scroll-margin-block-start: 2rem; }
 .feedback-form, .feedback-fields { display: grid; gap: 1rem; }
 .feedback-form { margin-block: 1.25rem; }
 .feedback-form > button { justify-self: start; }
 .feedback-fields { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
-.feedback-entry { padding-block: .8rem; border-bottom: 1px solid var(--border-subtle, #d7dfdc); }
+.feedback-entry { padding-block: .8rem; border-bottom: 1px solid var(--border-subtle, var(--rs-os-feedback-line-1)); }
 .feedback-entry header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .4rem 1rem; }
 .feedback-entry p { overflow-wrap: anywhere; margin: .5rem 0 0; }
-.feedback-focused { margin-block: 1rem; border-inline-start: .2rem solid var(--rs-os-accent, #357a66); padding-inline-start: 1rem; }
+.feedback-focused { margin-block: 1rem; border-inline-start: .2rem solid var(--rs-os-accent, var(--rs-os-feedback-line-2)); padding-inline-start: 1rem; }
 .feedback-focused .feedback-entry { border: 0; }

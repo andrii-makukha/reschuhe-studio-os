@@ -1,3 +1,7 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-archive-shadow-1: #173d3317;
+}
 .archive-filter,.archive-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;align-items:end}
 .archive-filter>label:not(.checkbox),.archive-form>label{display:grid;gap:.4rem}
 .archive-filter>.archive-actions,.archive-form>.archive-actions,.archive-form>p{grid-column:1/-1}
@@ -15,7 +19,7 @@
 .archive-amounts dd{font-size:1.45rem;margin:.2rem 0;font-variant-numeric:tabular-nums}
 .archive-form,.invoice-preview{background:var(--rs-os-color-subtle);padding:clamp(.8rem,2vw,1.5rem);border-radius:1rem;margin:1rem 0}
 .archive-form textarea{font:inherit;color:inherit;background:var(--rs-os-color-surface);border:1px solid var(--rs-os-color-control-edge);padding:.6rem;border-radius:.5rem;resize:vertical}
-.invoice-preview canvas{display:block;max-width:100%;height:auto;margin:1rem auto;background:white;box-shadow:0 .3rem 1.2rem #173d3317}
+.invoice-preview canvas{display:block;max-width:100%;height:auto;margin:1rem auto;background:white;box-shadow:0 .3rem 1.2rem var(--rs-os-archive-shadow-1)}
 .invoice-preview canvas[hidden]{display:none}
 .archive-amounts dd,.invoice-detail,.invoice-preview{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){.archive-form,.invoice-preview{animation:archive-enter var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing)}@keyframes archive-enter{from{transform:translateY(.35rem)}to{transform:translateY(0)}}}

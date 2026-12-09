@@ -1,5 +1,6 @@
 import 'server-only';
-import { AFRelationship, PDFDocument, PageSizes, rgb, type PDFPage } from 'pdf-lib';
+import { AFRelationship, PDFDocument, PageSizes, type PDFPage } from 'pdf-lib';
+import { pdfPalette } from '../pdf/palette';
 import fontkit from '@pdf-lib/fontkit';
 import { documentDate, documentMoney, type ReceptionDocument } from '@/reception-documents/contract';
 import { documentText } from '@/reception-documents/text';
@@ -16,7 +17,7 @@ export async function renderReceptionDocument(d: ReceptionDocument, correction?:
   doc.setTitle(title+' · '+d.number); doc.setAuthor(d.issuer.name); doc.setLanguage(d.locale);
   doc.setCreationDate(new Date(d.issuedAt)); doc.setModificationDate(new Date(d.issuedAt)); doc.registerFontkit(fontkit);
   const font=await doc.embedFont(assets.font,{subset:true});
-  const ink=rgb(.07,.15,.13), green=rgb(.025,.30,.23), muted=rgb(.27,.36,.33), rule=rgb(.80,.86,.83);
+  const {ink, green, muted, rule, highlight}=pdfPalette.receptionDocument;
   const [width,height]=PageSizes.A4, left=44, right=width-left;
   let page:PDFPage, y=0;
   function text(s:string,x:number,at:number,size=10,color=ink) {page.drawText(s,{x,y:at,size,font,color});}
@@ -44,7 +45,7 @@ export async function renderReceptionDocument(d: ReceptionDocument, correction?:
     for(const part of wrap(s,size,right-left)){space(size+6);text(part,left,y,size,color);y-=size+6;}
   }
   function amount(label:string, cents:number, strong=false) {
-    space(25); if(strong)page.drawRectangle({x:left-5,y:y-7,width:right-left+10,height:24,color:rgb(.91,.95,.93)});
+    space(25); if(strong)page.drawRectangle({x:left-5,y:y-7,width:right-left+10,height:24,color:highlight});
     text(label,left,y,strong?12:10,strong?green:muted);align(money(cents),y,strong?13:10);y-=strong?31:19;
   }
   pageStart();paragraph(title,25,green);

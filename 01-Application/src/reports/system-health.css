@@ -1,22 +1,48 @@
+/* F57 step 0 tokens: literal colours of this file, unchanged. Step 1 maps them to themes. */
+:root {
+  --rs-os-health-sh-line: #d5e4c736;
+  --rs-os-health-sh-muted: #c5d5c5;
+  --rs-os-health-sh-ok: #83b997;
+  --rs-os-health-sh-warn: #e8b278;
+  --rs-os-health-sh-unknown: #bfc8c3;
+  --rs-os-health-text-1: #f2f3e6;
+  --rs-os-health-line-1: #e9b773;
+  --rs-os-health-sh-line-2: #45614e47;
+  --rs-os-health-sh-muted-2: #405949;
+  --rs-os-health-sh-ok-2: #3c7856;
+  --rs-os-health-sh-warn-2: #995910;
+  --rs-os-health-sh-unknown-2: #69736e;
+  --rs-os-health-text-2: #213f2f;
+  --rs-os-health-surface-1: #f5efda;
+  --rs-os-health-surface-2: #d8e6d0;
+  --rs-os-health-shadow-1: #ffffee60;
+  --rs-os-health-surface-3: #f9faea85;
+  --rs-os-health-surface-4: #6e7770a8;
+  --rs-os-health-surface-5: #284738;
+  --rs-os-health-surface-6: #193327;
+  --rs-os-health-shadow-2: #dbefc60e;
+  --rs-os-health-shadow-3: #0a1d12;
+  --rs-os-health-text-3: #c9e5c8;
+}
 .sh-board {
   --sh-gap:clamp(.8rem,1.5vw,1.35rem);--sh-pad:clamp(1rem,2vw,1.8rem);
-  --sh-line:#d5e4c736;--sh-muted:#c5d5c5;--sh-ok:#83b997;--sh-warn:#e8b278;--sh-unknown:#bfc8c3;
-  display:grid;gap:var(--sh-gap);container-type:inline-size;color:#f2f3e6;font-variant-numeric:tabular-nums;
+  --sh-line:var(--rs-os-health-sh-line);--sh-muted:var(--rs-os-health-sh-muted);--sh-ok:var(--rs-os-health-sh-ok);--sh-warn:var(--rs-os-health-sh-warn);--sh-unknown:var(--rs-os-health-sh-unknown);
+  display:grid;gap:var(--sh-gap);container-type:inline-size;color:var(--rs-os-health-text-1);font-variant-numeric:tabular-nums;
 }
 .sh-board :is(h2,p,dl,dt,dd,ol) {margin:0}
-.sh-board :is(a,button,section):focus-visible {outline:2px solid #e9b773;outline-offset:3px}
+.sh-board :is(a,button,section):focus-visible {outline:2px solid var(--rs-os-health-line-1);outline-offset:3px}
 .sh-board section[id] {scroll-margin-block:2rem}
 .sh-board [data-state=ok] {--sh-tone:var(--sh-ok)}
 .sh-board [data-state=attention] {--sh-tone:var(--sh-warn)}
 .sh-board [data-state=unknown] {--sh-tone:var(--sh-unknown)}
 .sh-strip,.sh-card {min-width:0;border-radius:var(--rs-os-radius-panel);border:1px solid var(--sh-line);padding:var(--sh-pad)}
 .sh-strip {
-  --sh-line:#45614e47;--sh-muted:#405949;--sh-ok:#3c7856;--sh-warn:#995910;--sh-unknown:#69736e;
-  color:#213f2f;background:linear-gradient(118deg,#f5efda 0%,#d8e6d0 91%);box-shadow:inset 0 1px 0 #ffffee60;
+  --sh-line:var(--rs-os-health-sh-line-2);--sh-muted:var(--rs-os-health-sh-muted-2);--sh-ok:var(--rs-os-health-sh-ok-2);--sh-warn:var(--rs-os-health-sh-warn-2);--sh-unknown:var(--rs-os-health-sh-unknown-2);
+  color:var(--rs-os-health-text-2);background:linear-gradient(118deg,var(--rs-os-health-surface-1) 0%,var(--rs-os-health-surface-2) 91%);box-shadow:inset 0 1px 0 var(--rs-os-health-shadow-1);
 }
 .sh-strip-head,.sh-card>header,.sh-update {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
 .sh-update {color:var(--sh-muted);font-size:.78rem}
-.sh-refresh {min-height:2.55rem;padding:.45rem .85rem;background:#f9faea85;border:1px solid var(--sh-line);border-radius:.75rem;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.sh-refresh {min-height:2.55rem;padding:.45rem .85rem;background:var(--rs-os-health-surface-3);border:1px solid var(--sh-line);border-radius:.75rem;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .sh-refresh:disabled {cursor:progress}
 .sh-strip-body {display:grid;grid-template-columns:minmax(7rem, .46fr) minmax(0, 2fr);align-items:center;gap:var(--sh-gap);margin-top:1rem}
 .sh-tally {display:grid;justify-items:start}
@@ -28,11 +54,11 @@
 .sh-signals strong {font-size:.85rem;font-weight:580;overflow-wrap:anywhere}
 .sh-signals span {color:var(--sh-muted);font-size:.73rem}
 .sh-signals i {display:block;height:.31rem;background:var(--sh-tone);width:100%;margin-bottom:.34rem;border-radius:.5rem;transform-origin:left}
-.sh-signals [data-state=unknown] i {background:repeating-linear-gradient(110deg,#6e7770a8 0 .22rem,transparent .22rem .36rem)}
+.sh-signals [data-state=unknown] i {background:repeating-linear-gradient(110deg,var(--rs-os-health-surface-4) 0 .22rem,transparent .22rem .36rem)}
 .sh-signals a:hover strong,.sh-link:hover {text-decoration:underline}
 .sh-strip .sh-legend-note {margin-top:.8rem}
 .sh-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sh-gap)}
-.sh-card {background:linear-gradient(141deg,#284738,#193327 87%);box-shadow:inset 0 1px 0 #dbefc60e,0 1rem 2rem -1.85rem #0a1d12}
+.sh-card {background:linear-gradient(141deg,var(--rs-os-health-surface-5),var(--rs-os-health-surface-6) 87%);box-shadow:inset 0 1px 0 var(--rs-os-health-shadow-2),0 1rem 2rem -1.85rem var(--rs-os-health-shadow-3)}
 .sh-card :is(h2,strong),.sh-signals strong {overflow-wrap:anywhere}
 .sh-status {display:inline-flex;align-items:center;gap:.45rem;color:var(--sh-tone);font-size:.76rem;font-weight:580}
 .sh-status i {display:inline-block;border-radius:50%;width:.5rem;height:.5rem;flex:none;background:currentColor}
@@ -55,7 +81,7 @@
 .sh-issue-source {justify-items:end}
 .sh-issues li strong,.sh-link {font-size:.86rem}
 .sh-issue-label span,.sh-issue-source time {font-size:.76rem}
-.sh-link {color:#c9e5c8;text-underline-offset:.2em}
+.sh-link {color:var(--rs-os-health-text-3);text-underline-offset:.2em}
 .sh-fine {line-height:1.45}
 @container(max-width:48rem) {
   .sh-strip-body {grid-template-columns:minmax(4.5rem,.42fr) minmax(0,2fr)}
