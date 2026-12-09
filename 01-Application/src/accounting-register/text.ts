@@ -13,6 +13,7 @@ const de = {
   empty: 'In diesem Zeitraum wurden keine Finanzbelege ausgestellt.', invalid: 'Bitte geben Sie ein gültiges Anfangs- und Enddatum ein.',
   conflict: 'Seit der Anzeige wurde ein Beleg ausgestellt. Laden Sie den Zeitraum erneut, um die aktuelle Summe zu prüfen.',
   error: 'Das Register konnte nicht geladen oder heruntergeladen werden.',
+  scope: 'Umfang', scopeB2C: 'Nur Privatkunden des Studios. Rechnungen an Organisationen sind nicht enthalten.', scopeAll: 'Privatkunden und Organisationen', customerKind: 'Kundenart', B2C: 'Privatkunde', B2B: 'Organisation',
 };
 const ru: Record<keyof typeof de, string> = {
   title: 'Реестр для бухгалтерии', archive: 'В архив счетов',
@@ -29,5 +30,6 @@ const ru: Record<keyof typeof de, string> = {
   empty: 'За этот период финансовых документов нет.', invalid: 'Укажите действительные даты начала и конца периода.',
   conflict: 'После просмотра появился новый документ. Обновите период, чтобы проверить актуальный итог.',
   error: 'Не удалось загрузить реестр или скачать файл.',
+  scope: 'Охват', scopeB2C: 'Только частные клиенты студии. Счета организациям сюда не входят.', scopeAll: 'Частные клиенты и организации', customerKind: 'Тип клиента', B2C: 'Частный клиент', B2B: 'Организация',
 };
 export const registerText = { de, ru };

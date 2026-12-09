@@ -9,12 +9,12 @@ import { invoiceArchiveSchema } from '../../src/server/invoice-archive/schema';
 function fixture() {
   const db = new Database(':memory:');
   db.exec(`CREATE TABLE application_metadata(singleton INTEGER PRIMARY KEY,schema_version INTEGER);
-    CREATE TABLE orders(id TEXT PRIMARY KEY); CREATE TABLE commercial_acceptances(id TEXT PRIMARY KEY);
+    CREATE TABLE orders(id TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'B2C'); CREATE TABLE commercial_acceptances(id TEXT PRIMARY KEY);
     CREATE TABLE employee_accounts(id TEXT PRIMARY KEY); INSERT INTO employee_accounts VALUES('employee');`);
   db.exec(receptionDocumentSchema); db.exec(invoiceArchiveSchema);
-  function document(kind: 'invoice' | 'confirmation', at: string, net: number, gross: number, received: number, payer = 'Muster') {
+  function document(kind: 'invoice' | 'confirmation', at: string, net: number, gross: number, received: number, payer = 'Muster', customer: 'B2C' | 'B2B' = 'B2C') {
     const id = randomUUID();
-    db.prepare('INSERT INTO orders VALUES(?)').run(id);
+    db.prepare('INSERT INTO orders VALUES(?,?)').run(id, customer);
     db.prepare('INSERT INTO commercial_acceptances VALUES(?)').run(id);
     const snapshot = { orderNumber: 'RS-' + id, payer, netCents: net, grossCents: gross, source: received ? 'bank' : null, invoiceNumber: null };
     db.prepare('INSERT INTO reception_documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(
@@ -28,10 +28,31 @@ function fixture() {
       JSON.stringify({paidCents:1000,billing: {payer:'Test', netCents:net, grossCents:gross}}),Buffer.from('pdf'));
     return key;
   }
-  return { db, document, correct, read: (from: string, until = from) => readRegister(db, periodBounds(from, until)) };
+  return { db, document, correct, read: (from: string, until = from, channels?: readonly ('B2C' | 'B2B')[]) => readRegister(db, periodBounds(from, until), channels) };
 }
 
 describe('Accounting period register', () => {
+  it('F62 keeps organisations and their corrections out of the studio register and marks the scope', () => {
+    const f = fixture();
+    try {
+      const own = f.document('invoice', '2026-12-01T10:00:00Z', 2267, 2698, 0, 'Privat');
+      const club = f.document('invoice', '2026-12-01T11:00:00Z', 8403, 10000, 0, 'TEST Verein', 'B2B');
+      f.correct(club, 1, null, '2026-12-02T10:00:00Z', 4202, 5000);
+      f.document('confirmation', '2026-12-02T11:00:00Z', 8403, 10000, 10000, 'TEST Verein', 'B2B');
+      const studio = f.read('2026-12-01', '2026-12-02');
+      expect(studio.channels).toEqual(['B2C']);
+      expect(studio.rows.map(r => [r.id, r.customerKind])).toEqual([[own, 'B2C']]);
+      expect(studio.totals).toEqual({ net: 2267, vat: 431, gross: 2698, received: 0 });
+      const csv = registerCsv(studio, 'ru').toString('utf8').trimEnd().split('\r\n');
+      expect(csv[0]!.endsWith('"Тип клиента"')).toBe(true);
+      expect(csv[1]!.endsWith('"Частный клиент"')).toBe(true);
+      // Widening the channel list later includes organisations without any other change, and the export version differs.
+      const all = f.read('2026-12-01', '2026-12-02', ['B2C', 'B2B']);
+      expect(all.rows.map(r => [r.kind, r.customerKind])).toEqual([['invoice', 'B2C'], ['invoice', 'B2B'], ['correction', 'B2B'], ['confirmation', 'B2B']]);
+      expect(all.totals).toEqual({ net: 2267 + 4202, vat: 431 + 798, gross: 2698 + 5000, received: 10000 });
+      expect(all.version).not.toBe(studio.version);
+    } finally { f.db.close(); }
+  });
   it('posts each revision against its own predecessor even when it is outside the reporting period', () => {
     const f = fixture();
     try {

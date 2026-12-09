@@ -117,8 +117,12 @@ test('The accounting register reconciles the issued PDFs across a Berlin month b
     const extract=(file:string)=>execFileSync('/usr/bin/unzip',['-p',zip,file]);
     expect(extract('Register.csv')).toEqual(await readFile(csv));
     const sumFile=info.outputPath('totals.csv'); await writeFile(sumFile,extract('Summen.csv'));
-    expect(csvRows(sumFile)[1]).toEqual([first,second,'4','20,99','3,99','24,98','24,98']);
+    expect(csvRows(sumFile)[1]).toEqual([first,second,'4','20,99','3,99','24,98','24,98',m.scopeB2C]);
     const lines=csvRows(csv); expect(lines.length).toBe(5);
+    // F62: studio-only register, marked on screen, in each CSV row and in the totals file.
+    expect(register.channels).toEqual(['B2C']);
+    await expect(summary.getByTestId('register-scope')).toHaveText(m.scope+': '+m.scopeB2C);
+    expect(lines[0]!.at(-1)).toBe(m.customerKind); expect(lines.slice(1).every(line=>line.at(-1)===m.B2C)).toBe(true);
     const sourceHashes:Record<string,string>={};
     for(const row of register.rows) {
       const tableRow=summary.getByRole('row').filter({has:manager.getByRole('button',{name:row.number,exact:true})});

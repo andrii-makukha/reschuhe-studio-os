@@ -8,6 +8,7 @@ import { LocalPdfViewer } from '@/reception-documents/pdf-viewer';
 import { useDocumentRequest } from '@/reception-documents/use-documents';
 import { berlinDate } from '@/shifts/berlin-calendar';
 import type { AccountingRegister, RegisterPeriod, RegisterRow } from './contract';
+import { registerScope } from './scope';
 import { registerText } from './text';
 import './workspace.css';
 
@@ -73,6 +74,7 @@ function PeriodReport({ period, refresh }: { period: RegisterPeriod; refresh: ()
       {([[m.billed, totals.gross], [m.net, totals.net], [m.vat, totals.vat], [m.received, totals.received]] as const)
         .map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{money(value)}</dd></div>)}
     </dl>
+    <p className="register-scope" data-testid="register-scope"><strong>{m.scope}:</strong> {registerScope(register.channels, locale)}</p>
     <p className="field-help">{m.description}</p>
     <div className="archive-actions register-exports">
       <Button disabled={downloading || failure === 'conflict'} onClick={() => void download('zip')}>{m.zip}</Button>

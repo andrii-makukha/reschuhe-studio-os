@@ -19,3 +19,4 @@
 @media (prefers-reduced-motion: no-preference) {
   .register-report { animation: archive-enter var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing); }
 }
+.register-scope { margin: 0 0 .6rem; padding: .55rem .8rem; border-inline-start: 3px solid var(--rs-os-color-primary); background: var(--rs-os-color-information-surface); color: var(--rs-os-color-ink); }
