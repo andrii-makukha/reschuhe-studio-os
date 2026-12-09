@@ -1377,4 +1377,5 @@ export const russian = {
   exampleNotStudio: "Пример — не данные студии",
   navIntake: "Приём",
   navIntakeHint: "Найти или добавить клиента и начать заказ",
+  navRailHyphenation: "Орга-ни-за-ции Мас-тер-ская",
 } satisfies Dictionary;

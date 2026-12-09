@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
 import { signIn } from '../support/access-browser';
@@ -61,7 +62,7 @@ test('hints follow hover and keyboard focus, describe the item and its shortcut,
   await customers.hover();
   await expect(tip).toContainText(german.navCustomersHint);
   await expect(tip).toContainText('K');
-  await page.screenshot({ path: info.outputPath('f58-hint-de.png') });
+  await expectTipOnTop(page);
   await page.mouse.move(800, 400);
   await expect(tip).toHaveCount(0);
   await rail(page).getByRole('link', { name: german.navOrders, exact: true }).focus();
@@ -72,6 +73,78 @@ test('hints follow hover and keyboard focus, describe the item and its shortcut,
   await expect(tip).toHaveCount(0);
   await expect(customers).toBeFocused();
 });
+
+/** The hint is wholly inside the window and on top: the element at its centre belongs to the hint. */
+async function expectTipOnTop(page: Page) {
+  const tip = page.getByTestId('rail-tip');
+  await expect(tip).toBeVisible();
+  const box = (await tip.boundingBox())!, view = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0); expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width); expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  // The hint ignores the pointer (pointer-events: none), so it is made hit-testable for the check only.
+  expect(await tip.evaluate(node => {
+    const element = node as HTMLElement, box = element.getBoundingClientRect(); element.style.pointerEvents = 'auto';
+    const points = [[.5, .5], [.1, .2], [.9, .2], [.1, .8], [.9, .8]].map(([x, y]) => document.elementFromPoint(box.left + box.width * x!, box.top + box.height * y!));
+    element.style.pointerEvents = ''; return points.every(hit => !!hit && element.contains(hit));
+  })).toBe(true);
+}
+
+test('every hint lies wholly in the window above the page, in both menu widths', async ({ page }, info) => {
+  await signIn(page, 'owner');
+  await page.goto('/operations');
+  for (const wide of [false, true]) {
+    if (wide) await page.locator('.sidebar .rail-toggle').click();
+    const links = rail(page).locator('a.rail-item');
+    for (let index = 0; index < await links.count(); index++) {
+      const link = links.nth(index);
+      await link.scrollIntoViewIfNeeded();
+      await link.hover();
+      await expect(page.getByTestId('rail-tip')).toContainText((await link.locator('.rail-label').textContent())!.replaceAll('\u00AD', ''));
+      await expectTipOnTop(page);
+      if (!wide && (await link.getAttribute('data-nav-id')) === 'customers') await page.screenshot({ path: info.outputPath('f58-hint-de.png') });
+    }
+  }
+});
+
+for (const locale of ['de', 'ru'] as const) {
+  test(`collapsed rail labels in ${locale} fit 76 px and break only at syllables, also at 200 %`, async ({ page }, info) => {
+    await signIn(page, 'owner');
+    await page.goto('/operations');
+    if (locale === 'ru') await page.getByRole('banner').getByRole('button', { name: 'Русский', exact: true }).click();
+    await expect(rail(page).locator('.rail-label').first()).toHaveAttribute('lang', locale);
+    const evidence: unknown[] = [];
+    for (const scale of [100, 200]) {
+      await page.evaluate(value => { document.documentElement.style.fontSize = `${value}%`; }, scale);
+      const labels = await rail(page).locator('.rail-label').evaluateAll(nodes => nodes.map(node => {
+        const label = node as HTMLElement, item = label.closest('a')!.getBoundingClientRect(), own = label.getBoundingClientRect();
+        // Split the text into lines by the position of each character; a word on two lines was broken there.
+        const text = label.firstChild as Text, lines: string[] = [], starts: number[] = [];
+        let top: number | null = null;
+        for (let index = 0; index < text.length; index++) {
+          const range = document.createRange(); range.setStart(text, index); range.setEnd(text, index + 1);
+          // Chromium also reports the character after a soft-hyphen break on the line above; its last box is where it is drawn.
+          const rects = range.getClientRects(), rect = rects[rects.length - 1]; if (!rect) continue;
+          if (top === null || rect.top > top + 2) { lines.push(''); starts.push(index); top = rect.top; }
+          lines[lines.length - 1] = (lines[lines.length - 1] ?? '') + text.data[index];
+        }
+        // A line may start only after a space or a soft hyphen from the dictionary, never inside a word.
+        const breaks = starts.slice(1).map(index => /[\s\u00AD]/.test(text.data[index - 1] ?? '') || /\s/.test(text.data[index] ?? ''));
+        return { breaks, text: text.data.replaceAll('\u00AD', ''), lang: label.lang, hyphens: getComputedStyle(label).hyphens, wrap: getComputedStyle(label).overflowWrap,
+          fits: label.scrollWidth <= label.clientWidth + 1 && own.left >= item.left - 1 && own.right <= item.right + 1, lines: lines.map(line => line.replaceAll('\u00AD', '').trim()) };
+      }));
+      expect(labels.length).toBeGreaterThan(10);
+      evidence.push({ scale, labels: labels.map(({ text, lines }) => ({ text, lines })) });
+      for (const label of labels) {
+        expect(label, label.text).toMatchObject({ lang: locale, hyphens: 'manual', wrap: 'normal', fits: true });
+        expect(label.breaks.every(Boolean), `${label.text}: ${label.lines.join(' | ')}`).toBe(true);
+        // No fragment of a broken word is a lone ending such as "en".
+        for (const word of label.lines.flatMap(line => line.split(/\s+/)).filter(word => /\p{L}/u.test(word) && !label.text.split(/\s+/).includes(word))) expect(word.replace(/[^\p{L}]/gu, '').length, `${label.text}: ${label.lines.join(' | ')}`).toBeGreaterThanOrEqual(3);
+      }
+      await page.locator('.sidebar').screenshot({ path: info.outputPath(`f58-rail-labels-${locale}-${scale}.png`) });
+    }
+    await writeFile(info.outputPath(`f58-rail-labels-${locale}.json`), JSON.stringify(evidence, null, 2));
+  });
+}
 
 test('G then a letter opens a section on German and Russian layouts, but never while typing', async ({ page }) => {
   await signIn(page, 'owner');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navigationItems, visibleNavigation } from '../../src/components/navigation/navigation-model';
+import { navigationItems, railLabel, visibleNavigation } from '../../src/components/navigation/navigation-model';
 import { german } from '../../src/localization/dictionaries/german';
 import { russian } from '../../src/localization/dictionaries/russian';
 import { permissionsForRoles, type AccessRole } from '../../src/staff-access/access-contract';
@@ -36,5 +36,20 @@ describe('F58 navigation menu', () => {
       ['navGroupStudio', ['shifts', 'stock', 'settings']]]);
     expect(menu('ProcessingEmployee')).toEqual([['navGroupDesk', ['today', 'workshop']], ['navGroupStudio', ['shifts', 'stock', 'settings']]]);
     expect(menu('Admin')).toEqual([['navGroupDesk', ['today']], ['navGroupStudio', ['shifts', 'settings']]]);
+  });
+});
+
+describe('collapsed rail labels', () => {
+  it('break long words only at listed syllables, with at least three letters on each side', () => {
+    for (const dictionary of [german, russian]) {
+      const words = navigationItems.flatMap(item => dictionary[item.labelKey].split(/\s+/));
+      for (const entry of dictionary.navRailHyphenation.split(/\s+/)) {
+        expect(words).toContain(entry.replaceAll('-', ''));
+        const parts = entry.split('-');
+        expect([parts[0]!.length, parts.at(-1)!.length].every(length => length >= 3), entry).toBe(true);
+      }
+    }
+    expect(railLabel(german.navOrganizations, german.navRailHyphenation)).toBe('Orga\u00ADni\u00ADsa\u00ADtionen');
+    expect(railLabel(german.navFinance, german.navRailHyphenation)).toBe(german.navFinance);
   });
 });

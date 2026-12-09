@@ -1375,6 +1375,7 @@ export const german = {
   exampleNotStudio: "Beispiel – keine Studiodaten",
   navIntake: "Annahme",
   navIntakeHint: "Kunden suchen oder anlegen und Auftrag beginnen",
+  navRailHyphenation: "Orga-ni-sa-tionen Ein-stel-lun-gen",
 } as const;
 
 export type TranslationKey = keyof typeof german;

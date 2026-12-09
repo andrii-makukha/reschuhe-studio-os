@@ -56,3 +56,12 @@ export const shortcutLetter = (item: NavigationItem) => item.key.slice(3);
 /** Asks a page to focus the field of an anchored item (Intake, Pickup), also when the page is already open. */
 export const navigationFocusEvent = "rs-navigation-focus";
 export type NavigationAnchor = "intake" | "pickup";
+
+/**
+ * The collapsed rail is 76 px wide; words longer than that break at the syllables listed in the dictionary
+ * (navRailHyphenation, "-" marks a break). Browsers' own hyphenation differs between engines, so the breaks are explicit.
+ */
+export function railLabel(label: string, hyphenation: string) {
+  const breaks = new Map(hyphenation.split(/\s+/).filter(Boolean).map(word => [word.replaceAll("-", ""), word.replaceAll("-", "\u00AD")]));
+  return label.replace(/[\p{L}\p{M}]+/gu, word => breaks.get(word) ?? word);
+}

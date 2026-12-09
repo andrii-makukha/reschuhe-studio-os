@@ -6,8 +6,9 @@ import { formatNumber } from "@/localization/formatting";
 import { useStaffAccess } from "@/staff-access/access-provider";
 import { findWorkspaceByPath } from "@/workspaces/workspace-model";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
-import { navigationFocusEvent, shortcutLetter, visibleNavigation, type NavigationItem } from "./navigation-model";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { navigationFocusEvent, railLabel, shortcutLetter, visibleNavigation, type NavigationItem } from "./navigation-model";
 import "./navigation.css";
 
 
@@ -24,6 +25,9 @@ export function NavigationRail({ wide, onNavigate, queueCount }: { wide: boolean
   const current = findWorkspaceByPath(pathname);
   const prefix = useId();
   const [tip, setTip] = useState<Tip | null>(null);
+  const tipNode = useRef<HTMLDivElement>(null);
+  // Each time the hint moves to another item: centre it on the item, then keep it 8 px inside the window.
+  useLayoutEffect(() => { if (tip && tipNode.current) placeInWindow(tipNode.current, tip); }, [tip]);
   const show = (element: HTMLElement, item: NavigationItem) => {
     const box = element.getBoundingClientRect();
     setTip({ item, top: box.top + box.height / 2, left: box.right + 8 });
@@ -50,17 +54,28 @@ export function NavigationRail({ wide, onNavigate, queueCount }: { wide: boolean
             onMouseEnter={event => show(event.currentTarget, item)} onMouseLeave={() => setTip(null)}
             onFocus={event => { if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget, item); }} onBlur={() => setTip(null)}>
             <svg className="rail-icon" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg>
-            <span className="rail-label">{messages[item.labelKey]}</span>
+            {(() => {
+              const label = messages[item.labelKey], visible = wide ? label : railLabel(label, messages.navRailHyphenation);
+              // Soft hyphens stay out of the accessible name: the screen reader reads the whole word.
+              return visible === label ? <span className="rail-label" lang={locale}>{label}</span> : <><span className="rail-label" lang={locale} aria-hidden="true">{visible}</span><span className="sr-only">{label}</span></>;
+            })()}
             {count > 0 && <span className="rail-badge"><span aria-hidden="true">{formatNumber(count, locale)}</span><span className="sr-only">, {formatNumber(count, locale)} {messages.navQueueCount}</span></span>}
           </Link>
           <span id={hintId} hidden>{messages[item.descriptionKey]}. {messages.navShortcut}: G {messages.navShortcutThen} {shortcutLetter(item)}</span>
         </li>;
       })}</ul>
     </div>)}
-    {tip && <div className="rail-tip" aria-hidden="true" data-testid="rail-tip" style={{ top: tip.top, left: tip.left }}>
+    {/* The hint lives in <body>, above the page and the rail, so no container clips or covers it; it stays inside the window. */}
+    {tip && createPortal(<div className="rail-tip" aria-hidden="true" data-testid="rail-tip" lang={locale} style={{ top: tip.top, left: tip.left }} ref={tipNode}>
       <strong>{messages[tip.item.labelKey]}</strong><span>{messages[tip.item.descriptionKey]}</span><span className="rail-tip-keys">{shortcut(tip.item)}</span>
-    </div>}
+    </div>, document.body)}
   </nav>;
+}
+
+function placeInWindow(node: HTMLDivElement, { top: centre, left }: Tip) {
+  const margin = 8, height = node.offsetHeight, width = node.offsetWidth;
+  node.style.top = `${Math.max(margin, Math.min(centre - height / 2, window.innerHeight - height - margin))}px`;
+  node.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - width - margin))}px`;
 }
 
 const typing = (target: EventTarget | null) => target instanceof Element && !!target.closest("input, textarea, select, [contenteditable=''], [contenteditable=true]");
