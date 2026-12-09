@@ -1042,3 +1042,35 @@ it('F52 counts all feedback while limiting excerpts and keeps order-wide observa
     expect(report.reviews.at(-1)?.comment).toBe('TEST 2');
   });
 });
+
+it('F59a refuses a new advance and still reads and closes an order that received one before 08.12.2026',async()=>{
+  // Owner decision 08.12.2026: no advance. Old advance invoices stay as issued; only their remainder can be confirmed.
+  vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(time);
+  try{
+    const {receptionDocuments}=await import('../../src/server/reception-documents/service');
+    const call=(input:Record<string,unknown>)=>receptionDocuments(fixture.settings,runtimeInstanceId,token,input);
+    await call({action:'save-issuer',version:0,name:'TEST Studio',address:'TEST Weg 1, 00000 Teststadt',iban:'',taxId:''});
+    const {order}=ready();pricing.acceptPricing(token,acceptInput(order.id));
+    const view=await call({action:'view',orderId:order.id}) as {grossCents:number;history:unknown[]};
+    expect(view.history).toEqual([]);
+    const base={action:'issue',orderId:order.id,commandId:id(),version:0,locale:'de',reference:''};
+    await expect(call({...base,choice:'advance',amount:500,source:'bank',confirmed:true})).rejects.toThrow('INVALID_INPUT');
+    // An advance invoice issued before the decision, exactly as the old version stored it.
+    const legacy=id(),accepted=db(c=>c.prepare<[string],{id:string}>('SELECT id FROM commercial_acceptances WHERE order_id=?').get(order.id)!.id);
+    const snapshot={id:legacy,number:'RE-TEST-LEGACY',kind:'invoice',locale:'de',issuedAt:time,employee:'TEST',amountCents:500,paidCents:500,
+      dueCents:view.grossCents-500,source:'bank',reference:'TEST-advance',version:1,orderNumber:order.number??"RS-TEST",payer:'TEST',customerNumber:'K-TEST',
+      address:[],issuer:{name:'TEST Studio',address:'TEST',iban:'',taxId:'',version:1},invoiceNumber:null,lines:[],netCents:0,grossCents:view.grossCents,taxes:[]};
+    db(c=>c.prepare('INSERT INTO reception_documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(legacy,order.id,accepted,1,'RE-TEST-LEGACY','invoice','de',
+      db(d=>d.prepare<[],{id:string}>("SELECT id FROM employee_accounts LIMIT 1").get()!.id),time,'legacy',500,500,view.grossCents-500,JSON.stringify(snapshot),Buffer.from('%PDF-legacy')));
+    const before=await call({action:'view',orderId:order.id}) as {history:{number:string;paidCents:number;dueCents:number}[]};
+    expect(before.history.map(d=>[d.number,d.paidCents,d.dueCents])).toEqual([['RE-TEST-LEGACY',500,view.grossCents-500]]);
+    const close={...base,commandId:id(),version:1,choice:'paid',amount:view.grossCents-500,source:'till',confirmed:true};
+    await expect(call({...close,commandId:id(),choice:'advance',amount:100})).rejects.toThrow('INVALID_INPUT');
+    await expect(call({...close,commandId:id(),amount:view.grossCents})).rejects.toThrow('INVALID_INPUT');
+    await call(close);
+    const after=await call({action:'view',orderId:order.id}) as {history:{kind:string;paidCents:number;dueCents:number;invoiceNumber?:string}[]};
+    expect(after.history.map(d=>[d.kind,d.paidCents,d.dueCents])).toEqual([['confirmation',view.grossCents,0],['invoice',500,view.grossCents-500]]);
+    const {downloadReceptionDocument}=await import('../../src/server/reception-documents/service');
+    expect(downloadReceptionDocument(fixture.settings,runtimeInstanceId,token,{orderId:order.id,id:legacy}).pdf.toString()).toBe('%PDF-legacy');
+  }finally{vi.useRealTimers();}
+});

@@ -53,7 +53,7 @@ function parse(input: Input): Command {
   if(revision!==undefined && (typeof revision!=='number'||!Number.isSafeInteger(revision)||revision<0))return fail('INVALID_INPUT');
   const {version, choice, locale, amount, source, confirmed}=input;
   if (typeof version!=='number'||!Number.isSafeInteger(version)||version<0 || (locale!=='de' && locale!=='ru')
-      || (choice!=='invoice' && choice!=='paid' && choice!=='advance') || typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0) return fail('INVALID_INPUT');
+      || (choice!=='invoice' && choice!=='paid') || typeof amount!=='number'||!Number.isSafeInteger(amount)||amount<0) return fail('INVALID_INPUT');
   const reference=field(input.reference,100);
   if(choice==='invoice'? amount!==0 || source!==null || confirmed!==false || Boolean(reference) : (source!=='bank'&&source!=='till') || confirmed!==true || amount===0) return fail('INVALID_INPUT');
   return {orderId:id(input.orderId),commandId:id(input.commandId),version,choice,locale,amount,source:source as PaymentSource|null,reference,...(revision?{billingRevision:revision}:{})};
@@ -70,7 +70,7 @@ function prepare(db: Sqlite, actor: string, cmd: Command, issuedAt: number, hash
   const correction=latestCorrection(db,cmd.orderId), billing=correction?.billing;
   const gross=billing?.grossCents??snapshot.calculation.grossCents, outstanding=Math.max(0,gross-(head?.paidCents??0)),paid=(head?.paidCents??0)+cmd.amount;
   if ((head?.version??0)!==cmd.version || (correction?.revision??0)!==(cmd.billingRevision??0) || (head && (cmd.choice==='invoice'||outstanding===0))) return fail('CONFLICT');
-  if (cmd.choice==='paid' && cmd.amount!==outstanding || cmd.choice==='advance' && cmd.amount>=outstanding) return fail('INVALID_INPUT');
+  if (cmd.choice==='paid' && cmd.amount!==outstanding) return fail('INVALID_INPUT');
   if (cmd.reference && previous.some(x=>x.source===cmd.source && x.reference===cmd.reference)) return fail('CONFLICT');
   const invoice=previous.find(p=>p.kind==='invoice');
   const kind=paid<gross && !invoice ? 'invoice' : 'confirmation';

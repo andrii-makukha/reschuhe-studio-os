@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Select, TextInput } from '@/components/ui/controls';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
 import { useLocalization } from '@/localization/localization-provider';
-import { parseMoneyInput } from '@/service-pricing/money-calculation';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import type { AccessLocale } from '@/staff-access/access-contract';
 import { documentDate, documentMoney, type DocumentEntry, type DocumentView, type PaymentChoice, type PaymentSource } from './contract';
@@ -17,7 +16,7 @@ import './reception-documents.css';
 function OrderDocumentPanel({orderId,onMail}:{orderId:string;onMail:(id:string)=>void}) {
   const {locale}=useLocalization(), m=documentText[locale], {hasPermission}=useStaffAccess(),request=useDocumentRequest();
   const [view,setView]=useState<DocumentView|null>(null),[choice,setChoice]=useState<PaymentChoice|''>(''),[lang,setLang]=useState<AccessLocale>('de');
-  const [source,setSource]=useState<PaymentSource|''>(''),[reference,setReference]=useState(''),[value,setValue]=useState(''),[verified,setVerified]=useState(false);
+  const [source,setSource]=useState<PaymentSource|''>(''),[reference,setReference]=useState(''),[verified,setVerified]=useState(false);
   const [openInvoice,setOpenInvoice]=useState<string|null>(null);
   const [adding,setAdding]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState<''|'error'|'conflict'|'details'|'created'>('');
   const retry=useRef<{body:string;id:string}|null>(null), lock=useRef(false);
@@ -25,12 +24,10 @@ function OrderDocumentPanel({orderId,onMail}:{orderId:string;onMail:(id:string)=
   async function load() {setView(await read());}
   useEffect(()=>{let current=true;read().then(data=>{if(current)setView(data);}).catch(()=>{if(current)setNotice('error');});return ()=>{current=false;};},[read]);
   const money=(n:number)=>documentMoney(n,locale),latest=view?.history[0],already=latest?.paidCents??0,due=Math.max(0,(view?.grossCents??0)-already),a=archiveText[locale];
-  let amount=choice==='paid'?due:0;
-  if(choice==='advance') {try{amount=parseMoneyInput(value);}catch{amount=0;}}
-  const validAmount=choice!=='advance'||(amount>0 && amount<due), pays=choice==='advance'||choice==='paid';
-  function select(next:PaymentChoice|'') {setChoice(next);setSource('');setVerified(false);setValue('');setReference('');setNotice('');}
+  const amount=choice==='paid'?due:0, pays=choice==='paid';
+  function select(next:PaymentChoice|'') {setChoice(next);setSource('');setVerified(false);setReference('');setNotice('');}
   async function issue() {
-    if(lock.current || !view?.issuer || !choice || !validAmount || (pays && (!verified || !source))) return;
+    if(lock.current || !view?.issuer || !choice || (pays && (!verified || !source))) return;
     lock.current=true;setBusy(true);setNotice('');
     const body={action:'issue',orderId,...(view.billingRevision?{billingRevision:view.billingRevision}:{}),version:latest?.version??0,choice,locale:lang,amount,source:pays?source:null,reference:pays?reference:'',confirmed:pays&&verified};
     const encoded=JSON.stringify(body);
@@ -73,19 +70,18 @@ function OrderDocumentPanel({orderId,onMail}:{orderId:string;onMail:(id:string)=
       {!formOpen && due>0 && hasPermission('payments:confirm') && <Button variant="secondary" onClick={()=>{setAdding(true);select('');}}>{m.next}</Button>}
       {formOpen && (view.issuer?<form onSubmit={e=>{e.preventDefault();void issue();}}>
         <fieldset className="doc-choices" disabled={busy}><legend>{m.choice}</legend>
-          <p>{m.issueHint}</p><div>{(['invoice','paid','advance'] as const).filter(k=>k==='invoice'?!latest:due>0&&hasPermission('payments:confirm')).map(k=><label key={k}>
+          <p>{m.issueHint}</p><div>{(['invoice','paid'] as const).filter(k=>k==='invoice'?!latest:due>0&&hasPermission('payments:confirm')).map(k=><label key={k}>
             <input type="radio" name="receipt-choice" checked={choice===k} onChange={()=>select(k)}/>{k==='invoice'?(due?m.unpaid:m.noCharge):m[k]}
           </label>)}</div>
         </fieldset>
         {choice && <div className="doc-fields" key={choice}>
           <label>{m.language}<Select value={lang} onChange={e=>setLang(e.target.value as AccessLocale)}><option value="de">Deutsch</option><option value="ru">Русский</option></Select></label>
-          {choice==='advance' && <label>{m.amount} (€)<TextInput value={value} inputMode="decimal" required maxLength={32} onChange={e=>{setValue(e.target.value);setVerified(false);}}/></label>}
           {pays && <><label>{m.source}<Select value={source} required onChange={e=>{setSource(e.target.value as PaymentSource);setVerified(false);}}>
             <option value="">{m.unknown}</option><option value="till">{m.till}</option><option value="bank">{m.bank}</option></Select></label>
             <label>{m.reference}<TextInput value={reference} maxLength={100} onChange={e=>{setReference(e.target.value);setVerified(false);}}/></label></>}
-          <p className="doc-preview" aria-live="polite">{validAmount ? m.received+' '+money(already+amount)+' · '+m.due+' '+money(due-amount) : value?m.amountError:''}</p>
+          <p className="doc-preview" aria-live="polite">{m.received+' '+money(already+amount)+' · '+m.due+' '+money(due-amount)}</p>
           {pays && <Checkbox label={m.verify} checked={verified} onChange={e=>setVerified(e.target.checked)}/>}
-          <div><Button type="submit" disabled={busy||!validAmount||(pays&&(!source||!verified))}>{m.issue}</Button>
+          <div><Button type="submit" disabled={busy||(pays&&(!source||!verified))}>{m.issue}</Button>
           {adding && <Button variant="ghost" type="button" onClick={()=>{setAdding(false);select('');}}>{m.back}</Button>}</div>
         </div>}
       </form>:<p>{m.missing} {hasPermission('workspace:finance')&&<Link href="/settings#document-issuer">{m.settings}</Link>}</p>)}

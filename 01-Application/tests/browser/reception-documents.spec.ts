@@ -12,7 +12,7 @@ import {documentApi as api,acceptedDocumentOrder as accepted} from '../support/d
 
 const hash=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 const plain=(s:string)=>s.replace(/\s+/gu,' ').trim();
-test('Reception reconciles the three payment states and their archived PDFs against the accepted order',async({page,browser},info)=>{
+test('Reception reconciles the two payment states and their archived PDFs against the accepted order',async({page,browser},info)=>{
   test.setTimeout(165000);
   const manager=await browser.newPage({baseURL:accessOrigin}), worker=await browser.newPage({baseURL:accessOrigin});
   try {
@@ -28,14 +28,17 @@ test('Reception reconciles the three payment states and their archived PDFs agai
     await signIn(worker,'processing',{navigate:false});
     const evidence=[];
     const archived:{orderId:string;id:string;sha:string}[]=[];
-    for(const [choice,delta,paid,due] of [['invoice',0,0,2698],['paid',2698,2698,0],['advance',1000,1000,1698]] as const) {
+    for(const [choice,delta,paid,due] of [['invoice',0,0,2698],['paid',2698,2698,0]] as const) {
       const order=await accepted(page),panel=page.getByTestId('order-documents');
+      // Owner decision 08.12.2026: no advance. Only the two documents are offered, and the server refuses an advance.
+      await expect(panel.getByRole('radio')).toHaveCount(2);
+      await expect(panel.getByRole('radio',{name:'Получен аванс'})).toHaveCount(0);
+      if(choice==='invoice')await panel.screenshot({path:info.outputPath('choices.png'),animations:'disabled'});
       const language=info.project.name==='chromium'?'ru':'de', copy=documentText[language];
       await panel.getByRole('radio',{name:documentText.ru[choice==='invoice'?'unpaid':choice],exact:true}).check();
       await panel.getByLabel('Язык документа').selectOption(language);
       if(choice!=='invoice') {
         await expect(panel.getByRole('button',{name:'Сохранить документ'})).toBeDisabled();
-        if(choice==='advance') await panel.getByLabel('Полученная сумма (€)').fill('10,00');
         await panel.getByLabel('Чем подтверждена оплата').selectOption(choice==='paid'?'till':'bank');
         await panel.getByLabel('Номер операции (если есть)').fill('TEST-'+choice);
         await panel.getByLabel('Я сверил поступление денег.').check();
@@ -72,15 +75,16 @@ test('Reception reconciles the three payment states and their archived PDFs agai
       expect((await api(worker,payload)).status()).toBe(403);
       expect((await api(page,{id:entry.id,orderId:randomUUID()},true)).status()).toBe(409);
       await panel.screenshot({path:info.outputPath(choice+'.png'),animations:'disabled'});
-      if(choice==='advance') {
-        const final={...payload,version:1,amount:1698,choice:'paid',reference:'TEST-final'};
+      if(choice==='invoice') {
+        expect((await api(page,{...payload,commandId:randomUUID(),version:1,choice:'advance',amount:1000,source:'bank',reference:'',confirmed:true})).status()).toBe(400);
+        const final={...payload,version:1,amount:2698,choice:'paid',source:'bank',reference:'TEST-final',confirmed:true};
         expect((await api(page,{...final,commandId:randomUUID(),confirmed:false})).status()).toBe(400);
-        expect((await api(page,{...final,commandId:randomUUID(),amount:1699})).status()).toBe(400);
-        expect((await api(page,{...payload,amount:900})).status()).toBe(409);
+        expect((await api(page,{...final,commandId:randomUUID(),amount:1000})).status()).toBe(400);
+        expect((await api(page,{...payload,locale:payload.locale==='de'?'ru':'de'})).status()).toBe(409);
         const collision=await Promise.all([api(page,{...final,commandId:randomUUID()}),api(page,{...final,commandId:randomUUID()})]);
         expect(collision.map(r=>r.status()).sort()).toEqual([200,409]);
         const closed=await data<DocumentView>(await api(page,{action:'view',orderId:order.id}));
-        expect(closed.history.map(d=>[d.kind,d.paidCents,d.dueCents])).toEqual([['confirmation',2698,0],['invoice',1000,1698]]);
+        expect(closed.history.map(d=>[d.kind,d.paidCents,d.dueCents])).toEqual([['confirmation',2698,0],['invoice',0,2698]]);
       }
       const reread=await api(page,{orderId:order.id,id:entry.id},true);
       await expect(reread).toBeOK();expect(hash(await reread.body())).toBe(hash(pdf));
@@ -95,6 +99,6 @@ test('Reception reconciles the three payment states and their archived PDFs agai
         expect(hash(await response.body())).toBe(sha);
       }
     }finally{await restored.close();}
-    await writeFile(info.outputPath('results.json'),JSON.stringify({browser:info.project.name,cases:evidence,receiptReplay:true,restoredPdfs:3,concurrentPayments:[200,409],masterAccessDenied:true},null,2)+'\n');
+    await writeFile(info.outputPath('results.json'),JSON.stringify({browser:info.project.name,cases:evidence,receiptReplay:true,restoredPdfs:archived.length,concurrentPayments:[200,409],masterAccessDenied:true},null,2)+'\n');
   }finally{await worker.close();await manager.close();}
 });

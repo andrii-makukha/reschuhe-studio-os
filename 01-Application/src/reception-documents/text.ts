@@ -1,6 +1,6 @@
 const de = {
   title:'Kundendokument', invoice:'Rechnung', confirmation:'Auftragsbestätigung', choice:'Dokument und Zahlungsstand',
-  unpaid:'Rechnung zur Zahlung', paid:'Vollständig bezahlt', advance:'Anzahlung erhalten', received:'Bisher bestätigt', due:'Offener Betrag',
+  unpaid:'Rechnung zur Zahlung', paid:'Vollständig bezahlt', received:'Bisher bestätigt', due:'Offener Betrag',
   net:'Netto', vat:'MwSt.', gross:'Auftragswert inkl. MwSt.', amount:'Erhaltener Betrag', source:'Zahlung geprüft anhand', till:'Externe Kasse', bank:'Bankeingang',
   reference:'Vorgangsreferenz (optional)', verify:'Ich habe den Zahlungseingang geprüft.', issue:'Dokument verbindlich erstellen', download:'PDF herunterladen',
   holder:'Zahlungspflichtiger', order:'Auftrag', account:'Kundennummer', issued:'Ausgestellt', employee:'Bestätigt durch', language:'Dokumentsprache',
@@ -9,7 +9,7 @@ const de = {
   iban:'IBAN für Überweisungen (optional)', taxId:'Steuernummer oder USt-IdNr. (optional)', save:'Aussteller speichern',
   missing:'Die Leitung muss zuerst den Aussteller in den Einstellungen hinterlegen.', details:'Für diese Rechnung bitte Steuerangabe und vollständige Rechnungsanschrift ergänzen.',
   settings:'Einstellungen öffnen', retry:'Erneut laden', error:'Die Aktion konnte nicht abgeschlossen werden. Bitte prüfen und erneut versuchen.',
-  conflict:'Der Stand hat sich geändert. Bitte den aktuellen Stand prüfen.', amountError:'Die Anzahlung muss größer als null und kleiner als der offene Betrag sein.',
+  conflict:'Der Stand hat sich geändert. Bitte den aktuellen Stand prüfen.',
   invoiceNote:'Bitte begleichen Sie den offenen Betrag.', settledNote:'Wir haben Ihren Auftrag zur Bearbeitung angenommen. Der vereinbarte Betrag ist vollständig bezahlt.',
   partNote:'Der bestätigte Zahlungseingang ist bereits berücksichtigt.', footer:'ReSchuhe Studio', items:'Vereinbarte Leistungen', invoiceRef:'Zugehörige Rechnung',
   payAtStudio:'Zahlung in der Studio-Kasse möglich.', transfer:'Für Überweisungen', purpose:'Verwendungszweck', previous:'Bereits bestätigt', noCharge:'Auftrag ohne offenen Betrag',
@@ -18,7 +18,7 @@ const de = {
 };
 const ru: Record<keyof typeof de, string> = {
   title:'Документ клиенту', invoice:'Счёт к оплате', confirmation:'Подтверждение приёма заказа', choice:'Документ и статус оплаты',
-  unpaid:'Выставить счёт', paid:'Оплачено полностью', advance:'Получен аванс', received:'Всего подтверждено', due:'Остаток к оплате',
+  unpaid:'Выставить счёт', paid:'Оплачено полностью', received:'Всего подтверждено', due:'Остаток к оплате',
   net:'Без НДС', vat:'НДС', gross:'Стоимость заказа с НДС', amount:'Полученная сумма', source:'Чем подтверждена оплата', till:'Внешняя касса', bank:'Поступление в банке',
   reference:'Номер операции (если есть)', verify:'Я сверил поступление денег.', issue:'Сохранить документ', download:'Скачать PDF',
   holder:'Плательщик', order:'Заказ', account:'Номер клиента', issued:'Дата документа', employee:'Подтвердил сотрудник', language:'Язык документа',
@@ -27,7 +27,7 @@ const ru: Record<keyof typeof de, string> = {
   iban:'IBAN для переводов (по желанию)', taxId:'Налоговый номер или USt-IdNr. (по желанию)', save:'Сохранить реквизиты',
   missing:'Сначала руководителю нужно заполнить реквизиты студии в настройках.', details:'Для этого счёта нужны налоговый номер студии и полный адрес плательщика.',
   settings:'Открыть настройки', retry:'Загрузить снова', error:'Не удалось завершить операцию. Проверьте данные и повторите.',
-  conflict:'Данные изменились. Сверьте текущий остаток.', amountError:'Аванс должен быть больше нуля и меньше остатка к оплате.',
+  conflict:'Данные изменились. Сверьте текущий остаток.',
   invoiceNote:'К оплате указан остаток по заказу.', settledNote:'Мы приняли заказ в работу. Согласованная стоимость оплачена полностью.',
   partNote:'Подтверждённая оплата уже учтена.', footer:'ReSchuhe Studio', items:'Согласованные услуги', invoiceRef:'Исходный счёт',
   payAtStudio:'Оплатить можно в кассе студии.', transfer:'Для банковского перевода', purpose:'Назначение платежа', previous:'Уже учтено', noCharge:'Заказ без суммы к оплате',

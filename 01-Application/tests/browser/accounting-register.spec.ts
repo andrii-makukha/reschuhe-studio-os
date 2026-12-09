@@ -61,9 +61,8 @@ test('The accounting register reconciles the issued PDFs across a Berlin month b
     await expect(await command(manager,'install-studio-list',{commandId:randomUUID(),taxConfigurationId:null})).toBeOK();
     await signIn(page,'reception'); await page.getByRole('button',{name:'Русский',exact:true}).click();
     const order=await acceptedDocumentOrder(page,true), panel=page.getByTestId('order-documents');
-    await panel.getByRole('radio',{name:desk.advance}).check();
-    await panel.getByLabel(desk.language).selectOption('de'); await panel.getByLabel(desk.amount+' (€)').fill('10,00');
-    await panel.getByLabel(desk.source).selectOption('bank'); await panel.getByLabel(desk.verify).check();
+    await panel.getByRole('radio',{name:desk.unpaid}).check();
+    await panel.getByLabel(desk.language).selectOption('de');
     await panel.getByRole('button',{name:desk.issue}).click(); await expect(panel.getByRole('status')).toHaveText(desk.created);
     const invoice=(await data<DocumentView>(await documentApi(page,{action:'view',orderId:order.id}))).history[0]!;
     await download(page,panel.getByRole('button',{name:desk.download}),info.outputPath('issued.pdf'));
@@ -90,18 +89,18 @@ test('The accounting register reconciles the issued PDFs across a Berlin month b
     await manager.goto('/invoices');
     if(locale==='ru')await manager.getByRole('banner').getByRole('button',{name:'Русский',exact:true}).click();
     await manager.getByRole('link',{name:m.title}).click(); await expect(manager).toHaveURL(/\/invoices\/register$/);
-    await selectPeriod(first,second); await amounts(2267,431,2698,1000);
+    await selectPeriod(first,second); await amounts(2267,431,2698,0);
     await moveClock(midnight+60000); await correction(true);
     await manager.getByRole('button',{name:m.zip}).click();
     await expect(summary.getByRole('alert')).toContainText(m.conflict);
-    await summary.getByRole('button',{name:m.apply}).click(); await amounts(2099,399,2498,1000);
+    await summary.getByRole('button',{name:m.apply}).click(); await amounts(2099,399,2498,0);
     await page.reload(); await panel.getByRole('button',{name:desk.next}).click();
     await panel.getByRole('radio',{name:desk.paid,exact:true}).check(); await panel.getByLabel(desk.language).selectOption('ru');
     await panel.getByLabel(desk.source).selectOption('till'); await panel.getByLabel(desk.verify).check();
     await panel.getByRole('button',{name:desk.issue}).click(); await expect(panel.getByRole('status')).toHaveText(desk.created);
-    await selectPeriod(first,first); await amounts(2267,431,2698,1000);
+    await selectPeriod(first,first); await amounts(2267,431,2698,0);
     await expect(summary.locator('tbody tr')).toHaveCount(2);
-    await selectPeriod(second,second); await amounts(-168,-32,-200,1498);
+    await selectPeriod(second,second); await amounts(-168,-32,-200,2498);
     await expect(summary.locator('tbody tr')).toHaveCount(2);
     await selectPeriod(second,first); await expect(manager.getByRole('form',{name:m.period}).getByRole('alert')).toHaveText(m.invalid);
     const empty=berlinDate(midnight-3*86400000);
@@ -109,7 +108,7 @@ test('The accounting register reconciles the issued PDFs across a Berlin month b
     await selectPeriod(first,second); await amounts(2099,399,2498,2498);
     const register=await data<AccountingRegister>(await registerApi(manager,{action:'view',...period}));
     expect(register.rows.map(row=>[row.kind,row.printed.gross,row.effect.gross,row.received])).toEqual([
-      ['invoice',2698,2698,1000],['correction',2698,0,0],['correction',2498,-200,0],['confirmation',2498,0,1498]]);
+      ['invoice',2698,2698,0],['correction',2698,0,0],['correction',2498,-200,0],['confirmation',2498,0,2498]]);
     const zip=info.outputPath('example.zip'),csv=info.outputPath('register.csv');
     await download(manager,summary.getByRole('button',{name:m.csv}),csv);
     await download(manager,summary.getByRole('button',{name:m.zip}),zip);

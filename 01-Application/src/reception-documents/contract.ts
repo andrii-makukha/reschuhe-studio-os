@@ -2,7 +2,9 @@ import { formatCurrency, formatDate } from '@/localization/formatting';
 import type { AccessLocale } from '@/staff-access/access-contract';
 import type { TaxGroup } from '@/service-pricing/pricing-contract';
 
-export type PaymentChoice = 'invoice' | 'paid' | 'advance';
+// Owner decision 08.12.2026: no advance payments. Full prepayment at reception or full payment at pickup.
+// Documents issued earlier with an advance stay readable, and their remainder is closed with 'paid'.
+export type PaymentChoice = 'invoice' | 'paid';
 export type PaymentSource = 'till' | 'bank';
 export type DocumentKind = 'invoice' | 'confirmation';
 
