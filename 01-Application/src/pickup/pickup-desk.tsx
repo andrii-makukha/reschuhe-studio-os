@@ -14,6 +14,7 @@ import { usePickupRead } from './use-pickup-read';
 import { PlaceDialog, ShelfDirectory } from './shelf-controls';
 import { StockLabel, type StockLabelData } from './stock-label';
 import './pickup.css';
+import { useNavigationFocus } from '@/components/navigation/use-navigation-focus';
 
 function IssueDialog({order,lot,close,customerName}:{order:PickupOrder;lot:PickupLot;close:()=>void;customerName?:string}){
   const {messages:m,locale}=useLocalization(),{send,feedback}=useResponsibility();
@@ -79,6 +80,8 @@ export function PickupDesk({orderId,customerName}:{orderId?:string;customerName?
   const scanner=useRef<HTMLFormElement>(null),scanNumber=useRef(0);
   function returnToScanner(){setEditor(null);requestAnimationFrame(()=>{const field=scanner.current?.querySelector('input');field?.focus();field?.select();});}
   const allowed=hasPermission('pickup:read');
+  // F58: the menu item "Pickup" opens /orders#pickup; the standalone desk then focuses its tag field.
+  useNavigationFocus('pickup',scanner,!orderId&&allowed);
   const query:Record<string,string>|null=scan?{action:'pickup-scan',tag:scan.tag}:orderId?{action:'pickup-order'}:null;
   if(query&&orderId)query.orderId=orderId;
   const result=usePickupRead<PickupOrder>(allowed?query:null,{nonce:scan?.nonce,poll:true});
@@ -90,7 +93,7 @@ export function PickupDesk({orderId,customerName}:{orderId?:string;customerName?
   const alert=invalid||result.error==='INVALID_TAG'?m.puBadTag:result.error==='WRONG_ORDER'?m.puWrongOrder:
     result.error==='NOT_AVAILABLE'?m.puMissing:result.error?m.queueTry:null;
   const print=(label:StockLabelData)=>setEditor({kind:'label',label});
-  return <section className="panel pu-desk" data-testid="pickup-desk">
+  return <section className="panel pu-desk" data-testid="pickup-desk" id={orderId?undefined:'pickup'}>
     <header className="pu-head"><h2>{m.puTitle}</h2>{order&&(orderId?<strong className="technical-id">{order.number}</strong>:
       <Link className="record-link technical-id" href={'/orders/'+order.orderId}>{order.number}</Link>)}</header>
     <form ref={scanner} className="pu-scan" onSubmit={event=>{

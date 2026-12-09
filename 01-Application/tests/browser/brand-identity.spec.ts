@@ -163,6 +163,8 @@ for (const locale of ['de', 'ru'] as const) {
     await page.setViewportSize({ width: 1100, height: 620 });
     await signIn(page, 'owner');
     await chooseLocale(page, locale);
+    // F58: the rail is collapsed by default (mark only); the wordmark appears in the wide menu.
+    await page.locator('.sidebar .rail-toggle').click();
     const brand = page.locator('.sidebar .brand-lockup'), wordmark = brand.locator('.brand-wordmark');
     await expect(wordmark).toBeVisible();
     await expect(wordmark).toHaveText(messages.wordmark);
@@ -271,7 +273,10 @@ for (const locale of ['de', 'ru'] as const) {
     await expectTextRangesWithin(item.locator('.metadata-grid dt'), 'div');
     await expectNoHorizontalOverflow(page);
     await expectOriginalLogo(page, page.locator('.sidebar .brand-lockup'));
+    // F58: the wordmark is part of the wide menu; it must still fit there at text200.
+    await page.locator('.sidebar .rail-toggle').click();
     await expectBrandTextToFit(page.locator('.sidebar .brand-lockup'));
+    await expectNoHorizontalOverflow(page);
     await capture(page, `order-${locale}-text200`, info.project.name);
     expect([...externalOrigins]).toEqual([]);
   });

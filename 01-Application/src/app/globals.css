@@ -68,15 +68,7 @@ button:disabled { cursor: not-allowed; color: var(--rs-os-color-muted); backgrou
 .compact-brand { display: none; align-items: center; justify-content: center; min-width: var(--rs-os-control-height); min-height: var(--rs-os-control-height); border-radius: var(--rs-os-radius-control); text-decoration: none; }
 .brand-wordmark { display: block; font-size: 1.75rem; font-weight: 650; line-height: 1.5; letter-spacing: -0.06em; white-space: nowrap; }
 .brand-product { margin-top: 2px; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.18em; color: var(--rs-os-color-muted); }
-.nav-group + .nav-group { margin-top: var(--rs-os-space-6); }
-.nav-group > p { margin: 0 12px 8px; font-size: 0.6875rem; font-weight: 560; text-transform: uppercase; letter-spacing: 0.08em; color: var(--rs-os-app-text-2); }
-.nav-group ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
-.nav-group a { min-height: var(--rs-os-control-height); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: var(--rs-os-radius-control); color: var(--rs-os-app-text-3); font-size: 0.8125rem; text-decoration: none; overflow-wrap: anywhere; }
-.nav-group a:hover { background: var(--rs-os-app-surface-2); }
-.nav-group a[aria-current="page"] { color: var(--rs-os-color-ink); background: var(--rs-os-color-champagne); font-weight: 600; }
 .sidebar :focus-visible { outline-color: var(--rs-os-color-champagne); }
-.nav-planned { font-size: 0.625rem; flex-shrink: 0; color: var(--rs-os-color-rail-muted); }
-.nav-group a[aria-current="page"] .nav-planned { color: var(--rs-os-app-text-5); }
 .sidebar-footer { margin-top: auto; padding: 32px 12px 0; font-size: 0.75rem; color: var(--rs-os-app-text-1); }
 .sidebar-footer small { display: block; margin-top: 8px; font-size: 0.6875rem; }
 .environment-dot { display: inline-block; width: 6px; height: 6px; margin-right: 8px; background: var(--rs-os-app-surface-3); border-radius: 50%; }
@@ -220,12 +212,6 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .state-examples summary { cursor: pointer; min-height: 44px; padding-block: 12px; color: var(--rs-os-color-muted); }
 .example-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
 .dialog { margin: auto; width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: 24px; border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-panel); background: var(--rs-os-color-surface); color: var(--rs-os-color-text); box-shadow: var(--rs-os-shadow-overlay); }
-/* Dialog navigation keeps its own readable surface even after window resizing. */
-.dialog .nav-group a { color: var(--rs-os-color-ink); }
-.dialog .nav-group > p { color: var(--rs-os-color-muted); }
-.dialog .nav-planned { color: var(--rs-os-color-muted); }
-.dialog .nav-group a:hover { background: var(--rs-os-color-subtle); }
-.dialog .nav-group a[aria-current="page"] { background: var(--rs-os-color-selected); }
 .dialog::backdrop { background: var(--rs-os-app-surface-10); }
 .dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .dialog-copy { color: var(--rs-os-color-muted); margin-bottom: 20px; }
@@ -336,8 +322,6 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .button::after { content: ""; position: absolute; pointer-events: none; height: 1px; inset-inline: 12px; bottom: 5px; background: currentColor; transform: scaleX(0); transform-origin: center; transition: transform var(--rs-os-control-motion-duration) var(--rs-os-motion-feedback-easing); }
 .button:active:not(:disabled)::after { transform: scaleX(1); }
 .button:disabled::after { display: none; }
-.nav-group a { position: relative; }
-.nav-group a[aria-current="page"]::before { content: ""; position: absolute; pointer-events: none; inset-inline-start: 4px; top: 12px; bottom: 12px; width: 2px; background: var(--rs-os-color-ink); transform-origin: center; animation: rs-os-guide-enter var(--rs-os-navigation-motion-duration) var(--rs-os-motion-enter-easing); }
 .access-card { animation: rs-os-access-enter var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing); }
 .commit-feedback { position: relative; padding: 12px 16px; margin-block: 16px; color: var(--rs-os-color-success); background: var(--rs-os-color-success-surface); font-size: 0.8125rem; }
 .commit-feedback-line { position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 3px; background: var(--rs-os-color-primary); transform-origin: bottom; }

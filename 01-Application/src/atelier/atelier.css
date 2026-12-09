@@ -122,17 +122,13 @@
 .sidebar,.access-topbar,.topbar{background:var(--rs-os-atelier-surface-3);border-color:var(--atelier-hair)}
 /* F57 step 1: the navigation rail is dark emerald in both themes (STAGE_11 README, --rail). */
 .sidebar{border-inline-end:1px solid var(--rs-os-color-line-soft);background:var(--rs-os-color-rail);color:var(--rs-os-color-rail-text)}
-.sidebar .nav-group>p,.sidebar .sidebar-footer,.sidebar .brand-product{color:var(--rs-os-color-rail-muted)}
-.sidebar .nav-group a{color:var(--rs-os-color-rail-text)}
-.sidebar .nav-group a:hover{background:color-mix(in srgb,var(--rs-os-color-rail-text) 10%,transparent)}
-.sidebar a[aria-current="page"]{color:var(--rs-os-color-on-champagne);background:var(--rs-os-color-champagne)}
-.sidebar a[aria-current="page"]::before{background:var(--rs-os-color-on-champagne)}
+.sidebar .sidebar-footer,.sidebar .brand-product{color:var(--rs-os-color-rail-muted)}
 .sidebar :focus-visible{outline-color:var(--rs-os-color-champagne)}
 .access-topbar .language-selector button[aria-pressed="true"]{color:var(--rs-os-color-on-champagne)}
 .access-topbar .language-selector button:hover{background:var(--rs-os-atelier-surface-12);color:var(--rs-os-atelier-text-2)}
 .topbar,.access-topbar{box-shadow:var(--atelier-shine);border-block-end:1px solid var(--atelier-hair)}
 .access-topbar{padding-block:12px}.access-topbar .brand-identity{gap:.8rem}
-.button,.language-selector button,.badge,.nav-group a,.environment-tag {border-radius:1.4rem}
+.button,.language-selector button,.badge,.environment-tag {border-radius:1.4rem}
 .button-primary,.atelier-action,.skip-link{color:var(--rs-os-atelier-text-1);background:linear-gradient(110deg,var(--atelier-bone),var(--rs-os-atelier-surface-13));box-shadow:var(--atelier-shine)}
 .button-primary:hover:not(:disabled),.atelier-action:hover {color:var(--rs-os-atelier-text-3);background:var(--rs-os-atelier-surface-14)}
 .button-secondary,.input{background:var(--rs-os-atelier-surface-15)}.input::placeholder{color:var(--rs-os-atelier-text-4)}
@@ -164,7 +160,7 @@ th{background:var(--rs-os-atelier-surface-23)}tbody tr:hover{background:var(--rs
 .atelier-scene{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.55fr);align-items:stretch;min-width:0;border:1px solid var(--rs-os-atelier-line-5);border-radius:1.22rem;color:var(--atelier-paper);background:radial-gradient(ellipse at 72% 25%,var(--rs-os-atelier-surface-35) 0%,var(--rs-os-atelier-surface-36) 29%,transparent 62%),linear-gradient(118deg,var(--rs-os-atelier-surface-37) 5%,var(--rs-os-atelier-surface-38) 47%,var(--rs-os-atelier-surface-39) 78%,var(--rs-os-atelier-surface-40));box-shadow:var(--atelier-shine)}
 .atelier-scene::before{content:"";position:absolute;inset:-20%;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 44%,var(--rs-os-atelier-surface-41) 51%,transparent 57%,var(--rs-os-atelier-surface-42) 70%,transparent 77%);animation:atelier-light 10s ease-in-out infinite alternate}
 .atelier-story{padding:clamp(1.2rem,2.6vw,2.8rem);padding-inline-end:0;align-self:center;min-width:0;overflow-wrap:anywhere}
-.atelier-edition{display:flex;align-items:center;gap:.6rem;font-size:.68rem;color:var(--atelier-bone);letter-spacing:.16em;text-transform:uppercase;font-weight:620;line-height:1.4}
+.atelier-edition{display:flex;align-items:center;gap:.6rem;font-size:.68rem;color:var(--rs-os-color-ink);letter-spacing:.16em;text-transform:uppercase;font-weight:620;line-height:1.4}
 .atelier-edition i{display:inline-block;width:1.5rem;height:1px;background:currentColor}
 .atelier-story h2{margin:clamp(.7rem,1.6vw,1.7rem) 0;font:530 clamp(2.5rem,4.7vw,5.2rem)/.94 var(--rs-os-font-onest),system-ui,sans-serif;letter-spacing:-.075em}
 .atelier-story h2 em{display:block;font:italic 400 1.04em/.99 Georgia,'Times New Roman',serif;color:var(--atelier-bone);letter-spacing:-.065em}
@@ -284,3 +280,5 @@ th{background:var(--rs-os-atelier-surface-23)}tbody tr:hover{background:var(--rs
 .atelier-optic[data-renderer=plates] .atelier-glass { transform:perspective(640px) rotateX(calc(var(--sole-y) * -4deg)) rotateY(calc(var(--sole-x) * 8deg)) scaleX(1.055); }
 .atelier-theatre .atelier-glass { grid-area:1/1; }
 @media (prefers-reduced-motion:reduce) { .atelier-optic[data-renderer=plates] .atelier-glass {transform:scaleX(1.055);} }
+/* F58: the label of the example figures in the charts (not the studio's data). */
+.wk-example{display:inline-block;margin:0 0 .5rem;padding:.15rem .6rem;border-radius:999px;color:var(--rs-os-color-warning);background:var(--rs-os-color-warning-surface);font-size:.75rem;font-weight:650;letter-spacing:0}

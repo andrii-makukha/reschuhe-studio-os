@@ -49,7 +49,9 @@ test("every workspace has a direct route, a single shell and correct current nav
     await expect(page.getByTestId("app-shell")).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
     await expect(page.getByRole("heading", { level: 1, name: workspace.id === "overview" ? dayText.de.title : workspace.id === "invoices" ? archiveText.de.title : workspace.id === "processing" ? german.queueTitle : workspace.id === "reports" ? german.wkTitle : german[workspace.titleKey], exact: true })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
+    // F58: the planned "documents" placeholder keeps its route but has no menu item.
+    if (workspace.id === "documents") await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveCount(0);
+    else await expect(page.getByRole("navigation", { name: german.navigationLabel, exact: true }).locator('a[aria-current="page"]')).toHaveAttribute("href", workspace.path);
   }
   await page.goto("/orders");
   await page.reload();
@@ -74,7 +76,9 @@ test("DEMO is opt-in, preserves list context, and resets on reload without busin
     const orderRead = request.method() === 'POST' && pathname.startsWith('/api/order-workspace/') && new Set(['search-orders','get-order','review-order','search-assets','get-asset','asset-history']).has(pathname.split('/').at(-1)!);
     const pricingRead = request.method() === 'POST' && pathname.startsWith('/api/service-pricing/') && new Set(['search-services','get-service','service-history','price-history','list-tax-configurations','tax-history','get-pricing','review-pricing']).has(pathname.split('/').at(-1)!);
     const daySummaryRead = request.method() === 'POST' && pathname === '/api/day-summary' && request.postData() === JSON.stringify({ action: 'view' });
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead && !daySummaryRead) writes.push(`${request.method()} ${request.url()}`);
+    // F58: the workshop badge reads the queue (read-only) outside DEMO; DEMO switches the badge off.
+    const queueRead = request.method() === 'POST' && pathname === '/api/processing/queue';
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead && !daySummaryRead && !queueRead) writes.push(`${request.method()} ${request.url()}`);
   });
   await page.goto("/customers");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);
@@ -218,7 +222,7 @@ test("empty customer history, filtered empty result and planned module remain di
   await expect(page.getByRole("heading",{name:german.navCommunication,level:1})).toBeVisible();
   await expect(page.getByText(german.shDemo,{exact:true})).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
-  await entry(page, "/documents").click();
+  await page.goto("/documents");
   await expect(page.getByTestId("planned-state")).toBeVisible();
 });
 
@@ -325,8 +329,9 @@ test("navigation dialog stays readable and keyboard accessible across the deskto
   await expect(dialog).toBeVisible();
   await page.setViewportSize({ width: 1512, height: 982 });
   await expect(dialog).toBeVisible();
-  // F57 step 1: the dialog is a light surface; its links use --rs-os-color-ink of the light theme (#064e3b).
-  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", "rgb(6, 78, 59)");
+  // F58: the dialog uses the colours of the rail; compared with the resolved token, not a fixed rgb (owner remark).
+  const railText = await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--rs-os-color-rail-text)"; document.body.append(probe); const value = getComputedStyle(probe).color; probe.remove(); return value; });
+  await expect(dialog.getByRole("link", { name: german.navOrders, exact: true })).toHaveCSS("color", railText);
   const audit = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(audit.violations).toEqual([]);
   const orders = dialog.getByRole("link", { name: german.navOrders, exact: true });

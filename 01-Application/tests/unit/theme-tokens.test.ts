@@ -40,6 +40,11 @@ describe('text colour roles', () => {
         .map(name => `${file}: color → ${name}`)));
     expect([...new Set(offenders)]).toEqual([]);
   });
+  it('writes the welcome scene label "RESCHUHE STUDIO" in ink, which keeps 4.5:1 across the whole scene gradient', () => {
+    const atelier = readFileSync('src/atelier/atelier.css', 'utf8');
+    expect(atelier.match(/\.atelier-edition\{[^}]*color:var\((--[a-z0-9-]+)\)/)?.[1]).toBe('--rs-os-color-ink');
+    expect(contrastRows().filter(row => row.fg === 'color-ink' && row.bg === 'scale-1').every(row => row.pass)).toBe(true);
+  });
 });
 
 describe('token references', () => {

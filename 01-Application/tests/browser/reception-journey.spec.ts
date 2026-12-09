@@ -129,11 +129,11 @@ test('a counter visit from customer search to both handovers, material ledger an
     expect(new Set(assets).size).toBe(2);expect(new Set(tags).size).toBe(2);
 
     await enter(master,'processing');
-    await nav(master,ru.shTitle).click();
+    await nav(master,ru.navShifts).click();
     await button(master,ru.shStart).click();
     await expect(button(master,ru.shStart)).toBeHidden();
-    await nav(master,ru.navProcessing).click();
-    await nav(lead,ru.navProcessing).click();
+    await master.getByRole('navigation').locator('a[href="/processing"]').click();
+    await lead.getByRole('navigation').locator('a[href="/processing"]').click();
     for(const [index,asset] of assets.entries()) {
       const lot=master.getByTestId('queue-lot').filter({has:master.getByRole('heading',{name:asset,exact:true})});
       await button(lot,ru.qClaim).click();
@@ -183,7 +183,7 @@ test('a counter visit from customer search to both handovers, material ledger an
         await pickup.screenshot({path:info.outputPath('partial-pickup.png'),animations:'disabled'});
       }
     }
-    await nav(lead,ru.navInventory).click();
+    await nav(lead,ru.navStock).click();
     await expect(lead.getByText(/488 мл/).first()).toBeVisible();
     const cycleMs=Date.now()-start;
 

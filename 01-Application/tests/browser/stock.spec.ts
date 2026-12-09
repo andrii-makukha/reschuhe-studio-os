@@ -20,7 +20,7 @@ test('receive a 500 ml bottle, charge 48 ml to eight pairs and reconcile the res
   await data(await act(page,{action:'split',lotId:root.id,expectedVersion:0,first:22,second:8,commandId:randomUUID()}));
   const small=(await readQueue(page,number)).lots.find(l=>l.quantity===8)!;
   await page.goto('/processing');await expect(page.locator('.stock-shelf')).toHaveCount(0);
-  await page.getByRole('navigation').getByRole('link',{name:'Materiallager'}).first().click();
+  await page.getByRole('navigation').getByRole('link',{name:'Lager',exact:true}).first().click();
   await expect(page).toHaveURL(/\/inventory$/);
   const tiles=page.locator('.inventory-tile'),shelf=page.getByRole('dialog');
   await expect(tiles).toHaveCount(8);

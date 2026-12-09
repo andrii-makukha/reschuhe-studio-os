@@ -22,7 +22,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="page-header"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1 id="page-heading" tabIndex={-1}>{title}</h1>{description && <p className="page-description">{description}</p>}</div>{action && <div className="page-action">{action}</div>}</div>;
 }
-export function Dialog({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
+export function Dialog({ open, onClose, title, closeLabel, children, className }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const lastInteraction = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -59,7 +59,7 @@ export function Dialog({ open, onClose, title, closeLabel, children }: { open: b
     returnFocus.current = null;
     if (target?.isConnected && !target.matches(":disabled") && !target.closest("dialog:not([open])") && target.getClientRects().length) target.focus({ preventScroll: true });
   }
-  return <dialog className="dialog" ref={ref} aria-labelledby={titleId} onClose={restoreFocus} onCancel={(event) => { event.preventDefault(); onClose(); }}><div className="dialog-heading"><h2 id={titleId}>{title}</h2><Button variant="ghost" onClick={onClose}>{closeLabel}</Button></div>{children}</dialog>;
+  return <dialog className={className ? `dialog ${className}` : "dialog"} ref={ref} aria-labelledby={titleId} onClose={restoreFocus} onCancel={(event) => { event.preventDefault(); onClose(); }}><div className="dialog-heading"><h2 id={titleId}>{title}</h2><Button variant="ghost" onClick={onClose}>{closeLabel}</Button></div>{children}</dialog>;
 }
 export type Column<T> = { id: string; heading: string; numeric?: boolean; render: (row: T) => ReactNode };
 export function DataTable<T extends { id: string }>({ caption, columns, rows, selectedId }: { caption: string; columns: readonly Column<T>[]; rows: readonly T[]; selectedId?: string }) {

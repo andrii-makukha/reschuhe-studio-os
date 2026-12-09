@@ -146,8 +146,8 @@ test('administrator creates, edits role checkboxes and deactivates an employee t
 const roleCases = [
   { fixture: 'admin', allowed: ['/operations', '/settings'], hidden: ['/customers', '/processing', '/finance'], denied: '/finance', staff: true },
   { fixture: 'management', allowed: ['/operations', '/customers', '/processing', '/finance', '/reports', '/settings'], hidden: [], denied: null, staff: false },
-  { fixture: 'reception', allowed: ['/customers', '/organizations', '/orders', '/documents', '/communication'], hidden: ['/processing', '/finance', '/reports'], denied: '/finance', staff: false },
-  { fixture: 'processing', allowed: ['/operations', '/processing', '/settings'], hidden: ['/customers', '/organizations', '/orders', '/finance'], denied: '/customers/demo-customer-001', staff: false },
+  { fixture: 'reception', allowed: ['/customers', '/customers#intake', '/organizations', '/orders', '/orders#pickup', '/communication'], hidden: ['/processing', '/finance', '/reports'], denied: '/finance', staff: false },
+  { fixture: 'processing', allowed: ['/operations', '/processing', '/settings'], hidden: ['/customers', '/customers#intake', '/organizations', '/orders', '/finance'], denied: '/customers/demo-customer-001', staff: false },
 ] as const;
 for (const role of roleCases) {
   test(`${role.fixture} navigation and direct page access follow server permissions`, async ({ page }, info) => {

@@ -32,6 +32,8 @@ const pairs: [string, string[], number, 'text' | 'graphics'][] = [
   // champagne-strong is a fill under text only; on it the text is on-champagne (tx is light in the dark theme).
   ['color-on-champagne', ['color-champagne-strong'], 4.5, 'text'],
   ['color-rail-text', ['color-rail'], 4.5, 'text'], ['color-rail-muted', ['color-rail'], 4.5, 'text'],
+  // The welcome scene: its small label "RESCHUHE STUDIO" crosses every stop of the scene gradient (F58, owner remark).
+  ['color-ink', ['scale-1', 'color-success-surface'], 4.5, 'text'],
   ['color-success', ['color-success-surface', 'color-surface'], 4.5, 'text'], ['color-warning', ['color-warning-surface', 'color-surface'], 4.5, 'text'],
   ['color-information', ['color-information-surface', 'color-surface'], 4.5, 'text'], ['color-error', ['color-error-surface', 'color-surface'], 4.5, 'text'],
   ...(['chart-1', 'chart-2', 'chart-3', 'chart-4', 'scale-4', 'color-focus', 'color-control-edge', 'color-success', 'color-warning', 'color-information', 'color-error']
