@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Подпись клиента на iPad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Onest";src:url(ONEST_LOCAL_FONT) format("woff2");font-weight:100 900}
+body{margin:0}
+a{color:#357A66}
+</style>
+</helmet>
+<div style="width: 1180px; height: 820px; box-sizing: border-box; padding: 18px; background: #171C1A; font-family: Onest, sans-serif">
+<div style="width: 100%; height: 100%; box-sizing: border-box; border-radius: 22px; background: #F6F5EF; color: #171C1A; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); overflow: hidden">
+<div style="padding: 36px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+<div style="font-size: 14px; color: #515B55">Auftrag RS-2026-C-0013 · 2 Paare</div>
+<h1 style="margin: 0; font-size: 30px; font-weight: 700; color: #064E3B">Auftragsbestätigung</h1>
+<div style="font-size: 16px; line-height: 1.55; display: flex; flex-direction: column; gap: 10px">
+<p style="margin: 0">Wir reinigen und pflegen Ihre Schuhe nach dem besprochenen Umfang. Die Preise gelten „ab“; der Endpreis steht nach der Prüfung fest. Zusätzliche Arbeiten führen wir nur nach Ihrer Zustimmung aus.</p>
+<p style="margin: 0">Vorhandene Schäden haben wir gemeinsam festgehalten: Sneaker — leichte Verschmutzung; Stiefel — Sohlenverschleiß.</p>
+<a href="#" style="font-weight: 600">Vollständige Bedingungen lesen</a></div>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px">
+<label style="display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: #FFFFFF; font-size: 16px"><input type="checkbox" style="width: 26px; height: 26px"> Fotos meiner Schuhe dürfen anonym für Vorher/Nachher gezeigt werden <span style="margin-left: auto; font-size: 13px; color: #515B55">freiwillig</span></label>
+<label style="display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 14px; background: #FFFFFF; font-size: 16px"><input type="checkbox" checked style="width: 26px; height: 26px"> Benachrichtigung per E-Mail, wenn alles fertig ist <span style="margin-left: auto; font-size: 13px; color: #515B55">freiwillig</span></label></div></div>
+<div style="padding: 36px; background: #FFFFFF; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 14px; color: #515B55">Unterschrift · Lina Beispiel</div>
+<div style="flex: 1; border-radius: 18px; border: 2px dashed #B9C4BD; position: relative; display: flex; align-items: flex-end; padding: 22px">
+<svg viewBox="0 0 400 120" width="80%" aria-hidden="true" style="position: absolute; top: 34%; left: 10%"><path d="M10 90 C40 20, 70 20, 80 70 S120 110, 140 60 S180 10, 200 70 S240 100, 270 50 S320 40, 390 60" fill="none" stroke="#064E3B" stroke-width="3" stroke-linecap="round"></path></svg>
+<div style="width: 100%; border-top: 1.5px solid #171C1A; font-size: 13px; color: #515B55; padding-top: 6px">Rosenheim, 04.12.2026</div></div>
+<div style="display: flex; gap: 12px"><button type="button" style="min-height: 60px; padding: 0 22px; border: 1px solid #527362; border-radius: 14px; background: transparent; color: #171C1A; font: inherit; font-size: 17px; font-weight: 600">Neu</button><button type="button" style="flex: 1; min-height: 60px; border: 0; border-radius: 14px; background: #357A66; color: #FFFFFF; font: inherit; font-size: 18px; font-weight: 700">Unterschreiben</button></div>
+<div style="font-size: 12px; color: #515B55">Sie erhalten eine Kopie per E-Mail. Die Studio-Kopie wird mit dieser Version des Textes gespeichert.</div></div>
+</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

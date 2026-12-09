@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Найти или сделать</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Onest";src:url(ONEST_LOCAL_FONT) format("woff2");font-weight:100 900}
+body{margin:0}
+.t-light{--bg:#F6F5EF;--sf:#FFFFFF;--tx:#171C1A;--mu:#515B55;--bd:#DCE1DD;--pr:#357A66;--on:#FFFFFF;--sel:#D7E4E0;--chip:#EDF3F1;--veil:#171C1A33}
+.t-dark{--bg:#0E231C;--sf:#163329;--tx:#F4F7ED;--mu:#B4C7BB;--bd:#2E4F42;--pr:#F8E7C9;--on:#153429;--sel:#294A3B;--chip:#21443A;--veil:#00000066}
+@keyframes pop{from{transform:translateY(-8px) scale(.98)}to{transform:none}}
+.pal{animation:pop 240ms cubic-bezier(.35,0,.22,1) both}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="t-{{theme}}" style="position: relative; min-height: 820px; background: var(--bg); color: var(--tx); font-family: Onest, -apple-system, sans-serif; font-size: 14px; line-height: 1.5; padding: 32px; box-sizing: border-box">
+  <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px">
+    <div style="height: 110px; border-radius: 16px; background: var(--sf)"></div><div style="height: 110px; border-radius: 16px; background: var(--sf)"></div><div style="height: 110px; border-radius: 16px; background: var(--sf)"></div><div style="height: 110px; border-radius: 16px; background: var(--sf)"></div>
+    <div style="grid-column: span 3; height: 520px; border-radius: 16px; background: var(--sf)"></div><div style="height: 520px; border-radius: 16px; background: var(--sf)"></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: var(--veil)"></div>
+  <div class="pal" role="dialog" aria-label="Найти или сделать" style="position: absolute; top: 72px; left: 50%; margin-left: -330px; width: 660px; max-width: calc(100% - 32px); border-radius: 20px; background: var(--sf); border: 1px solid var(--bd); box-shadow: 0 24px 64px #0B1A1440; overflow: hidden">
+    <label style="display: flex; align-items: center; gap: 12px; padding: 0 20px; border-bottom: 1px solid var(--bd)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--mu)"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input value="{{ q }}" onChange="{{ onQ }}" placeholder="Имя, телефон, RS, AS, бирка или действие" aria-label="Поиск" style="flex: 1; min-height: 64px; border: 0; outline: 0; background: transparent; color: var(--tx); font: inherit; font-size: 19px">
+      <kbd style="font: inherit; font-size: 12px; color: var(--mu); padding: 2px 8px; border: 1px solid var(--bd); border-radius: 6px">Esc</kbd>
+    </label>
+    <div style="max-height: 560px; overflow: auto; padding: 8px">
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+        <div style="padding: 10px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mu)">{{ g.title }}</div>
+        <sc-for list="{{ g.items }}" as="i" hint-placeholder-count="2">
+          <button type="button" style="{{ i.style }}">
+            <span style="width: 36px; height: 36px; flex: 0 0 auto; border-radius: 10px; background: var(--chip); display: flex; align-items: center; justify-content: center; font-weight: 650; color: var(--tx)">{{ i.badge }}</span>
+            <span style="flex: 1; text-align: left"><span style="display: block; font-weight: 600; color: var(--tx)">{{ i.title }}</span><span style="display: block; font-size: 13px; color: var(--mu)">{{ i.meta }}</span></span>
+            <span style="font-size: 12px; color: var(--mu)">{{ i.hint }}</span>
+          </button>
+        </sc-for>
+      </sc-for>
+      <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 24px 12px; color: var(--mu)">Ничего не найдено. <strong style="color: var(--tx)">Enter</strong> — создать клиента «{{ q }}».</div>
+      </sc-if>
+    </div>
+    <div style="display: flex; gap: 18px; padding: 10px 20px; border-top: 1px solid var(--bd); font-size: 12px; color: var(--mu)"><span>↑↓ выбрать</span><span>Enter открыть</span><span>⌘Enter принять обувь</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'light';
+    const q = this.state.q ?? 'лин';
+    const all = [
+      { group: 'Действия', badge: '+', title: 'Принять обувь', meta: 'Новый заказ с клиентом и парами', hint: '⌘Enter', keys: 'принять приём новый заказ' },
+      { group: 'Действия', badge: '⇥', title: 'Выдать по бирке', meta: 'Скан или номер T-…', hint: '', keys: 'выдать бирка выдача' },
+      { group: 'Клиенты', badge: 'ЛП', title: 'Лина Пример', meta: 'K-000014 · +49 151 2345678 · 3 визита', hint: 'клиент', keys: 'лина пример k-000014 0151 2345678 +49151' },
+      { group: 'Клиенты', badge: 'LB', title: 'Lina Beispiel', meta: 'K-000021 · lina@beispiel.de', hint: 'клиент', keys: 'lina beispiel лин k-000021' },
+      { group: 'Заказы', badge: 'RS', title: 'RS-2026-C-0013 · Лина Пример', meta: '2 пары · согласовано 56,97 € · забрать Чт', hint: 'заказ', keys: 'rs-2026-c-0013 лина пример' },
+      { group: 'Пары', badge: 'AS', title: 'AS-000032 · Сапоги Dr. Martens', meta: 'Лина Пример · сейчас: Приняты · полка B-02', hint: 'пара', keys: 'as-000032 сапоги лина' }
+    ];
+    const n = q.trim().toLowerCase();
+    const hits = all.filter((x) => !n || (x.title + ' ' + x.keys).toLowerCase().includes(n));
+    const row = 'width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 12px; font: inherit; cursor: pointer; ';
+    const groups = ['Действия', 'Клиенты', 'Заказы', 'Пары'].map((title) => ({ title, items: hits.filter((x) => x.group === title) })).filter((g) => g.items.length);
+    let first = true;
+    groups.forEach((g) => g.items.forEach((i) => { i.style = row + (first ? 'background: var(--sel)' : 'background: transparent'); first = false; }));
+    return { theme, q, onQ: (e) => this.setState({ q: e.target.value }), groups, empty: hits.length === 0 };
+  }
+}
+</script>
+</body>
+</html>

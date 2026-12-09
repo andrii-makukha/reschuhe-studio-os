@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Контроль качества</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Onest";src:url(ONEST_LOCAL_FONT) format("woff2");font-weight:100 900}
+body{margin:0}
+.t-light{--bg:#F6F5EF;--sf:#FFFFFF;--sf2:#FBFBF8;--tx:#171C1A;--mu:#515B55;--bd:#DCE1DD;--ed:#527362;--pr:#357A66;--on:#FFFFFF;--sel:#D7E4E0;--rail:#064E3B;--railt:#E3EEE8;--railm:#A9C9BB;--act:#F8E7C9;--actt:#064E3B;--chip:#EDF3F1;--ok:#1F5A38;--oks:#EAF5EE;--warn:#764B00;--warns:#FFF5DC;--info:#245C87;--infos:#EAF2F8;--shadow:0 1px 2px #171C1A0F,0 8px 24px #171C1A0F;--c1:#1F8A68;--c2:#C27A14;--c3:#2F6FB3;--c4:#A3508E;--grid:#E6EAE7;--h0:#EEF5F1;--h1:#C9E3D7;--h2:#8CC5AB;--h3:#4C9F7E;--h4:#1F7A5A}
+.t-dark{--bg:#0E231C;--sf:#163329;--sf2:#1B3B30;--tx:#F4F7ED;--mu:#B4C7BB;--bd:#2E4F42;--ed:#8FB3A0;--pr:#F8E7C9;--on:#153429;--sel:#294A3B;--rail:#08190F;--railt:#DCE9DF;--railm:#8FB3A0;--act:#F8E7C9;--actt:#153429;--chip:#21443A;--ok:#A5DFBB;--oks:#1E4535;--warn:#F3D58A;--warns:#3A3320;--info:#A9CDEB;--infos:#1D3A4A;--shadow:0 1px 2px #0006,0 12px 32px #0005;--c1:#2FA07C;--c2:#D08A28;--c3:#4C8DDB;--c4:#C064A8;--grid:#2A4A3E;--h0:#1B3B30;--h1:#24503F;--h2:#2F6E55;--h3:#3F9373;--h4:#62BC96}
+@keyframes rise{from{transform:translateY(6px)}to{transform:none}}
+@keyframes sheet{from{transform:translateX(24px)}to{transform:none}}
+@keyframes ring{from{stroke-dashoffset:327}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tip{from{transform:translate(-4px,-50%)}to{transform:translate(0,-50%)}}
+.card,.step{animation:rise 240ms cubic-bezier(.35,0,.22,1) both}.card:nth-child(2){animation-delay:40ms}.card:nth-child(3){animation-delay:80ms}.card:nth-child(4){animation-delay:120ms}
+@keyframes toast{from{transform:translateY(16px)}to{transform:none}}.toast{animation:toast 300ms cubic-bezier(.35,0,.22,1) both}
+button{transition:transform 120ms cubic-bezier(.2,0,.2,1)}button:active:not(:disabled){transform:scale(.97)}
+main>section,main>div{animation:rise 300ms cubic-bezier(.35,0,.22,1) both}main>*:nth-child(3){animation-delay:40ms}main>*:nth-child(4){animation-delay:80ms}main>*:nth-child(5){animation-delay:120ms}
+.card{transition:transform 120ms cubic-bezier(.2,0,.2,1),box-shadow 120ms}.card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.sheet{animation:sheet 300ms cubic-bezier(.35,0,.22,1) both}.bar{transform-origin:left;animation:grow 400ms cubic-bezier(.35,0,.22,1) both}.arc{animation:ring 600ms cubic-bezier(.35,0,.22,1) both}
+.ri{position:relative}.ri:hover{background:#FFFFFF14}
+.tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(0,-50%);visibility:hidden;z-index:20;width:240px;padding:12px 14px;border-radius:12px;background:var(--sf);color:var(--tx);border:1px solid var(--bd);box-shadow:var(--shadow);text-align:left;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.4}
+.ri:hover .tip,.ri:focus-visible .tip{visibility:visible;animation:tip 120ms cubic-bezier(.2,0,.2,1)}
+.wide .tip{display:none}
+.ri:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+a{color:var(--pr)}a:hover{color:var(--tx)}
+</style>
+</helmet>
+<div class="t-{{theme}}" style="position: relative; min-height: 1000px; display: flex; background: var(--bg); color: var(--tx); font-family: Onest, -apple-system, sans-serif; font-size: 14px; line-height: 1.5">
+  <nav aria-label="Разделы" class="{{ railClass }}" style="{{ railStyle }}">
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px">
+      <img src="/brand/reschuhe-rs.svg" alt="ReSchuhe" style="width: 44px; height: 44px; border-radius: 12px; background: #F6F5EF; padding: 5px; box-sizing: border-box">
+      <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}"><div><div style="font-weight: 650; font-size: 16px; color: var(--railt)">ReSchuhe</div><div style="font-size: 11px; letter-spacing: .12em; color: var(--railm)">STUDIO OS</div></div></sc-if>
+    </div>
+    <sc-for list="{{ railGroups }}" as="g" hint-placeholder-count="3">
+      <div style="{{ g.headStyle }}">{{ g.title }}</div>
+      <sc-for list="{{ g.items }}" as="r" hint-placeholder-count="3">
+        <a href="{{ r.href }}" class="ri" aria-current="{{ r.current }}" style="{{ r.style }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto"><path d="{{ r.icon }}"></path></svg>
+          <span style="{{ r.labelStyle }}">{{ r.label }}</span>
+          <sc-if value="{{ r.hasBadge }}" hint-placeholder-val="{{ false }}"><span style="{{ r.badgeStyle }}">{{ r.badge }}</span></sc-if>
+          <span class="tip" role="tooltip"><strong style="font-size: 14px">{{ r.label }}</strong><span style="color: var(--mu)">{{ r.desc }}</span><span style="color: var(--mu); font-size: 12px">{{ r.kbd }}</span></span>
+        </a>
+      </sc-for>
+    </sc-for>
+    <button type="button" onClick="{{ toggleWide }}" class="ri" style="{{ wideBtnStyle }}">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ wideIcon }}"></path></svg>
+      <span style="{{ wideLabelStyle }}">{{ wideLabel }}</span>
+      <span class="tip" role="tooltip"><strong style="font-size: 14px">Показать названия</strong><span style="color: var(--mu)">Развернуть меню с группами. Выбор запоминается.</span></span>
+    </button>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 22px clamp(16px, 2.4vw, 36px) 40px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px">
+      <div><div style="font-size: 13px; color: var(--mu)">Мастерская · контроль качества</div><h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 680; letter-spacing: -0.01em">Проверить и принять</h1></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><a href="VisionCommand.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--mu); text-decoration: none">Найти… <kbd style="font: inherit; font-size: 12px; padding: 1px 6px; border: 1px solid var(--bd); border-radius: 6px">⌘K</kbd></a><button type="button" onClick="{{ toggle }}" aria-label="Переключить тему" style="min-width: 44px; min-height: 44px; border: 1px solid var(--bd); border-radius: 12px; background: var(--sf); color: var(--tx); font: inherit">{{ themeIcon }}</button></div>
+    </header>
+<div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start"><div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px"><section style="padding: 18px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf); "><div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap"><div><strong style="font-size: 16px">FC Musterstadt · часть 1 · 22 пары</strong><div style="font-size: 13px; color: var(--mu)">RS-2026-B-0002 · мастер Пётр · защита + чистка</div></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0"><div style="height: 150px; border-radius: 12px; background: #11291F; color: #B4C7BB; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center">До · партия 22</div><div style="height: 150px; border-radius: 12px; background: #11291F; color: #B4C7BB; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center">После · партия 22</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px"><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--tx); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">✓ Чистка</span><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--tx); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">✓ Сушка</span><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--warns); color: var(--warn); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">Защита · проверить</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 640; text-decoration: none; background: var(--pr); color: var(--on); border: 0;">Принять часть</button><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 640; text-decoration: none; background: transparent; color: var(--tx); border: 1px solid var(--ed);">Вернуть услугу…</button></div></section><section style="padding: 18px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf); "><div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap"><div><strong style="font-size: 16px">FC Musterstadt · часть 2 · 8 пар</strong><div style="font-size: 13px; color: var(--mu)">Повторная проверка после доработки защиты · мастер Иван</div></div></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0"><div style="height: 150px; border-radius: 12px; background: #11291F; color: #B4C7BB; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center">До · 8 пар</div><div style="height: 150px; border-radius: 12px; background: #11291F; color: #B4C7BB; display: flex; align-items: center; justify-content: center; font-size: 12px; text-align: center">После доработки</div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px"><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--tx); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">✓ Чистка</span><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--tx); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">✓ Сушка</span><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--warns); color: var(--warn); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">Защита · проверить</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 640; text-decoration: none; background: var(--pr); color: var(--on); border: 0;">Принять часть</button><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font: inherit; font-weight: 640; text-decoration: none; background: transparent; color: var(--tx); border: 1px solid var(--ed);">Вернуть услугу…</button></div></section></div><div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px"><section style="padding: 18px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf); "><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 640">История проверок</h2></div><div style="display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--bd)"><div style="min-width: 0"><div style="font-weight: 580">Возврат: защита · 8 пар</div><div style="font-size: 13px; color: var(--mu)">Причина «пятна на носке» · 4,20 € доработки</div></div><div style="flex: 0 0 auto; text-align: right"><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--oks); color: var(--ok); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">доработано</span></div></div><div style="display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--bd)"><div style="min-width: 0"><div style="font-weight: 580">Кеды Veja</div><div style="font-size: 13px; color: var(--mu)">Ждёт после сушки</div></div><div style="flex: 0 0 auto; text-align: right"><span style="display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--chip); color: var(--tx); font-size: 12px; font-weight: 600; white-space: nowrap; align-self: flex-start; height: fit-content">скоро</span></div></div></section><section style="padding: 18px; border: 1px solid var(--bd); border-radius: 16px; background: var(--sf); "><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 640">Как это работает</h2></div><div style="font-size: 13px; color: var(--mu)">Готовность заказа считается по последним частям. Письмо «всё готово» уходит, только когда принята вся партия — 30 из 30.</div></section></div></div>
+  </main>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"role":{"editor":"enum","options":["manager","reception","master"],"default":"manager"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const wide = !!this.state.wide;
+    const ACTIVE = 'Мастерская';
+    const G = [
+      ['Работа', [
+        ['Сегодня', 'VisionDesk.dc.html', 'M3 12 12 4l9 8M5 10v10h14V10', 'Поток пар, решения и выдача на сегодня', '⌘1', ''],
+        ['Внимание', 'VInbox.dc.html', 'M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6M10 20a2 2 0 0 0 4 0', 'Только отклонения: решить, утвердить, ответить', '⌘0', '4'],
+        ['Приём', 'VisionIntake.dc.html', 'M12 5v14M5 12h14', 'Новый заказ: клиент, пары, полки, услуги, согласие', '⌘N', ''],
+        ['Мастерская', 'VWorkshop.dc.html', 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z', 'Мои задания, таймер, сушка, контроль качества', '⌘2', '5'],
+        ['Выдача', 'VisionPickup.dc.html', 'M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10', 'Скан бирки, проверка и выдача клиенту', '⌘B', '3'],
+        ['Заказы', 'VOrders.dc.html', 'M7 4h10l2 4v12H5V8zM5 8h14M10 12h4', 'Все заказы RS: поиск, фильтры, история', '⌘O', '']
+      ]],
+      ['Клиенты', [
+        ['Клиенты', 'VCustomer.dc.html', 'M16 19a4 4 0 0 0-8 0M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6', 'Частные клиенты K и организации ORG, паспорта пар AS', '⌘K → имя', '']
+      ]],
+      ['Деньги', [
+        ['Документы', 'VDocs.dc.html', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'Счёт или подтверждение, оплаты, архив, бухгалтерия, письма', '⌘D', '']
+      ]],
+      ['Студия', [
+        ['Смены', 'VShift.dc.html', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', 'Начать смену, перерыв, общие дела, табель', '', ''],
+        ['Склад', 'VStock.dc.html', 'M4 8l8-4 8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10', 'Средства, расход в мл, инвентаризация, оборудование', '', ''],
+        ['Обзор', 'VDay.dc.html', 'M5 19V9M12 19V5M19 19v-7', 'Для руководителя: день, план смены, маржа, качество', '', '2'],
+        ['Графики', 'VReports.dc.html', 'M4 19h16M6 15l4-5 3 3 5-7', 'Отчёты и графики за неделю, месяц, год', '', ''],
+        ['Автоматика', 'VAutomation.dc.html', 'M13 2 4 14h7l-1 8 9-12h-7z', 'Правила: что система делает сама и когда', '', ''],
+        ['Настройки', 'VSettings.dc.html', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6M19 12h2M3 12h2M12 3v2M12 19v2M17 7l1.5-1.5M5.5 18.5 7 17M17 17l1.5 1.5M5.5 5.5 7 7', 'Прайс, реквизиты, полки, почта, сотрудники, копии', '', '']
+      ]]
+    ];
+    const role = this.state.role ?? this.props.role ?? 'manager';
+    const ROLE = { reception: ['Сегодня', 'Приём', 'Выдача', 'Заказы', 'Клиенты', 'Документы', 'Смены'], master: ['Мастерская', 'Сегодня', 'Смены', 'Склад'] };
+    const G2 = G.map(([t, items]) => [t, items.filter((it) => !ROLE[role] || ROLE[role].includes(it[0]))]).filter(([, items]) => items.length);
+    const itemStyle = (on) => (wide
+      ? 'display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; text-decoration: none; '
+      : 'display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; min-height: 48px; border-radius: 14px; text-decoration: none; ')
+      + (on ? 'background: var(--act); color: var(--actt)' : 'color: var(--railt)');
+    const railGroups = G2.map(([title, items], gi) => ({
+      title: wide ? title : '',
+      headStyle: wide ? 'margin: ' + (gi ? '14px' : '0') + ' 0 4px 12px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--railm)'
+                      : (gi ? 'width: 32px; height: 1px; margin: 8px auto; background: var(--railm); opacity: .4' : 'display: none'),
+      items: items.map(([label, href, icon, desc, kbd, badge]) => ({
+        label, href, icon, desc, kbd, badge, hasBadge: !!badge,
+        current: label === ACTIVE ? 'page' : 'false',
+        style: itemStyle(label === ACTIVE),
+        labelStyle: wide ? 'flex: 1; font-size: 14px; font-weight: 560' : 'font-size: 11px; font-weight: 600; line-height: 1.1',
+        badgeStyle: wide ? 'font-size: 12px; font-weight: 650; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 999px; background: var(--act); color: var(--actt)'
+                         : 'position: absolute; top: 2px; right: 2px; font-size: 11px; font-weight: 700; min-width: 18px; text-align: center; padding: 0 5px; border-radius: 999px; background: var(--act); color: var(--actt)'
+      }))
+    }));
+    const rail = {
+      wide, railGroups,
+      railClass: wide ? 'wide' : '',
+      railStyle: 'flex: 0 0 ' + (wide ? '232px' : '96px') + '; box-sizing: border-box; padding: 16px 12px; background: var(--rail); display: flex; flex-direction: column; align-items: ' + (wide ? 'stretch' : 'center') + '; gap: 4px; position: relative; z-index: 5',
+      toggleWide: () => this.setState({ wide: !wide }),
+      wideIcon: wide ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6',
+      wideLabel: wide ? 'Свернуть' : 'Меню',
+      wideLabelStyle: wide ? 'font-size: 14px' : 'font-size: 11px; font-weight: 600',
+      wideBtnStyle: 'margin-top: auto; display: flex; ' + (wide ? 'align-items: center; gap: 12px; min-height: 44px; padding: 0 12px;' : 'flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 76px; min-height: 48px;') + ' border: 0; border-radius: 14px; background: transparent; color: var(--railt); font: inherit; cursor: pointer'
+    };
+    const theme = this.state.theme ?? this.props.theme ?? 'light';
+    const common = { ...rail, theme, themeIcon: theme === 'light' ? '☾' : '☀', toggle: () => this.setState({ theme: theme === 'light' ? 'dark' : 'light' }) };
+
+    return { ...common };
+  }
+}
+</script>
+</body>
+</html>

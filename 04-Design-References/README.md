@@ -18,3 +18,7 @@
 Рабочий интерфейс использует спокойную типографику и поверхности, ясный focus, доступное управление DE/RU. Рекламные сцены, имитация книги, scroll-storytelling и декоративный dashboard не входят в Studio OS.
 
 [Брендовая основа приложения](../03-Documentation/03-Design-System/BRAND_FOUNDATION.md) · [локализация](../03-Documentation/03-Design-System/LOCALIZATION_ARCHITECTURE.md).
+
+## STAGE 11 · Новый вид Studio OS (09.12.2026)
+
+[Материалы S11](STAGE_11_NEW_DESIGN/README.md): токены светлой и тёмной темы, боковая панель, карта экранов, 50 снимков `shots/*.webp` и 34 исходника макетов `sources/*.dc.html`. Исходники — спецификация, код оттуда не копируется. Там же [решения встречи 08.12.2026](STAGE_11_NEW_DESIGN/MEETING_DECISIONS_2026-12-08.md) и задание владельца [PROMPT_S11](STAGE_11_NEW_DESIGN/PROMPT_S11.md). В макетах только учебные данные, реквизиты — заглушки.

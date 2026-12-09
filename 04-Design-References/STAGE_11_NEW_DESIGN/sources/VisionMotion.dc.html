@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Движение в Studio OS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:"Onest";src:url(ONEST_LOCAL_FONT) format("woff2");font-weight:100 900}
+body{margin:0}
+@keyframes rise{from{transform:translateY(6px)}to{transform:none}}
+@keyframes sheet{from{transform:translateX(24px)}to{transform:none}}
+@keyframes ring{from{stroke-dashoffset:327}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes hop{0%{transform:translateX(-90px)}100%{transform:none}}
+.m-rise{animation:rise 240ms cubic-bezier(.35,0,.22,1) both}.m-sheet{animation:sheet 300ms cubic-bezier(.35,0,.22,1) both}
+.m-ring{animation:ring 600ms cubic-bezier(.35,0,.22,1) both}.m-grow{transform-origin:left;animation:grow 400ms cubic-bezier(.35,0,.22,1) both}
+.m-hop{animation:hop 300ms cubic-bezier(.35,0,.22,1) both}
+.press{transition:transform 120ms cubic-bezier(.2,0,.2,1)}.press:active{transform:scale(.97)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 48px; background: #F6F5EF; color: #171C1A; font-family: Onest, -apple-system, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-direction: column; gap: 28px">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+    <div>
+      <h1 style="margin: 0; font-size: 34px; font-weight: 680">Движение: коротко, по делу, без шоу</h1>
+      <p style="margin: 6px 0 0; color: #515B55; max-width: 900px">Анимация отвечает на действие сотрудника и показывает, куда что ушло. Двигается только положение и масштаб, текст всегда читаем. Длительности — шкала Studio OS: 120 · 240 · 300 · 400 мс. При «уменьшенном движении» в macOS всё появляется сразу.</p>
+    </div>
+    <button type="button" class="press" onClick="{{ replay }}" style="min-height: 52px; padding: 0 22px; border: 0; border-radius: 12px; background: #357A66; color: #FFFFFF; font: inherit; font-weight: 650">Проиграть ещё раз</button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE1DD; display: flex; flex-direction: column; gap: 14px">
+      <strong>Карточка пары появляется · 240 мс</strong>
+      <div style="height: 150px; padding: 16px; border-radius: 14px; background: #FBFBF8; display: flex; flex-direction: column; gap: 10px">
+        <sc-if value="{{ odd }}" hint-placeholder-val="{{ true }}"><div class="m-rise" style="padding: 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCE1DD"><div style="font-size: 12px; color: #515B55">AS-000032 · Чт</div><strong>Сапоги Dr. Martens</strong></div></sc-if>
+        <sc-if value="{{ even }}" hint-placeholder-val="{{ false }}"><div class="m-rise" style="padding: 12px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCE1DD"><div style="font-size: 12px; color: #515B55">AS-000032 · Чт</div><strong>Сапоги Dr. Martens</strong></div></sc-if>
+      </div>
+      <span style="font-size: 13px; color: #515B55">Подъём на 6 px. Новая запись видна сразу и не «мигает».</span>
+    </section>
+    <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE1DD; display: flex; flex-direction: column; gap: 14px">
+      <strong>Пара переходит на следующий этап · 300 мс</strong>
+      <div style="height: 150px; padding: 16px; border-radius: 14px; background: #FBFBF8; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="border: 1px dashed #B9C4BD; border-radius: 12px; padding: 8px; font-size: 12px; color: #515B55">Чистка</div>
+        <div style="border: 1px solid #357A66; border-radius: 12px; padding: 8px; font-size: 12px; color: #515B55">Сушка
+          <sc-if value="{{ odd }}" hint-placeholder-val="{{ true }}"><div class="m-hop" style="margin-top: 8px; padding: 10px; border-radius: 10px; background: #FFFFFF; border: 2px solid #357A66; color: #171C1A; font-size: 14px; font-weight: 600">Бутсы · 8 пар</div></sc-if>
+          <sc-if value="{{ even }}" hint-placeholder-val="{{ false }}"><div class="m-hop" style="margin-top: 8px; padding: 10px; border-radius: 10px; background: #FFFFFF; border: 2px solid #357A66; color: #171C1A; font-size: 14px; font-weight: 600">Бутсы · 8 пар</div></sc-if>
+        </div>
+      </div>
+      <span style="font-size: 13px; color: #515B55">Карточка въезжает в новую колонку и подсвечена рамкой до следующего действия.</span>
+    </section>
+    <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE1DD; display: flex; flex-direction: column; gap: 14px">
+      <strong>Паспорт открывается сбоку · 300 мс</strong>
+      <div style="height: 150px; border-radius: 14px; background: #FBFBF8; position: relative; overflow: hidden">
+        <sc-if value="{{ odd }}" hint-placeholder-val="{{ true }}"><div class="m-sheet" style="position: absolute; top: 10px; right: 10px; bottom: 10px; width: 55%; border-radius: 14px; background: #FFFFFF; border: 1px solid #DCE1DD; padding: 12px; box-sizing: border-box"><div style="font-size: 12px; color: #515B55">AS-000032</div><strong>Паспорт пары</strong></div></sc-if>
+        <sc-if value="{{ even }}" hint-placeholder-val="{{ false }}"><div class="m-sheet" style="position: absolute; top: 10px; right: 10px; bottom: 10px; width: 55%; border-radius: 14px; background: #FFFFFF; border: 1px solid #DCE1DD; padding: 12px; box-sizing: border-box"><div style="font-size: 12px; color: #515B55">AS-000032</div><strong>Паспорт пары</strong></div></sc-if>
+      </div>
+      <span style="font-size: 13px; color: #515B55">Список остаётся на месте — сотрудник не теряет, откуда пришёл.</span>
+    </section>
+    <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE1DD; display: flex; flex-direction: column; gap: 14px">
+      <strong>Загрузка набирается · 400–600 мс</strong>
+      <div style="height: 150px; display: flex; align-items: center; gap: 20px">
+        <sc-if value="{{ odd }}" hint-placeholder-val="{{ true }}"><svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Занято 8 из 12"><circle cx="60" cy="60" r="52" fill="none" stroke="#EDF3F1" stroke-width="12"></circle><circle class="m-ring" cx="60" cy="60" r="52" fill="none" stroke="#357A66" stroke-width="12" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="109" transform="rotate(-90 60 60)"></circle><text x="60" y="66" text-anchor="middle" font-size="24" font-weight="680" fill="#171C1A">8/12</text></svg></sc-if>
+        <sc-if value="{{ even }}" hint-placeholder-val="{{ false }}"><svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Занято 8 из 12"><circle cx="60" cy="60" r="52" fill="none" stroke="#EDF3F1" stroke-width="12"></circle><circle class="m-ring" cx="60" cy="60" r="52" fill="none" stroke="#357A66" stroke-width="12" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="109" transform="rotate(-90 60 60)"></circle><text x="60" y="66" text-anchor="middle" font-size="24" font-weight="680" fill="#171C1A">8/12</text></svg></sc-if>
+        <div style="flex: 1; height: 10px; border-radius: 999px; background: #EDF3F1; overflow: hidden"><sc-if value="{{ odd }}" hint-placeholder-val="{{ true }}"><div class="m-grow" style="height: 100%; width: 72%; border-radius: 999px; background: #357A66"></div></sc-if><sc-if value="{{ even }}" hint-placeholder-val="{{ false }}"><div class="m-grow" style="height: 100%; width: 72%; border-radius: 999px; background: #357A66"></div></sc-if></div>
+      </div>
+      <span style="font-size: 13px; color: #515B55">Только при открытии экрана. Цифра стоит сразу — анимируется лишь шкала.</span>
+    </section>
+    <section style="padding: 22px; border-radius: 18px; background: #FFFFFF; border: 1px solid #DCE1DD; display: flex; flex-direction: column; gap: 14px">
+      <strong>Нажатие · 120 мс</strong>
+      <div style="height: 150px; display: flex; align-items: center; justify-content: center">
+        <button type="button" class="press" style="min-height: 56px; padding: 0 28px; border: 0; border-radius: 12px; background: #357A66; color: #FFFFFF; font: inherit; font-weight: 650; font-size: 16px">Клиент согласен</button>
+      </div>
+      <span style="font-size: 13px; color: #515B55">Кнопка чуть проседает. Успех показывается только после ответа сервера.</span>
+    </section>
+    <section style="padding: 22px; border-radius: 18px; background: #064E3B; color: #E3EEE8; display: flex; flex-direction: column; gap: 10px">
+      <strong style="color: #F8E7C9">Чего не будет</strong>
+      <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px">
+        <li>бесконечных циклов и «живых» фонов</li>
+        <li>затухания текста и смены цвета у читаемого</li>
+        <li>3D, параллакса и сцен сайта в рабочих экранах</li>
+        <li>ожидания анимации перед вводом</li>
+        <li>анимации, когда закрывается экран с данными клиента</li>
+      </ul>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const n = this.state.n ?? 1;
+    return { odd: n % 2 === 1, even: n % 2 === 0, replay: () => this.setState({ n: n + 1 }) };
+  }
+}
+</script>
+</body>
+</html>
