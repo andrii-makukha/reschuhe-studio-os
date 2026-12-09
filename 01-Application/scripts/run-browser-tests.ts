@@ -75,6 +75,7 @@ const suites=[
   {scope:'access',files:['tests/browser/access-http.spec.ts','tests/browser/access-cookie-race.spec.ts','tests/browser/staff-access.spec.ts']},
   {scope:'remembered-sign-in',files:['tests/browser/remembered-sign-in.spec.ts']},
   {scope:'theme',files:['tests/browser/theme.spec.ts']},
+  {scope:'states',files:['tests/browser/states.spec.ts']},
 ];
 const fileArgs=forwarded.filter(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const knownFiles=new Set(suites.flatMap(suite=>suite.files));

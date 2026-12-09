@@ -3,7 +3,7 @@ import { formatCents } from '@/service-pricing/pricing-presentation';
 import { useState } from 'react';
 import { VisitPhotos } from '@/passport/visit-gallery';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
-import { Badge, Button, FormField, PageHeader, Select, StatePanel, TextInput } from '@/components/ui/controls';
+import { Badge, Button, FormField, PageHeader, Select, TextInput } from '@/components/ui/controls';import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { useLocalization } from '@/localization/localization-provider';
 import { formatDate, formatNumber, formatPairQuantity, formatPieceQuantity } from '@/localization/formatting';
 import { MotionRegion } from '@/motion/motion-region';
@@ -61,7 +61,7 @@ export function ProcessingQueue() {
   const labels = { all:m.filterAll, overdue:m.queueOverdue, today:m.queueToday, later:m.queueLater, undated:m.queueUndated };
   const filtered = !!filter.query || filter.due !== 'all' || filter.state !== 'all' || filter.scope!=='all';
   const reset = () => { updateView({search:'',filter:initialQueueQuery,group:'',focusedLot:undefined,panel:'cast'}); };
-  if (!permitted) return <StatePanel kind="error" title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
+  if (!permitted) return <ErrorState title={m.accessDeniedTitle} description={m.accessDeniedDescription}/>;
   return <><PageHeader title={m.queueTitle} eyebrow={m.navProcessing} description={m.queueIntro}/>
 
 
@@ -75,8 +75,8 @@ export function ProcessingQueue() {
         <FormField label={m.workflow}>{id=><Select id={id} value={filter.state} onChange={e=>setFilter({...filter,state:e.target.value as QueueQuery['state'],offset:0})}><option value="all">{m.filterAll}</option><option value="waiting">{m.queueWaiting}</option><option value="assigned">{m.queueAssigned}</option><option value="review-stop">{m.reviewFilter}</option></Select>}</FormField>
         <Button type="submit" variant="secondary">{m.queueFind}</Button>
       </form>
-      {!page ? <StatePanel kind={error ? 'error':'loading'} title={error ? m.queueError : m.stateLoading} description={error ? m.queueTry : m.queueLoading} action={error && <Button onClick={reload}>{m.retry}</Button>}/> :
-       !page.lots.length ? <StatePanel title={filtered ? m.queueNoMatches : m.queueEmpty} description={filtered ? m.queueFilterHelp : m.queueEmptyHelp} action={filtered && <Button variant="secondary" onClick={reset}>{m.queueReset}</Button>}/> :
+      {!page ? (error ? <ErrorState title={m.queueError} description={m.queueTry} action={<Button onClick={reload}>{m.retry}</Button>}/> : <LoadingState title={m.stateLoading} description={m.queueLoading}/>) :
+       !page.lots.length ? <EmptyState title={filtered ? m.queueNoMatches : m.queueEmpty} description={filtered ? m.queueFilterHelp : m.queueEmptyHelp} action={filtered && <Button variant="secondary" onClick={reset}>{m.queueReset}</Button>}/> :
        <MotionRegion intent="panel"><div className="queue-meta" role="status"><h2>{m.queueLots} · {formatNumber(page.total,locale)}</h2>
          <span>{m.queueSort}</span></div><ol className="queue-list" aria-busy={refreshing} inert={refreshing}>{page.lots.map(lot=><Lot key={lot.id} materials={page.materials??[]} places={page.dryingPlaces??[]} lot={lot} today={page.today} observedAt={page.observedAt}/>)}</ol>
          {page.total > page.limit && <div className="customer-pagination"><Button variant="secondary" disabled={page.offset===0} onClick={()=>setFilter({...filter,offset:Math.max(0,page.offset-page.limit)})}>{m.customerPreviousPage}</Button>

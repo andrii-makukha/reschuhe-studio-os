@@ -11,6 +11,7 @@ import type { AccountingRegister, RegisterPeriod, RegisterRow } from './contract
 import { registerScope } from './scope';
 import { registerText } from './text';
 import './workspace.css';
+import { ConflictState } from '@/components/ui/states';
 
 function currentMonth(): RegisterPeriod {
   const from = berlinDate(Date.now()).slice(0, 7) + '-01';
@@ -64,7 +65,8 @@ function PeriodReport({ period, refresh }: { period: RegisterPeriod; refresh: ()
       if (active.current) setFailure(error instanceof Error && error.message === 'CONFLICT' ? 'conflict' : 'error');
     } finally { if (active.current) setDownloading(false); }
   }
-  const error = failure && <p role="alert">{m[failure]} <Button variant="secondary" onClick={refresh}>{m.apply}</Button></p>;
+  // F72: a receipt issued meanwhile is the first shared ConflictState; other failures keep the plain alert.
+  const error = failure === 'conflict' ? <ConflictState description={m.conflict} onRefresh={refresh} /> : failure && <p role="alert">{m[failure]} <Button variant="secondary" onClick={refresh}>{m.apply}</Button></p>;
   if (!register) return error || <p role="status">{m.loading}</p>;
   const { totals, rows } = register;
   const dateLabel = (day: string) => formatDate(Date.parse(day + 'T12:00:00Z'), locale);

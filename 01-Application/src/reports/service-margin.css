@@ -102,7 +102,7 @@
 .mg-row[data-direction=up] .mg-value b {color:var(--rs-os-margin-text-6)}
 .mg-rail {display:block;position:relative;align-self:stretch;min-width:0;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--rs-os-margin-surface-10) calc(50% - .5px),var(--rs-os-margin-surface-10) calc(50% + .5px),transparent calc(50% + .5px))}
 .mg-rail::before {content:"";position:absolute;inset:50% 0 auto;border-top:1px dashed var(--rs-os-margin-line-6)}
-.mg-bar {position:absolute;left:50%;top:calc(50% - .26rem);height:.52rem;min-width:2px;transition:width var(--rs-os-motion-panel-duration,420ms) var(--rs-os-motion-enter-easing,ease-out)}
+.mg-bar {position:absolute;left:50%;top:calc(50% - .26rem);height:.52rem;min-width:2px;transition:width var(--rs-os-motion-workspace-duration) var(--rs-os-motion-enter-easing)}
 .mg-row[data-direction=down] .mg-bar {left:auto;right:50%}
 .mg-bar-fill {display:block;height:100%;background:linear-gradient(90deg,var(--rs-os-margin-surface-11),var(--mg-mint));border-radius:1px 1rem 1rem 1px;transform-origin:left;animation:mg-draw 640ms var(--rs-os-motion-enter-easing,cubic-bezier(.2,.8,.2,1)) both}
 .mg-row[data-direction=down] .mg-bar-fill {background:linear-gradient(90deg,var(--rs-os-margin-surface-12),var(--rs-os-margin-surface-13));transform-origin:right;border-radius:1rem 1px 1px 1rem}

@@ -41,3 +41,14 @@ describe('text colour roles', () => {
     expect([...new Set(offenders)]).toEqual([]);
   });
 });
+
+describe('token references', () => {
+  it('refers only to tokens that some stylesheet defines', () => {
+    const sheets = globSync('src/**/*.css').map(file => readFileSync(file, 'utf8'));
+    const code = globSync('src/**/*.{ts,tsx}').map(file => readFileSync(file, 'utf8'));
+    const defined = new Set(sheets.flatMap(css => [...css.matchAll(/(--rs-os-[a-z0-9-]+)\s*:/g)].map(m => m[1]!)));
+    defined.add('--rs-os-font-onest'); // set by next/font in src/app/layout.tsx
+    const used = new Set([...sheets, ...code].flatMap(text => [...text.matchAll(/var\((--rs-os-[a-z0-9-]+)/g)].map(m => m[1]!)));
+    expect([...used].filter(name => !defined.has(name)).sort()).toEqual([]);
+  });
+});

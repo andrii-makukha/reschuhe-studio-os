@@ -148,7 +148,7 @@
 .page-header h1,.access-card h1{font-size:clamp(1.9rem,3.5vw,3.5rem);font-weight:560;letter-spacing:-.06em;line-height:1.03}
 .page-header .eyebrow,.access-card>.eyebrow{color:var(--atelier-bone)}
 th{background:var(--rs-os-atelier-surface-23)}tbody tr:hover{background:var(--rs-os-atelier-surface-24)}
-.state-panel:not(.state-error){background:var(--rs-os-atelier-surface-25)}
+.state-panel:not(.state-error,.state-conflict){background:var(--rs-os-atelier-surface-25)}
 .workspace-cards{margin-bottom:1.5rem}
 .queue-list .queue-lot{background:var(--rs-os-atelier-surface-26);box-shadow:var(--atelier-shine)}
 .queue-list .work-service[data-state="running"]{background:linear-gradient(110deg,var(--rs-os-atelier-surface-27),var(--rs-os-atelier-surface-28));border-inline-start-color:var(--rs-os-atelier-line-2)}

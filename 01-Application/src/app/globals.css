@@ -193,8 +193,29 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .state-panel > p { max-width: 56ch; margin: 12px auto 0; color: var(--rs-os-color-muted); }
 .state-mark { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rs-os-color-border); border-radius: 50%; color: var(--rs-os-color-muted); font-size: 1.25rem; }
 .state-action { margin-top: 24px; }
-.state-error { border-color: var(--rs-os-color-error); background: var(--rs-os-color-error-surface); }
-.state-error .state-mark { border-color: var(--rs-os-color-error); color: var(--rs-os-color-error); }
+/* F72 shared states (src/components/ui/states.tsx). */
+.state-error { border-style: solid; border-color: var(--rs-os-color-warning); background: var(--rs-os-color-warning-surface); }
+.state-error .state-mark { border-color: var(--rs-os-color-warning); color: var(--rs-os-color-warning); }
+.state-conflict { border-style: solid; border-color: var(--rs-os-color-information); background: var(--rs-os-color-information-surface); }
+.state-conflict .state-mark { border-color: var(--rs-os-color-information); color: var(--rs-os-color-information); }
+.state-no-access .state-mark, .state-queued .state-mark { border-style: dashed; }
+.state-panel > .state-meta, .state-panel > .state-kept { margin: 12px auto 0; max-width: 56ch; color: var(--rs-os-color-text); font-size: .875rem; }
+.state-action { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.state-steps { display: grid; gap: 8px; max-width: 36rem; margin: 20px auto 0; padding: 0; list-style: none; counter-reset: state-step; text-align: start; }
+.state-steps li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-control); background: var(--rs-os-color-surface); counter-increment: state-step; }
+.state-steps li > span::before { content: counter(state-step) ". "; color: var(--rs-os-color-muted); }
+.state-steps small { color: var(--rs-os-color-muted); white-space: nowrap; }
+/* Placeholder blocks: shown after 300 ms so quick answers do not flicker; they never move. */
+.state-skeleton { display: grid; gap: 8px; max-width: 28rem; margin: 20px auto 0; visibility: hidden; }
+.state-skeleton[data-shown] { visibility: visible; }
+.state-skeleton i { display: block; height: 12px; border-radius: 6px; background: var(--rs-os-color-subtle); }
+.state-skeleton i:nth-child(2) { width: 82%; } .state-skeleton i:nth-child(3) { width: 64%; }
+.danger-dialog { display: grid; gap: 16px; max-width: 32rem; }
+.danger-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.button-danger { color: var(--rs-os-color-on-primary); background: var(--rs-os-color-error); }
+.button-danger:disabled { opacity: .55; cursor: not-allowed; }
+.toast-region { position: fixed; z-index: 90; inset-inline: 0; bottom: 24px; display: flex; justify-content: center; pointer-events: none; }
+.toast { padding: 12px 18px; border-radius: var(--rs-os-radius-control); color: var(--rs-os-color-rail-text); background: var(--rs-os-color-rail); box-shadow: var(--rs-os-shadow-overlay); font-size: .875rem; }
 .state-examples { margin-top: 32px; }
 .state-examples summary { cursor: pointer; min-height: 44px; padding-block: 12px; color: var(--rs-os-color-muted); }
 .example-controls { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }

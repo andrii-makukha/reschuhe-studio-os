@@ -22,9 +22,6 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="page-header"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1 id="page-heading" tabIndex={-1}>{title}</h1>{description && <p className="page-description">{description}</p>}</div>{action && <div className="page-action">{action}</div>}</div>;
 }
-export function StatePanel({ title, description, action, kind = "empty" }: { title: string; description: string; action?: ReactNode; kind?: "empty" | "planned" | "error" | "loading" }) {
-  return <section className={`state-panel state-${kind}`} data-testid={`${kind}-state`} aria-busy={kind === "loading" || undefined}><span className="state-mark" aria-hidden="true">{kind === "error" ? "!" : kind === "loading" ? "…" : "—"}</span><h2>{title}</h2><p>{description}</p>{action && <div className="state-action">{action}</div>}</section>;
-}
 export function Dialog({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const lastInteraction = useRef<HTMLElement | null>(null);
