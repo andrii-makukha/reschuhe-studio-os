@@ -126,3 +126,12 @@
 - `f73-my-view-system-ru-*` — «Как в macOS» при тёмной системе, RU.
 
 Макеты: `04-Design-References/STAGE_11_NEW_DESIGN/shots/VSettings*.webp`. Снимков «до» нет: вкладок раньше не было, страница была одним столбцом блоков.
+
+## Приёмка и выпуск (10.12.2026)
+
+- Владелец принял F73 и три отклонения от плана.
+- Резервная копия `reschuhe-studio-2026-12-10T12-45-22-364Z-…-schema39.tar` проверена повторным открытием.
+- `npm run settings:upgrade` на основной базе: `schemaBefore 39`, `schemaAfter 40`, `preservedTables 90`, `previousRowsPreserved true`, `restoredBackup true`, `integrity ok`, `foreignKeyViolations 0`.
+- Выпуск `2f8bf44017b9` в `/Applications`, разрешение macOS на «Рабочий стол» дал владелец.
+- Проверка запуска: сессия `ok: true`; 12 адресов, включая `/settings?tab=rules` и `?tab=my-view`, отвечают 200; `/api/settings` без входа — 401; сервер только на `127.0.0.1:4317`. Вкладки после входа проверил владелец.
+
