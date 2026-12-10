@@ -11,6 +11,8 @@ const de = {
   due: 'Termin', hold: 'Unterbrochen', awaiting: 'Kundenentscheidung',
   all: 'Alle Phasen', inventoryScope: 'Aktueller Bestand, einschließlich Vortagen',
   state: 'Arbeitsphase',
+  pauses: 'Anmeldung gesperrt (7 Tage)', pauseLine: '{attempts} falsche Passwörter', pauseProfiles: 'Profile', pauseUnknown: '{n} unbekannte Benutzernamen',
+  pauseHelp: 'Zu viele falsche Passwörter auf dem Anmeldebildschirm: Anmelden mit Passwort war 10 Minuten gesperrt.',
 } as const;
 
 type Text = Record<keyof typeof de,string>;
@@ -27,6 +29,8 @@ const ru: Text = {
   due: 'Срок', hold: 'Работа остановлена', awaiting: 'Решение клиента',
   all: 'Все этапы', inventoryScope: 'Сейчас в студии, включая партии с прошлых дней',
   state: 'Этап работы',
+  pauses: 'Вход приостанавливался (7 дней)', pauseLine: 'неверных паролей: {attempts}', pauseProfiles: 'Профили', pauseUnknown: 'неизвестных логинов: {n}',
+  pauseHelp: 'Слишком много неверных паролей на экране входа: вход по паролю был закрыт на 10 минут.',
 };
 export const dayText = { de, ru };
 export type DayText = Text;

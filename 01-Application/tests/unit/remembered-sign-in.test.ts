@@ -35,7 +35,7 @@ const update = (person: AccessEmployee, patch: Partial<{ roles: readonly AccessR
 
 beforeEach(() => {
   fixture = createAccessTestRoot(); time = Date.now();
-  service = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "remembered-runtime-1" });
+  service = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "remembered-runtime-1", policy: { idleMs: 15 * 60_000 } });
 });
 afterEach(() => { fixture.cleanup(); });
 
@@ -51,7 +51,7 @@ describe("remembered sign-in on this Mac", () => {
     expect(JSON.stringify(stored)).not.toContain(remembered.deviceToken);
 
     // Quitting the app stops the server: a new runtime no longer accepts the old session, but the remembered sign-in.
-    const restarted = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "remembered-runtime-2" });
+    const restarted = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "remembered-runtime-2", policy: { idleMs: 15 * 60_000 } });
     expect(restarted.getSession(admin.token)).toBeNull();
     time += 60_000;
     const resumed = await restarted.resumeRememberedSignIn(remembered.deviceToken);

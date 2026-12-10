@@ -10,7 +10,8 @@ import { openAccessDatabase, openReadonlyAccessDatabase } from "../database/acce
 import { AccessError } from "./access-error";
 import { hashPassword, isPasswordInput, validateNewPassword, verifyPassword } from "./password-hashing";
 import { DUMMY_PASSWORD_HASH } from "./dummy-password-hash";
-import { changedSetting, readPreferences } from "../settings/settings-store";
+import { changedSetting, idleMinutes, profileTiles, readPreferences, tileSignIn } from "../settings/settings-store";
+import { teamNow } from "../shifts/ledger";
 
 type Sqlite = Database.Database;
 type Value = string | number | null;
@@ -22,13 +23,21 @@ interface SessionContext { employee: EmployeeRow; session: SessionRow; roles: Ac
 export interface AccessPolicy {
   idleMs: number; absoluteMs: number; recentAuthenticationMs: number; rememberedMs: number;
   accountWindowMs: number; accountAttempts: number; globalWindowMs: number; globalAttempts: number;
+  /** F78 (owner 10.12.2026): wrong passwords on the whole sign-in screen, any profile; reaching the limit pauses sign-in. */
+  screenWindowMs: number; screenFailures: number; screenPauseMs: number;
 }
 export const DEVELOPMENT_ACCESS_POLICY: Readonly<AccessPolicy> = Object.freeze({
   idleMs: 15 * 60_000, absoluteMs: 8 * 60 * 60_000, recentAuthenticationMs: 5 * 60_000,
   // Owner decision 05.12.2026: remembered sign-in on this Mac, Admin and Management only, 30 days.
   rememberedMs: 30 * 24 * 60 * 60_000,
   accountWindowMs: 5 * 60_000, accountAttempts: 8, globalWindowMs: 60_000, globalAttempts: 60,
+  screenWindowMs: 10 * 60_000, screenFailures: 10, screenPauseMs: 10 * 60_000,
 });
+/** F78: one tile as the sign-in screen sees it — a name, whether a shift is open, and an id valid for this server run. */
+export interface ProfileTileView { tileId: string; name: string; onShift: boolean; /** The employee id only when this Mac already holds a remembered sign-in for it. */ remembered: string | null }
+export interface SignInScreen { mode: "tiles" | "login"; idleMinutes: number; profiles: ProfileTileView[] }
+/** What a sign-in pause records for the leadership: when, how many wrong passwords, which profiles were tried. */
+export interface SignInPause { at: number; attempts: number; profiles: string[]; unknown: number }
 export const DEVELOPMENT_ACCESS_RETENTION = Object.freeze({
   securityEventsMs: 90 * 24 * 60 * 60_000, commandsMs: 30 * 24 * 60 * 60_000, expiredSessionsMs: 7 * 24 * 60 * 60_000,
 });
@@ -91,6 +100,10 @@ function canResetStaffPassword(actor:AccessEmployee,target:AccessEmployee,ownerI
   return !target.roles.includes("Management")||actor.roles.includes("Management");
 }
 /** Local employee access. Every protected method validates the current server session itself. */
+/** F78: opaque profile tile ids hold for one server process only. */
+const tileSecretHolder = globalThis as typeof globalThis & { __reschuheTileSecret?: Buffer };
+function tileSecret() { return tileSecretHolder.__reschuheTileSecret ??= randomBytes(32); }
+
 export function createStaffAccess(settings: DataSettings, options: StaffAccessOptions) {
   if (!options.runtimeInstanceId || options.runtimeInstanceId.length > 128) fail("INVALID_INPUT");
   const clock = options.now ?? Date.now;
@@ -106,6 +119,10 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     const connection = openReadonlyAccessDatabase(settings);
     try { return action(connection.sqlite, connection.environment.datasetId); } finally { connection.close(); }
   }
+  // F78: tile ids are not employee ids; they change with every server start and cannot be kept outside.
+  // Route handlers build a service per request, so the secret lives for the server process; the runtime id is mixed
+  // in, so a tile id from an earlier run (or another runtime) never resolves.
+  const tileId = (employeeId: string) => createHmac("sha256", tileSecret()).update(`${options.runtimeInstanceId}\0${employeeId}`).digest("base64url").slice(0, 22);
   function safeSync<T>(action: () => T): T { try { return action(); } catch (error) { throw mapError(error); } }
   async function safe<T>(action: () => T | Promise<T>): Promise<T> { try { return await action(); } catch (error) { throw mapError(error); } }
   function audit(db: Sqlite, event: string, actorId: string | null, targetId: string | null, reason = "CONFIRMED") {
@@ -132,7 +149,13 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     return current;
   }
   // F73: the studio settings may only shorten the code ceilings of the access policy.
-  const idleMs = (db: Sqlite) => { const minutes = changedSetting(db, "security.idle-minutes"); return minutes === null ? policy.idleMs : Math.min(policy.idleMs, Number(minutes) * 60_000); };
+  // The setting (default 5 minutes since F78) shortens the 15-minute ceiling. A caller that fixes idleMs itself
+  // (tests of other clocks) keeps it until the leadership has actually changed the setting.
+  const explicitIdle = options.policy?.idleMs !== undefined;
+  const idleMs = (db: Sqlite) => {
+    const minutes = explicitIdle ? changedSetting(db, "security.idle-minutes") : idleMinutes(db);
+    return minutes === null ? policy.idleMs : Math.min(policy.idleMs, Number(minutes) * 60_000);
+  };
   const rememberedMs = (db: Sqlite) => { const days = changedSetting(db, "security.remembered-days"); return days === null ? policy.rememberedMs : Math.min(policy.rememberedMs, Number(days) * 24 * 60 * 60_000); };
   function sessionView(db: Sqlite, token: string, current: SessionContext): AccessSession {
     return { employee: employeeView(db, current.employee), permissions: current.employee.must_change === 1 ? ["profile:write"] : current.permissions, contextId: current.session.id,
@@ -173,9 +196,33 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     }
     return true;
   }
+  function signInPaused(db: Sqlite) {
+    const pause = one<{ window_started_at: number }>(db, "SELECT window_started_at FROM access_rate_buckets WHERE id='screen:paused'");
+    return !!pause && now() >= pause.window_started_at && now() - pause.window_started_at < policy.screenPauseMs;
+  }
+  /** Counts one wrong password on the sign-in screen; the limit pauses every password sign-in and tells the leadership. */
+  function screenFailure(target: string) {
+    database(db => db.transaction(() => {
+      const time = now();
+      const window = one<{ window_started_at: number; attempts: number }>(db, "SELECT window_started_at,attempts FROM access_rate_buckets WHERE id='screen:failures'");
+      const fresh = !window || time < window.window_started_at || time - window.window_started_at >= policy.screenWindowMs;
+      if (fresh) execute(db, "DELETE FROM access_rate_buckets WHERE id LIKE 'screen:target:%'");
+      consumeBucket(db, "screen:failures", policy.screenWindowMs, Number.MAX_SAFE_INTEGER);
+      execute(db, "INSERT INTO access_rate_buckets(id,window_started_at,attempts,updated_at) VALUES(?,?,1,?) ON CONFLICT(id) DO UPDATE SET attempts=attempts+1,updated_at=excluded.updated_at", `screen:target:${target}`, time, time);
+      const attempts = one<{ attempts: number }>(db, "SELECT attempts FROM access_rate_buckets WHERE id='screen:failures'")!.attempts;
+      if (attempts < policy.screenFailures) return;
+      const targets = many<{ id: string; attempts: number }>(db, "SELECT substr(id,15) id,attempts FROM access_rate_buckets WHERE id LIKE 'screen:target:%'");
+      const known = new Set(many<{ id: string }>(db, "SELECT id FROM employee_accounts").map(row => row.id));
+      const pause: Omit<SignInPause, "at"> = { attempts, profiles: targets.filter(row => known.has(row.id)).map(row => row.id).sort(), unknown: targets.filter(row => !known.has(row.id)).reduce((sum, row) => sum + row.attempts, 0) };
+      audit(db, "SignInPaused", null, null, JSON.stringify(pause));
+      execute(db, "INSERT INTO access_rate_buckets(id,window_started_at,attempts,updated_at) VALUES('screen:paused',?,?,?) ON CONFLICT(id) DO UPDATE SET window_started_at=excluded.window_started_at,attempts=excluded.attempts,updated_at=excluded.updated_at", time, attempts, time);
+      execute(db, "DELETE FROM access_rate_buckets WHERE id='screen:failures' OR id LIKE 'screen:target:%'");
+    }).immediate());
+  }
   function admitAttempt(operation: string, accountKey: string) {
     const admitted = database(db => db.transaction(() => {
-      execute(db, "DELETE FROM access_rate_buckets WHERE updated_at<?", now() - Math.max(policy.accountWindowMs, policy.globalWindowMs, 60_000) * 2);
+      execute(db, "DELETE FROM access_rate_buckets WHERE updated_at<?", now() - Math.max(policy.accountWindowMs, policy.globalWindowMs, policy.screenWindowMs, policy.screenPauseMs, 60_000) * 2);
+      if (signInPaused(db)) return false;
       // An exhausted global budget must not allocate rows for arbitrarily rotating account names.
       const global = one<{ window_started_at: number; attempts: number }>(db, "SELECT window_started_at,attempts FROM access_rate_buckets WHERE id='global:credentials'");
       if (global && now() >= global.window_started_at && now() - global.window_started_at < policy.globalWindowMs && global.attempts >= policy.globalAttempts) return false;
@@ -250,12 +297,22 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         return employeeView(db, created);
       }).immediate());
     }),
-    login: (input: { login: string; password: string }) => safe(async () => {
-      const normalized = loginName(input.login);
-      if (!isPasswordInput(input.password)) return fail("INVALID_INPUT");
+    /** F78: what the sign-in screen may show before anyone signs in — names and "on shift", nothing else. */
+    signInScreen: (remembered: readonly string[] = []) => safeSync(() => readonlyDatabase((db): SignInScreen => db.transaction(() => {
+      if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1 || !tileSignIn(db)) return { mode: "login" as const, idleMinutes: idleMinutes(db), profiles: [] };
+      const onShift = new Set(teamNow(db).map(member => member.id)), mine = new Set(remembered);
+      return { mode: "tiles" as const, idleMinutes: idleMinutes(db), profiles: profileTiles(db).map(person => ({ tileId: tileId(person.id), name: person.name, onShift: onShift.has(person.id), remembered: mine.has(person.id) ? person.id : null })) };
+    }).deferred())),
+    login: (input: { login?: string; tileId?: string; password: string }) => safe(async () => {
+      if (!isPasswordInput(input.password) || (input.login === undefined) === (input.tileId === undefined)) return fail("INVALID_INPUT");
+      if (input.tileId !== undefined && !/^[A-Za-z0-9_-]{22}$/.test(input.tileId)) return fail("INVALID_INPUT");
       database(db => { if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1) fail("SETUP_REQUIRED"); });
+      // A tile resolves to its employee's login, so both ways share one per-account limit.
+      const tileLogin = input.tileId === undefined ? undefined : readonlyDatabase(db => tileSignIn(db)
+        ? profileTiles(db).filter(person => tileId(person.id) === input.tileId).map(person => one<{ login: string }>(db, "SELECT login FROM employee_accounts WHERE id=?", person.id)!.login)[0] : undefined);
+      const normalized = input.login !== undefined ? loginName(input.login) : tileLogin ?? `tile:${input.tileId}`;
       admitAttempt("login", normalized);
-      const candidate = readonlyDatabase(db => one<EmployeeRow>(db, `${employeeSql} WHERE a.login=?`, normalized));
+      const candidate = input.login === undefined && !tileLogin ? undefined : readonlyDatabase(db => one<EmployeeRow>(db, `${employeeSql} WHERE a.login=?`, normalized));
       const valid = await nativeWork(() => verifyPassword(candidate?.password_hash ?? DUMMY_PASSWORD_HASH, input.password));
       const result = database((db, datasetId) => db.transaction(() => {
         const current = candidate ? employeeById(db, candidate.id) : undefined;
@@ -267,7 +324,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         const currentContext = context(db, datasetId, token) ?? fail("STORAGE_UNAVAILABLE");
         return { token, session: sessionView(db, token, currentContext) };
       }).immediate());
-      if (!result) { failureAudit(); return fail("INVALID_CREDENTIALS"); }
+      if (!result) { failureAudit(); screenFailure(candidate?.id ?? `unknown:${digest(normalized).slice(0, 16)}`); return fail("INVALID_CREDENTIALS"); }
       return result;
     }),
     /** Issues a device token for this Mac right after a password sign-in (recent authentication). */
@@ -321,7 +378,8 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       const action = () => {
         const current = context(db, datasetId, token);
         if (!current) return null;
-        if (touch && now() - current.session.last_activity_at >= 60_000) {
+        // F78: "Continue" in the lock warning must extend even a 1-minute idle time; touches stay rare for longer ones.
+        if (touch && now() - current.session.last_activity_at >= Math.min(60_000, idleMs(db) / 4)) {
           current.session.last_activity_at = now();
           current.session.idle_expires_at = Math.min(current.session.absolute_expires_at, now() + idleMs(db));
           execute(db, "UPDATE employee_sessions SET last_activity_at=?,idle_expires_at=? WHERE id=?", current.session.last_activity_at, current.session.idle_expires_at, current.session.id);

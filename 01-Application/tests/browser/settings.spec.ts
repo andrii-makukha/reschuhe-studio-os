@@ -63,7 +63,7 @@ test('Management changes a studio rule: limits, saved value with author, history
 
   await row.getByRole('button', { name: de.settingReset, exact: true }).click();
   await expect(row).toHaveAttribute('data-source', 'default');
-  await expect(input).toHaveValue('15');
+  await expect(input).toHaveValue('5');
   await row.getByText(fill(de.settingHistory, { n: 3 })).click();
   await expect(row.locator('.setting-history li').first()).toContainText(de.settingHistoryReset);
   await accessible(page);

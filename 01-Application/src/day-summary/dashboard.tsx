@@ -74,6 +74,15 @@ function SummaryBody({data,locale,text:m}:{data:DaySummary;locale:Locale;text:Da
           const key=signal.key as 'overdue'|'stopped';
           return <button type="button" key={key} onClick={()=>choose(key)} aria-controls="day-details" aria-pressed={filter===key}>{value}</button>;
         })}</div>
+        {data.signInPauses.length>0&&<div className="day-pauses" data-testid="sign-in-pauses" role="group" aria-labelledby="day-pauses-title">
+          <h3 id="day-pauses-title">{m.pauses}</h3><p>{m.pauseHelp}</p>
+          <ul>{data.signInPauses.map(pause=><li key={pause.at}>
+            <time dateTime={new Date(pause.at).toISOString()}>{formatDate(pause.at,locale,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
+            {' · '}{m.pauseLine.replace('{attempts}',String(pause.attempts))}
+            {pause.profiles.length>0&&<> · {m.pauseProfiles}: {pause.profiles.join(', ')}</>}
+            {pause.unknown>0&&<> · {m.pauseUnknown.replace('{n}',String(pause.unknown))}</>}
+          </li>)}</ul>
+        </div>}
       </section>
     </div>
     <div className="day-records">

@@ -2,7 +2,7 @@ import 'server-only';
 import type { RegisterChannel } from '@/accounting-register/contract';
 import {
   defaultPreferences, menuPreferences, settingDefinition, studioSettings, themePreferences, validSettingValue, writeScope,
-  type EmployeePreferences, type SettingDefinition, type SettingKey, type SettingScope, type SettingValue, type SettingView,
+  type EmployeePreferences, type ProfileTiles, type SettingDefinition, type SettingKey, type SettingScope, type SettingValue, type SettingView,
 } from '@/settings/settings-registry';
 import type { Sqlite } from '../customer-workspace/customer-repository';
 import { fail, uuid } from '../processing/lot-request';
@@ -44,6 +44,19 @@ export function changedSetting(db: Sqlite, key: SettingKey): SettingValue | null
   const { value, source } = effective(db, settingDefinition(key)!);
   return source === 'default' ? null : value;
 }
+/** F78: tiles unless the leadership chose the login form. */
+export const tileSignIn = (db: Sqlite) => readSetting(db, 'access.sign-in') === 'tiles';
+interface Person { id: string; name: string }
+function activePeople(db: Sqlite): Person[] {
+  return db.prepare<[], Person>('SELECT id,display_name name FROM employee_accounts WHERE active=1 ORDER BY display_name COLLATE NOCASE,id').all();
+}
+/** F78: the profiles the sign-in screen shows, in the leadership's order; unlisted active employees follow by name. */
+export function profileTiles(db: Sqlite): Person[] {
+  const tiles = readSetting(db, 'access.profile-tiles') as ProfileTiles, people = activePeople(db);
+  const position = new Map(tiles.order.map((id, index) => [id, index])), hidden = new Set(tiles.hidden);
+  return people.filter(person => !hidden.has(person.id))
+    .sort((a, b) => (position.get(a.id) ?? Infinity) - (position.get(b.id) ?? Infinity) || people.indexOf(a) - people.indexOf(b));
+}
 export function registerChannels(db: Sqlite): readonly RegisterChannel[] {
   return readSetting(db, 'register.channels') === 'private-and-organizations' ? ['B2C', 'B2B'] : ['B2C'];
 }
@@ -53,6 +66,7 @@ function view(db: Sqlite, definition: SettingDefinition, editable: boolean): Set
   const last = written.at(-1);
   const { value, source } = effective(db, definition);
   return {
+    ...(definition.type === 'profile-tiles' ? { people: activePeople(db) } : {}),
     key: definition.key as SettingKey, value, source, version: last?.version ?? 0, changedAt: last?.changed_at ?? null, changedBy: last?.name ?? null, editable,
     history: written.map((row, index) => ({ version: row.version, value: parse(row.value_json), previous: index ? parse(written[index - 1]!.value_json) : null, changedAt: row.changed_at, changedBy: row.name })).reverse(),
   };
@@ -67,6 +81,11 @@ export function changeSetting(db: Sqlite, actor: string, command: ChangeSettingC
   const definition = settingDefinition(command.key) ?? fail('INVALID_INPUT');
   if (!uuid.test(command.commandId) || !Number.isInteger(command.expectedVersion) || command.expectedVersion < 0) fail('INVALID_INPUT');
   if (!validSettingValue(definition, command.value)) fail('INVALID_INPUT');
+  if (definition.type === 'profile-tiles' && command.value !== null) {
+    // Only active employees can be ordered or hidden; a stale screen must reload instead of saving unknown ids.
+    const active = new Set(activePeople(db).map(person => person.id)), tiles = command.value as ProfileTiles;
+    if (![...tiles.order, ...tiles.hidden].every(id => active.has(id))) fail('INVALID_INPUT');
+  }
   const scope = writeScope(definition), value = command.value === null ? null : JSON.stringify(command.value);
   const replay = db.prepare<[string], { key: string; scope: string; value_json: string | null; actor_id: string; version: number }>('SELECT key,scope,value_json,actor_id,version FROM setting_values WHERE command_id=?').get(command.commandId);
   if (replay) {

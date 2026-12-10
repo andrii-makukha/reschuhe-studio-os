@@ -63,7 +63,7 @@ describe('studio settings', () => {
   it('reads the defaults until something is changed', () => {
     const { db, close } = database();
     try {
-      expect([idleMinutes(db), rememberedDays(db), registerChannels(db)]).toEqual([15, 30, ['B2C']]);
+      expect([idleMinutes(db), rememberedDays(db), registerChannels(db)]).toEqual([5, 30, ['B2C']]);
       expect(listSettings(db, () => true).map(view => [view.key, view.source, view.version])).toEqual(studioSettings.map(setting => [setting.key, 'default', 0]));
     } finally { close(); }
   });
@@ -81,7 +81,7 @@ describe('studio settings', () => {
       expect(second.history.map(entry => [entry.version, entry.previous, entry.value, entry.changedBy])).toEqual([[2, 10, 5, 'TEST other'], [1, null, 10, 'TEST lead']]);
       expect(idleMinutes(db)).toBe(5);
       const reset = changeSetting(db, 'lead', { key: 'security.idle-minutes', value: null, expectedVersion: 2, commandId: randomUUID() });
-      expect(reset).toMatchObject({ value: 15, source: 'default', version: 3 });
+      expect(reset).toMatchObject({ value: 5, source: 'default', version: 3 });
       expect(db.prepare('SELECT count(*) n FROM setting_values').get()).toEqual({ n: 3 });
     } finally { close(); }
   });
@@ -108,7 +108,7 @@ describe('studio settings', () => {
       // A network-only setting ignores a studio row, should one ever exist (ADR 5a).
       db.prepare("INSERT INTO setting_values(studio_id,scope,key,version,value_json,actor_id,changed_at,command_id) VALUES('main','studio','security.remembered-days',1,'2','lead',1,?)").run(randomUUID());
       expect(rememberedDays(db)).toBe(7);
-      expect(listSettings(db, definition => definition.level !== 'network').map(view => [view.key, view.editable])).toEqual([['security.idle-minutes', true], ['security.remembered-days', false], ['register.channels', false]]);
+      expect(listSettings(db, definition => definition.level !== 'network').map(view => [view.key, view.editable])).toEqual([['security.idle-minutes', true], ['security.remembered-days', false], ['register.channels', false], ['access.sign-in', true], ['access.profile-tiles', true]]);
     } finally { close(); }
   });
 });
@@ -116,7 +116,8 @@ describe('studio settings', () => {
 describe('registry', () => {
   it('needs settings:network for network settings and settings:studio for the others', () => {
     expect(studioSettings.map(setting => [setting.key, writeScope(setting), changePermission(setting)])).toEqual([
-      ['security.idle-minutes', 'studio', 'settings:studio'], ['security.remembered-days', 'network', 'settings:network'], ['register.channels', 'network', 'settings:network']]);
+      ['security.idle-minutes', 'studio', 'settings:studio'], ['security.remembered-days', 'network', 'settings:network'], ['register.channels', 'network', 'settings:network'],
+      ['access.sign-in', 'studio', 'settings:studio'], ['access.profile-tiles', 'studio', 'settings:studio']]);
     const idle = settingDefinition('security.idle-minutes')!;
     expect([validSettingValue(idle, null), validSettingValue(idle, 1), validSettingValue(idle, 15), validSettingValue(idle, 16)]).toEqual([true, true, true, false]);
     for (const setting of studioSettings) expect(setting.key).toMatch(/^[a-z][a-z0-9._-]{2,79}$/);

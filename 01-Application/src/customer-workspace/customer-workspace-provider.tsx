@@ -1,5 +1,6 @@
 "use client";
 
+import { peekRestoredDraft, useConsumedDraft, useDraftSource } from "@/staff-access/draft-parking";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useWorkspace } from "@/workspaces/workspace-provider";
@@ -41,6 +42,14 @@ const subscribeToHydration = () => () => {};
 const clientHydrationSnapshot = () => true;
 const serverHydrationSnapshot = () => false;
 
+/** F78: only well-formed, command-free drafts are taken back; anything else starts empty. */
+function restoredCustomerDrafts(value: unknown): { drafts: CustomerDraftStore; active: string | null } {
+  if (!value || typeof value !== "object") return { drafts: {}, active: null };
+  const { drafts, active } = value as { drafts?: unknown; active?: unknown };
+  if (!drafts || typeof drafts !== "object") return { drafts: {}, active: null };
+  const kept = Object.fromEntries(Object.entries(drafts as Record<string, CustomerEditorDraft>).filter(([key, draft]) => draft && typeof draft === "object" && draft.key === key && typeof draft.origin === "string" && draft.values && typeof draft.values === "object").map(([key, draft]) => [key, { ...draft, command: null }]));
+  return { drafts: kept, active: typeof active === "string" && active in kept ? active : null };
+}
 /** Actor-scoped RAM only. Parent's keyed session boundary owns its complete lifetime. */
 export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, children }: { session: AccessSession; ready: boolean; revalidateAccess: () => Promise<void>; children: ReactNode }) {
   const { enabled: demo, isDemoEnabled } = useWorkspace();
@@ -49,10 +58,13 @@ export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, ch
   const clientReady = ready && hydrated;
   const [customersKind, setCustomersKind] = useState<CustomerKind>("B2C");
   const [lists, setLists] = useState<Partial<Record<CustomerListScope, CustomerListState>>>({});
-  const [drafts, setDrafts] = useState<CustomerDraftStore>({});
-  const draftStore = useRef<CustomerDraftStore>({});
+  // F78: unsaved customer forms parked before the lock come back for the same employee.
+  const [parked] = useState(() => restoredCustomerDrafts(peekRestoredDraft("customers")));
+  useConsumedDraft("customers");
+  const [drafts, setDrafts] = useState<CustomerDraftStore>(parked.drafts);
+  const draftStore = useRef<CustomerDraftStore>(parked.drafts);
   const changeDrafts = useCallback((change: (store: CustomerDraftStore) => CustomerDraftStore) => { const next = change(draftStore.current); draftStore.current = next; setDrafts(next); }, []);
-  const [activeEditor, setActiveEditor] = useState<string | null>(null);
+  const [activeEditor, setActiveEditor] = useState<string | null>(parked.active);
   const [fault, setFault] = useState<CustomerWorkspaceState["fault"]>(null);
   const [navigationNotice, setNavigationNotice] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<{ action: () => void; keys: readonly string[] } | null>(null);
@@ -66,9 +78,14 @@ export function CustomerWorkspaceProvider({ session, ready, revalidateAccess, ch
   const pending = useRef(new Map<AbortController, boolean>());
   const pathname = usePathname();
   const router = useRouter();
-  const resumeEditor = useRef<string | null>(null);
+  // F78: after the sign-in the app first opens the page the parked form was on; the form opens there again.
+  const resumeEditor = useRef<string | null>(parked.active);
   const previousPath = useRef(pathname);
   const hasDirtyDrafts = Object.values(drafts).some(isDraftDirty);
+  useDraftSource("customers", () => {
+    const unsaved = Object.values(draftStore.current).filter(draft => !draft.command && isDraftDirty(draft));
+    return unsaved.length ? { drafts: Object.fromEntries(unsaved.map(draft => [draft.key, draft])), active: activeEditor } : null;
+  });
   useLayoutEffect(() => { current.current = { session, ready: clientReady }; if (!clientReady || demo) for (const [controller, write] of pending.current) if (!write) controller.abort(); }, [session, clientReady, demo]);
   useEffect(() => { mounted.current = true; const requests = pending.current; return () => { mounted.current = false; epoch.current += 1; for (const controller of requests.keys()) controller.abort(); requests.clear(); draftStore.current = {}; }; }, []);
   useEffect(() => {

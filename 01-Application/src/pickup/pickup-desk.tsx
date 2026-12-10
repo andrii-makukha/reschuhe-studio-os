@@ -1,4 +1,5 @@
 "use client";
+import { peekRestoredDraft, useConsumedDraft, useDraftSource } from '@/staff-access/draft-parking';
 import { shelfDescription } from './reception-shelves';
 import Link from 'next/link';
 import { AftercarePanel, VisitLink } from './aftercare-panel';
@@ -72,10 +73,20 @@ function StockCounts({order}:{order:PickupOrder}){
 interface Scan {tag:string;nonce:number}
 type Editor = {kind:'place'|'issue';lot:PickupLot;order:PickupOrder} | {kind:'label';label:StockLabelData};
 
+function restoredPickup(value:unknown):{input:string;tag:string|null}|null{
+  if(!value||typeof value!=='object')return null;
+  const {input,tag}=value as {input?:unknown;tag?:unknown};
+  return typeof input==='string'&&input.length<=80?{input,tag:typeof tag==='string'&&validTag(tag)?tag:null}:null;
+}
+
 export function PickupDesk({orderId,customerName}:{orderId?:string;customerName?:string}){
   const {messages:m,locale}=useLocalization(),{hasPermission}=useStaffAccess();
   const {feedback,clear}=useResponsibility();
-  const [input,setInput]=useState(''),[scan,setScan]=useState<Scan|null>(null),[invalid,setInvalid]=useState(false);
+  // F78: the tag being handed out survives the lock for the same employee (standalone desk only).
+  const [parked]=useState(()=>orderId?null:restoredPickup(peekRestoredDraft('pickup')));
+  const [input,setInput]=useState(parked?.input??''),[scan,setScan]=useState<Scan|null>(parked?.tag?{tag:parked.tag,nonce:1}:null),[invalid,setInvalid]=useState(false);
+  useConsumedDraft('pickup');
+  useDraftSource('pickup',()=>!orderId&&(input.trim()||scan)?{input,tag:scan?.tag??null}:null);
   const [editor,setEditor]=useState<Editor|null>(null),[showTag,setShowTag]=useState<string|null>(null);
   const scanner=useRef<HTMLFormElement>(null),scanNumber=useRef(0);
   function returnToScanner(){setEditor(null);requestAnimationFrame(()=>{const field=scanner.current?.querySelector('input');field?.focus();field?.select();});}

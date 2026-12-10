@@ -78,6 +78,7 @@ const suites=[
   {scope:'states',files:['tests/browser/states.spec.ts']},
   {scope:'navigation',files:['tests/browser/navigation.spec.ts']},
   {scope:'settings',files:['tests/browser/settings.spec.ts']},
+  {scope:'profile-sign-in',files:['tests/browser/profile-sign-in.spec.ts']},
 ];
 const fileArgs=forwarded.filter(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const knownFiles=new Set(suites.flatMap(suite=>suite.files));
@@ -123,6 +124,22 @@ try{
         const first=await service.login({login:employee.login,password:temporary});
         await service.changeOwnPassword(first.token,{currentPassword:temporary,newPassword:finalPassword,commandId:randomUUID()});
         credentials[name]={login:employee.login,password:finalPassword,id:employee.id};
+      }
+      // F78: profile tiles are the default sign-in. Suites written for the login form keep that form, which stays a
+      // setting of its own ("access.sign-in" = login); the profile-sign-in and settings suites use the default tiles.
+      const tileSuite=['profile-sign-in','settings'].includes(scope)||options.some(arg=>/(?:profile-sign-in|settings)\.spec/.test(arg));
+      if(!tileSuite){
+        const {openAccessDatabase}=await import('../src/server/database/access-database');
+        const {changeSetting}=await import('../src/server/settings/settings-store');
+        const connection=openAccessDatabase(fixture.settings);
+        try{changeSetting(connection.sqlite,owner.id,{key:'access.sign-in',value:'login',expectedVersion:0,commandId:randomUUID()});}finally{connection.close();}
+      }
+      // Suites on the shared workday test clock jump hours ahead; they keep the earlier 15-minute idle time.
+      if(workday||shiftPlan||historicalCost||margin||qualityReport||register){
+        const {openAccessDatabase}=await import('../src/server/database/access-database');
+        const {changeSetting}=await import('../src/server/settings/settings-store');
+        const connection=openAccessDatabase(fixture.settings);
+        try{changeSetting(connection.sqlite,owner.id,{key:'security.idle-minutes',value:15,expectedVersion:0,commandId:randomUUID()});}finally{connection.close();}
       }
       if(scope==='corrections'||options.some(arg=>arg.includes('shift-corrections.spec'))){
         // Seed a missed end yesterday on the isolated browser dataset, without changing the host clock.

@@ -81,4 +81,7 @@ export interface DaySummary {
   issuedToday: Record<OrderUnit, number>;
   pendingCorrections: number;
   stockDifferencesToday: number;
+  /** F78: sign-in paused after too many wrong passwords on the sign-in screen, last 7 days, newest first. */
+  signInPauses: DaySignInPause[];
 }
+export interface DaySignInPause { at: number; attempts: number; profiles: string[]; unknown: number }

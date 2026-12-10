@@ -31,3 +31,10 @@
 .choice-group input:focus-visible + span { outline: 2px solid var(--rs-os-color-focus); outline-offset: 2px; }
 .choice-group:disabled span, .choice-field:disabled span { opacity: .6; }
 .my-view-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--rs-os-space-6); margin: var(--rs-os-space-4) 0; }
+
+/* F78: order of the profile tiles. */
+.tile-order { display: grid; gap: var(--rs-os-space-1); margin: 0; padding-inline-start: var(--rs-os-space-6); }
+.tile-order li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rs-os-space-3); padding: var(--rs-os-space-1) 0; }
+.tile-order li[data-hidden] .tile-order-name { color: var(--rs-os-color-muted); text-decoration: line-through; }
+.tile-order-name { min-width: 10rem; font-weight: 560; }
+.tile-order-moves { display: inline-flex; gap: var(--rs-os-space-1); }

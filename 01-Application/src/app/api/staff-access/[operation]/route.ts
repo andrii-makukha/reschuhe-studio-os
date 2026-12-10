@@ -3,6 +3,7 @@ import { accessRoles, type AccessErrorCode, type AccessRole, type AccessLocale }
 import { watchAccess, notifyAccessChanged } from '@/server/staff-access-http/access-notifications';
 import { revealRecoveryLauncher } from '@/server/staff-access-http/reveal-recovery';
 import { staffAccessRuntime } from '@/server/staff-access-http/access-runtime';
+import { discardDrafts, parkDrafts, parsedDrafts, takeDrafts } from '@/server/staff-access/parked-drafts';
 import { AccessRequestError, SESSION_COOKIE, LOGIN_COOKIE, accessCookieOptions, assertAccessRequest, readAccessBody, assertBodyKeys, loginChallenge, assertLoginCsrf, constantTimeTextEqual, getAccessRuntime } from '@/server/staff-access-http/request-guards';
 
 export const dynamic = 'force-dynamic';
@@ -66,6 +67,12 @@ export async function GET(request: NextRequest, context: Context) {
       result.cookies.set(LOGIN_COOKIE, challenge.nonce, { ...accessCookieOptions, maxAge: 600 });
       return result;
     }
+    if (operation === 'profiles') {
+      // F78: before sign-in, only names and "on shift". The Mac app may ask which tiles its remembered sign-ins belong to.
+      const remembered = (request.nextUrl.searchParams.get('remembered') ?? '').split(',').filter(Boolean);
+      if (remembered.length > 10 || remembered.some(id => !/^[0-9a-f-]{36}$/.test(id))) throw new AccessRequestError();
+      return response(staffAccessRuntime().service.signInScreen(remembered));
+    }
     const { service } = staffAccessRuntime(); const current = token(request);
     if (operation === 'watch') {
       const session = service.getSession(current);
@@ -91,9 +98,10 @@ export async function POST(request: NextRequest, context: Context) {
       return response(null);
     }
     if (operation === 'login') {
-      assertBodyKeys(body,['login','password']);
+      const byTile = Object.hasOwn(body,'tileId');
+      assertBodyKeys(body,byTile?['tileId','password']:['login','password']);
       assertLoginCsrf(request.headers.get('x-csrf-token'), request.cookies.get(LOGIN_COOKIE)?.value, launch);
-      const signedIn = await service.login({ login: text(body,'login'), password: text(body,'password') });
+      const signedIn = await service.login(byTile ? { tileId: text(body,'tileId'), password: text(body,'password') } : { login: text(body,'login'), password: text(body,'password') });
       const result = response({ session: signedIn.session });
       result.cookies.set(SESSION_COOKIE, signedIn.token, { ...accessCookieOptions, maxAge: Math.max(1, Math.floor((signedIn.session.expiresAt - Date.now()) / 1000)) });
       result.cookies.set(LOGIN_COOKIE, '', { ...accessCookieOptions, maxAge: 0 });
@@ -122,8 +130,18 @@ export async function POST(request: NextRequest, context: Context) {
       assertBodyKeys(body,['fingerprint']);
       return response(await service.changeCamera(current,{fingerprint:text(body,'fingerprint')}));
     }
+    if (operation === 'park-drafts') {
+      // F78: kept for this employee before the lock or a switch; never written to disk.
+      assertBodyKeys(body,['path','drafts']);
+      const parked = parsedDrafts(body.path, body.drafts); if (!parked) throw new AccessRequestError();
+      return response({ parked: parkDrafts(session.employee.id, parked) });
+    }
+    if (operation === 'take-drafts') { assertBodyKeys(body,[]); return response(takeDrafts(session.employee.id)); }
     if (operation === 'logout') {
-      assertBodyKeys(body,[]); await service.logout(current);
+      // "Switch employee" and the lock keep the parked drafts; an explicit sign-out discards them.
+      const keys = Object.keys(body); if (keys.length > 1 || (keys.length === 1 && body.mode !== 'switch')) throw new AccessRequestError();
+      if (body.mode !== 'switch') discardDrafts(session.employee.id);
+      await service.logout(current);
       const result = response(null); result.cookies.set(SESSION_COOKIE,'',{...accessCookieOptions,maxAge:0}); return result;
     }
     if (operation === 'remember-sign-in') { assertBodyKeys(body,[]); return response(await service.rememberSignIn(current)); }

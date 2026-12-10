@@ -29,12 +29,19 @@ export interface ChoiceSetting extends SettingBase {
   readonly options: readonly { readonly value: string; readonly labelKey: TranslationKey }[];
   readonly defaultValue: string;
 }
-export type SettingDefinition = IntegerSetting | ChoiceSetting;
-export type SettingValue = number | string;
+/** F78: which profiles the sign-in screen shows and in which order (UUIDs of employees). */
+export interface ProfileTiles { readonly order: readonly string[]; readonly hidden: readonly string[] }
+export interface ProfileTilesSetting extends SettingBase {
+  readonly type: "profile-tiles";
+  readonly defaultValue: ProfileTiles;
+}
+export type SettingDefinition = IntegerSetting | ChoiceSetting | ProfileTilesSetting;
+export type SettingValue = number | string | ProfileTiles;
+export const MAX_PROFILE_TILES = 50;
 
 export const studioSettings = [
-  // Owner decision 10.12.2026: 15 minutes until the profile tiles of F78; only shortening below the code ceiling.
-  { key: "security.idle-minutes", type: "integer", unit: "minutes", min: 1, max: 15, defaultValue: 15, level: "studio",
+  // Owner decisions 10.12.2026: 5 minutes together with the profile tiles of F78; only shortening below the code ceiling.
+  { key: "security.idle-minutes", type: "integer", unit: "minutes", min: 1, max: 15, defaultValue: 5, level: "studio",
     labelKey: "settingIdleLabel", helpKey: "settingIdleHelp", effectKey: "settingIdleEffect" },
   // F42: remembered sign-in with Touch ID; a shorter period also shortens remembered sign-ins already given.
   { key: "security.remembered-days", type: "integer", unit: "days", min: 1, max: 30, defaultValue: 30, level: "network",
@@ -43,6 +50,13 @@ export const studioSettings = [
   { key: "register.channels", type: "choice", defaultValue: "private", level: "network",
     options: [{ value: "private", labelKey: "settingRegisterPrivate" }, { value: "private-and-organizations", labelKey: "settingRegisterAll" }],
     labelKey: "settingRegisterLabel", helpKey: "settingRegisterHelp", effectKey: "settingRegisterEffect" },
+  // F78 (owner decision 08.12.2026): the sign-in screen shows profile tiles by default; the login form stays behind a link.
+  { key: "access.sign-in", type: "choice", defaultValue: "tiles", level: "studio",
+    options: [{ value: "tiles", labelKey: "settingSignInTiles" }, { value: "login", labelKey: "settingSignInLogin" }],
+    labelKey: "settingSignInLabel", helpKey: "settingSignInHelp", effectKey: "settingSignInEffect" },
+  // F78: the order and the hidden tiles; active employees missing from the order follow alphabetically.
+  { key: "access.profile-tiles", type: "profile-tiles", defaultValue: { order: [], hidden: [] }, level: "studio",
+    labelKey: "settingTilesLabel", helpKey: "settingTilesHelp", effectKey: "settingTilesEffect" },
 ] as const satisfies readonly SettingDefinition[];
 
 export type SettingKey = (typeof studioSettings)[number]["key"];
@@ -66,7 +80,17 @@ export function changePermission(definition: SettingDefinition): AccessPermissio
 export function validSettingValue(definition: SettingDefinition, value: unknown): value is SettingValue | null {
   if (value === null) return true;
   if (definition.type === "integer") return typeof value === "number" && Number.isInteger(value) && value >= definition.min && value <= definition.max;
+  if (definition.type === "profile-tiles") return validProfileTiles(value);
   return typeof value === "string" && definition.options.some(option => option.value === value);
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Shape only; that every id is an active employee is checked against the database when saving. */
+export function validProfileTiles(value: unknown): value is ProfileTiles {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const tiles = value as Record<string, unknown>;
+  if (Object.keys(tiles).sort().join() !== "hidden,order") return false;
+  const list = (items: unknown): items is string[] => Array.isArray(items) && items.length <= MAX_PROFILE_TILES && items.every(item => typeof item === "string" && uuid.test(item)) && new Set(items).size === items.length;
+  return list(tiles.order) && list(tiles.hidden);
 }
 
 /** Personal preferences (schema 40, employee_preferences). The language stays in employee_accounts.locale. */
@@ -87,5 +111,7 @@ export interface SettingView {
   readonly changedAt: number | null;
   readonly changedBy: string | null;
   readonly editable: boolean;
+  /** F78, profile tiles only: the active employees the order can contain. */
+  readonly people?: readonly { readonly id: string; readonly name: string }[];
   readonly history: readonly { readonly version: number; readonly value: SettingValue | null; readonly previous: SettingValue | null; readonly changedAt: number; readonly changedBy: string }[];
 }

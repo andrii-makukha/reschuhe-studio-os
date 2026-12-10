@@ -45,7 +45,8 @@ function updateInput(employee: AccessEmployee, patch: Partial<{ roles: readonly 
 
 beforeEach(() => {
   fixture = createAccessTestRoot(); time = Date.now();
-  service = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "unit-runtime-instance" });
+  // These tests jump the clock past five minutes on purpose; the F78 default of 5 minutes has its own tests.
+  service = createStaffAccess(fixture.settings, { now: () => time, runtimeInstanceId: "unit-runtime-instance", policy: { idleMs: 15 * 60_000 } });
 });
 afterEach(() => { vi.restoreAllMocks(); fixture.cleanup(); });
 

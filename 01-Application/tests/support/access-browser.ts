@@ -14,7 +14,11 @@ export async function secretInput(locator: Locator, secret: string) {
   }, secret);
 }
 export async function loginUi(page: Page, login: string, password: string, labels: Dictionary = german) {
-  await expect(page.getByRole('heading', { name: labels.accessLoginTitle, exact: true })).toBeVisible();
+  // F78: where the profile tiles are on, the small link at the bottom opens the login form.
+  const form = page.getByRole('heading', { name: labels.accessLoginTitle, exact: true }), tiles = page.getByRole('button', { name: labels.tilesUseLogin, exact: true });
+  await expect(form.or(tiles).first()).toBeVisible();
+  if (await tiles.isVisible()) await tiles.click();
+  await expect(form).toBeVisible();
   await page.getByLabel(labels.accessLogin, { exact: true }).fill(login);
   await secretInput(page.getByLabel(labels.accessPassword, { exact: true }), password);
   await page.getByRole('button', { name: labels.accessSignIn, exact: true }).click();

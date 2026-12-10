@@ -13,6 +13,7 @@ import { OrderWorkspaceProvider } from "@/order-workspace/order-workspace-provid
 import { CustomerWorkspaceProvider } from "@/customer-workspace/customer-workspace-provider";
 import { AccessScreen } from "./access-screen";
 import { accessInvalidatedEvent, businessTransportSuspendEvent } from "./access-events";
+import { collectDrafts, setRestoredDrafts } from "./draft-parking";
 import { forgetRemembered, macKeychainAvailable, replaceRemembered, storeRemembered, unlockRemembered, type RememberedEntry } from "./mac-keychain";
 import { hasAccessPermission, permissionsForRoles, type AccessRole, type AccessApiResponse, type AccessErrorCode, type AccessLocale, type AccessPermission, type AccessSession, type SessionState } from "./access-contract";
 
@@ -24,7 +25,9 @@ export function accessErrorCode(error: unknown): AccessErrorCode | "INVALID_REQU
 }
 type Operation = "bind-camera" | "revoke-camera" | "reauthenticate" | "change-password" | "profile" | "create-employee" | "update-employee" | "reset-staff-password" | "activity";
 type Resource = "camera-devices" | "employees" | "operators" | "security-events";
-export type AccessNotice = "expired" | "signedOut" | "passwordChanged" | "localeSaved" | null;
+export type AccessNotice = "expired" | "signedOut" | "locked" | "draftsRestored" | "passwordChanged" | "localeSaved" | null;
+/** F78: a tile id (never the employee id) or a login name. */
+export type SignInCredential = { readonly login: string } | { readonly tileId: string };
 type AccessState = {
   session: AccessSession | null;
   status: "loading" | "ready" | "unavailable";
@@ -35,7 +38,12 @@ type AccessState = {
   transportSuspended: boolean;
   refresh: () => Promise<void>;
   /** remember: Touch ID prompt text; only Admin and Management in the Mac app are remembered. */
-  login: (login: string, password: string, remember?: { reason: string }) => Promise<void>;
+  login: (credential: SignInCredential, password: string, remember?: { reason: string }) => Promise<void>;
+  /** F78: "switch employee" and the automatic lock — keeps the shift, the drafts (for this employee) and Touch ID. */
+  lock: (reason: "idle" | "switch") => Promise<void>;
+  /** F78: the lock is near; the end time of the session the warning belongs to, or null. */
+  idleWarningUntil: number | null;
+  stayActive: () => Promise<void>;
   /** false when Touch ID was cancelled or no token is stored. */
   resumeRemembered: (entry: RememberedEntry, reason: string) => Promise<boolean>;
   logout: () => Promise<void>;
@@ -112,7 +120,11 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   const lastActivity = useRef(0);
   // A failed logout keeps only the original opaque context/CSRF revocation ticket.
   // It must never restore business RAM or revoke a different browser session.
-  const pendingLogout = useRef<{ contextId: string; csrfToken: string } | null>(null);
+  const pendingLogout = useRef<{ contextId: string; csrfToken: string; switch?: boolean } | null>(null);
+  // T-001: the next sign-in waits until the server has answered the previous sign-out, so that answer cannot
+  // clear the new session cookie.
+  const signOutDone = useRef<Promise<void>>(Promise.resolve());
+  const [warning, setWarning] = useState<{ idleExpiresAt: number; until: number } | null>(null);
 
   const applySession = useCallback((incoming: AccessSession | null) => {
     const current = sessionRef.current;
@@ -160,7 +172,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       if (logoutTicket) {
         if (data.session?.contextId === logoutTicket.contextId) {
           try {
-            await fetchAccess<null>("logout", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": logoutTicket.csrfToken }, body: "{}" });
+            await fetchAccess<null>("logout", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": logoutTicket.csrfToken }, body: logoutTicket.switch ? '{"mode":"switch"}' : "{}" });
           } catch (caught) {
             // Another matching tab may have completed the same revocation first.
             if (!(caught instanceof AccessRequestError) || !["UNAUTHENTICATED", "FORBIDDEN"].includes(caught.code)) throw caught;
@@ -173,7 +185,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
         pendingLogout.current = null;
         invalidationPending.current = false;
         reloadAfterInvalidation.current = false;
-        setNotice("signedOut");
+        setNotice(logoutTicket.switch ? "locked" : "signedOut");
         broadcast("refresh");
         if (data.session) {
           // A different browser context belongs to a fresh provider; never revoke it.
@@ -276,7 +288,16 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     }
   }, [broadcast, invalidate, refresh, router]);
 
-  const login = useCallback(async (loginName: string, password: string, remember?: { reason: string }) => {
+  /** F78: drafts parked before the lock come back only to the same employee, once; the page they were on opens again. */
+  const takeParkedDrafts = useCallback(async (signedIn: AccessSession) => {
+    try {
+      const parked = await fetchAccess<{ path: string; drafts: Record<string, unknown> } | null>("take-drafts", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": signedIn.csrfToken }, body: "{}" });
+      setRestoredDrafts(parked?.drafts ?? null);
+      return parked && parked.path.startsWith("/") && !parked.path.startsWith("//") ? parked.path : null;
+    } catch { setRestoredDrafts(null); return null; }
+  }, []);
+  const login = useCallback(async (credential: SignInCredential, password: string, remember?: { reason: string }) => {
+    await signOutDone.current.catch(() => undefined);
     pendingLogout.current = null;
     invalidate(undefined, false);
     invalidationPending.current = true;
@@ -284,11 +305,12 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     const epoch = requestEpoch.current;
     try {
       if (!loginCsrf.current) loginCsrf.current = (await fetchAccess<SessionState>("session")).loginCsrfToken;
-      const data = await fetchAccess<{ session: AccessSession }>("login", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": loginCsrf.current }, body: JSON.stringify({ login: loginName, password }) });
+      const data = await fetchAccess<{ session: AccessSession }>("login", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": loginCsrf.current }, body: JSON.stringify("tileId" in credential ? { tileId: credential.tileId, password } : { login: credential.login, password }) });
       if (epoch !== requestEpoch.current) throw new AccessRequestError("UNAUTHENTICATED");
+      const parkedPath = await takeParkedDrafts(data.session);
       invalidationPending.current = false;
       applySession(data.session);
-      setError(null); setNotice(null); setStatus("ready");
+      setError(null); setNotice(parkedPath ? "draftsRestored" : null); setStatus("ready");
       broadcast("refresh");
       // Remembering is best effort: a cancelled Touch ID or a refused role never undoes the password sign-in.
       if (remember && macKeychainAvailable() && mayRememberSignIn(data.session)) {
@@ -297,17 +319,18 @@ export function AccessProvider({ children, initialSession = null }: { children: 
           await storeRemembered({ employeeId: data.session.employee.id, displayName: data.session.employee.displayName }, issued.deviceToken, remember.reason);
         } catch { /* the session stays valid; the next opening asks for the password */ }
       }
-      router.replace("/operations");
+      router.replace(parkedPath ?? "/operations");
       router.refresh();
     } catch (caught) {
       invalidationPending.current = false;
       broadcast("refresh");
       throw caught;
     }
-  }, [applySession, broadcast, invalidate, router]);
+  }, [applySession, broadcast, invalidate, router, takeParkedDrafts]);
   const resumeRemembered = useCallback(async (entry: RememberedEntry, reason: string) => {
     const deviceToken = await unlockRemembered(entry.employeeId, reason);
     if (!deviceToken) return false;
+    await signOutDone.current.catch(() => undefined);
     pendingLogout.current = null;
     invalidate(undefined, false);
     invalidationPending.current = true;
@@ -318,11 +341,12 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       const data = await fetchAccess<{ session: AccessSession; deviceToken: string }>("resume-remembered", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": loginCsrf.current }, body: JSON.stringify({ deviceToken }) });
       if (epoch !== requestEpoch.current || data.session.employee.id !== entry.employeeId) throw new AccessRequestError("UNAUTHENTICATED");
       await replaceRemembered(entry.employeeId, data.deviceToken);
+      const parkedPath = await takeParkedDrafts(data.session);
       invalidationPending.current = false;
       applySession(data.session);
-      setError(null); setNotice(null); setStatus("ready");
+      setError(null); setNotice(parkedPath ? "draftsRestored" : null); setStatus("ready");
       broadcast("refresh");
-      router.replace("/operations");
+      router.replace(parkedPath ?? "/operations");
       router.refresh();
       return true;
     } catch (caught) {
@@ -332,7 +356,7 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       if (caught instanceof AccessRequestError && caught.code === "INVALID_CREDENTIALS") await forgetRemembered(entry.employeeId);
       throw caught;
     }
-  }, [applySession, broadcast, invalidate, router]);
+  }, [applySession, broadcast, invalidate, router, takeParkedDrafts]);
   const logout = useCallback(async () => {
     const current = sessionRef.current;
     // Only an explicit sign-out forgets the remembered sign-in; closing the app or idle expiry keeps it.
@@ -343,8 +367,37 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     const logoutContext = current?.contextId ?? pendingLogout.current?.contextId;
     if (logoutContext) broadcast("logout-intent", logoutContext);
     setStatus("loading");
-    await refresh();
+    setWarning(null);
+    signOutDone.current = refresh();
+    await signOutDone.current;
   }, [broadcast, invalidate, refresh]);
+  /** F78: drafts go to the server for this employee first; then the session ends like a sign-out, Touch ID stays. */
+  const lock = useCallback(async (reason: "idle" | "switch") => {
+    const current = sessionRef.current;
+    if (!current || pendingLogout.current) return;
+    if (reason === "idle") {
+      // Another window may have kept the session alive; only a session about to end is locked.
+      try {
+        const state = await fetchAccess<SessionState>("session");
+        if (state.session?.contextId === current.contextId && state.session.idleExpiresAt - Date.now() > 5_000 && state.session.expiresAt - Date.now() > 5_000) { applySession(state.session); return; }
+      } catch { /* locking is the safe answer */ }
+      if (sessionRef.current?.contextId !== current.contextId) return;
+    }
+    const drafts = collectDrafts();
+    if (Object.keys(drafts).length) {
+      try { await fetchAccess<{ parked: boolean }>("park-drafts", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": current.csrfToken }, body: JSON.stringify({ path: window.location.pathname + window.location.search, drafts }) }); }
+      catch { /* an expired session cannot keep drafts; the lock still happens */ }
+    }
+    if (sessionRef.current?.contextId !== current.contextId || pendingLogout.current) return;
+    pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken, switch: true };
+    invalidate();
+    invalidationPending.current = false;
+    broadcast("logout-intent", current.contextId);
+    setStatus("loading");
+    setWarning(null);
+    signOutDone.current = refresh();
+    await signOutDone.current;
+  }, [applySession, broadcast, invalidate, refresh]);
 
   const sessionContext = session?.contextId;
   useEffect(() => {
@@ -453,17 +506,26 @@ export function AccessProvider({ children, initialSession = null }: { children: 
   }, [mutate]);
   useEffect(() => {
     if (!session) return;
-    const delay = Math.max(0, Math.min(session.expiresAt, session.idleExpiresAt) - Date.now());
-    const timer = window.setTimeout(() => { invalidate("expired"); void refresh(); router.replace("/login"); router.refresh(); }, Math.min(delay, 2_147_483_647));
-    return () => window.clearTimeout(timer);
-  }, [session, invalidate, refresh, router]);
+    const end = Math.min(session.expiresAt, session.idleExpiresAt);
+    const later = (at: number, action: () => void) => window.setTimeout(action, Math.min(Math.max(0, at - Date.now()), 2_147_483_647));
+    // F78: 30 seconds of warning, then the lock two seconds before the server ends the session (drafts still kept).
+    const warn = later(end - 30_000, () => setWarning({ idleExpiresAt: session.idleExpiresAt, until: end - 2_000 }));
+    const lockTimer = later(end - 2_000, () => { void lock("idle"); });
+    const timer = later(end, () => { if (sessionRef.current?.contextId === session.contextId && !pendingLogout.current && Date.now() >= Math.min(sessionRef.current.expiresAt, sessionRef.current.idleExpiresAt)) { invalidate("expired"); void refresh(); router.replace("/login"); router.refresh(); } });
+    return () => { window.clearTimeout(warn); window.clearTimeout(lockTimer); window.clearTimeout(timer); };
+  }, [session, invalidate, lock, refresh, router]);
+  const stayActive = useCallback(async () => {
+    lastActivity.current = Date.now();
+    setWarning(null);
+    try { await mutate<{ session: AccessSession }>("activity", {}); } catch { /* mutate handles an ended session */ }
+  }, [mutate]);
 
   const retry = useCallback(async () => { if (!pendingLogout.current) invalidationPending.current = false; setStatus(current => current === "ready" ? current : "loading"); await refresh(); }, [refresh]);
   async function revealRecovery() {
     const {loginCsrfToken}=await fetchAccess<SessionState>("session");
     await fetchAccess<null>("reveal-recovery",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":loginCsrfToken},body:"{}"});
   }
-  return <Context.Provider value={{ revealRecovery, session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, resumeRemembered, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ revealRecovery, session, status, setupRequired, notice, error, localePending, transportSuspended, refresh: retry, login, lock, idleWarningUntil: warning && session && warning.idleExpiresAt === session.idleExpiresAt ? warning.until : null, stayActive, resumeRemembered, logout, changeLocale, mutate, read, hasPermission: permission => hasAccessPermission(session, permission), clearNotice: () => setNotice(null) }}>{children}</Context.Provider>;
 }
 export function useStaffAccess(): AccessState {
   const value = useContext(Context);

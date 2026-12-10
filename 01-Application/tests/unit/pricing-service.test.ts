@@ -33,7 +33,7 @@ function ready(options:Parameters<typeof registered>[0]={}){const registeredOrde
 async function employee(login:string,roles:readonly AccessRole[]){const temporary=secret(),final=secret();const account=await auth.createEmployee(token,{login,displayName:`TEST ${login}`,locale:'de',roles,password:temporary,commandId:id()});const first=await auth.login({login,password:temporary});await auth.changeOwnPassword(first.token,{currentPassword:temporary,newPassword:final,commandId:id()});return{account,session:await auth.login({login,password:final}),password:final};}
 function childProcess(calls:{method:string;input:unknown}[],childToken=token){const source=`import fs from 'node:fs';import {createOrderPricing} from ${JSON.stringify(path.resolve('src/server/service-pricing/pricing-service.ts'))};const data=JSON.parse(fs.readFileSync(0,'utf8')),service=createOrderPricing(data.settings,{runtimeInstanceId:data.runtime,now:()=>data.time});const result=data.calls.map(call=>{try{return{ok:true,value:service[call.method](data.token,call.input)}}catch(error){return{ok:false,code:error.code}}});process.stdout.write(JSON.stringify(result));`;
  return new Promise<{ok:boolean;value?:ReturnType<typeof pricing.acceptPricing>;code?:string}[]>((resolve,reject)=>{const child=spawn(process.execPath,['--conditions=react-server','--import=tsx','--input-type=module','-e',source],{cwd:process.cwd(),stdio:['pipe','pipe','pipe']});let output='';child.stdout.on('data',chunk=>output+=chunk.toString());child.stderr.resume();child.on('error',reject);child.on('close',code=>code===0?resolve(JSON.parse(output)):reject(Error(`Synthetic pricing process failed (${code})`)));child.stdin.end(JSON.stringify({settings:fixture.settings,runtime:runtimeInstanceId,time,token:childToken,calls}));});}
-beforeEach(async()=>{fixture=createAccessTestRoot();time=Date.parse('2026-11-05T12:00:00Z');auth=createStaffAccess(fixture.settings,{runtimeInstanceId,now:()=>time});customers=createCustomerWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});orders=createOrderWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});pricing=createOrderPricing(fixture.settings,{runtimeInstanceId,now:()=>time});password=secret();await auth.bootstrapAdministrator({login:'owner',displayName:'TEST owner',locale:'de',roles:['Admin','Management'],password});token=(await auth.login({login:'owner',password})).token;});
+beforeEach(async()=>{fixture=createAccessTestRoot();time=Date.parse('2026-11-05T12:00:00Z');auth=createStaffAccess(fixture.settings,{runtimeInstanceId,now:()=>time,policy:{idleMs:15*60_000}});customers=createCustomerWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});orders=createOrderWorkspace(fixture.settings,{runtimeInstanceId,now:()=>time});pricing=createOrderPricing(fixture.settings,{runtimeInstanceId,now:()=>time});password=secret();await auth.bootstrapAdministrator({login:'owner',displayName:'TEST owner',locale:'de',roles:['Admin','Management'],password});token=(await auth.login({login:'owner',password})).token;});
 afterEach(()=>{vi.restoreAllMocks();fixture.cleanup();});
 describe('ReSchuhe reception price list',()=>{
  function catalogue() {
@@ -325,7 +325,7 @@ it('07.2 keeps assignments through a new runtime and recovers a disabled assigne
  const lot=read(fixture.settings,runtimeInstanceId,token,{},time).lots[0]!;
  const assign={action:'assign',lotId:lot.id,expectedVersion:0,commandId:id(),targetId:a.account.id};
  act(fixture.settings,runtimeInstanceId,token,assign,time);
- const otherRuntime=id(), restarted=createStaffAccess(fixture.settings,{runtimeInstanceId:otherRuntime,now:()=>time});
+ const otherRuntime=id(), restarted=createStaffAccess(fixture.settings,{runtimeInstanceId:otherRuntime,now:()=>time,policy:{idleMs:15*60_000}});
  const newToken=(await restarted.login({login:'owner',password})).token;
  expect(read(fixture.settings,otherRuntime,newToken,{},time).lots[0]).toMatchObject({version:1,quantity:30,unit:'piece',assignee:a.account.displayName});
  const person=(await restarted.login({login:'assigned-worker',password:a.password})).session.employee;
@@ -419,7 +419,7 @@ it('07.3 one personal clock across lots, recovery pause, transfer and restart ke
  expect(()=>act(a.session.token,start)).toThrow();
  time+=3*60_000;const resume={...start,action:'resume',expectedVersion:2,assignmentVersion:2,commandId:id()};
  act(b.session.token,resume);
- const boot=id(),next=createStaffAccess(fixture.settings,{runtimeInstanceId:boot,now:()=>time});
+ const boot=id(),next=createStaffAccess(fixture.settings,{runtimeInstanceId:boot,now:()=>time,policy:{idleMs:15*60_000}});
  const logged=await next.login({login:'clock-b',password:b.password});
  time+=6*60_000;
  const stop={...resume,action:'finish' as const,expectedVersion:3,commandId:id()};

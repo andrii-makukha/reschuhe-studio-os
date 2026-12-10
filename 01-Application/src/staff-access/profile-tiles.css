@@ -1,0 +1,17 @@
+/* F78: profile tiles (mockup VLogin). Theme tokens only; real radio buttons keep arrow keys and a visible focus. */
+.profile-tiles { display: grid; gap: var(--rs-os-space-4); }
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--rs-os-space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-tile { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: var(--rs-os-space-3); row-gap: var(--rs-os-space-1); min-height: 4.5rem; padding: var(--rs-os-space-3) var(--rs-os-space-4); border: 1px solid var(--rs-os-color-border); border-radius: var(--rs-os-radius-card); background: var(--rs-os-color-surface); cursor: pointer; }
+.profile-tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.profile-tile:hover { border-color: var(--rs-os-color-focus); }
+.profile-tile[data-selected] { border: 2px solid var(--rs-os-color-focus); background: var(--rs-os-color-subtle); }
+.profile-tile:has(input:focus-visible) { outline: 2px solid var(--rs-os-color-focus); outline-offset: 2px; }
+.tile-initial { grid-row: 1 / span 2; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: var(--rs-os-radius-control); background: var(--rs-os-color-subtle); color: var(--rs-os-color-ink); font-size: 1.125rem; font-weight: 650; }
+.tile-name { color: var(--rs-os-color-ink); font-weight: 650; overflow-wrap: anywhere; }
+.tile-shift { justify-self: start; }
+.tile-password { display: grid; gap: var(--rs-os-space-3); }
+.tile-actions { display: flex; flex-wrap: wrap; gap: var(--rs-os-space-3); }
+.tile-footer { margin: 0; }
+.tile-login-link { justify-self: start; padding: var(--rs-os-space-1) 0; border: 0; background: none; color: var(--rs-os-color-muted); font: inherit; font-size: .8125rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tile-login-link:hover { color: var(--rs-os-color-ink); }
+.tile-login-link:focus-visible { outline: 2px solid var(--rs-os-color-focus); outline-offset: 2px; border-radius: 2px; }

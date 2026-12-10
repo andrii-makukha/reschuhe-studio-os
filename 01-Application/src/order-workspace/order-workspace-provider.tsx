@@ -1,5 +1,6 @@
 "use client";
 
+import { peekRestoredDraft, useConsumedDraft, useDraftSource } from '@/staff-access/draft-parking';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import type { AccessPermission, AccessSession } from '@/staff-access/access-contract';
@@ -33,12 +34,19 @@ const subscribe = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 /** The keyed staff boundary owns this RAM. No customer payload is stored in browser persistence. */
+/** F78: only well-formed order forms are taken back; anything else starts empty. */
+function restoredOrderForms(value: unknown): Readonly<Record<string, OrderEditorDraft>> {
+ if (!value || typeof value !== 'object') return {};
+ return Object.fromEntries(Object.entries(value as Record<string, OrderEditorDraft>).filter(([key, form]) => form && typeof form === 'object' && form.key === key && typeof form.orderId === 'string' && typeof form.origin === 'string' && typeof form.baseline === 'string' && form.values && typeof form.values === 'object'));
+}
 export function OrderWorkspaceProvider({ session, ready, revalidateAccess, children }: { session: AccessSession; ready: boolean; revalidateAccess: () => Promise<void>; children: ReactNode }) {
  const { enabled: demo, isDemoEnabled } = useWorkspace();
  const customers = useCustomerWorkspace();
  const hydrated = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
  const clientReady = ready && hydrated;
- const [forms, setForms] = useState<Readonly<Record<string, OrderEditorDraft>>>({});
+ // F78: unsaved order forms parked before the lock come back for the same employee (on the page they were on).
+ const [forms, setForms] = useState<Readonly<Record<string, OrderEditorDraft>>>(() => restoredOrderForms(peekRestoredDraft('orders')));
+ useConsumedDraft('orders');
  const formStore = useRef(forms);
  const [commands, setCommands] = useState<Readonly<Record<string, PendingOrderCommand>>>({});
  const commandStore = useRef(commands);
@@ -58,6 +66,7 @@ export function OrderWorkspaceProvider({ session, ready, revalidateAccess, child
  const pathname = usePathname(); const previousPath = useRef(pathname); const router = useRouter();
  const changeForms = useCallback((next: Readonly<Record<string, OrderEditorDraft>>) => { formStore.current = next; setForms(next); }, []);
  const changeCommands = useCallback((next: Readonly<Record<string, PendingOrderCommand>>) => { commandStore.current = next; setCommands(next); }, []);
+ useDraftSource('orders', () => { const unsaved = Object.values(formStore.current).filter(form => !commandStore.current[form.key] && isOrderEditorDirty(form)); return unsaved.length ? Object.fromEntries(unsaved.map(form => [form.key, form])) : null; });
  const hasDirtyDrafts = Object.values(forms).some(isOrderEditorDirty) || Object.keys(commands).length > 0 || Object.values(externalSources).some(source => source.dirty);
  useLayoutEffect(() => { current.current = { session, ready: clientReady }; if (!clientReady || demo) for (const [controller, write] of pending.current) if (!write) controller.abort(); }, [session, clientReady, demo]);
  useEffect(() => { mounted.current = true; const controllers = pending.current; return () => { mounted.current = false; epoch.current += 1; for (const controller of controllers.keys()) controller.abort(); controllers.clear(); formStore.current = {}; commandStore.current = {}; }; }, []);

@@ -1,0 +1,193 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { german as de } from '../../src/localization/dictionaries/german';
+import { russian as ru } from '../../src/localization/dictionaries/russian';
+import { accessFixture, accessOrigin, secretInput, sessionState, signIn } from '../support/access-browser';
+import { customerFixture } from '../support/customer-browser';
+import { startTestShift } from '../support/shift-browser';
+
+// F78 (owner approval 10.12.2026): profile tiles, the screen-wide limit, the 5-minute lock with a warning and
+// drafts kept for the same employee. One isolated synthetic dataset per browser; tests run in file order.
+test.use({ actionTimeout: 10_000, navigationTimeout: 15_000 });
+test.describe.configure({ mode: 'serial' });
+const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]));
+const names = { owner: 'TEST Owner', admin: 'TEST admin', management: 'TEST management', reception: 'TEST reception', processing: 'TEST processing' } as const;
+type Person = keyof typeof names;
+const tile = (page: Page, person: Person) => page.getByTestId('profile-tile').filter({ hasText: names[person] });
+const shot = (name: string, project: string) => `../05-Test-Reports/s11-f78-profile-sign-in/${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
+
+async function tileSignIn(page: Page, person: Person, password = accessFixture(person).password) {
+  await expect(page.getByTestId('profile-tiles')).toBeVisible();
+  await tile(page, person).click();
+  const form = page.getByTestId('tile-password');
+  await secretInput(form.getByLabel(fill(de.tilesPassword, { name: names[person] }), { exact: true }), password);
+  await form.getByRole('button', { name: fill(de.tilesSignInAs, { name: names[person] }), exact: true }).click();
+}
+async function signedInAs(page: Page, person: Person) {
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+  await expect.poll(async () => (await sessionState(page.request)).session?.employee.id).toBe(accessFixture(person).id);
+}
+async function switchEmployee(page: Page, how: 'button' | 'keys' = 'button') {
+  if (how === 'keys') await page.keyboard.press('ControlOrMeta+Shift+L');
+  else await page.getByTestId('switch-employee').click();
+  await expect(page.getByTestId('profile-tiles')).toBeVisible();
+  await expect(page.getByText(de.accessLocked)).toBeVisible();
+}
+async function settingsCommand(page: Page, body: Record<string, unknown>) {
+  const state = await sessionState(page.request);
+  const response = await page.request.post(`${accessOrigin}/api/settings`, { headers: { Origin: accessOrigin, 'X-CSRF-Token': state.session!.csrfToken }, data: body });
+  expect(response.status()).toBe(200);
+  return (await response.json()).data as { version: number };
+}
+async function idleMinutes(browser: Browser, value: number | null) {
+  const context = await browser.newContext(), page = await context.newPage();
+  try {
+    await signIn(page, 'owner', { navigate: false });
+    const views = await settingsCommand(page, { action: 'view' }) as unknown as { key: string; version: number }[];
+    const current = views.find(view => view.key === 'security.idle-minutes')!;
+    await settingsCommand(page, { action: 'change', key: 'security.idle-minutes', value, expectedVersion: current.version, commandId: randomUUID() });
+  } finally { await context.close(); }
+}
+async function accessible(page: Page) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(result.violations.map(v => v.id + ' ' + v.nodes.map(n => n.target.join(' ')).join(', '))).toEqual([]);
+}
+
+test('before sign-in the tiles show only names and "on shift"; the login form is a small link away', async ({ page }, info) => {
+  await signIn(page, 'reception'); await startTestShift(page);
+  await page.goto('/operations'); await page.getByRole('button', { name: de.accessSignOut, exact: true }).click();
+  await expect(page.getByRole('heading', { name: de.tilesTitle, exact: true })).toBeVisible();
+  const tiles = page.getByTestId('profile-tile');
+  await expect(tiles).toHaveCount(5);
+  for (const text of await tiles.allInnerTexts()) {
+    expect(text).not.toMatch(/test-|Admin|Management|Reception|Processing|\d{1,2}:\d{2}/);
+  }
+  await expect(tile(page, 'reception')).toContainText(de.tilesOnShift);
+  await expect(tile(page, 'processing')).not.toContainText(de.tilesOnShift);
+  await expect(page.getByTestId('tile-password')).toHaveCount(0);
+  await accessible(page);
+  await page.screenshot({ path: shot('tiles-de', info.project.name), animations: 'disabled' });
+  // The login form stays one small link away, and returns to the tiles.
+  await page.getByRole('button', { name: de.tilesUseLogin, exact: true }).click();
+  await expect(page.getByRole('heading', { name: de.accessLoginTitle, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: de.tilesUseTiles, exact: true }).click();
+  await expect(page.getByTestId('profile-tiles')).toBeVisible();
+  // Russian, and 200 % text: the tiles keep the names readable and nothing leaves the screen sideways.
+  await page.getByRole('button', { name: de.russianLanguage, exact: true }).click();
+  await expect(page.getByRole('heading', { name: ru.tilesTitle, exact: true })).toBeVisible();
+  await expect(tile(page, 'reception')).toContainText(ru.tilesOnShift);
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await page.screenshot({ path: shot('tiles-ru-200', info.project.name), fullPage: true, animations: 'disabled' });
+  await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
+  await page.getByRole('button', { name: ru.germanLanguage, exact: true }).click();
+});
+
+test('switching the person is quick, keeps every shift open and records actions under the person signed in', async ({ page }) => {
+  await page.goto('/login');
+  await tileSignIn(page, 'processing'); await signedInAs(page, 'processing');
+  await startTestShift(page);
+  await switchEmployee(page);
+  // T-001: the next person signs in straight away; the lock's logout does not clear the new session.
+  await tileSignIn(page, 'admin'); await signedInAs(page, 'admin');
+  await startTestShift(page);
+  await switchEmployee(page, 'keys');
+  for (const person of ['reception', 'processing', 'admin'] as const) await expect(tile(page, person)).toContainText(de.tilesOnShift);
+  await tileSignIn(page, 'processing'); await signedInAs(page, 'processing');
+  await page.waitForTimeout(500);
+  await signedInAs(page, 'processing');
+  // A wrong password on a tile gets the general answer and keeps the tiles.
+  await switchEmployee(page);
+  await tileSignIn(page, 'reception', 'not the password');
+  await expect(page.getByTestId('tile-password').getByRole('alert')).toHaveText(de.accessInvalidCredentials);
+});
+
+test('a lock keeps the unsaved order input for the same employee only', async ({ page }, info) => {
+  const customerName = `TEST F78 Kunde ${randomUUID().slice(0, 6)}`;
+  await signIn(page, 'reception', { navigate: false });
+  const customer = await customerFixture(page, 'B2C', customerName);
+  await page.goto(`/customers/${customer.accountId}`);
+  await page.getByTestId('order-create').click();
+  await expect(page.getByTestId('order-record')).toBeVisible();
+  const orderPath = new URL(page.url()).pathname;
+  await page.getByTestId('order-item-add').click();
+  await expect(page.getByTestId('order-editor')).toBeVisible();
+  await page.getByTestId('shoe-manual').locator('summary').click();
+  await page.getByTestId('order-field-category').fill('TEST Halbschuh');
+  await page.getByTestId('order-field-description').fill('TEST Absatz erneuern');
+  await switchEmployee(page);
+  // Another person: no draft, on any page.
+  await tileSignIn(page, 'owner'); await signedInAs(page, 'owner');
+  await expect(page.getByText(de.draftRestored)).toHaveCount(0);
+  await page.goto(orderPath);
+  await expect(page.getByTestId('order-record')).toBeVisible();
+  await expect(page.getByTestId('order-editor')).toHaveCount(0);
+  await switchEmployee(page);
+  // The same person again: back on the order with the input in place.
+  await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+  await expect(page).toHaveURL(new RegExp(`${orderPath}$`));
+  await expect(page.getByText(de.draftRestored)).toBeVisible();
+  await expect(page.getByTestId('order-field-category')).toHaveValue('TEST Halbschuh');
+  await expect(page.getByTestId('order-field-description')).toHaveValue('TEST Absatz erneuern');
+  await page.screenshot({ path: shot('draft-restored', info.project.name), animations: 'disabled' });
+});
+
+test('30 seconds before the lock a warning counts down; "Continue" keeps working; the lock keeps the new customer form', async ({ page, browser }, info) => {
+  test.setTimeout(240_000);
+  await idleMinutes(browser, 1);
+  try {
+    await page.goto('/login');
+    await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+    await page.goto('/customers');
+    await page.getByTestId('customer-create').click();
+    await page.getByTestId('customer-field-displayName').fill('TEST Wartende Kundin');
+    const before = (await sessionState(page.request)).session!.idleExpiresAt;
+    const warning = page.getByTestId('idle-warning');
+    await expect(warning).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByRole('dialog')).toContainText(de.idleWarningText);
+    await expect(page.getByRole('button', { name: de.idleContinue, exact: true })).toBeFocused();
+    await accessible(page);
+    await page.screenshot({ path: shot('idle-warning', info.project.name), animations: 'disabled' });
+    await page.getByRole('button', { name: de.idleContinue, exact: true }).click();
+    await expect(warning).toBeHidden();
+    await expect.poll(async () => (await sessionState(page.request)).session?.idleExpiresAt ?? 0).toBeGreaterThan(before);
+    await expect(page.getByTestId('customer-field-displayName')).toHaveValue('TEST Wartende Kundin');
+    // No answer to the next warning: the screen locks and the shift (if any) stays as it was.
+    await expect(page.getByTestId('profile-tiles')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByText(de.accessLocked)).toBeVisible();
+    await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+    await expect(page.getByText(de.draftRestored)).toBeVisible();
+    await expect(page.getByTestId('customer-field-displayName')).toHaveValue('TEST Wartende Kundin');
+  } finally { await idleMinutes(browser, null); }
+});
+
+test('wrong passwords spread over several tiles pause the screen and show up under "Attention"', async ({ page, browser }, info) => {
+  // The leadership keeps an earlier session in another window; password sign-in is paused for everyone.
+  const leadership = await browser.newContext(), manager = await leadership.newPage();
+  try {
+    await signIn(manager, 'owner');
+    await page.goto('/login');
+    // Three tries each on four profiles: under the per-account limit (8) every time, over the screen limit (10) together.
+    let tries = 0;
+    for (const person of ['reception', 'processing', 'admin', 'management'] as const) for (let i = 0; i < 3 && tries < 10; i++, tries++) {
+      await tileSignIn(page, person, `TEST guess ${i}`);
+      await expect(page.getByTestId('tile-password').getByRole('alert')).toBeVisible();
+    }
+    await tileSignIn(page, 'processing');
+    await expect(page.getByTestId('tile-password').getByRole('alert')).toHaveText(de.accessRateLimited);
+    await page.getByRole('button', { name: de.tilesUseLogin, exact: true }).click();
+    await page.getByLabel(de.accessLogin, { exact: true }).fill(accessFixture('owner').login);
+    await secretInput(page.getByLabel(de.accessPassword, { exact: true }), accessFixture('owner').password);
+    await page.getByRole('button', { name: de.accessSignIn, exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: de.accessRateLimited })).toBeVisible();
+    await manager.goto('/operations');
+    const pauses = manager.getByTestId('sign-in-pauses');
+    await expect(pauses).toBeVisible();
+    // The earlier wrong password on reception counts in the same window, so the pause may come before the fourth profile.
+    for (const person of ['reception', 'processing', 'admin'] as const) await expect(pauses).toContainText(names[person]);
+    await expect(pauses).toContainText('10');
+    await pauses.scrollIntoViewIfNeeded();
+    await manager.screenshot({ path: shot('attention-pause', info.project.name), animations: 'disabled' });
+  } finally { await leadership.close(); }
+});
