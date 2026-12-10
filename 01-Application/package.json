@@ -39,6 +39,7 @@
     "invoices:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-invoice-archive.ts",
     "feedback:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-customer-feedback.ts",
     "remembered:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-remembered-sign-in.ts",
+    "settings:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-settings.ts",
     "mail:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-document-mail.ts",
     "documents:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-reception-documents.ts",
     "overhead:upgrade": "node --conditions=react-server --import tsx scripts/upgrade-costing.ts --overhead",

@@ -104,7 +104,7 @@ test('temporary employee must change password, mismatch relocalizes and logout c
 
 test('administrator creates, edits role checkboxes and deactivates an employee through settings', async ({ page }, info) => {
   await signIn(page);
-  await page.goto('/settings');
+  await page.goto('/settings?tab=staff');
   const login = randomLogin('settings'), password = randomPassword();
   await page.getByRole('button', { name: german.accessCreateEmployee, exact: true }).click();
   const create = page.getByRole('dialog', { name: german.accessCreateEmployee, exact: true });
@@ -154,7 +154,7 @@ for (const role of roleCases) {
     await signIn(page, role.fixture);
     for (const route of role.allowed) await expect(page.locator(`.sidebar nav a[href="${route}"]`)).toBeVisible();
     for (const route of role.hidden) await expect(page.locator(`.sidebar nav a[href="${route}"]`)).toHaveCount(0);
-    await page.goto('/settings');
+    await page.goto('/settings?tab=staff');
     await expect(page.getByRole('heading', { name: german.accessOwnProfile, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: german.accessStaffHeading, exact: true })).toHaveCount(role.staff ? 1 : 0);
     if (role.denied) {
@@ -240,7 +240,7 @@ test('confirmed employee locale survives reload and login without overwriting th
 
 test('reauthentication continues one UI create with its original commandId and one committed employee', async ({ page }) => {
   await signIn(page);
-  await page.goto('/settings');
+  await page.goto('/settings?tab=staff');
   const login = randomLogin('reauth'), password = randomPassword(), commandIds: string[] = [];
   // Explicit response-handling regression: only the first response is synthetic, before server mutation.
   // The real five-minute freshness boundary is independently tested in service tests.

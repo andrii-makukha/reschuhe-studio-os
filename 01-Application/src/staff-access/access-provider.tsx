@@ -1,5 +1,6 @@
 "use client";
 
+import { menuPreferences, themePreferences } from "@/settings/settings-registry";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { flushSync } from "react-dom";
@@ -56,6 +57,9 @@ function validSessionState(value: unknown): value is SessionState {
   if (!data.session || typeof data.session !== "object") return false;
   const session = data.session as Record<string, unknown>, employee = session.employee;
   if (typeof session.contextId !== "string" || !/^[0-9a-f-]{36}$/i.test(session.contextId) || typeof session.csrfToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(session.csrfToken) || !Number.isSafeInteger(session.expiresAt) || !Number.isSafeInteger(session.idleExpiresAt) || !Array.isArray(session.permissions) || !session.permissions.every(permission => typeof permission === "string") || !employee || typeof employee !== "object") return false;
+  // F73: the employee's own view arrives with the session; an unknown value is refused like any malformed field.
+  const preferences = session.preferences as Record<string, unknown> | null | undefined;
+  if (!preferences || !themePreferences.includes(preferences.theme as never) || !menuPreferences.includes(preferences.menu as never) || !Number.isSafeInteger(preferences.version)) return false;
   const person = employee as Record<string, unknown>;
   if (data.setupRequired || typeof person.id !== "string" || !/^[0-9a-f-]{36}$/i.test(person.id) || typeof person.login !== "string" || !person.login || typeof person.displayName !== "string" || !person.displayName || (person.locale !== "de" && person.locale !== "ru") || typeof person.mustChangePassword !== "boolean" || person.active !== true || typeof person.version !== "number" || !Number.isSafeInteger(person.version) || person.version < 1 || !Array.isArray(person.roles) || person.roles.length < 1 || !person.roles.every(role => ["Admin", "Management", "Reception", "ProcessingEmployee"].includes(role))) return false;
   const expectedPermissions: readonly AccessPermission[] = person.mustChangePassword ? ["profile:write"] : permissionsForRoles(person.roles as AccessRole[]);

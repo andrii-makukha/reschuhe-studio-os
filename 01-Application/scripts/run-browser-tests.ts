@@ -77,6 +77,7 @@ const suites=[
   {scope:'theme',files:['tests/browser/theme.spec.ts']},
   {scope:'states',files:['tests/browser/states.spec.ts']},
   {scope:'navigation',files:['tests/browser/navigation.spec.ts']},
+  {scope:'settings',files:['tests/browser/settings.spec.ts']},
 ];
 const fileArgs=forwarded.filter(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const knownFiles=new Set(suites.flatMap(suite=>suite.files));

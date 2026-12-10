@@ -51,3 +51,8 @@ export function formatPieceQuantity(value: number, locale: Locale): string {
   const unit = category === "one" ? messages.pieceOne : category === "few" ? messages.pieceFew : category === "many" ? messages.pieceMany : messages.pieceOther;
   return `${formatNumber(value, locale)} ${unit}`;
 }
+
+/** F73: a duration with its unit in words, e.g. "15 Minuten" / "15 минут", "30 Tage" / "30 дней". */
+export function formatDuration(value: number, unit: "minute" | "day", locale: Locale): string {
+  return new Intl.NumberFormat(internationalLocales[normalizeLocale(locale)], { style: "unit", unit, unitDisplay: "long" }).format(value);
+}

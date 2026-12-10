@@ -16,7 +16,7 @@ test('Reception reconciles the two payment states and their archived PDFs agains
   test.setTimeout(165000);
   const manager=await browser.newPage({baseURL:accessOrigin}), worker=await browser.newPage({baseURL:accessOrigin});
   try {
-    await signIn(manager,'management'); await manager.goto('/settings');
+    await signIn(manager,'management'); await manager.goto('/settings?tab=studio');
     await manager.getByRole('banner').getByRole('button',{name:'Русский',exact:true}).click();
     const settings=manager.locator('#document-issuer');await settings.locator('summary').click();
     await settings.getByLabel('Полное юридическое имя').fill('Musterstudio GmbH');

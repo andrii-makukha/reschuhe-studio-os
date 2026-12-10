@@ -1,0 +1,33 @@
+/* F73: "Settings" (mockup VSettings). Theme tokens only; the tabs and choices keep a visible focus and work by keyboard. */
+.settings-tabs { display: grid; gap: var(--rs-os-space-4); }
+.settings-tablist { display: flex; flex-wrap: wrap; gap: var(--rs-os-space-1); width: fit-content; max-width: 100%; padding: var(--rs-os-space-1); border-radius: var(--rs-os-radius-card); background: var(--rs-os-color-subtle); }
+.settings-tablist [role="tab"] { min-height: var(--rs-os-control-height); padding: 0 var(--rs-os-space-4); border: 0; border-radius: var(--rs-os-radius-control); color: var(--rs-os-color-muted); background: transparent; font: inherit; font-weight: 560; cursor: pointer; }
+.settings-tablist [role="tab"]:hover { color: var(--rs-os-color-ink); }
+.settings-tablist [role="tab"][aria-selected="true"] { color: var(--rs-os-color-ink); background: var(--rs-os-color-surface); font-weight: 650; }
+.settings-tablist [role="tab"]:focus-visible, .settings-panel:focus-visible { outline: 2px solid var(--rs-os-color-focus); outline-offset: 2px; }
+.settings-panel { display: grid; gap: var(--rs-os-space-4); }
+
+.setting-list { display: grid; margin: var(--rs-os-space-4) 0 0; padding: 0; list-style: none; }
+.setting-row { display: grid; gap: var(--rs-os-space-2); padding: var(--rs-os-space-4) 0; border-top: 1px solid var(--rs-os-color-border); }
+.setting-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rs-os-space-2); }
+.setting-head h3 { margin: 0; font-size: 1rem; }
+.setting-badges { display: inline-flex; flex-wrap: wrap; gap: var(--rs-os-space-1); }
+.setting-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rs-os-space-3); }
+.setting-number { display: inline-flex; align-items: center; gap: var(--rs-os-space-2); }
+.setting-number .input { width: 6rem; text-align: end; font-variant-numeric: tabular-nums; }
+.setting-meta { margin: 0; color: var(--rs-os-color-muted); font-size: .8125rem; }
+.setting-effect { margin: 0; }
+.setting-history summary { cursor: pointer; color: var(--rs-os-color-ink); font-size: .8125rem; font-weight: 560; }
+.setting-history ol { margin: var(--rs-os-space-2) 0 0; padding-inline-start: var(--rs-os-space-6); color: var(--rs-os-color-text); font-size: .8125rem; }
+
+/* Choices as a segmented row of real radio buttons: arrow keys move between them, the checked one is marked. */
+.choice-group { display: inline-flex; flex-wrap: wrap; gap: var(--rs-os-space-1); margin: 0; padding: var(--rs-os-space-1); border: 0; border-radius: var(--rs-os-radius-card); background: var(--rs-os-color-subtle); }
+.choice-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.choice-field legend { margin-bottom: var(--rs-os-space-2); padding: 0; color: var(--rs-os-color-text); font-size: .875rem; font-weight: 600; }
+.choice-group label { position: relative; display: inline-flex; }
+.choice-group input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choice-group span { display: inline-flex; align-items: center; min-height: var(--rs-os-control-height); padding: 0 var(--rs-os-space-4); border-radius: var(--rs-os-radius-control); color: var(--rs-os-color-muted); font-weight: 560; }
+.choice-group input:checked + span { color: var(--rs-os-color-ink); background: var(--rs-os-color-surface); font-weight: 650; }
+.choice-group input:focus-visible + span { outline: 2px solid var(--rs-os-color-focus); outline-offset: 2px; }
+.choice-group:disabled span, .choice-field:disabled span { opacity: .6; }
+.my-view-groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--rs-os-space-6); margin: var(--rs-os-space-4) 0; }

@@ -10,6 +10,7 @@ import { openAccessDatabase, openReadonlyAccessDatabase } from "../database/acce
 import { AccessError } from "./access-error";
 import { hashPassword, isPasswordInput, validateNewPassword, verifyPassword } from "./password-hashing";
 import { DUMMY_PASSWORD_HASH } from "./dummy-password-hash";
+import { changedSetting, readPreferences } from "../settings/settings-store";
 
 type Sqlite = Database.Database;
 type Value = string | number | null;
@@ -130,9 +131,13 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     if (recent && now() - current.session.reauthenticated_at > policy.recentAuthenticationMs) return fail("REAUTHENTICATION_REQUIRED");
     return current;
   }
+  // F73: the studio settings may only shorten the code ceilings of the access policy.
+  const idleMs = (db: Sqlite) => { const minutes = changedSetting(db, "security.idle-minutes"); return minutes === null ? policy.idleMs : Math.min(policy.idleMs, Number(minutes) * 60_000); };
+  const rememberedMs = (db: Sqlite) => { const days = changedSetting(db, "security.remembered-days"); return days === null ? policy.rememberedMs : Math.min(policy.rememberedMs, Number(days) * 24 * 60 * 60_000); };
   function sessionView(db: Sqlite, token: string, current: SessionContext): AccessSession {
     return { employee: employeeView(db, current.employee), permissions: current.employee.must_change === 1 ? ["profile:write"] : current.permissions, contextId: current.session.id,
-      expiresAt: current.session.absolute_expires_at, idleExpiresAt: current.session.idle_expires_at, csrfToken: csrfFor(token) };
+      expiresAt: current.session.absolute_expires_at, idleExpiresAt: current.session.idle_expires_at, csrfToken: csrfFor(token),
+      preferences: readPreferences(db, current.employee.id) };
   }
   function roleWrite(db: Sqlite, employeeId: string, grantedRoles: readonly AccessRole[]) {
     execute(db, "DELETE FROM employee_roles WHERE employee_id=?", employeeId);
@@ -256,7 +261,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         const current = candidate ? employeeById(db, candidate.id) : undefined;
         if (!valid || !current || !candidate || current.active !== 1 || current.auth_version !== candidate.auth_version || current.credential_version !== candidate.credential_version) return null;
         const token = randomBytes(32).toString("base64url"), time = now(), id = randomUUID();
-        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)", id, digest(token), current.id, datasetId, options.runtimeInstanceId, current.auth_version, time, time, time + policy.absoluteMs, time + policy.idleMs, time);
+        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,NULL)", id, digest(token), current.id, datasetId, options.runtimeInstanceId, current.auth_version, time, time, time + policy.absoluteMs, time + idleMs(db), time);
         execute(db, "DELETE FROM access_rate_buckets WHERE id=?", `account:login:${digest(normalized)}`);
         audit(db, "LoginSucceeded", current.id, current.id);
         const currentContext = context(db, datasetId, token) ?? fail("STORAGE_UNAVAILABLE");
@@ -269,13 +274,13 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     rememberSignIn: (token: string) => safe(() => database((db, datasetId) => db.transaction(() => {
       const current = requireContext(db, datasetId, token, undefined, false, true);
       if (!mayRememberSignIn(current.roles)) return fail("FORBIDDEN");
-      const deviceToken = randomBytes(32).toString("base64url"), time = now();
+      const deviceToken = randomBytes(32).toString("base64url"), time = now(), lifetime = rememberedMs(db);
       // One remembered sign-in per employee: a new one replaces the previous one.
       execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", time, current.employee.id);
       execute(db, "INSERT INTO remembered_devices(id,employee_id,dataset_id,token_hash,previous_token_hash,auth_version,created_at,expires_at,last_used_at,revoked_at) VALUES(?,?,?,?,NULL,?,?,?,?,NULL)",
-        randomUUID(), current.employee.id, datasetId, digest(deviceToken), current.employee.auth_version, time, time + policy.rememberedMs, time);
+        randomUUID(), current.employee.id, datasetId, digest(deviceToken), current.employee.auth_version, time, time + lifetime, time);
       audit(db, "SignInRemembered", current.employee.id, current.employee.id, "THIS_MAC");
-      return { deviceToken, expiresAt: time + policy.rememberedMs };
+      return { deviceToken, expiresAt: time + lifetime };
     }).immediate())),
     /** Exchanges a remembered device token for a new session and rotates the device token. */
     resumeRememberedSignIn: (deviceToken: string) => safe(() => {
@@ -293,7 +298,8 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         }
         const employee = employeeById(db, row.employee_id);
         const currentRoles = employee ? employeeRoles(db, employee.id) : [];
-        if (row.revoked_at !== null || row.dataset_id !== datasetId || time < row.created_at || time >= row.expires_at || !employee || employee.active !== 1
+        // F73: a shorter period in the studio settings also ends remembered sign-ins given before the change.
+        if (row.revoked_at !== null || row.dataset_id !== datasetId || time < row.created_at || time >= row.expires_at || time >= row.created_at + rememberedMs(db) || !employee || employee.active !== 1
           || employee.auth_version !== row.auth_version || employee.must_change === 1 || !mayRememberSignIn(currentRoles)) {
           if (row.revoked_at === null) { execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE id=?", time, row.id); audit(db, "RememberedSignInEnded", null, row.employee_id, "NO_LONGER_VALID"); }
           return null;
@@ -302,7 +308,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         execute(db, "UPDATE remembered_devices SET previous_token_hash=token_hash,token_hash=?,last_used_at=? WHERE id=?", digest(nextDeviceToken), time, row.id);
         const token = randomBytes(32).toString("base64url"), id = randomUUID();
         // reauthenticated_at=0: sensitive operations still ask for the password.
-        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,NULL)", id, digest(token), employee.id, datasetId, options.runtimeInstanceId, employee.auth_version, time, time, time + policy.absoluteMs, time + policy.idleMs);
+        execute(db, "INSERT INTO employee_sessions(id,token_hash,employee_id,dataset_id,runtime_instance_id,auth_version,issued_at,last_activity_at,absolute_expires_at,idle_expires_at,reauthenticated_at,revoked_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,NULL)", id, digest(token), employee.id, datasetId, options.runtimeInstanceId, employee.auth_version, time, time, time + policy.absoluteMs, time + idleMs(db));
         execute(db, "DELETE FROM access_rate_buckets WHERE id=?", `account:remembered:${hash}`);
         audit(db, "RememberedSignIn", employee.id, employee.id, "TOUCH_ID_THIS_MAC");
         const currentContext = context(db, datasetId, token) ?? fail("STORAGE_UNAVAILABLE");
@@ -317,7 +323,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
         if (!current) return null;
         if (touch && now() - current.session.last_activity_at >= 60_000) {
           current.session.last_activity_at = now();
-          current.session.idle_expires_at = Math.min(current.session.absolute_expires_at, now() + policy.idleMs);
+          current.session.idle_expires_at = Math.min(current.session.absolute_expires_at, now() + idleMs(db));
           execute(db, "UPDATE employee_sessions SET last_activity_at=?,idle_expires_at=? WHERE id=?", current.session.last_activity_at, current.session.idle_expires_at, current.session.id);
         }
         return sessionView(db, token, current);
@@ -341,7 +347,7 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       return database((db, datasetId) => db.transaction(() => {
         const current = requireContext(db, datasetId, token);
         if (current.employee.credential_version !== before.employee.credential_version) return fail("CONFLICT");
-        execute(db, "UPDATE employee_sessions SET reauthenticated_at=?,last_activity_at=?,idle_expires_at=? WHERE id=?", now(), now(), Math.min(current.session.absolute_expires_at, now() + policy.idleMs), current.session.id);
+        execute(db, "UPDATE employee_sessions SET reauthenticated_at=?,last_activity_at=?,idle_expires_at=? WHERE id=?", now(), now(), Math.min(current.session.absolute_expires_at, now() + idleMs(db)), current.session.id);
         audit(db, "IdentityReconfirmed", current.employee.id, current.employee.id);
         return sessionView(db, token, requireContext(db, datasetId, token));
       }).immediate());

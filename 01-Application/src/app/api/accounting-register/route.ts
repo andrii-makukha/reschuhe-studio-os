@@ -4,6 +4,7 @@ import { periodBounds, readRegister } from '@/server/accounting-register/registe
 import { denyGet, guardedPost } from '@/server/processing/http';
 import { fail, keys } from '@/server/processing/lot-request';
 import { withDocumentAccess } from '@/server/reception-documents/document-access';
+import { registerChannels } from '@/server/settings/settings-store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export const POST = (request: NextRequest) => guardedPost(request, (settings, in
   const context = { settings, instance, token };
   const register = withDocumentAccess(context, 'workspace:invoices', false, db => {
     keys(input, input.action === 'view' ? ['action','from','until'] : ['action','from','until','version','locale']);
-    return readRegister(db, periodBounds(input.from, input.until));
+    return readRegister(db, periodBounds(input.from, input.until), registerChannels(db));
   });
   if (input.action === 'view') return register;
   const { action, locale } = input;

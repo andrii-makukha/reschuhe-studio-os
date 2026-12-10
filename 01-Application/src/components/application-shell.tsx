@@ -18,6 +18,7 @@ import { Badge, Button, Dialog, PageHeader } from "./ui/controls";import { Error
 import { LanguageSwitcher } from "./language-switcher";
 import { BrandIdentity } from "./brand-identity";
 import { useStaffAccess } from "@/staff-access/access-provider";
+import { useApplyTheme } from "@/settings/use-apply-theme";
 import { accessRoleLabel } from "@/staff-access/access-labels";
 import { AccessDeniedScreen } from "@/staff-access/access-screen";
 import { MotionRegion } from "@/motion/motion-region";
@@ -33,7 +34,12 @@ export function ApplicationShell({ children }: { children: ReactNode }) {
   const previousPath = useRef(pathname);
   const [navigationOpen, setNavigationOpen] = useState(false);
   // F58: collapsed by default; "Menu" widens the rail until the page reloads (only the language may be stored in the browser).
-  const [railWide, setRailWide] = useState(false);
+  // F73: the rail opens as the employee chose in "My view"; the Menu button changes it until the next reload or preference change.
+  const preferenceKey = session ? `${session.contextId}:${session.preferences.version}` : "signed-out";
+  const [railToggle, setRailToggle] = useState<{ key: string; wide: boolean } | null>(null);
+  const railWide = railToggle?.key === preferenceKey ? railToggle.wide : session?.preferences.menu === "wide";
+  const setRailWide = (update: (wide: boolean) => boolean) => setRailToggle({ key: preferenceKey, wide: update(railWide) });
+  useApplyTheme(session?.preferences.theme ?? "light");
   const queueCount = useQueueCount(pathname, enabled);
   useGoShortcuts();
   useEffect(() => {

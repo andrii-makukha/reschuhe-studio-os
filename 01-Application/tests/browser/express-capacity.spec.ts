@@ -30,7 +30,7 @@ test('F48 reception checks two pairs, promises the available date and reserves e
   const a=await prepare(),b=await prepare();
   const forecast=async(target:typeof a)=>data<CapacityRow[]>(await command(desk,'express-forecast',{orderId:target.order.id,expressFeeLineIds:[target.feeId]}));
   expect((await forecast(a))[0]).toMatchObject({needed:null,earliest:null});
-  await page.goto('/settings');await page.getByText(de.capacitySettings,{exact:true}).click();
+  await page.goto('/settings?tab=norms');await page.getByText(de.capacitySettings,{exact:true}).click();
   await page.getByLabel(de.pricingService,{exact:true}).selectOption(cleaning+'/pair');
   await page.getByLabel(de.capacityPerUnit).fill('30');
   await page.getByRole('button',{name:de.capacitySaveNorm}).click();

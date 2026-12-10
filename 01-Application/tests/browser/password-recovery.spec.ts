@@ -29,7 +29,7 @@ test('guest recovery, administrator issues a temporary password and employee rep
   try {
     await signIn(worker,'reception',{navigate:false});
     expect((await accessCommand(worker,'reset-staff-password',payload)).status()).toBe(403);
-    await signIn(admin,'owner',{navigate:false});await admin.goto('/settings');
+    await signIn(admin,'owner',{navigate:false});await admin.goto('/settings?tab=staff');
     const row=admin.getByRole('row').filter({hasText:account.login});
     await row.getByRole('button',{name:de.accessIssuePassword}).click();
     const reset=admin.getByRole('dialog');

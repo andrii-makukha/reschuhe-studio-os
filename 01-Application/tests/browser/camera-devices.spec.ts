@@ -19,7 +19,7 @@ test('two registered phone identities remain independently revocable from staff 
   try {
     const port=await childReady,origin='https://local.playwright:'+port;
     await signIn(page,'management');
-    await page.goto('/settings');
+    await page.goto('/settings?tab=staff');
     await page.getByText(de.cameraDevices,{exact:true}).click();
     const emp=accessFixture('reception').id;
     const client=(name:string)=>browser.newContext({ignoreHTTPSErrors:true,clientCertificates:[

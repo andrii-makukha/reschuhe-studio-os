@@ -249,7 +249,7 @@ test('the menu dialog on a narrow screen uses the colours of the rail', async ({
 test('the rail stays in place while a long page scrolls, also with large text', async ({ page }) => {
   await signIn(page, 'owner');
   await page.setViewportSize({ width: 1280, height: 640 });
-  await page.goto('/settings');
+  await page.goto('/settings?tab=staff');
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   expect(height).toBeGreaterThan(1200);
   for (const scale of [100, 200]) {

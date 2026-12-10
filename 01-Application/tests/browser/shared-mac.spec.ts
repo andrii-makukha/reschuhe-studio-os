@@ -106,7 +106,7 @@ test('S01 shared Mac keeps three shifts and two service clocks, and revocation c
     expect(blobUrl).toMatch(/^blob:/);
     for (const variant of ['display','original']) expect((await post(page,'passport','photo',{...file,variant})).status()).toBe(200);
     const session = (await sessionState(page.request)).session!;
-    await manager.goto('/settings');
+    await manager.goto('/settings?tab=staff');
     const row = manager.getByRole('row').filter({has:manager.getByText(master.login,{exact:true})});
     await row.getByRole('button',{name:de.accessEditEmployee}).click();
     const editor = manager.getByRole('dialog');

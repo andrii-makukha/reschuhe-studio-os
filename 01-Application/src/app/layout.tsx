@@ -36,7 +36,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     initialSession = token ? staffAccessRuntime().service.getSession(token) : null;
   } catch { /* Public setup/unavailable state is rechecked by AccessProvider; no fallback identity. */ }
   return (
-    <html lang="de" data-theme="light">
+    // F73: the employee's theme is on the first paint, so a dark or macOS theme never flashes light.
+    <html lang="de" data-theme={initialSession?.preferences.theme ?? "light"}>
       <body className={onest.variable}>
         <LocalizationProvider><AccessProvider initialSession={initialSession}><AccessWorkspaceBoundary status={getSystemStatus()}><ApplicationShell>{children}</ApplicationShell></AccessWorkspaceBoundary></AccessProvider></LocalizationProvider>
       </body>

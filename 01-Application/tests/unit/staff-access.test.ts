@@ -9,6 +9,7 @@ import * as passwords from "../../src/server/staff-access/password-hashing";
 import { openAccessDatabase } from "../../src/server/database/access-database";
 import * as accessDatabase from "../../src/server/database/access-database";
 import { createAccessTestRoot } from "../support/access-test-root";
+import { changePreferences, changeSetting } from "../../src/server/settings/settings-store";
 
 type Fixture = ReturnType<typeof createAccessTestRoot>;
 let fixture: Fixture;
@@ -178,6 +179,20 @@ describe("server sessions, failure paths and resource limits", () => {
     const replacement=await service.login({login:"owner",password:owner.password});
     time=replacement.session.expiresAt-1;
     expect(service.getSession(replacement.token)).toBeNull();
+  });
+  it("F73: the studio idle setting only shortens the policy and carries the employee's view in the session", async () => {
+    service=createStaffAccess(fixture.settings,{now:()=>time,runtimeInstanceId:"unit-runtime-instance",policy:{idleMs:10*60_000,absoluteMs:60*60_000}});
+    const owner=await bootstrap();
+    expect(owner.session.idleExpiresAt).toBe(time+10*60_000);
+    expect(owner.session.preferences).toEqual({theme:"light",menu:"collapsed",version:0});
+    db(sqlite=>changeSetting(sqlite,owner.employee.id,{key:"security.idle-minutes",value:5,expectedVersion:0,commandId:commandId()}));
+    time+=61_000;
+    expect(service.getSession(owner.token,{touch:true})?.idleExpiresAt).toBe(time+5*60_000);
+    db(sqlite=>changeSetting(sqlite,owner.employee.id,{key:"security.idle-minutes",value:15,expectedVersion:1,commandId:commandId()}));
+    time+=61_000;
+    expect(service.getSession(owner.token,{touch:true})?.idleExpiresAt).toBe(time+10*60_000);
+    db(sqlite=>changePreferences(sqlite,owner.employee.id,{theme:"dark",menu:"wide",expectedVersion:0,commandId:commandId()}));
+    expect(service.getSession(owner.token)?.preferences).toEqual({theme:"dark",menu:"wide",version:1});
   });
   it("absolute expiry wins even when explicit activity continues", async () => {
     service=createStaffAccess(fixture.settings,{now:()=>time,runtimeInstanceId:"unit-runtime-instance",policy:{idleMs:120_000,absoluteMs:300_000}});

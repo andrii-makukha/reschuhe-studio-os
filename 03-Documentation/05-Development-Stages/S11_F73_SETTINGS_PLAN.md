@@ -1,6 +1,6 @@
 # S11 / F73 · Настройки руководителя и личные предпочтения — план (схема 40)
 
-- **Статус:** ждёт «да» владельца. Код не начат.
+- **Статус:** утверждён владельцем 10.12.2026 с двумя правками: проверка символов по всей строке и раздел ADR о сетевых настройках. Код в ветке `feature/s11-f73-settings`. Реализовано 10.12, отклонения (вкладка «Система» вместо «Резервная копия», заголовок страницы) — в [отчёте](../../05-Test-Reports/s11-f73-settings/README.md).
 - **Дата:** 10.12.2026.
 - **Основа:** `STAGE_11_GAP_ANALYSIS.md` раздел 5 (черновик), `01-System-Architecture/ADR-multi-studio.md` (F79), макет `VSettings*`.
 
@@ -38,9 +38,9 @@
 
 ```sql
 CREATE TABLE setting_values (
-  studio_id TEXT NOT NULL DEFAULT 'main' CHECK(studio_id GLOB '[a-z0-9]*' AND length(studio_id) BETWEEN 1 AND 32),
+  studio_id TEXT NOT NULL DEFAULT 'main' CHECK(studio_id NOT GLOB '*[^a-z0-9]*' AND length(studio_id) BETWEEN 1 AND 32),
   scope TEXT NOT NULL CHECK(scope IN ('network','studio')),
-  key TEXT NOT NULL CHECK(key GLOB '[a-z]*' AND length(key) BETWEEN 3 AND 80),
+  key TEXT NOT NULL CHECK(key NOT GLOB '*[^a-z0-9._-]*' AND key GLOB '[a-z]*' AND length(key) BETWEEN 3 AND 80),
   version INTEGER NOT NULL CHECK(version > 0),
   value_json TEXT CHECK(value_json IS NULL OR json_valid(value_json)),   -- NULL = вернуть по умолчанию
   actor_id TEXT NOT NULL REFERENCES employee_accounts(id),
@@ -50,11 +50,10 @@ CREATE TABLE setting_values (
 ) STRICT;
 
 CREATE TABLE employee_preferences (
-  studio_id TEXT NOT NULL DEFAULT 'main' CHECK(studio_id GLOB '[a-z0-9]*' AND length(studio_id) BETWEEN 1 AND 32),
+  studio_id TEXT NOT NULL DEFAULT 'main' CHECK(studio_id NOT GLOB '*[^a-z0-9]*' AND length(studio_id) BETWEEN 1 AND 32),
   employee_id TEXT NOT NULL REFERENCES employee_accounts(id),
   version INTEGER NOT NULL CHECK(version > 0),
   theme TEXT NOT NULL CHECK(theme IN ('light','dark','system')),
-  locale TEXT NOT NULL CHECK(locale IN ('de','ru')),
   menu TEXT NOT NULL CHECK(menu IN ('collapsed','wide')),
   actor_id TEXT NOT NULL REFERENCES employee_accounts(id),
   changed_at INTEGER NOT NULL,
@@ -65,6 +64,7 @@ CREATE TABLE employee_preferences (
 ```
 
 - **Значение — JSON** (число, строка, список). Его форму проверяет реестр на сервере; база проверяет только, что JSON корректен. Поэтому следующие настройки (F59b, F60, F70 и другие) не требуют новой схемы: в реестр добавляется ключ.
+- **Проверка символов — по всей строке** (правка владельца): `NOT GLOB '*[^a-z0-9]*'` отклоняет любой недопустимый символ, а не только первый. Юнит-тест проверяет, что база отклоняет `studio_id` «main!x» и ключ с пробелом.
 - **`studio_id` в базе Розенхайма всегда `main`** (ADR F79, раздел 6). Юнит-тест проверяет, что каждая таблица миграции 40 и дальше имеет это поле.
 - **Права:**
 
@@ -149,11 +149,10 @@ CREATE TABLE employee_preferences (
 
 **Откат:** восстановить резервную копию. Только новые таблицы, существующие не тронуты.
 
-## 6. Вопросы владельцу
+## 6. Решения владельца (10.12.2026)
 
-1. **Права на изменение настроек:** «студия» и «сеть» пока у руководителя (Management), Admin только видит. Так?
-   Зачем: Admin сейчас — техническая роль без доступа к деньгам. Если ему нужно менять, например, автоблокировку, право надо дать явно.
-2. **Автоблокировка:** оставить умолчание 15 мин до F78 или сразу ставить 5?
-   Зачем: при 5 мин без экрана плиток (F78) сотрудник будет каждые 5 минут вводить логин и пароль заново.
-3. **Язык после входа:** личная настройка сотрудника важнее выбора на экране входа?
-   Зачем: на общем Mac сотрудники с разным языком иначе будут переключать его друг другу.
+1. Настройки «студия» и «сеть» меняет только руководитель (Management). Admin видит, но не меняет.
+2. Автоблокировка — 15 мин до F78; 5 мин включаются вместе с экраном плиток.
+3. Язык из «Моего вида» главнее выбора на экране входа.
+4. **Язык не входит в `employee_preferences`** (решение 10.12): он уже хранится в `employee_accounts.locale` и применяется после входа. «Мой вид → Язык» пишет туда через существующую команду профиля — один источник.
+5. Миграцию на основной базе студии (`settings:upgrade`) запускает только владелец — после verify, отчёта и слияния.

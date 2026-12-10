@@ -29,7 +29,7 @@ export async function checkPhotoReview(browser:Browser,manager:Page,desk:Page,wo
   expect((await privacy(desk,decision)).status()).toBe(403);
   expect((await privacy(manager,decision)).status()).toBe(409);
   expect((await privacy(manager,{...decision,visitId:otherVisit})).status()).toBe(409);
-  await manager.goto('/settings');const queue=manager.getByTestId('privacy-queue');
+  await manager.goto('/settings?tab=staff');const queue=manager.getByTestId('privacy-queue');
   await expect(queue).toContainText(claim.code);
   const guidance=queue.locator('details').filter({has:queue.page().getByText(de.retentionHeading,{exact:true})});
   await guidance.locator('summary').click();await expect(guidance).toContainText(de.retentionPhotoRule.replace('{n}','90'));

@@ -57,3 +57,12 @@ describe('token references', () => {
     expect([...used].filter(name => !defined.has(name)).sort()).toEqual([]);
   });
 });
+
+describe('theme "Wie macOS / Как в macOS" (F73)', () => {
+  it('uses exactly the dark values while macOS is dark', () => {
+    const css = readFileSync('src/app/theme.css', 'utf8');
+    const body = (start: string) => { const from = css.indexOf(start) + start.length; return css.slice(from, css.indexOf('}', from)).split('\n').map(line => line.trim()).filter(Boolean); };
+    expect(css).toContain('@media (prefers-color-scheme: dark) {\n  [data-theme="system"] {');
+    expect(body('[data-theme="system"] {')).toEqual(body('[data-theme="dark"] {'));
+  });
+});
