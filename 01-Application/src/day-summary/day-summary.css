@@ -190,3 +190,7 @@
 .day-pauses h3 { margin: 0 0 var(--rs-os-space-1); color: var(--rs-os-color-warning); font-size: .875rem; }
 .day-pauses p { margin: 0 0 var(--rs-os-space-2); font-size: .8125rem; }
 .day-pauses ul { margin: 0; padding-inline-start: var(--rs-os-space-4); font-size: .8125rem; }
+/* F78: a running pause and its early end by the leadership. */
+.day-pauses li[data-active] { font-weight: 560; }
+.day-pause-state { color: var(--rs-os-color-warning); }
+.day-pause-actions { margin-top: var(--rs-os-space-2); }

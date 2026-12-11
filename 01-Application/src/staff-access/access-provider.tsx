@@ -79,6 +79,35 @@ function mayRememberSignIn(session: AccessSession): boolean {
   return !session.employee.mustChangePassword && (session.employee.roles.includes("Admin") || session.employee.roles.includes("Management"));
 }
 
+/** F78: this tab's unsaved form input goes to the server for its employee; a failure never stops the lock. */
+async function parkOwnDrafts(csrfToken: string) {
+  const drafts = collectDrafts();
+  if (!Object.keys(drafts).length) return;
+  try { await fetchAccess<{ parked: boolean }>("park-drafts", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: JSON.stringify({ path: window.location.pathname + window.location.search, drafts }) }); }
+  catch { /* an expired session cannot keep drafts; the lock still happens */ }
+}
+/**
+ * F78 (owner 11.12.2026): before a lock, every other open tab of the same person parks its input. Tabs answer within
+ * 150 ms that they heard the lock, then report when their drafts are parked; the lock waits for them, at most 2 s.
+ */
+function otherTabsParked(connection: BroadcastChannel | null, contextId: string) {
+  return new Promise<void>(resolve => {
+    if (!connection) return resolve();
+    const lockId = crypto.randomUUID(), waiting = new Set<string>();
+    let listening = true, finished = false;
+    const done = () => { if (finished) return; finished = true; connection.removeEventListener("message", listener); clearTimeout(limit); resolve(); };
+    const listener = (event: MessageEvent) => {
+      const data = event.data as { type?: string; lockId?: string; tab?: string } | null;
+      if (data?.lockId !== lockId || typeof data.tab !== "string") return;
+      if (data.type === "lock-ack" && listening) waiting.add(data.tab);
+      else if (data.type === "lock-parked") { waiting.delete(data.tab); if (!listening && waiting.size === 0) done(); }
+    };
+    connection.addEventListener("message", listener);
+    const limit = setTimeout(done, 2_000);
+    setTimeout(() => { listening = false; if (waiting.size === 0) done(); }, 150);
+    try { connection.postMessage({ type: "lock-intent", contextId, lockId }); } catch { done(); }
+  });
+}
 async function fetchAccess<T>(resource: string, init?: RequestInit): Promise<T> {
   try {
     const response = await fetch(`/api/staff-access/${resource}`, { ...init, credentials: "same-origin", cache: "no-store", redirect: "error", signal: init?.signal ?? AbortSignal.timeout(15_000) });
@@ -151,8 +180,9 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     setLocale(preLoginLocale.current);
     if (reason) setNotice(reason);
   }, [setLocale]);
-  const broadcast = useCallback((type: "invalidate" | "refresh" | "logout-intent", contextId?: string) => {
-    try { channel.current?.postMessage(type === "logout-intent" ? { type, contextId } : { type }); } catch { /* Focus/poll revalidation remains available. */ }
+  const broadcast = useCallback((type: "invalidate" | "refresh" | "logout-intent", contextId?: string, lock = false) => {
+    // F78: a lock tells the other tabs too, so none of them sends a plain sign-out (which forgets drafts and Touch ID).
+    try { channel.current?.postMessage(type === "logout-intent" ? { type, contextId, switch: lock } : { type }); } catch { /* Focus/poll revalidation remains available. */ }
   }, []);
 
   const refresh = useCallback(async () => {
@@ -383,16 +413,14 @@ export function AccessProvider({ children, initialSession = null }: { children: 
       } catch { /* locking is the safe answer */ }
       if (sessionRef.current?.contextId !== current.contextId) return;
     }
-    const drafts = collectDrafts();
-    if (Object.keys(drafts).length) {
-      try { await fetchAccess<{ parked: boolean }>("park-drafts", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": current.csrfToken }, body: JSON.stringify({ path: window.location.pathname + window.location.search, drafts }) }); }
-      catch { /* an expired session cannot keep drafts; the lock still happens */ }
-    }
+    // Other tabs of this person park their own unsaved input first; this tab parks last, so its page opens again.
+    await otherTabsParked(channel.current, current.contextId);
+    await parkOwnDrafts(current.csrfToken);
     if (sessionRef.current?.contextId !== current.contextId || pendingLogout.current) return;
     pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken, switch: true };
     invalidate();
     invalidationPending.current = false;
-    broadcast("logout-intent", current.contextId);
+    broadcast("logout-intent", current.contextId, true);
     setStatus("loading");
     setWarning(null);
     signOutDone.current = refresh();
@@ -428,18 +456,25 @@ export function AccessProvider({ children, initialSession = null }: { children: 
     let disposed = false;
     let invalidationTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      const connection = new BroadcastChannel("reschuhe-studio-os.access");
+      const connection = new BroadcastChannel("reschuhe-studio-os.access"), tab = crypto.randomUUID();
       channel.current = connection;
       connection.onmessage = event => {
         if (event.data?.type === "logout-intent") {
           const current = sessionRef.current;
           if (!current || current.contextId !== event.data.contextId) return;
           // Each matching tab keeps its own CSRF; no token crosses the channel.
-          pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken };
+          pendingLogout.current = { contextId: current.contextId, csrfToken: current.csrfToken, switch: event.data.switch === true };
           invalidate();
           reloadAfterInvalidation.current = false; invalidationPending.current = false;
           setStatus("loading");
           void refresh();
+        } else if (event.data?.type === "lock-intent" && typeof event.data.lockId === "string") {
+          // F78: another tab of the same person is about to lock; this tab's unsaved input is parked before that.
+          const current = sessionRef.current, lockId = event.data.lockId as string;
+          if (!current || current.contextId !== event.data.contextId) return;
+          const reply = (type: "lock-ack" | "lock-parked") => { try { connection.postMessage({ type, lockId, tab }); } catch { /* the lock goes on */ } };
+          reply("lock-ack");
+          void parkOwnDrafts(current.csrfToken).finally(() => reply("lock-parked"));
         } else if (event.data?.type === "invalidate") {
           invalidationPending.current = true;
           reloadAfterInvalidation.current = true;

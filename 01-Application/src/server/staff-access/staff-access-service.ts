@@ -222,7 +222,8 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
   function admitAttempt(operation: string, accountKey: string) {
     const admitted = database(db => db.transaction(() => {
       execute(db, "DELETE FROM access_rate_buckets WHERE updated_at<?", now() - Math.max(policy.accountWindowMs, policy.globalWindowMs, policy.screenWindowMs, policy.screenPauseMs, 60_000) * 2);
-      if (signInPaused(db)) return false;
+      // The screen pause stops password sign-in only; Touch ID resume and a signed-in person's own checks go on.
+      if (operation === "login" && signInPaused(db)) return false;
       // An exhausted global budget must not allocate rows for arbitrarily rotating account names.
       const global = one<{ window_started_at: number; attempts: number }>(db, "SELECT window_started_at,attempts FROM access_rate_buckets WHERE id='global:credentials'");
       if (global && now() >= global.window_started_at && now() - global.window_started_at < policy.globalWindowMs && global.attempts >= policy.globalAttempts) return false;
@@ -298,6 +299,25 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       }).immediate());
     }),
     /** F78: what the sign-in screen may show before anyone signs in — names and "on shift", nothing else. */
+    /**
+     * F78 (owner 11.12.2026): the leadership ends a sign-in pause early, with a reason, so a whole front desk is not
+     * locked out for ten minutes. The thresholds stay; the clearing is written to the security log.
+     */
+    clearSignInPause: (token: string, input: { reason: string }) => safe(() => database((db, datasetId) => db.transaction(() => {
+      const current = requireContext(db, datasetId, token, "settings:studio");
+      const reason = typeof input.reason === "string" ? input.reason.trim() : "";
+      if (reason.length < 1 || reason.length > 500) return fail("INVALID_INPUT");
+      if (!signInPaused(db)) return { cleared: false };
+      const pausedAt = one<{ window_started_at: number }>(db, "SELECT window_started_at FROM access_rate_buckets WHERE id='screen:paused'")!.window_started_at;
+      execute(db, "DELETE FROM access_rate_buckets WHERE id IN ('screen:paused','screen:failures') OR id LIKE 'screen:target:%'");
+      audit(db, "SignInPauseCleared", current.employee.id, null, JSON.stringify({ pausedAt, reason }));
+      return { cleared: true };
+    }).immediate())),
+    /** F78: whether password sign-in is paused right now, and until when (for the leadership's "Attention" block). */
+    signInPause: () => safeSync(() => readonlyDatabase(db => {
+      const pause = one<{ window_started_at: number }>(db, "SELECT window_started_at FROM access_rate_buckets WHERE id='screen:paused'");
+      return pause && signInPaused(db) ? { since: pause.window_started_at, until: pause.window_started_at + policy.screenPauseMs } : null;
+    })),
     signInScreen: (remembered: readonly string[] = []) => safeSync(() => readonlyDatabase((db): SignInScreen => db.transaction(() => {
       if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1 || !tileSignIn(db)) return { mode: "login" as const, idleMinutes: idleMinutes(db), profiles: [] };
       const onShift = new Set(teamNow(db).map(member => member.id)), mine = new Set(remembered);
@@ -388,13 +408,13 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
       };
       return touch ? db.transaction(action).immediate() : db.transaction(action).deferred();
     })),
-    logout: (token: string) => safe(() => database((db, datasetId) => db.transaction(() => {
+    logout: (token: string, { keepRemembered = false }: { keepRemembered?: boolean } = {}) => safe(() => database((db, datasetId) => db.transaction(() => {
       const current = context(db, datasetId, token);
       if (!current) return;
       execute(db, "UPDATE employee_sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL", now(), current.session.id);
-      // An explicit sign-out also ends the remembered sign-in on this Mac.
-      execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", now(), current.employee.id);
-      audit(db, "LogoutCompleted", current.employee.id, current.employee.id);
+      // An explicit sign-out also ends the remembered sign-in on this Mac; "switch person" and the lock keep it (F78).
+      if (!keepRemembered) execute(db, "UPDATE remembered_devices SET revoked_at=? WHERE employee_id=? AND revoked_at IS NULL", now(), current.employee.id);
+      audit(db, "LogoutCompleted", current.employee.id, current.employee.id, keepRemembered ? "SWITCH" : "CONFIRMED");
     }).immediate())),
     reauthenticate: (token: string, currentPassword: string) => safe(async () => {
       if (!isPasswordInput(currentPassword)) return fail("INVALID_INPUT");

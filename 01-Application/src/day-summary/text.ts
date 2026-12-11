@@ -13,6 +13,10 @@ const de = {
   state: 'Arbeitsphase',
   pauses: 'Anmeldung gesperrt (7 Tage)', pauseLine: '{attempts} falsche Passwörter', pauseProfiles: 'Profile', pauseUnknown: '{n} unbekannte Benutzernamen',
   pauseHelp: 'Zu viele falsche Passwörter auf dem Anmeldebildschirm: Anmelden mit Passwort war 10 Minuten gesperrt.',
+  pauseRunning: 'gesperrt bis {time}', pauseClear: 'Sperre aufheben', pauseClearTitle: 'Anmeldesperre aufheben?',
+  pauseClearText: 'Anmelden mit Passwort ist sofort wieder für alle möglich. Die Grenzen bleiben gleich: Bei weiteren falschen Passwörtern sperrt der Bildschirm erneut.',
+  pauseCleared: 'Sperre aufgehoben. Anmelden ist wieder möglich.', pauseAlreadyOver: 'Die Sperre war bereits abgelaufen.',
+  pauseClearedBy: 'aufgehoben von {name} um {time}', pauseClearFailed: 'Die Sperre konnte nicht aufgehoben werden. Bitte erneut versuchen.',
 } as const;
 
 type Text = Record<keyof typeof de,string>;
@@ -31,6 +35,10 @@ const ru: Text = {
   state: 'Этап работы',
   pauses: 'Вход приостанавливался (7 дней)', pauseLine: 'неверных паролей: {attempts}', pauseProfiles: 'Профили', pauseUnknown: 'неизвестных логинов: {n}',
   pauseHelp: 'Слишком много неверных паролей на экране входа: вход по паролю был закрыт на 10 минут.',
+  pauseRunning: 'закрыт до {time}', pauseClear: 'Снять паузу', pauseClearTitle: 'Снять паузу входа?',
+  pauseClearText: 'Вход по паролю сразу снова откроется для всех. Пороги не меняются: при новых неверных паролях экран снова закроется.',
+  pauseCleared: 'Пауза снята, вход снова открыт.', pauseAlreadyOver: 'Пауза уже закончилась.',
+  pauseClearedBy: 'снята: {name}, {time}', pauseClearFailed: 'Не удалось снять паузу. Попробуйте ещё раз.',
 };
 export const dayText = { de, ru };
 export type DayText = Text;

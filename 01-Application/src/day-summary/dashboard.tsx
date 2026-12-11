@@ -19,6 +19,7 @@ import { MarginDashboard } from '@/reports/margin-dashboard';
 import { marginText } from '@/reports/margin-text';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { planText } from './shift-plan-text';
+import { SignInPauses } from './sign-in-pauses';
 import './day-summary.css';
 
 type Filter = DayStage|'all'|'overdue'|'stopped';
@@ -26,7 +27,7 @@ const quantity=(n:number,unit:OrderUnit,locale:Locale)=>unit==='pair'?formatPair
 const clock=(time:number,locale:Locale)=>formatDate(time,locale,{hour:'2-digit',minute:'2-digit'});
 const arrow=<span aria-hidden="true">↗</span>;
 
-function SummaryBody({data,locale,text:m}:{data:DaySummary;locale:Locale;text:DayText}) {
+function SummaryBody({data,locale,text:m,onChanged}:{data:DaySummary;locale:Locale;text:DayText;onChanged:()=>void}) {
   const [unit,setUnit]=useState<OrderUnit>('pair');
   const [filter,select]=useState<Filter>('all');
   const counts:Record<DayStage,number>={intake:0,working:0,review:0,rework:0,ready:0};
@@ -74,15 +75,7 @@ function SummaryBody({data,locale,text:m}:{data:DaySummary;locale:Locale;text:Da
           const key=signal.key as 'overdue'|'stopped';
           return <button type="button" key={key} onClick={()=>choose(key)} aria-controls="day-details" aria-pressed={filter===key}>{value}</button>;
         })}</div>
-        {data.signInPauses.length>0&&<div className="day-pauses" data-testid="sign-in-pauses" role="group" aria-labelledby="day-pauses-title">
-          <h3 id="day-pauses-title">{m.pauses}</h3><p>{m.pauseHelp}</p>
-          <ul>{data.signInPauses.map(pause=><li key={pause.at}>
-            <time dateTime={new Date(pause.at).toISOString()}>{formatDate(pause.at,locale,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</time>
-            {' · '}{m.pauseLine.replace('{attempts}',String(pause.attempts))}
-            {pause.profiles.length>0&&<> · {m.pauseProfiles}: {pause.profiles.join(', ')}</>}
-            {pause.unknown>0&&<> · {m.pauseUnknown.replace('{n}',String(pause.unknown))}</>}
-          </li>)}</ul>
-        </div>}
+        {data.signInPauses.length>0&&<SignInPauses pauses={data.signInPauses} locale={locale} text={m} onChanged={onChanged}/>}
       </section>
     </div>
     <div className="day-records">
@@ -151,7 +144,7 @@ export function DaySummaryDashboard() {
     </header>
     {healthView ? <SystemHealthDashboard/> : qualityView ? <QualityDashboard/> : financialView ? <MarginDashboard/> : summary ? (view === 'plan'
       ? <ShiftPlanDashboard plan={summary.shiftPlan} observedAt={summary.observedAt} locale={locale}/>
-      : <SummaryBody data={summary} locale={locale} text={m}/>)
+      : <SummaryBody data={summary} locale={locale} text={m} onChanged={()=>void refresh()}/>)
       : <p className="day-wait" role={failed?'alert':'status'}>{failed?m.failed:m.loading}</p>}
   </div>;
 }

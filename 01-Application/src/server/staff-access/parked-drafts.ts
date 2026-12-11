@@ -27,10 +27,26 @@ export function parsedDrafts(path: unknown, drafts: unknown): ParkedDrafts | nul
   return { path, drafts: drafts as Record<string, unknown> };
 }
 
+const plain = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
+/** Two tabs of one person park in turn: each form's drafts are merged by their key, the later tab's value wins. */
+function mergedSource(earlier: unknown, later: unknown): unknown {
+  if (!plain(earlier) || !plain(later)) return later;
+  if (plain(earlier.drafts) && plain(later.drafts)) return { ...earlier, ...later, drafts: { ...earlier.drafts, ...later.drafts }, active: later.active ?? earlier.active ?? null };
+  return { ...earlier, ...later };
+}
+
+/**
+ * Keeps the drafts of one employee. Several tabs of the same person may park before one lock (F78, owner 11.12):
+ * the drafts are merged, and the page of the last tab to park opens after the next sign-in.
+ */
 export function parkDrafts(employeeId: string, parked: ParkedDrafts, now = Date.now()) {
   sweep(now);
-  if (!store.has(employeeId) && store.size >= MAX_EMPLOYEES) return false;
-  store.set(employeeId, { ...parked, parkedAt: now });
+  const earlier = store.get(employeeId);
+  if (!earlier && store.size >= MAX_EMPLOYEES) return false;
+  const drafts: Record<string, unknown> = { ...earlier?.drafts };
+  for (const [id, value] of Object.entries(parked.drafts)) drafts[id] = id in drafts ? mergedSource(drafts[id], value) : value;
+  if (Buffer.byteLength(JSON.stringify(drafts), "utf8") > PARKED_DRAFTS_MAX_BYTES) return false;
+  store.set(employeeId, { path: parked.path, drafts, parkedAt: now });
   return true;
 }
 

@@ -4,7 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { german as de } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
 import { accessFixture, accessOrigin, secretInput, sessionState, signIn } from '../support/access-browser';
-import { customerFixture } from '../support/customer-browser';
+import { customerFixture, matchingCustomers } from '../support/customer-browser';
+import { fakeMacApp } from '../support/fake-mac-app';
+import { dayText } from '../../src/day-summary/text';
 import { startTestShift } from '../support/shift-browser';
 
 // F78 (owner approval 10.12.2026): profile tiles, the screen-wide limit, the 5-minute lock with a warning and
@@ -162,6 +164,87 @@ test('30 seconds before the lock a warning counts down; "Continue" keeps working
   } finally { await idleMinutes(browser, null); }
 });
 
+test('"switch person" keeps Touch ID on this Mac; "sign out" forgets it here and on the server', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: accessOrigin }), page = await context.newPage();
+  try {
+    const mac = await fakeMacApp(page);
+    await page.goto('/login');
+    await tile(page, 'owner').click();
+    const form = page.getByTestId('tile-password');
+    await form.getByLabel(de.accessRememberMac, { exact: true }).check();
+    await secretInput(form.getByLabel(fill(de.tilesPassword, { name: names.owner }), { exact: true }), accessFixture('owner').password);
+    await form.getByRole('button', { name: fill(de.tilesSignInAs, { name: names.owner }), exact: true }).click();
+    await signedInAs(page, 'owner');
+    await expect.poll(() => mac.items.size).toBe(1);
+    // Switching keeps the remembered sign-in: the tile offers Touch ID and the server accepts it.
+    await switchEmployee(page);
+    await tile(page, 'owner').click();
+    await page.getByTestId('tile-password').getByRole('button', { name: de.tilesTouchId, exact: true }).click();
+    await signedInAs(page, 'owner');
+    expect(mac.items.size).toBe(1);
+    const latest = [...mac.items.values()][0]!.token;
+    // An explicit sign-out forgets it on this Mac and ends it on the server.
+    await page.getByRole('button', { name: de.accessSignOut, exact: true }).click();
+    await expect(page.getByTestId('profile-tiles')).toBeVisible();
+    await expect.poll(() => mac.items.size).toBe(0);
+    await tile(page, 'owner').click();
+    await expect(page.getByTestId('tile-password').getByRole('button', { name: de.tilesTouchId, exact: true })).toHaveCount(0);
+    const state = await sessionState(page.request);
+    const replay = await page.request.post(`${accessOrigin}/api/staff-access/resume-remembered`, { headers: { Origin: accessOrigin, 'X-CSRF-Token': state.loginCsrfToken }, data: { deviceToken: latest } });
+    expect(replay.status()).not.toBe(200);
+    expect((await sessionState(page.request)).session).toBeNull();
+  } finally { await context.close(); }
+});
+
+test('a request sent before the switch and arriving after it is refused and nothing is recorded for the next person', async ({ page, playwright }) => {
+  await page.goto('/login');
+  await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+  // What reception's tab sends just before the switch: its cookie and its CSRF token.
+  const cookieA = (await page.context().cookies(accessOrigin)).map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
+  const csrfA = (await sessionState(page.request)).session!.csrfToken;
+  await switchEmployee(page);
+  await tileSignIn(page, 'owner'); await signedInAs(page, 'owner');
+  const name = `TEST F78 spät ${randomUUID().slice(0, 6)}`;
+  const body = () => ({ commandId: randomUUID(), displayName: name });
+  // 1) It arrives with reception's own (ended) session.
+  const late = await playwright.request.newContext({ baseURL: accessOrigin });
+  try {
+    const withOldSession = await late.post('/api/customer-workspace/create-private', { headers: { Origin: accessOrigin, Cookie: cookieA, 'X-CSRF-Token': csrfA }, data: body() });
+    expect(withOldSession.status()).toBe(401);
+  } finally { await late.dispose(); }
+  // 2) The browser attaches the new person's cookie to the old request: the old CSRF token does not fit it.
+  const withNewCookie = await page.request.post(`${accessOrigin}/api/customer-workspace/create-private`, { headers: { Origin: accessOrigin, 'X-CSRF-Token': csrfA }, data: body() });
+  expect([401, 403]).toContain(withNewCookie.status());
+  // Nothing was written, neither for reception nor for the owner who is signed in now.
+  expect((await matchingCustomers(page, 'B2C', name)).items).toEqual([]);
+  await signedInAs(page, 'owner');
+});
+
+test('a lock in one tab locks the other tab of the same browser and keeps that tab\'s input', async ({ page, context }) => {
+  await page.goto('/login');
+  await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+  const second = await context.newPage();
+  try {
+    await second.goto('/customers');
+    await expect(second.getByTestId('app-shell')).toBeVisible();
+    await second.getByTestId('customer-create').click();
+    await second.getByTestId('customer-field-displayName').fill('TEST Zweiter Tab');
+    // The lock starts in the first tab, which has no input of its own.
+    await page.bringToFront();
+    await switchEmployee(page);
+    await expect(second.getByTestId('profile-tiles')).toBeVisible();
+    await expect(second.getByTestId('app-shell')).toHaveCount(0);
+    await expect(second.getByTestId('customer-field-displayName')).toHaveCount(0);
+    // The same person signs in again: the second tab's input comes back on its page.
+    await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+    await expect(page.getByText(de.draftRestored)).toBeVisible();
+    await expect(page).toHaveURL(/\/customers$/);
+    await expect(page.getByTestId('customer-field-displayName')).toHaveValue('TEST Zweiter Tab');
+    // The other tab follows the new session of the same browser.
+    await expect(second.getByTestId('app-shell')).toBeVisible();
+  } finally { await second.close(); }
+});
+
 test('wrong passwords spread over several tiles pause the screen and show up under "Attention"', async ({ page, browser }, info) => {
   // The leadership keeps an earlier session in another window; password sign-in is paused for everyone.
   const leadership = await browser.newContext(), manager = await leadership.newPage();
@@ -189,5 +272,18 @@ test('wrong passwords spread over several tiles pause the screen and show up und
     await expect(pauses).toContainText('10');
     await pauses.scrollIntoViewIfNeeded();
     await manager.screenshot({ path: shot('attention-pause', info.project.name), animations: 'disabled' });
+    // Management ends the pause early, with a confirmation and a reason; the security log keeps it.
+    await pauses.getByTestId('clear-sign-in-pause').click();
+    const dialog = manager.getByRole('dialog', { name: dayText.de.pauseClearTitle });
+    await expect(dialog.getByRole('button', { name: de.cancel, exact: true }).last()).toBeFocused();
+    await dialog.getByLabel(de.dangerReason).fill('TEST Kollege hat sich vertippt');
+    await dialog.getByRole('button', { name: dayText.de.pauseClear, exact: true }).click();
+    await expect(manager.getByText(dayText.de.pauseCleared)).toBeVisible();
+    await expect(pauses).toContainText('TEST Kollege hat sich vertippt');
+    await expect(pauses.getByTestId('clear-sign-in-pause')).toHaveCount(0);
+    await manager.screenshot({ path: shot('attention-pause-cleared', info.project.name), animations: 'disabled' });
+    // Password sign-in works again at once.
+    await page.getByRole('button', { name: de.tilesUseTiles, exact: true }).click();
+    await tileSignIn(page, 'processing'); await signedInAs(page, 'processing');
   } finally { await leadership.close(); }
 });

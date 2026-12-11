@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { DEVELOPMENT_ACCESS_POLICY } from '@/server/staff-access/staff-access-service';
 import type { DayLot, DayShift, DaySignInPause, DaySummary } from '@/day-summary/contract';
 import type { OrderUnit } from '@/order-workspace/order-contract';
 import { berlinDate, berlinDayBounds } from '@/shifts/berlin-calendar';
@@ -91,14 +92,27 @@ export function readDaySummary(db: Sqlite, now = Date.now()): DaySummary {
   return { today, observedAt: now, lots: lots.map(row => row.lot), openShifts, issuedToday, ...signals, signInPauses: readSignInPauses(db, now), shiftPlan };
 }
 
-/** F78: each pause of the sign-in screen with the names of the profiles that were tried; unknown logins are only counted. */
+/**
+ * F78: each pause of the sign-in screen with the names of the profiles that were tried; unknown logins are only counted.
+ * The newest pause is "active" while its bucket runs; a clearing by the leadership belongs to the pause before it.
+ */
 function readSignInPauses(db: Sqlite, now: number): DaySignInPause[] {
   const names = new Map(db.prepare<[], { id: string; name: string }>('SELECT id,display_name name FROM employee_accounts').all().map(row => [row.id, row.name]));
-  return db.prepare<[number], { at: number; reason: string }>("SELECT occurred_at at,reason FROM access_security_events WHERE event='SignInPaused' AND occurred_at>=? ORDER BY occurred_at DESC,id LIMIT 20")
-    .all(now - 7 * 24 * 60 * 60_000).flatMap(row => {
+  const since = now - 7 * 24 * 60 * 60_000, pauseMs = DEVELOPMENT_ACCESS_POLICY.screenPauseMs;
+  const running = db.prepare<[], { started: number }>("SELECT window_started_at started FROM access_rate_buckets WHERE id='screen:paused'").get();
+  const clearings = db.prepare<[number], { at: number; actor: string | null; reason: string }>("SELECT occurred_at at,actor_id actor,reason FROM access_security_events WHERE event='SignInPauseCleared' AND occurred_at>=? ORDER BY occurred_at,id")
+    .all(since).flatMap(row => { try { return [{ at: row.at, by: names.get(row.actor ?? '') ?? '—', reason: String((JSON.parse(row.reason) as { reason: unknown }).reason) }]; } catch { return []; } });
+  const pauses = db.prepare<[number], { at: number; reason: string }>("SELECT occurred_at at,reason FROM access_security_events WHERE event='SignInPaused' AND occurred_at>=? ORDER BY occurred_at DESC,id LIMIT 20")
+    .all(since).flatMap(row => {
       try {
         const pause = JSON.parse(row.reason) as { attempts: number; profiles: string[]; unknown: number };
         return [{ at: row.at, attempts: pause.attempts, profiles: pause.profiles.map(id => names.get(id) ?? '—'), unknown: pause.unknown }];
       } catch { return []; }
     });
+  return pauses.map((pause, index) => {
+    const next = index === 0 ? Infinity : pauses[index - 1]!.at;
+    const cleared = clearings.find(item => item.at >= pause.at && item.at < next) ?? null;
+    const active = index === 0 && !cleared && !!running && running.started <= pause.at + 1_000 && now - running.started < pauseMs;
+    return { ...pause, active, until: (running && index === 0 ? running.started : pause.at) + pauseMs, cleared };
+  });
 }

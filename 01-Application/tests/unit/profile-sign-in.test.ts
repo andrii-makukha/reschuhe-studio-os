@@ -128,7 +128,7 @@ describe('sign-in by tile', () => {
     expect(events).toHaveLength(1);
     expect(JSON.parse(events[0]!.reason)).toEqual({ attempts: 6, profiles: [people.ivan, people.lena, people.peter].sort(), unknown: 0 });
     const summary = db(sqlite => readDaySummary(sqlite, time));
-    expect(summary.signInPauses).toEqual([{ at: time, attempts: 6, profiles: expect.arrayContaining(['TEST Lena', 'TEST Peter', 'TEST Ivan']), unknown: 0 }]);
+    expect(summary.signInPauses).toEqual([{ at: time, attempts: 6, profiles: expect.arrayContaining(['TEST Lena', 'TEST Peter', 'TEST Ivan']), unknown: 0, active: true, until: time + 10 * 60_000, cleared: null }]);
     time += 10 * 60_000;
     await expect(service.login({ tileId: tiles[0]!, password: passwords.get('lena')! })).resolves.toBeTruthy();
   });
@@ -139,6 +139,51 @@ describe('sign-in by tile', () => {
     for (const login of ['nobody', 'nobody', 'someone']) await expect(service.login({ login, password: 'guess' })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
     const reason = db(sqlite => (sqlite.prepare("SELECT reason FROM access_security_events WHERE event='SignInPaused'").get() as { reason: string }).reason);
     expect(JSON.parse(reason)).toEqual({ attempts: 3, profiles: [], unknown: 3 });
+  });
+});
+
+describe('ending a sign-in pause early (owner 11.12.2026)', () => {
+  it('lets Management end a running pause with a reason, logs it and keeps the thresholds', async () => {
+    const service = access({ screenFailures: 3 });
+    const { people, adminToken } = await team(service);
+    const lena = await service.login({ login: 'lena', password: passwords.get('lena')! });
+    for (let i = 0; i < 3; i++) await expect(service.login({ login: 'peter', password: 'guess ' + i })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    expect(service.signInPause()).toEqual({ since: time, until: time + 10 * 60_000 });
+    await expect(service.login({ login: 'ivan', password: passwords.get('ivan')! })).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+    // The pause stops passwords only: Touch ID still brings the leadership back to end it.
+    const remembered = await service.rememberSignIn(adminToken);
+    await expect(service.resumeRememberedSignIn(remembered.deviceToken)).resolves.toBeTruthy();
+    // Reception cannot, and a reason is required.
+    await expect(service.clearSignInPause(lena.token, { reason: 'TEST' })).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    await expect(service.clearSignInPause(adminToken, { reason: '   ' })).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+    time += 60_000;
+    await expect(service.clearSignInPause(adminToken, { reason: 'TEST Peter hat sich vertippt' })).resolves.toEqual({ cleared: true });
+    expect(service.signInPause()).toBeNull();
+    await expect(service.login({ login: 'ivan', password: passwords.get('ivan')! })).resolves.toBeTruthy();
+    const logged = db(sqlite => sqlite.prepare("SELECT actor_id actor,reason FROM access_security_events WHERE event='SignInPauseCleared'").all() as { actor: string; reason: string }[]);
+    expect(logged).toHaveLength(1);
+    expect(logged[0]!.actor).toBe(people.owner);
+    expect(JSON.parse(logged[0]!.reason)).toEqual({ pausedAt: time - 60_000, reason: 'TEST Peter hat sich vertippt' });
+    const [pause] = db(sqlite => readDaySummary(sqlite, time)).signInPauses;
+    expect(pause).toMatchObject({ active: false, cleared: { by: 'TEST Owner', at: time, reason: 'TEST Peter hat sich vertippt' } });
+    // Nothing to end any more; the same limit pauses the screen again.
+    await expect(service.clearSignInPause(adminToken, { reason: 'TEST' })).resolves.toEqual({ cleared: false });
+    for (let i = 0; i < 3; i++) await expect(service.login({ login: 'peter', password: 'again ' + i })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
+    await expect(service.login({ login: 'ivan', password: passwords.get('ivan')! })).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+  });
+});
+
+describe('Touch ID after a lock and after a sign-out', () => {
+  it('keeps the remembered sign-in when the person is switched and ends it on an explicit sign-out', async () => {
+    const service = access();
+    await team(service);
+    const first = await service.login({ login: 'owner', password: passwords.get('owner')! });
+    const remembered = await service.rememberSignIn(first.token);
+    await service.logout(first.token, { keepRemembered: true });
+    const resumed = await service.resumeRememberedSignIn(remembered.deviceToken);
+    expect(resumed.session.employee.displayName).toBe('TEST Owner');
+    await service.logout(resumed.token);
+    await expect(service.resumeRememberedSignIn(resumed.deviceToken)).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' });
   });
 });
 
@@ -167,6 +212,13 @@ describe('parked drafts', () => {
     expect(takeDrafts(lena, 1000 + PARKED_DRAFTS_TTL_MS)).toBeNull();
     parkDrafts(lena, parked, 1000); discardDrafts(lena);
     expect(takeDrafts(lena, 1000)).toBeNull();
+  });
+
+  it('merges what two tabs of one person park; the later tab chooses the page', () => {
+    const lena = randomUUID();
+    parkDrafts(lena, parsedDrafts('/customers', { customers: { drafts: { a: { key: 'a' } }, active: 'a' }, pickup: { input: 'R1' } })!, 1000);
+    parkDrafts(lena, parsedDrafts('/orders/x', { customers: { drafts: { b: { key: 'b' } }, active: null }, orders: { f: { key: 'f' } } })!, 1001);
+    expect(takeDrafts(lena, 1002)).toEqual({ path: '/orders/x', drafts: { customers: { drafts: { a: { key: 'a' }, b: { key: 'b' } }, active: 'a' }, pickup: { input: 'R1' }, orders: { f: { key: 'f' } } } });
   });
 
   it('accepts only an app path, known form ids and a bounded size', () => {

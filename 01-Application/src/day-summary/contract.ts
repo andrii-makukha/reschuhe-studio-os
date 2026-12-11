@@ -84,4 +84,5 @@ export interface DaySummary {
   /** F78: sign-in paused after too many wrong passwords on the sign-in screen, last 7 days, newest first. */
   signInPauses: DaySignInPause[];
 }
-export interface DaySignInPause { at: number; attempts: number; profiles: string[]; unknown: number }
+/** F78: one pause of password sign-in; the newest may still be running, and the leadership may have ended it early. */
+export interface DaySignInPause { at: number; attempts: number; profiles: string[]; unknown: number; active: boolean; until: number; cleared: { by: string; at: number; reason: string } | null }

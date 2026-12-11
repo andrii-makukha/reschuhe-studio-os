@@ -136,12 +136,17 @@ export async function POST(request: NextRequest, context: Context) {
       const parked = parsedDrafts(body.path, body.drafts); if (!parked) throw new AccessRequestError();
       return response({ parked: parkDrafts(session.employee.id, parked) });
     }
+    if (operation === 'clear-sign-in-pause') {
+      // F78 (owner 11.12.2026): Management ends a sign-in pause early with a reason; written to the security log.
+      assertBodyKeys(body,['reason']);
+      return response(await service.clearSignInPause(current,{reason:text(body,'reason')}));
+    }
     if (operation === 'take-drafts') { assertBodyKeys(body,[]); return response(takeDrafts(session.employee.id)); }
     if (operation === 'logout') {
       // "Switch employee" and the lock keep the parked drafts; an explicit sign-out discards them.
       const keys = Object.keys(body); if (keys.length > 1 || (keys.length === 1 && body.mode !== 'switch')) throw new AccessRequestError();
       if (body.mode !== 'switch') discardDrafts(session.employee.id);
-      await service.logout(current);
+      await service.logout(current, { keepRemembered: body.mode === 'switch' });
       const result = response(null); result.cookies.set(SESSION_COOKIE,'',{...accessCookieOptions,maxAge:0}); return result;
     }
     if (operation === 'remember-sign-in') { assertBodyKeys(body,[]); return response(await service.rememberSignIn(current)); }

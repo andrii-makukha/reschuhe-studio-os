@@ -235,7 +235,11 @@ test('F37 forecasts an express shortfall during a live shift and shows staff and
     await expect(page).toHaveURL(new RegExp('/orders/'+batch.risk.id+'(?:#.*)?$'));
     await expect(page.getByRole('heading',{name:batch.risk.number,exact:true})).toBeVisible();
     await page.goto('/operations');
-    await page.getByTestId('plan-open').click();
+    // A click before hydration is lost (seen in WebKit, F72 and F78 verify); click again until the plan is open.
+    await expect(async()=>{
+      await page.getByTestId('plan-open').click();
+      await expect(page.getByTestId('plan-open')).toHaveAttribute('aria-pressed','true',{timeout:1_000});
+    }).toPass({timeout:15_000});
     await expect(select(batch.risk.number)).toBeVisible();
     await writeFile(info.outputPath('verification.json'),JSON.stringify({
       engine:info.project.name,version:browser.version(),day:time.day,observedLocalTime:'10:07',risk,
