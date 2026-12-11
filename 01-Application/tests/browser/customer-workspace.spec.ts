@@ -134,8 +134,11 @@ test('late committed read responses cannot restore PII after logout or a differe
 });
 
 test('customer forms keep opaque text, keyboard focus, short-window access, reduced motion and DE/RU accessibility',async({page},info)=>{
-  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1366,height:560});
-  await newCustomer(page);await field(page,'displayName').fill("TEST <img src=x onerror=alert('TEST')>");
+  // T-002: start collecting once the customer page has loaded. Reads of the page left behind (session, watch) are
+  // cancelled by the navigation, and WebKit reports them as page errors up to the new page's load event.
+  await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1366,height:560});
+  await page.goto('/customers');const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.getByTestId('customer-create').click();await expect(field(page,'displayName')).toBeVisible();await field(page,'displayName').fill("TEST <img src=x onerror=alert('TEST')>");
   for(const locale of ['de','ru'] as const){
     await page.getByRole('button',{name:locale==='de'?german.germanLanguage:german.russianLanguage,exact:true}).click();await expect(field(page,'displayName')).toHaveValue("TEST <img src=x onerror=alert('TEST')>");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(await page.getByTestId('customer-editor').locator('img').count()).toBe(0);
