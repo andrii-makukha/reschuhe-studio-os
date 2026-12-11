@@ -84,6 +84,8 @@ test('an irreversible action needs a reason, focuses cancel, and confirms with a
   await expect(open).toBeFocused();
 
   await open.click();
+  // The dialog moves focus to Cancel one frame after opening; typing before that lands on the button (WebKit, verify 11.12).
+  await expect(dialog.getByRole('button', { name: german.cancel, exact: true }).last()).toBeFocused();
   // Each opening starts with an empty reason.
   await expect(dialog.getByLabel(german.dangerReason)).toHaveValue('');
   await dialog.getByLabel(german.dangerReason).fill('TEST Grund');
