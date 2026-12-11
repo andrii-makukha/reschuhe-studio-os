@@ -1,9 +1,10 @@
 'use client';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 
-// Runs once the root layout is hydrated: releases the click held by earlyClickScript.
+// Runs once the root layout is hydrated: stops holding clicks and releases the one held by earlyClickScript.
 export function HydrationMark() {
-  useEffect(() => {
+  // A layout effect runs in the commit itself: from here on React handles clicks directly.
+  useLayoutEffect(() => {
     document.documentElement.dataset.hydrated = 'true';
     (window as Window & { __rsHydrated?: () => void }).__rsHydrated?.();
   }, []);
