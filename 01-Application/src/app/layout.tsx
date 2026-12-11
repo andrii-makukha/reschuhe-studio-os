@@ -10,6 +10,8 @@ import { getMessages } from "@/localization/messages";
 import { ApplicationShell } from "@/components/application-shell";
 import { AccessProvider, AccessWorkspaceBoundary } from "@/staff-access/access-provider";
 import { getSystemStatus } from "@/server/system/system-status";
+import { earlyClickScript } from "@/hydration/early-clicks";
+import { HydrationMark } from "@/hydration/hydration-mark";
 import "./globals.css";
 import "@/atelier/atelier.css";
 
@@ -39,7 +41,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     // F73: the employee's theme is on the first paint, so a dark or macOS theme never flashes light.
     <html lang="de" data-theme={initialSession?.preferences.theme ?? "light"}>
       <body className={onest.variable}>
+        {/* T-003: hold a click made before hydration and replay it after. */}
+        <script dangerouslySetInnerHTML={{ __html: earlyClickScript }} />
         <LocalizationProvider><AccessProvider initialSession={initialSession}><AccessWorkspaceBoundary status={getSystemStatus()}><ApplicationShell>{children}</ApplicationShell></AccessWorkspaceBoundary></AccessProvider></LocalizationProvider>
+        <HydrationMark />
       </body>
     </html>
   );

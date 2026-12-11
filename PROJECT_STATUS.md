@@ -6,7 +6,7 @@
 
 **T-002 открыта 11.12.** Нестабильный WebKit-тест `customer-workspace.spec.ts:136` («access control checks» на `session` и `watch`), разбор после F78. [Задача](03-Documentation/00-Project-Management/tasks/T-002-flaky-webkit-customer-form-access-control.md).
 
-**T-003 открыта 11.12.** Клик до гидратации страницы теряется (переключатель видов на «Сегодня»; проявился в `shift-plan.spec.ts:24`, WebKit). [Задача](03-Documentation/00-Project-Management/tasks/T-003-click-lost-before-hydration.md).
+**T-003 исправлена 11.12, ждёт приёмки.** Клик по кнопке до гидратации задерживается и повторяется после неё: не позже 3 с, при той же подписи и когда React уже подключился к кнопке. Ветка `feature/s11-t003-hydration-clicks`. [Отчёт](05-Test-Reports/s11-t003-hydration-clicks/README.md), [задача](03-Documentation/00-Project-Management/tasks/T-003-click-lost-before-hydration.md).
 
 **F79 · ADR нескольких студий принят (10.12).** Ветка `feature/s11-f79-multi-studio-adr`, только документ:
 - база в каждой студии и центральный обзор владельца по пакетам;
