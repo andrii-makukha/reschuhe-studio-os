@@ -1,10 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page, type Request } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { german as de } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
 import { accessFixture, accessOrigin, secretInput, sessionState, signIn } from '../support/access-browser';
 import { customerFixture, matchingCustomers } from '../support/customer-browser';
+import { data, post } from '../support/pricing-browser';
+import type { OrderDetail, OrderMutationResult } from '../../src/order-workspace/order-contract';
 import { fakeMacApp } from '../support/fake-mac-app';
 import { dayText } from '../../src/day-summary/text';
 import { startTestShift } from '../support/shift-browser';
@@ -51,6 +53,25 @@ async function idleMinutes(browser: Browser, value: number | null) {
     await settingsCommand(page, { action: 'change', key: 'security.idle-minutes', value, expectedVersion: current.version, commandId: randomUUID() });
   } finally { await context.close(); }
 }
+/**
+ * Holds the next browser request to `path` until released; then sends it to the server as it stands (the context's
+ * cookies at that moment, the request's own headers) and reports the server's status, or "not-sent".
+ */
+async function holdNext(page: Page, path: string) {
+  let open!: () => void, reached!: (body: Record<string, unknown>) => void, settle!: (status: number | 'not-sent') => void;
+  const gate = new Promise<void>(resolve => { open = resolve; });
+  const intercepted = new Promise<Record<string, unknown>>(resolve => { reached = resolve; });
+  const outcome = new Promise<number | 'not-sent'>(resolve => { settle = resolve; });
+  await page.route(`**${path}`, async route => {
+    reached(route.request().postDataJSON() as Record<string, unknown>);
+    await gate;
+    try { const response = await route.fetch(); settle(response.status()); await route.fulfill({ response }).catch(() => undefined); }
+    catch { settle('not-sent'); }
+  }, { times: 1 });
+  return { intercepted, release: () => { open(); return outcome; } };
+}
+const refused = (status: number | 'not-sent') => { console.log(`held request after the switch: ${status}`); return status === 'not-sent' || status === 401 || status === 403; };
+
 async function accessible(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(result.violations.map(v => v.id + ' ' + v.nodes.map(n => n.target.join(' ')).join(', '))).toEqual([]);
@@ -218,6 +239,87 @@ test('a request sent before the switch and arriving after it is refused and noth
   // Nothing was written, neither for reception nor for the owner who is signed in now.
   expect((await matchingCustomers(page, 'B2C', name)).items).toEqual([]);
   await signedInAs(page, 'owner');
+});
+
+test('a customer save held in the network while A switches to B is refused and records nothing for A or B', async ({ page }) => {
+  await page.goto('/login');
+  await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+  const name = `TEST F78 gehalten ${randomUUID().slice(0, 6)}`;
+  const held = await holdNext(page, '/api/customer-workspace/create-private');
+  await page.goto('/customers');
+  await page.getByTestId('customer-create').click();
+  await page.getByTestId('customer-field-displayName').fill(name);
+  await page.getByTestId('customer-save').click();
+  expect((await held.intercepted).displayName).toBe(name);
+  await switchEmployee(page);
+  await tileSignIn(page, 'owner'); await signedInAs(page, 'owner');
+  expect(refused(await held.release())).toBe(true);
+  expect((await matchingCustomers(page, 'B2C', name)).items).toEqual([]);
+  await signedInAs(page, 'owner');
+});
+
+test('an order command held in the network while A switches to B is refused and the order stays unchanged', async ({ page }) => {
+  await signIn(page, 'reception', { navigate: false });
+  const customer = await customerFixture(page, 'B2C', `TEST F78 Auftrag ${randomUUID().slice(0, 6)}`);
+  const order = await data<OrderMutationResult>(await post(page, 'order-workspace', 'create-draft', { commandId: randomUUID(), accountId: customer.accountId, kind: 'B2C' }), 201);
+  await page.goto(`/orders/${order.orderId}`);
+  await expect(page.getByTestId('order-record')).toBeVisible();
+  const held = await holdNext(page, '/api/order-workspace/add-item');
+  await page.getByTestId('order-item-add').click();
+  await page.getByTestId('shoe-manual').locator('summary').click();
+  await page.getByTestId('order-field-category').fill('TEST Stiefel');
+  await page.getByTestId('order-field-description').fill('TEST gehaltene Position');
+  await page.getByTestId('order-item-save').click();
+  expect((await held.intercepted).id).toBe(order.orderId);
+  await switchEmployee(page);
+  await tileSignIn(page, 'owner'); await signedInAs(page, 'owner');
+  expect(refused(await held.release())).toBe(true);
+  const after = await data<OrderDetail>(await post(page, 'order-workspace', 'get-order', { id: order.orderId }));
+  expect(after.items).toEqual([]);
+  expect(after.version).toBe(order.version);
+});
+
+test('after a lost answer the same command is not repeated for the next person and records once, for A', async ({ page, playwright }) => {
+  await page.goto('/login');
+  await tileSignIn(page, 'reception'); await signedInAs(page, 'reception');
+  const name = `TEST F78 Verbindung ${randomUUID().slice(0, 6)}`;
+  const sent: Request[] = [];
+  page.on('request', request => { if (request.method() === 'POST' && request.url().endsWith('/api/customer-workspace/create-private')) sent.push(request); });
+  // The command reaches the server, but its answer is lost: the form keeps the same commandId for a retry.
+  let original: Record<string, unknown> | null = null;
+  await page.route('**/api/customer-workspace/create-private', async route => {
+    original = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fetch();
+    await route.abort('internetdisconnected');
+  }, { times: 1 });
+  await page.goto('/customers');
+  await page.getByTestId('customer-create').click();
+  await page.getByTestId('customer-field-displayName').fill(name);
+  await page.getByTestId('customer-save').click();
+  await expect(page.getByTestId('customer-retry-command')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  const cookieA = (await page.context().cookies(accessOrigin)).map(cookie => `${cookie.name}=${cookie.value}`).join('; ');
+  const csrfA = (await sessionState(page.request)).session!.csrfToken;
+  // A leaves before retrying; B signs in. Nothing sends A's command again, in B's name or any other.
+  await switchEmployee(page);
+  await expect(page.getByTestId('customer-retry-command')).toHaveCount(0);
+  await tileSignIn(page, 'owner'); await signedInAs(page, 'owner');
+  await page.goto('/customers');
+  await expect(page.getByTestId('app-shell')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  // A replay of the very same command (same commandId) after the switch is refused, with A's or B's cookie.
+  const replayWithB = await page.request.post(`${accessOrigin}/api/customer-workspace/create-private`, { headers: { Origin: accessOrigin, 'X-CSRF-Token': csrfA }, data: original! });
+  expect([401, 403]).toContain(replayWithB.status());
+  const late = await playwright.request.newContext({ baseURL: accessOrigin });
+  try {
+    const replayWithA = await late.post('/api/customer-workspace/create-private', { headers: { Origin: accessOrigin, Cookie: cookieA, 'X-CSRF-Token': csrfA }, data: original! });
+    expect(replayWithA.status()).toBe(401);
+  } finally { await late.dispose(); }
+  // The one record is A's: created once, by reception, before the switch.
+  const found = (await matchingCustomers(page, 'B2C', name)).items;
+  expect(found).toHaveLength(1);
+  const stored = await post(page, 'customer-workspace', 'get', { kind: 'B2C', id: found[0]!.id });
+  expect((await data<{ createdBy: string }>(stored)).createdBy).toBe(accessFixture('reception').id);
 });
 
 test('a lock in one tab locks the other tab of the same browser and keeps that tab\'s input', async ({ page, context }) => {
