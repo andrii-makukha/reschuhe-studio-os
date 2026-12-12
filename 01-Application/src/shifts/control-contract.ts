@@ -8,7 +8,9 @@ export type DecisionRole = 'manager' | 'deputy';
 
 export interface OvertimeCase {
   id: string; employeeId: string; employeeName: string; shiftStart: number; origin: OvertimeOrigin; from: number; until: number;
-  reasonCode: string | null; reasonText: string | null; createdAt: number; status: OvertimeStatus; version: number;
+  reasonCode: string | null; reasonText: string | null;
+  /** The leadership's own reason as it read when the request was made; null for a built-in reason (translated on screen). */
+  reasonLabel: string | null; createdAt: number; status: OvertimeStatus; version: number;
   /** The latest decision, if any: who, when, in which role, and the new end of a changed one. */
   decision: { by: string; at: number; as: DecisionRole; until: number | null; comment: string | null } | null;
 }
@@ -30,10 +32,47 @@ export interface ShiftControlView {
   lastClosure: AutoClosure | null;
   /** The latest end an overtime request may ask for (23:59 of the shift's day). */
   latestUntil: number | null;
+  /** ArbZG notes for the employee's own day (information only). */
+  arbzg: ArbzgIssue[];
 }
 
 export interface OvertimeRequestCommand { action: 'overtime'; until: number; reason: string; text: string | null; commandId: string }
 export interface OvertimeDecisionCommand {
   action: 'decide'; caseId: string; decision: OvertimeStatus & ('approved' | 'rejected' | 'changed'); until: number | null; comment: string | null;
   expectedVersion: number; commandId: string;
+}
+
+/** F74 §3.4: ArbZG is only computed and shown; nothing is blocked. */
+export interface ArbzgThresholds { break6: number; break9: number; dailyHours: number }
+export type ArbzgIssue = 'break-6' | 'break-9' | 'daily';
+export function arbzgIssues(workMs: number, breakMs: number, limits: ArbzgThresholds): ArbzgIssue[] {
+  const hour = 3_600_000, minute = 60_000, issues: ArbzgIssue[] = [];
+  if (workMs > 9 * hour && breakMs < limits.break9 * minute) issues.push('break-9');
+  else if (workMs > 6 * hour && breakMs < limits.break6 * minute) issues.push('break-6');
+  if (workMs > limits.dailyHours * hour) issues.push('daily');
+  return issues;
+}
+
+/** F74 §3.5: weekly and monthly review. */
+export type ReviewKind = 'week' | 'month';
+export type ReviewItem = 'shifts' | 'overtime' | 'corrections' | 'arbzg' | 'timesheets' | 'register' | 'weeks';
+export interface ReviewRow {
+  item: ReviewItem; records: number; open: number; state: 'open' | 'checked' | 'viewed' | 'reopened'; version: number; viewedOnly: boolean;
+  mark: { by: string; as: DecisionRole; at: number; records: number } | null;
+}
+export interface ReviewView {
+  kind: ReviewKind; start: string; end: string; items: ReviewRow[]; closed: boolean; closable: boolean; closureVersion: number;
+  closures: { version: number; by: string; as: DecisionRole; at: number }[];
+  marks: { item: ReviewItem; version: number; state: 'checked' | 'viewed'; by: string; as: DecisionRole; at: number; records: number }[];
+}
+
+/** F74 §4.2: "Attention" rows; one employee + one day + one kind is one row. */
+export interface ShiftAttention {
+  role: DecisionRole | null;
+  cases: OvertimeCase[];
+  closures: { employeeId: string; name: string; day: string; kind: 'auto' | 'late' | 'off-hours-limit' | 'paused'; count: number; at: number }[];
+  arbzg: { employeeId: string; name: string; day: string; kind: ArbzgIssue; workMs: number; breakMs: number }[];
+  reviews: { kind: ReviewKind; start: string; open: number }[];
+  holidaysToConfirm: number | null;
+  deputyDecisions: { from: string; to: string; label: string; count: number; last: number | null }[];
 }

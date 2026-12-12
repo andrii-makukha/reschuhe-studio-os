@@ -1,6 +1,7 @@
 "use client";
 import { formatCents } from '@/service-pricing/pricing-presentation';
 import { useState } from 'react';
+import { useShiftRequest } from '@/shifts/shift-control-bar';
 import { VisitPhotos } from '@/passport/visit-gallery';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
 import { Badge, Button, FormField, PageHeader, Select, TextInput } from '@/components/ui/controls';import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -53,7 +54,17 @@ function Lot({ lot, today, observedAt,places,materials }: { materials:Material[]
 
 export function ProcessingQueue() {
   const { messages:m, locale } = useLocalization();
-  const {view,updateView,feedback,retry,revision}=useResponsibility();
+  const {view,updateView,feedback,retry,revision,resumeAfterShift}=useResponsibility();
+  const shiftRequest=useShiftRequest(),[starting,setStarting]=useState(false),[startCommand]=useState(()=>crypto.randomUUID());
+  // F74 §3.2: "start shift and work" is two marks, each with its own command id; a retry after a lost answer starts no second shift.
+  async function startShiftAndWork(){
+    if(starting)return;setStarting(true);
+    try{const current=await shiftRequest<{version:number;state:string}>({action:'control'});
+      if(current.state==='off')await shiftRequest({action:'start',expectedVersion:current.version,commandId:startCommand});
+      await resumeAfterShift();}
+    catch{/* The notice stays; the link to Shifts remains. */}
+    finally{setStarting(false);}
+  }
   const {filter,search}=view;
   const setFilter=(value:QueueQuery)=>updateView({filter:value});
   const { page, error, permitted, reload, refreshing } = useQueue(filter,revision);
@@ -68,7 +79,7 @@ export function ProcessingQueue() {
     <BatchCast lots={page?.lots??[]} observedAt={page?.observedAt??0}/>
     <section className="panel panel-table" data-testid="processing-queue">
       <div className="queue-scopes" role="group" aria-label={m.queueTitle}>{(['all','available','mine'] as const).map(scope=><Button key={scope} variant={scope===filter.scope?'primary':'secondary'} aria-pressed={scope===filter.scope} onClick={()=>setFilter({...filter,scope,offset:0})}>{scope==='mine'?m.qMine:scope==='available'?m.qAvailable:m.filterAll}</Button>)}</div>
-      {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='shiftRequired'&&<Link href="/shifts">{m.shTitle} →</Link>} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}
+      {feedback&&<div className="inline-notice" role="status">{feedbackText[feedback]} {feedback==='shiftRequired'&&<><Button disabled={starting} onClick={()=>void startShiftAndWork()} data-testid="start-shift-and-work">{m.f74StartShiftAndWork}</Button> <Link href="/shifts">{m.shTitle} →</Link></>} {feedback==='unknown'&&<Button variant="secondary" onClick={()=>void retry()}>{m.retry}</Button>}</div>}
       <form className="table-toolbar"  onSubmit={e => { e.preventDefault(); setFilter({...filter,query:search.trim(),offset:0}); }}>
         <FormField label={m.queueSearch}>{id=><TextInput id={id} type="search" maxLength={32} pattern="[A-Za-z0-9 \-]*" title={m.queueSearch} placeholder="RS-… / AS-…" value={search} onChange={e=>updateView({search:e.target.value})}/>}</FormField>
         <FormField label={m.queueDue}>{id=><Select id={id} value={filter.due} onChange={e=>setFilter({...filter,due:e.target.value as QueueQuery['due'],offset:0})}>{queueDueFilters.map(d=><option value={d} key={d}>{labels[d]}</option>)}</Select>}</FormField>

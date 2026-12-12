@@ -42,6 +42,7 @@ export function ProfileTiles({ profiles, idleMinutes, pending, error, keychain, 
         <span className="tile-initial" aria-hidden="true">{initial(profile.name)}</span>
         <span className="tile-name">{profile.name}</span>
         {profile.onShift && <span className="badge badge-success tile-shift">{messages.tilesOnShift}</span>}
+        {profile.ending && <span className="badge badge-warning tile-shift" data-testid="tile-shift-ending">{messages.tilesShiftEnding}</span>}
       </label>)}
     </fieldset>
     {chosen && <form className="panel tile-password" onSubmit={submit} id={`${id}-password`} data-testid="tile-password">

@@ -67,3 +67,29 @@
 .shift-general {min-width:0; margin:1rem 0; padding:.75rem 1rem; border:1px solid currentColor; border-radius:.75rem;}
 .shift-general legend {padding:0 .35rem;font-weight:600;}
 .shift-general p {font-variant-numeric:tabular-nums;}
+
+/* F74: shift control in the shell, the overtime forms, the leadership's rows and the review checklist. Tokens only. */
+.shift-control-bar { display: grid; gap: var(--rs-os-space-1); padding: var(--rs-os-space-2) var(--rs-os-space-6) 0; }
+.shift-control-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rs-os-space-3); margin: 0; padding: var(--rs-os-space-2) var(--rs-os-space-4);
+  border-left: 3px solid var(--rs-os-color-information); border-radius: var(--rs-os-radius-control); color: var(--rs-os-color-ink); background: var(--rs-os-color-information-surface); font-size: .875rem; }
+.shift-control-line[data-tone="warning"] { border-left-color: var(--rs-os-color-warning); background: var(--rs-os-color-warning-surface); }
+.shift-control-line[data-tone="success"] { border-left-color: var(--rs-os-color-success); background: var(--rs-os-color-success-surface); }
+/* "Shift not started" becomes more visible after the planned start + reminder: colour and weight, no blinking. */
+.shift-control-line[data-late] { border-left-width: 6px; font-weight: 600; }
+.shift-control-line .button { min-height: calc(var(--rs-os-control-height) - 8px); }
+.overtime-form { display: grid; gap: var(--rs-os-space-2); min-width: min(26rem, 80vw); }
+.overtime-form label { font-weight: 600; font-size: .875rem; }
+.shift-control-line-plan { display: grid; gap: var(--rs-os-space-2); margin: var(--rs-os-space-2) 0; }
+.shift-control-line-plan p, .shift-control-line-plan h3 { margin: 0; }
+.shift-control-line-plan h3 { font-size: .875rem; }
+.shift-overtime-list { margin: 0; padding-inline-start: var(--rs-os-space-6); font-size: .875rem; }
+.shift-overtime-list li[data-status="rejected"] { color: var(--rs-os-color-error); }
+.shift-attention { display: grid; gap: var(--rs-os-space-2); margin-top: var(--rs-os-space-4); }
+.shift-attention h3 { margin: 0; font-size: 1rem; }
+.shift-attention-list { display: grid; gap: var(--rs-os-space-2); margin: 0; padding: 0; list-style: none; }
+.shift-attention-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rs-os-space-2); padding: var(--rs-os-space-2) 0; border-top: 1px solid var(--rs-os-color-border); font-size: .875rem; }
+.shift-attention-actions { display: inline-flex; flex-wrap: wrap; gap: var(--rs-os-space-1); }
+.review-items { display: grid; gap: var(--rs-os-space-1); margin: var(--rs-os-space-3) 0; padding-inline-start: var(--rs-os-space-6); }
+.review-items li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rs-os-space-2); padding: var(--rs-os-space-2) 0; border-bottom: 1px solid var(--rs-os-color-line-soft); }
+.review-item-state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--rs-os-space-2); }
+.review-items li[data-state="reopened"] .review-item-name { color: var(--rs-os-color-warning); }

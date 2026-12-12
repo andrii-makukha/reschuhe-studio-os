@@ -1,5 +1,6 @@
 'use client';
 
+import { ShiftAttention } from '@/shifts/shift-attention';
 import { useState } from 'react';
 import { CustomerWorkspaceLink as Link } from '@/customer-workspace/customer-workspace-link';
 import { useLocalization } from '@/localization/localization-provider';
@@ -76,6 +77,7 @@ function SummaryBody({data,locale,text:m,onChanged}:{data:DaySummary;locale:Loca
           return <button type="button" key={key} onClick={()=>choose(key)} aria-controls="day-details" aria-pressed={filter===key}>{value}</button>;
         })}</div>
         {data.signInPauses.length>0&&<SignInPauses pauses={data.signInPauses} locale={locale} text={m} onChanged={onChanged}/>}
+        <ShiftAttention compact/>
       </section>
     </div>
     <div className="day-records">

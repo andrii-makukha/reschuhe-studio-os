@@ -58,6 +58,6 @@ export function hasAccessPermission(session: AccessSession | null, permission: A
 }
 
 /** F78: the sign-in screen before anyone signs in — names and "on shift" only (owner decision 08.12.2026). */
-export interface ProfileTile { readonly tileId: string; readonly name: string; readonly onShift: boolean; readonly remembered: string | null }
+export interface ProfileTile { readonly tileId: string; readonly name: string; readonly onShift: boolean; readonly ending: boolean; readonly remembered: string | null }
 export interface SignInScreenView { readonly mode: "tiles" | "login"; readonly idleMinutes: number; readonly profiles: readonly ProfileTile[] }
 

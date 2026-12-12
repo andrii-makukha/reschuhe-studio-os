@@ -51,7 +51,9 @@ describe('sign-in screen before anyone signs in', () => {
     expect(screen.idleMinutes).toBe(5);
     expect(screen.profiles.map(profile => [profile.name, profile.onShift])).toEqual([['TEST Ivan', false], ['TEST Lena', true], ['TEST Owner', false], ['TEST Peter', false]]);
     for (const profile of screen.profiles) {
-      expect(Object.keys(profile).sort()).toEqual(['name', 'onShift', 'remembered', 'tileId']);
+      // F74 §3.3 point 3 (owner 11.12.2026): "shift ending" is the only addition before sign-in, a flag without a time.
+      expect(Object.keys(profile).sort()).toEqual(['ending', 'name', 'onShift', 'remembered', 'tileId']);
+      expect(profile.ending).toBe(false);
       expect(profile.tileId).toMatch(/^[A-Za-z0-9_-]{22}$/);
       expect(Object.values(people)).not.toContain(profile.tileId);
       expect(profile.remembered).toBeNull();

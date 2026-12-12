@@ -846,7 +846,7 @@ it('10.2 rechecks saved treatment intervals at decision time and refuses a propo
  clock('break',1);time+=2*minute;clock('end',2);time+=minute;
  const accepted=fix(session,{action:'submit',target:{...target,last:3,at:origin+6*minute},reason:'TEST left during break',commandId:id()}) as {id:number};
  fix(token,{...decision,id:accepted.id,commandId:id()});
- const final=shiftAction(fixture.settings,runtimeInstanceId,session,{action:'view'},time) as {workMs:number;breakMs:number};
+ const final=shiftAction(fixture.settings,runtimeInstanceId,session,{action:'view'},time) as unknown as {workMs:number;breakMs:number};
  expect(final).toMatchObject({workMs:5*minute,breakMs:minute});
  expect(db(c=>c.prepare('SELECT sum(credit_ms) total FROM treatment_events').get())).toEqual({total:2*minute});
 });

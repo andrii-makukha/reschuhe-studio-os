@@ -12,6 +12,7 @@ import { hashPassword, isPasswordInput, validateNewPassword, verifyPassword } fr
 import { DUMMY_PASSWORD_HASH } from "./dummy-password-hash";
 import { changedSetting, idleMinutes, profileTiles, readPreferences, tileSignIn } from "../settings/settings-store";
 import { teamNow } from "../shifts/ledger";
+import { shiftsEnding } from "../shifts/control";
 
 type Sqlite = Database.Database;
 type Value = string | number | null;
@@ -34,7 +35,7 @@ export const DEVELOPMENT_ACCESS_POLICY: Readonly<AccessPolicy> = Object.freeze({
   screenWindowMs: 10 * 60_000, screenFailures: 10, screenPauseMs: 10 * 60_000,
 });
 /** F78: one tile as the sign-in screen sees it — a name, whether a shift is open, and an id valid for this server run. */
-export interface ProfileTileView { tileId: string; name: string; onShift: boolean; /** The employee id only when this Mac already holds a remembered sign-in for it. */ remembered: string | null }
+export interface ProfileTileView { tileId: string; name: string; onShift: boolean; /** F74 §3.3 point 3: within the warning before the automatic close; no time or other detail. */ ending: boolean; /** The employee id only when this Mac already holds a remembered sign-in for it. */ remembered: string | null }
 export interface SignInScreen { mode: "tiles" | "login"; idleMinutes: number; profiles: ProfileTileView[] }
 /** What a sign-in pause records for the leadership: when, how many wrong passwords, which profiles were tried. */
 export interface SignInPause { at: number; attempts: number; profiles: string[]; unknown: number }
@@ -320,8 +321,8 @@ export function createStaffAccess(settings: DataSettings, options: StaffAccessOp
     })),
     signInScreen: (remembered: readonly string[] = []) => safeSync(() => readonlyDatabase((db): SignInScreen => db.transaction(() => {
       if (one<{ bootstrap_completed: number }>(db, "SELECT bootstrap_completed FROM application_metadata WHERE singleton=1")?.bootstrap_completed !== 1 || !tileSignIn(db)) return { mode: "login" as const, idleMinutes: idleMinutes(db), profiles: [] };
-      const onShift = new Set(teamNow(db).map(member => member.id)), mine = new Set(remembered);
-      return { mode: "tiles" as const, idleMinutes: idleMinutes(db), profiles: profileTiles(db).map(person => ({ tileId: tileId(person.id), name: person.name, onShift: onShift.has(person.id), remembered: mine.has(person.id) ? person.id : null })) };
+      const onShift = new Set(teamNow(db).map(member => member.id)), mine = new Set(remembered), ending = shiftsEnding(db, now());
+      return { mode: "tiles" as const, idleMinutes: idleMinutes(db), profiles: profileTiles(db).map(person => ({ tileId: tileId(person.id), name: person.name, onShift: onShift.has(person.id), ending: ending.has(person.id), remembered: mine.has(person.id) ? person.id : null })) };
     }).deferred())),
     login: (input: { login?: string; tileId?: string; password: string }) => safe(async () => {
       if (!isPasswordInput(input.password) || (input.login === undefined) === (input.tileId === undefined)) return fail("INVALID_INPUT");

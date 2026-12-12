@@ -10,6 +10,11 @@ import { shiftHead, berlinDate, shiftView } from './ledger';
 
 import { generalHead, recordGeneral } from './general-work';
 import { autoClosed, closeDueShifts, decideOvertime, dueShifts, recordPlan, requestOvertime } from './control';
+import { shiftAttention } from './attention';
+import { reviewAction } from './review';
+
+/** F74 reads: the full day (view), the light state for the shell (control), the leadership's rows (attention), a review. */
+const readActions=['view','control','attention','review'];
 
 /** F74: a read of shifts first closes what is due (also after the Mac was off); only then is a writing pass opened. */
 function closeDueBeforeRead(settings:DataSettings,runtimeInstanceId:string,token:string,now:number) {
@@ -28,7 +33,7 @@ function closeDueBeforeRead(settings:DataSettings,runtimeInstanceId:string,token
 
 const mayReview=(authorize:()=>unknown)=>{try{authorize();return true;}catch{return false;}};
 export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number) {
-  const read=input.action==='view';
+  const read=readActions.includes(input.action as string);
   if (read) closeDueBeforeRead(settings,runtimeInstanceId,token,clock??Date.now());
   const connection=read?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
   try {
@@ -37,6 +42,17 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
       const now=clock??Date.now();
       const auth=createStaffAccess(settings,{runtimeInstanceId,now:()=>now});
       const actor=auth.authorizeInTransaction(db,connection.environment.datasetId,token,'shifts:self').employeeId;
+      const manager=()=>mayReview(()=>auth.authorizeInTransaction(db,connection.environment.datasetId,token,'shifts:review'));
+      if (input.action==='control') {
+        keys(input,['action']);
+        const head=shiftHead(db,actor);
+        return {version:head?.version??0,state:stateAfter(head?.action),since:head?.at??null,control:shiftView(db,actor,berlinDate(now),now,false).control};
+      }
+      if (input.action==='attention') {keys(input,['action']);return shiftAttention(db,actor,manager(),now);}
+      if (input.action==='review'||input.action==='review-mark'||input.action==='review-close') {
+        if (!read) closeDueShifts(db,now);
+        return reviewAction(db,actor,manager(),input,now);
+      }
       if (read) {
         keys(input,['action','date','team']);
         if (input.team!==undefined && typeof input.team!=='boolean') return fail('INVALID_INPUT');
@@ -49,9 +65,7 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
       closeDueShifts(db,now,actor);
       if (input.action==='general') return recordGeneral(db,actor,input,now);
       if (input.action==='overtime') return requestOvertime(db,actor,input,now);
-      if (input.action==='decide') {
-        return decideOvertime(db,actor,mayReview(()=>auth.authorizeInTransaction(db,connection.environment.datasetId,token,'shifts:review')),input,now);
-      }
+      if (input.action==='decide') return decideOvertime(db,actor,manager(),input,now);
       keys(input,['action','expectedVersion','commandId']);
       const {commandId,expectedVersion}=input, action=input.action as ShiftAction;
       if (!shiftActions.includes(action)||typeof commandId!=='string'||!uuid.test(commandId)||typeof expectedVersion!=='number'||

@@ -62,17 +62,20 @@ function ensurePlan(db: Sqlite, employee: string, first: number, now: number): P
 
 interface CaseRow {
   id: string; employee_id: string; name: string; shift_start: number; origin: OvertimeOrigin; from_at: number; until_at: number; reason_code: string | null;
-  reason_text: string | null; created_at: number; previous_case_id: string | null; d_version: number | null; decision: 'approved' | 'rejected' | 'changed' | null;
+  reason_text: string | null; reason_label: string | null; created_at: number; previous_case_id: string | null; d_version: number | null; decision: 'approved' | 'rejected' | 'changed' | null;
   d_until: number | null; decided_at: number | null; decided_as: 'manager' | 'deputy' | null; comment: string | null; decided_name: string | null;
 }
+// A renamed reason keeps its old wording on earlier requests: the label is read from the list version the request used.
 const caseSelect = `SELECT c.id,c.employee_id,a.display_name name,c.shift_start,c.origin,c.from_at,c.until_at,c.reason_code,c.reason_text,c.created_at,c.previous_case_id,
+  (SELECT r.value->>'$.label' FROM setting_values v,json_each(v.value_json) r WHERE v.studio_id=c.studio_id AND v.scope='studio' AND v.key='shifts.overtime-reasons'
+    AND v.version=c.reasons_version AND r.value->>'$.code'=c.reason_code) reason_label,
   d.version d_version,d.decision,d.until_at d_until,d.decided_at,d.decided_as,d.comment,b.display_name decided_name
   FROM overtime_cases c JOIN employee_accounts a ON a.id=c.employee_id
   LEFT JOIN overtime_decisions d ON d.studio_id=c.studio_id AND d.case_id=c.id AND d.version=(SELECT max(version) FROM overtime_decisions WHERE studio_id=c.studio_id AND case_id=c.id)
   LEFT JOIN employee_accounts b ON b.id=d.decided_by WHERE c.studio_id=?`;
 const toCase = (row: CaseRow): OvertimeCase => ({
   id: row.id, employeeId: row.employee_id, employeeName: row.name, shiftStart: row.shift_start, origin: row.origin, from: row.from_at, until: row.until_at,
-  reasonCode: row.reason_code, reasonText: row.reason_text, createdAt: row.created_at, status: row.decision ?? 'pending', version: row.d_version ?? 0,
+  reasonCode: row.reason_code, reasonText: row.reason_text, reasonLabel: row.reason_label ?? null, createdAt: row.created_at, status: row.decision ?? 'pending', version: row.d_version ?? 0,
   decision: row.decision ? { by: row.decided_name!, at: row.decided_at!, as: row.decided_as!, until: row.d_until, comment: row.comment } : null,
 });
 export const casesOf = (db: Sqlite, employee: string, first: number) =>
@@ -166,6 +169,11 @@ export function closeDueShifts(db: Sqlite, now: number, employee?: string) {
   return closed;
 }
 
+/** F74 §3.3 point 3: employees whose shift is inside the warning before its automatic close (for the sign-in tiles). */
+export function shiftsEnding(db: Sqlite, now: number) {
+  const warning = (readSetting(db, 'shifts.warning-minutes') as number) * MINUTE;
+  return new Set(openShifts(db).filter(shift => { const due = dueOf(db, shift.employee_id, shift.first, now).at; return now >= due - warning && now < due; }).map(shift => shift.employee_id));
+}
 /** §12: deputies by the current version of the setting; an inactive employee or a manager has no deputy rights. */
 export function deputyRightsOf(db: Sqlite, employee: string): readonly DeputyRight[] {
   const deputy = (readSetting(db, 'roles.deputies') as readonly Deputy[]).find(item => item.employeeId === employee);
@@ -252,7 +260,7 @@ export function controlView(db: Sqlite, employee: string, now: number): ShiftCon
     : { workday: false, start: null, end: null, holiday: rule.why === 'holiday' ? rule.holiday ?? null : rule.why === 'closed' ? rule.label ?? null : null };
   const head = effectiveHead(db, employee), open = !!head && head.action !== 'end';
   const common = { today, warningMinutes: readSetting(db, 'shifts.warning-minutes') as number, startReminderMinutes: readSetting(db, 'shifts.start-reminder-minutes') as number,
-    sound: readSetting(db, 'shifts.warning-sound') === 'on', reasons: [...readSetting(db, 'shifts.overtime-reasons') as readonly OvertimeReason[]] };
+    sound: readSetting(db, 'shifts.warning-sound') === 'on', reasons: [...readSetting(db, 'shifts.overtime-reasons') as readonly OvertimeReason[]], arbzg: [] as ShiftControlView['arbzg'] };
   if (open) {
     const plan = planOf(db, employee, head.first);
     return { ...common, plan: plan ? { kind: plan.kind, day: plan.berlin_day, start: plan.planned_start, end: plan.planned_end } : { kind: 'legacy', day, start: null, end: null },

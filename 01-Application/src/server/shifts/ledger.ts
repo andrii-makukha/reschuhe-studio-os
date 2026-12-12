@@ -6,6 +6,8 @@ import { fail } from '../processing/lot-request';
 
 import { generalDay, generalHead, generalTeamDay } from './general-work';
 import { controlView } from './control';
+import { arbzgIssues } from '@/shifts/control-contract';
+import { readSetting } from '../settings/settings-store';
 
 export { berlinDate } from '@/shifts/berlin-calendar';
 import { berlinDate, berlinDayBounds } from '@/shifts/berlin-calendar';
@@ -77,7 +79,8 @@ export function shiftView(db: Sqlite, employee: string, date: string, now: numbe
   const head=shiftHead(db,employee), state=stateAfter(head?.action);
   const events=head?shiftFacts(db,employee,head.first):[];
   const {workMs,breakMs}=totalsAt(events,head?.action==='end'?head.at:Math.max(now,head?.at??now));
-  const [from,until]=dayBounds(date);
-  return {control:controlView(db,employee,now),general:generalHead(db,employee),generalTeam:team?generalTeamDay(db,from,Math.min(until,now)):null,observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
-    since:head?.at??null,workMs,breakMs,day:daySummary(db,employee,date,now),team:team?teamNow(db):null};
+  const [from,until]=dayBounds(date), day=daySummary(db,employee,date,now);
+  const limits={break6:readSetting(db,'arbzg.break-after-6h') as number,break9:readSetting(db,'arbzg.break-after-9h') as number,dailyHours:readSetting(db,'arbzg.daily-warning-hours') as number};
+  return {control:{...controlView(db,employee,now),arbzg:arbzgIssues(day.workMs,day.breakMs,limits)},general:generalHead(db,employee),generalTeam:team?generalTeamDay(db,from,Math.min(until,now)):null,observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
+    since:head?.at??null,workMs,breakMs,day,team:team?teamNow(db):null};
 }

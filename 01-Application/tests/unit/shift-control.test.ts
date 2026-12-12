@@ -239,3 +239,45 @@ describe('running service', () => {
     expect(sql('SELECT employee_id,end_version FROM shift_auto_pauses')).toEqual([{ employee_id: a.id, end_version: 2 }]);
   });
 });
+
+describe('attention and review', () => {
+  const review = (token: string, time: number, body: Record<string, unknown>) => operation(token, body, time) as import('../../src/shifts/control-contract').ReviewView;
+  const attention = (token: string, time: number) => operation(token, { action: 'attention' }, time) as import('../../src/shifts/control-contract').ShiftAttention;
+
+  it('shows the leadership one row per employee, day and kind; nothing for an employee without rights', async () => {
+    const { a, b, owner } = await roster();
+    mark(a.token, 'start', 0, MONDAY - 20 * minute); mark(b.token, 'start', 0, MONDAY);
+    view(a.token, END + 40 * second);
+    const rows = attention(owner.token, END + 10 * minute);
+    expect(rows.role).toBe('manager');
+    expect(rows.cases.map(item => [item.employeeName, item.origin])).toEqual([['TEST master-a', 'early-start']]);
+    expect(rows.closures.map(row => [row.name, row.kind, row.count, row.at])).toEqual([['TEST master-a', 'auto', 1, END], ['TEST master-b', 'auto', 1, END]]);
+    expect(rows.arbzg.map(row => [row.name, row.kind])).toEqual([['TEST master-a', 'break-9'], ['TEST master-b', 'break-6']]);
+    expect(attention(a.token, END + 10 * minute)).toMatchObject({ role: null, cases: [], closures: [] });
+  });
+
+  it('keeps one weekly review row until every item is marked and the week is closed; a new record reopens an item', async () => {
+    const { a, owner } = await roster();
+    mark(a.token, 'start', 0, MONDAY); view(a.token, END + minute);
+    const nextMonday = MONDAY + 7 * 24 * hour + 2 * hour; // 10:00 Berlin, after the weekly time 09:00
+    expect(attention(owner.token, nextMonday).reviews.filter(row => row.kind === 'week')).toEqual([{ kind: 'week', start: '2027-01-04', open: 5 }]);
+    let week = review(owner.token, nextMonday, { action: 'review', kind: 'week', start: '2027-01-04' });
+    expect(week.items.map(item => [item.item, item.records, item.open, item.state])).toEqual([['shifts', 1, 0, 'open'], ['overtime', 0, 0, 'open'], ['corrections', 0, 0, 'open'], ['arbzg', 1, 0, 'open'], ['timesheets', 1, 1, 'open']]);
+    for (const item of week.items.filter(row => row.item !== 'timesheets')) week = review(owner.token, nextMonday, { action: 'review-mark', kind: 'week', start: '2027-01-04', item: item.item, expectedVersion: item.version, commandId: randomUUID() });
+    expect(() => review(owner.token, nextMonday, { action: 'review-mark', kind: 'week', start: '2027-01-04', item: 'timesheets', expectedVersion: 0, commandId: randomUUID() })).toThrow('CONFLICT');
+    expect(() => review(owner.token, nextMonday, { action: 'review-close', kind: 'week', start: '2027-01-04', expectedVersion: 0, commandId: randomUUID() })).toThrow('CONFLICT');
+    expect(week.items.find(item => item.item === 'arbzg')?.state).toBe('viewed');
+    // A backdated record in the period reopens the item it belongs to.
+    sql("INSERT INTO overtime_cases(id,employee_id,shift_start,origin,from_at,until_at,created_at,command_id) VALUES(?,?,1,'off-hours',?,?,?,?) RETURNING 1", randomUUID(), a.id, MONDAY + hour, MONDAY + 2 * hour, nextMonday, randomUUID());
+    expect(review(owner.token, nextMonday, { action: 'review', kind: 'week', start: '2027-01-04' }).items.find(item => item.item === 'overtime')).toMatchObject({ state: 'reopened', open: 1 });
+    expect(() => review(a.token, nextMonday, { action: 'review', kind: 'week', start: '2027-01-04' })).toThrow('FORBIDDEN');
+  });
+
+  it('asks in December to check next year\'s holidays, once a day until confirmed', async () => {
+    const { owner } = await roster(at('2027-11-30T06:00:00Z'));
+    expect(attention(owner.token, at('2027-11-30T08:00:00Z')).holidaysToConfirm).toBeNull();
+    expect(attention(owner.token, at('2027-12-01T08:00:00Z')).holidaysToConfirm).toBe(2028);
+    setting(owner.id, 'workday.holidays', { off: [], confirmed: [2028] });
+    expect(attention(owner.token, at('2027-12-02T08:00:00Z')).holidaysToConfirm).toBeNull();
+  });
+});

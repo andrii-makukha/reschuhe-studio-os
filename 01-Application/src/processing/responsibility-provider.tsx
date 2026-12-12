@@ -15,11 +15,13 @@ interface QueueView {
 }
 const initialView:QueueView = {filter:initialQueueQuery,search:'',group:'',panel:'cast'};
 type ContextValue = { view:QueueView; updateView:(patch:Partial<QueueView>)=>void; feedback:Feedback; revision:number; pickupIntent:PickupIntent|null; pickupReceipt:PickupReceipt|null; send:(body:AtelierCommand)=>Promise<PickupReceipt|void>; retry:()=>Promise<PickupReceipt|void>;
- read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void };
+ read:<T>(body:object,signal:AbortSignal)=>Promise<T>; clear:()=>void;
+ /** F74 §3.2: the work command refused for want of a shift, sent again once the shift has started. */
+ resumeAfterShift:()=>Promise<PickupReceipt|void> };
 const Context=createContext<ContextValue|null>(null);
 export function ResponsibilityProvider({children}:{children:ReactNode}){
  const access=useStaffAccess(),{enabled:demo,isDemoEnabled}=useWorkspace();
- const current=useRef(access),epoch=useRef(0),pending=useRef<AtelierCommand|null>(null),busy=useRef(false);
+ const current=useRef(access),epoch=useRef(0),pending=useRef<AtelierCommand|null>(null),busy=useRef(false),blocked=useRef<AtelierCommand|null>(null);
  const [feedback,setFeedback]=useState<Feedback>(null),[revision,setRevision]=useState(0);
  useLayoutEffect(()=>{current.current=access;},[access]);
  const [pickupIntent,setPickupIntent]=useState<PickupIntent|null>(null);
@@ -105,6 +107,7 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
      if(isPickupCommand(body))return r as PickupReceipt;
     }else if(value.ok===false&&[400,409].includes(response.status)){
      const errors:Record<string,Feedback>={EQUIPMENT_FAULT:'equipmentFault',STOCK_SHORT:'stockShort',DRYING_ACTIVE:'dryingActive',DRY_PLACE_BUSY:'dryingBusy',GENERAL_ACTIVE:'generalActive',INVALID_TARGET:'target',INVALID_INPUT:'invalid',SPLIT_NOT_ALLOWED:'splitDenied',COMMAND_EXPIRED:'expired',WORKER_BUSY:'busyWorker',LOT_BUSY:'busyLot',REVIEW_REQUIRED:'reviewRequired',PAUSE_REQUIRED:'pauseRequired',SHIFT_REQUIRED:'shiftRequired',CLOCK_CONFLICT:'clockConflict',ALREADY_ISSUED:'alreadyIssued',NOT_READY:'notReady',RETIRED_TAG:'retired',INVALID_SHELF:'shelf',WRONG_ORDER:'wrongOrder',NOT_HANDED_OVER:'notIssued',ASSET_ACTIVE:'activeVisit',ARCHIVED:'archived',CLAIM_CLOSED:'claimClosed'};
+     blocked.current=value.error==='SHIFT_REQUIRED'?body:null;
      pending.current=null;
      setFeedback(errors[value.error]??'conflict');
      setRevision(v=>v+1);
@@ -114,6 +117,7 @@ export function ResponsibilityProvider({children}:{children:ReactNode}){
  }
  return <Context.Provider value={{view,updateView,pickupIntent,pickupReceipt,feedback:demo?null:feedback,revision,read,
    send:async body=>{if(!pending.current)return execute(body);},retry:async()=>{if(pending.current)return execute(pending.current);},
-   clear:()=>{if(!pending.current){setFeedback(null);setPickupIntent(null);setPickupReceipt(null);}}}}>{children}</Context.Provider>;
+   clear:()=>{if(!pending.current){setFeedback(null);setPickupIntent(null);setPickupReceipt(null);}},
+   resumeAfterShift:async()=>{const body=blocked.current;blocked.current=null;if(body&&!pending.current)return execute(body);}}}>{children}</Context.Provider>;
 }
 export function useResponsibility(){const v=useContext(Context);if(!v)throw Error('Missing processing context');return v;}
