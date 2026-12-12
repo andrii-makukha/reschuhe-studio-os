@@ -138,7 +138,8 @@ test('Monday: "shift not started", the 16:55 warning with sound, the 17:00 close
   expect((await readQueue(manager, intake.number!)).lots[0]!.services[0]).not.toMatchObject({ state: 'active' });
 });
 
-test('Tuesday: an early start waits for the leadership, the warning stays silent when the studio turns the sound off', async ({}, info) => {
+test('Tuesday: an early start waits for the leadership, the warning stays silent when the studio turns the sound off', async () => {
+  const info = test.info();
   test.setTimeout(180_000);
   const worker = pages.processing!, manager = pages.management!, owner = pages.owner!;
   await at(days.tuesday, '07:20');
@@ -169,7 +170,8 @@ test('Tuesday: an early start waits for the leadership, the warning stays silent
   await setting(owner, 'shifts.warning-sound', 'on');
 });
 
-test('Wednesday: a request until 18:00, rejected at 17:10, closes the shift at the decision', async ({}, info) => {
+test('Wednesday: a request until 18:00, rejected at 17:10, closes the shift at the decision', async () => {
+  const info = test.info();
   test.setTimeout(180_000);
   const worker = pages.processing!, manager = pages.management!;
   await at(days.wednesday, '08:00');
@@ -203,7 +205,8 @@ test('Wednesday: a request until 18:00, rejected at 17:10, closes the shift at t
   await worker.screenshot({ path: shot('rejected-de', info.project.name), animations: 'disabled' });
 });
 
-test('Saturday: a shift outside working hours offers an overtime request and closes after the safety limit', async ({}, info) => {
+test('Saturday: a shift outside working hours offers an overtime request and closes after the safety limit', async () => {
+  const info = test.info();
   test.setTimeout(120_000);
   const worker = pages.processing!;
   await at(days.saturday, '10:00');
@@ -220,7 +223,8 @@ test('Saturday: a shift outside working hours offers an overtime request and clo
   expect((await control(worker)).control.lastClosure).toMatchObject({ basis: 'off-hours-limit' });
 });
 
-test('next Monday: the weekly review row leads to the checklist; marks are kept with author and time', async ({}, info) => {
+test('next Monday: the weekly review row leads to the checklist; marks are kept with author and time', async () => {
+  const info = test.info();
   test.setTimeout(180_000);
   const owner = pages.owner!;
   await at(days.next, '09:30');
