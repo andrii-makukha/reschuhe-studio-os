@@ -204,7 +204,6 @@ function AbsencesEditor({ value, people, disabled, onChange }: { value: readonly
   const { messages } = useLocalization();
   const managers = people.filter(person => person.manager);
   const set = (index: number, absence: ManagerAbsence) => onChange(value.map((item, at) => at === index ? absence : item));
-  const today = berlinDate(Date.now());
   return <div className="closed-days">
     {value.length === 0 && <p className="setting-meta">{messages.settingAbsencesEmpty}</p>}
     <ul>{value.map((absence, index) => <li key={index}>
@@ -215,6 +214,6 @@ function AbsencesEditor({ value, people, disabled, onChange }: { value: readonly
       <label><span className="sr-only">{messages.settingClosedName}</span><TextInput value={absence.label} maxLength={80} placeholder={messages.settingAbsenceLabel} disabled={disabled} onChange={event => set(index, { ...absence, label: event.target.value })} /></label>
       <Button variant="ghost" disabled={disabled} aria-label={fill(messages.settingRemoveRow, { item: absence.label || absence.from })} onClick={() => onChange(value.filter((_, at) => at !== index))}>{messages.settingRemove}</Button>
     </li>)}</ul>
-    {managers.length > 0 && <Button variant="secondary" disabled={disabled} onClick={() => onChange([...value, { employeeId: managers[0]!.id, from: today, to: today, label: "" }])}>{messages.settingAbsenceAdd}</Button>}
+    {managers.length > 0 && <Button variant="secondary" disabled={disabled} onClick={() => { const today = berlinDate(Date.now()); onChange([...value, { employeeId: managers[0]!.id, from: today, to: today, label: "" }]); }}>{messages.settingAbsenceAdd}</Button>}
   </div>;
 }

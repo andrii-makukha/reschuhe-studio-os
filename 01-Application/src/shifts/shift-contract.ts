@@ -1,4 +1,5 @@
 import type { CorrectableShift } from './corrections-contract';
+import type { ShiftControlView } from './control-contract';
 export const shiftActions = ['start', 'break', 'resume', 'end'] as const;
 export type ShiftAction = typeof shiftActions[number];
 export type ShiftState = 'off' | 'working' | 'onBreak';
@@ -22,5 +23,7 @@ export interface ShiftDay {
 export interface ShiftMember { correctionTarget?: CorrectableShift; id: string; name: string; active: number; state: ShiftState; start: number; since: number }
 export interface ShiftView {
   observedAt: number; today: string; version: number; state: ShiftState; start: number | null; since: number | null;
+  /** F74: plan, automatic close, overtime. */
+  control: ShiftControlView;
   workMs: number; breakMs: number; general: GeneralState; generalTeam: {id:string;name:string;category:GeneralCategory;ms:number}[]|null; day: ShiftDay; team: ShiftMember[] | null;
 }

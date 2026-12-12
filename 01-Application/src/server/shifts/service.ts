@@ -9,9 +9,28 @@ import { openTreatmentPredicate } from '../processing/treatment-schema';
 import { shiftHead, berlinDate, shiftView } from './ledger';
 
 import { generalHead, recordGeneral } from './general-work';
+import { autoClosed, closeDueShifts, decideOvertime, dueShifts, recordPlan, requestOvertime } from './control';
 
+/** F74: a read of shifts first closes what is due (also after the Mac was off); only then is a writing pass opened. */
+function closeDueBeforeRead(settings:DataSettings,runtimeInstanceId:string,token:string,now:number) {
+  const reader=openReadonlyAccessDatabase(settings);
+  let needed:boolean;
+  try {
+    needed=reader.sqlite.transaction(()=>{
+      createStaffAccess(settings,{runtimeInstanceId,now:()=>now}).authorizeInTransaction(reader.sqlite,reader.environment.datasetId,token,'shifts:self');
+      return dueShifts(reader.sqlite,now).length>0;
+    }).deferred();
+  } finally {reader.close();}
+  if (!needed) return;
+  const writer=openAccessDatabase(settings);
+  try {writer.sqlite.transaction(()=>closeDueShifts(writer.sqlite,now)).immediate();} finally {writer.close();}
+}
+
+const mayReview=(authorize:()=>unknown)=>{try{authorize();return true;}catch{return false;}};
 export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token:string,input:Input,clock?:number) {
-  const read=input.action==='view', connection=read?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
+  const read=input.action==='view';
+  if (read) closeDueBeforeRead(settings,runtimeInstanceId,token,clock??Date.now());
+  const connection=read?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);
   try {
     const db=connection.sqlite;
     const transaction=db.transaction(()=>{
@@ -26,7 +45,13 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
         if (typeof date!=='string'||date>today) return fail('INVALID_INPUT');
         return shiftView(db,actor,date,now,input.team===true);
       }
+      // The actor's own due close is written first, so an action never continues a shift that has already ended.
+      closeDueShifts(db,now,actor);
       if (input.action==='general') return recordGeneral(db,actor,input,now);
+      if (input.action==='overtime') return requestOvertime(db,actor,input,now);
+      if (input.action==='decide') {
+        return decideOvertime(db,actor,mayReview(()=>auth.authorizeInTransaction(db,connection.environment.datasetId,token,'shifts:review')),input,now);
+      }
       keys(input,['action','expectedVersion','commandId']);
       const {commandId,expectedVersion}=input, action=input.action as ShiftAction;
       if (!shiftActions.includes(action)||typeof commandId!=='string'||!uuid.test(commandId)||typeof expectedVersion!=='number'||
@@ -34,6 +59,9 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
       const prior=one<ShiftReceipt>(db,'SELECT kind action,version,command_id commandId,occurred_at at FROM shift_events WHERE employee_id=? AND command_id=?',actor,commandId);
       if (prior) return prior.action===action && prior.version===expectedVersion+1 ? prior : fail('CONFLICT');
       const head=shiftHead(db,actor);
+      // F74 race: the system closed the shift a moment before the employee's own close. Same outcome, no error (owner 11.12.2026).
+      if (action==='end' && head?.action==='end' && head.version===expectedVersion+1 && autoClosed(db,actor,head.version))
+        return {action,version:head.version,commandId,at:head.at} satisfies ShiftReceipt;
       if ((head?.version??0)!==expectedVersion||!canRecord(stateAfter(head?.action),action)) return fail('CONFLICT');
       if (now<(head?.at??0) || one(db,'SELECT 1 FROM treatment_events WHERE worker_id=? AND occurred_at>? LIMIT 1',actor,now)) return fail('CLOCK_CONFLICT');
       if ((action==='break'||action==='end') && one(db,'SELECT 1 FROM treatment_events t WHERE t.worker_id=? AND '+openTreatmentPredicate+' LIMIT 1',actor)) return fail('ACTIVE_SERVICE');
@@ -41,6 +69,7 @@ export function shiftAction(settings:DataSettings,runtimeInstanceId:string,token
       if (now<general.at) return fail('CLOCK_CONFLICT');
       const version=expectedVersion+1;
       run(db,'INSERT INTO shift_events(employee_id,version,shift_start,kind,occurred_at,command_id) VALUES(?,?,?,?,?,?)',actor,version,action==='start'?version:head!.first,action,now,commandId);
+      if (action==='start') recordPlan(db,actor,version,now,commandId);
       return {action,version,commandId,at:now} satisfies ShiftReceipt;
     });
     return read?transaction.deferred():transaction.immediate();

@@ -5,6 +5,7 @@ import { attendanceFacts, effectiveHead, shiftFacts, targetOf, totalsAt, type At
 import { fail } from '../processing/lot-request';
 
 import { generalDay, generalHead, generalTeamDay } from './general-work';
+import { controlView } from './control';
 
 export { berlinDate } from '@/shifts/berlin-calendar';
 import { berlinDate, berlinDayBounds } from '@/shifts/berlin-calendar';
@@ -77,6 +78,6 @@ export function shiftView(db: Sqlite, employee: string, date: string, now: numbe
   const events=head?shiftFacts(db,employee,head.first):[];
   const {workMs,breakMs}=totalsAt(events,head?.action==='end'?head.at:Math.max(now,head?.at??now));
   const [from,until]=dayBounds(date);
-  return {general:generalHead(db,employee),generalTeam:team?generalTeamDay(db,from,Math.min(until,now)):null,observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
+  return {control:controlView(db,employee,now),general:generalHead(db,employee),generalTeam:team?generalTeamDay(db,from,Math.min(until,now)):null,observedAt:now,today:berlinDate(now),version:head?.version??0,state,start:events[0]?.at??null,
     since:head?.at??null,workMs,breakMs,day:daySummary(db,employee,date,now),team:team?teamNow(db):null};
 }

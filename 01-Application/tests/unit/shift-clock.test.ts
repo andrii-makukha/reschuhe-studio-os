@@ -11,6 +11,11 @@ import * as accessDb from '../../src/server/database/access-database';
 import { openAccessDatabase } from '../../src/server/database/access-database';
 import type { ShiftAction, ShiftView } from '../../src/shifts/shift-contract';
 
+// F74 closes a shift at its planned end and never past 23:59 (owner decision 11.12.2026). These tests cover the 10.x ledger
+// arithmetic (night shifts, clock changes, corrections, general work) as recorded before F74, so the automatic close is off
+// here only; shift control has its own tests (shift-control.test.ts).
+vi.mock('../../src/server/shifts/control', async original => ({ ...await original<typeof import('../../src/server/shifts/control')>(), closeDueShifts: () => [], dueShifts: () => [] }));
+
 const hour=3600000,minute=60000,identity='shift-tests',pass=()=>randomBytes(24).toString('base64url');
 let fixture:ReturnType<typeof createAccessTestRoot>, startTime:number;
 beforeEach(()=>{fixture=createAccessTestRoot();startTime=Date.parse('2026-11-12T08:00:00Z');});
