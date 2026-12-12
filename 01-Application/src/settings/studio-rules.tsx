@@ -8,6 +8,11 @@ import { useLocalization } from "@/localization/localization-provider";
 import { useDocumentRequest } from "@/reception-documents/use-documents";
 import type { TranslationKey } from "@/localization/dictionaries/german";
 import { settingDefinition, type ProfileTiles, type SettingDefinition, type SettingValue, type SettingView } from "./settings-registry";
+import { StructuredRow } from "./structured-settings";
+
+/** F74: the rules are grouped by topic; the order inside a group follows the registry. */
+const groups = [["settingGroupSecurity", ["security.", "access."]], ["settingGroupWorkday", ["workday."]], ["settingGroupShifts", ["shifts."]], ["settingGroupArbzg", ["arbzg."]],
+  ["settingGroupReview", ["review."]], ["settingGroupRoles", ["roles."]], ["settingGroupRegister", ["register."]]] as const satisfies readonly (readonly [TranslationKey, readonly string[]])[];
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
 
@@ -29,7 +34,18 @@ export function StudioRules() {
   return <section className="panel studio-rules" aria-labelledby="studio-rules-title">
     <h2 id="studio-rules-title">{messages.settingsTabRules}</h2>
     <p className="field-help">{messages.settingsRulesIntro}</p>
-    <ul className="setting-list">{views.map(view => view.key === "access.profile-tiles" ? <ProfileTilesRow key={`${view.key}:${view.version}`} view={view} onSaved={next => { replace(next); setSaved(messages.settingSaved); }} onReload={() => setReload(n => n + 1)} /> : <SettingRow key={`${view.key}:${view.version}`} view={view} onSaved={next => { replace(next); setSaved(messages.settingSaved); }} onReload={() => setReload(n => n + 1)} />)}</ul>
+    {groups.map(([title, prefixes]) => {
+      const members = views.filter(view => prefixes.some(prefix => view.key.startsWith(prefix)));
+      if (!members.length) return null;
+      return <section key={title} className="setting-group" aria-labelledby={`group-${title}`}>
+        <h3 id={`group-${title}`} className="setting-group-title">{messages[title]}</h3>
+        <ul className="setting-list">{members.map(view => {
+          const type = settingDefinition(view.key)?.type, props = { view, onSaved: (next: SettingView) => { replace(next); setSaved(messages.settingSaved); }, onReload: () => setReload(n => n + 1) };
+          return type === "profile-tiles" ? <ProfileTilesRow key={`${view.key}:${view.version}`} {...props} />
+            : type === "integer" || type === "choice" ? <SettingRow key={`${view.key}:${view.version}`} {...props} /> : <StructuredRow key={`${view.key}:${view.version}`} {...props} />;
+        })}</ul>
+      </section>;
+    })}
     <Toast message={saved} onDone={() => setSaved(null)} />
   </section>;
 }
@@ -37,11 +53,11 @@ export function StudioRules() {
 function SettingRow({ view, onSaved, onReload }: { view: SettingView; onSaved: (next: SettingView) => void; onReload: () => void }) {
   const { messages, locale } = useLocalization();
   const request = useDocumentRequest("settings");
-  const definition = settingDefinition(view.key) as Exclude<SettingDefinition, { type: "profile-tiles" }>;
+  const definition = settingDefinition(view.key) as Extract<SettingDefinition, { type: "integer" | "choice" }>;
   const id = useId();
   const [draft, setDraft] = useState(String(view.value)), [error, setError] = useState<"range" | "conflict" | "failed" | null>(null), [busy, setBusy] = useState(false);
   const show = (value: SettingValue | null) => value === null ? messages.settingHistoryReset
-    : definition.type === "integer" ? formatDuration(Number(value), definition.unit === "minutes" ? "minute" : "day", locale)
+    : definition.type === "integer" ? formatDuration(Number(value), definition.unit === "minutes" ? "minute" : definition.unit === "hours" ? "hour" : "day", locale)
     : choiceLabel(definition.options.find(option => option.value === value)?.labelKey, value);
   const choiceLabel = (key: TranslationKey | undefined, value: SettingValue) => key ? messages[key] : String(value);
   const parsed = definition.type === "integer" ? Number(draft) : draft;
@@ -72,7 +88,7 @@ function SettingRow({ view, onSaved, onReload }: { view: SettingView; onSaved: (
           <TextInput id={`${id}-value`} type="number" inputMode="numeric" min={definition.min} max={definition.max} step={1} value={draft} disabled={!view.editable || busy}
             aria-describedby={`${id}-help ${id}-meta${error === "range" ? ` ${id}-error` : ""}`} aria-invalid={error === "range" || undefined}
             onChange={event => { setDraft(event.target.value); setError(null); }} />
-          <span aria-hidden="true">{definition.unit === "minutes" ? messages.settingUnitMinutes : messages.settingUnitDays}</span></label>
+          <span aria-hidden="true">{definition.unit === "minutes" ? messages.settingUnitMinutes : definition.unit === "hours" ? messages.settingUnitHours : messages.settingUnitDays}</span></label>
         : <fieldset className="choice-group" aria-labelledby={`${id}-label`} aria-describedby={`${id}-help ${id}-meta`} disabled={!view.editable || busy}>
           {definition.options.map(option => <label key={option.value}><input type="radio" name={`${id}-choice`} value={option.value} checked={draft === option.value}
             onChange={() => { setDraft(option.value); setError(null); }} /><span>{messages[option.labelKey]}</span></label>)}

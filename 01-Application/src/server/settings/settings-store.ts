@@ -2,7 +2,7 @@ import 'server-only';
 import type { RegisterChannel } from '@/accounting-register/contract';
 import {
   defaultPreferences, menuPreferences, settingDefinition, studioSettings, themePreferences, validSettingValue, writeScope,
-  type EmployeePreferences, type ProfileTiles, type SettingDefinition, type SettingKey, type SettingScope, type SettingValue, type SettingView,
+  type AbsencesSetting, type DeputiesSetting, type EmployeePreferences, type ProfileTiles, type SettingDefinition, type SettingKey, type SettingScope, type SettingValue, type SettingView,
 } from '@/settings/settings-registry';
 import type { Sqlite } from '../customer-workspace/customer-repository';
 import { fail, uuid } from '../processing/lot-request';
@@ -46,9 +46,20 @@ export function changedSetting(db: Sqlite, key: SettingKey): SettingValue | null
 }
 /** F78: tiles unless the leadership chose the login form. */
 export const tileSignIn = (db: Sqlite) => readSetting(db, 'access.sign-in') === 'tiles';
-interface Person { id: string; name: string }
+interface Person { id: string; name: string; manager?: boolean }
 function activePeople(db: Sqlite): Person[] {
   return db.prepare<[], Person>('SELECT id,display_name name FROM employee_accounts WHERE active=1 ORDER BY display_name COLLATE NOCASE,id').all();
+}
+/** F74: active employees with the Management role flagged; deputies are chosen among the others. */
+function peopleWithRoles(db: Sqlite): Person[] {
+  return db.prepare<[], { id: string; name: string; manager: number }>(`SELECT a.id,a.display_name name,EXISTS(SELECT 1 FROM employee_roles r WHERE r.employee_id=a.id AND r.role='Management') manager
+    FROM employee_accounts a WHERE a.active=1 ORDER BY a.display_name COLLATE NOCASE,a.id`).all().map(person => ({ ...person, manager: person.manager === 1 }));
+}
+/** The version a setting's value has reached (0 while never changed); stored with decisions taken under it. */
+export function settingVersion(db: Sqlite, key: SettingKey): number {
+  if (!hasSettings(db)) return 0;
+  const definition = settingDefinition(key)!;
+  return db.prepare<[string, string, string], { v: number | null }>('SELECT max(version) v FROM setting_values WHERE studio_id=? AND scope=? AND key=?').get(STUDIO_ID, writeScope(definition), key)?.v ?? 0;
 }
 /** F78: the profiles the sign-in screen shows, in the leadership's order; unlisted active employees follow by name. */
 export function profileTiles(db: Sqlite): Person[] {
@@ -66,7 +77,7 @@ function view(db: Sqlite, definition: SettingDefinition, editable: boolean): Set
   const last = written.at(-1);
   const { value, source } = effective(db, definition);
   return {
-    ...(definition.type === 'profile-tiles' ? { people: activePeople(db) } : {}),
+    ...(definition.type === 'profile-tiles' ? { people: activePeople(db) } : definition.type === 'deputies' || definition.type === 'absences' ? { people: peopleWithRoles(db) } : {}),
     key: definition.key as SettingKey, value, source, version: last?.version ?? 0, changedAt: last?.changed_at ?? null, changedBy: last?.name ?? null, editable,
     history: written.map((row, index) => ({ version: row.version, value: parse(row.value_json), previous: index ? parse(written[index - 1]!.value_json) : null, changedAt: row.changed_at, changedBy: row.name })).reverse(),
   };
@@ -85,6 +96,13 @@ export function changeSetting(db: Sqlite, actor: string, command: ChangeSettingC
     // Only active employees can be ordered or hidden; a stale screen must reload instead of saving unknown ids.
     const active = new Set(activePeople(db).map(person => person.id)), tiles = command.value as ProfileTiles;
     if (![...tiles.order, ...tiles.hidden].every(id => active.has(id))) fail('INVALID_INPUT');
+  }
+  if ((definition.type === 'deputies' || definition.type === 'absences') && command.value !== null) {
+    // A deputy is an active employee without the Management role; an absence is marked for a manager only.
+    const people = new Map(peopleWithRoles(db).map(person => [person.id, person]));
+    const deputies = definition.type === 'deputies' ? command.value as DeputiesSetting['defaultValue'] : [];
+    const absences = definition.type === 'absences' ? command.value as AbsencesSetting['defaultValue'] : [];
+    if (!deputies.every(deputy => people.get(deputy.employeeId)?.manager === false) || !absences.every(absence => people.get(absence.employeeId)?.manager === true)) fail('INVALID_INPUT');
   }
   const scope = writeScope(definition), value = command.value === null ? null : JSON.stringify(command.value);
   const replay = db.prepare<[string], { key: string; scope: string; value_json: string | null; actor_id: string; version: number }>('SELECT key,scope,value_json,actor_id,version FROM setting_values WHERE command_id=?').get(command.commandId);

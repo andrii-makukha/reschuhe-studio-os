@@ -38,3 +38,21 @@
 .tile-order li[data-hidden] .tile-order-name { color: var(--rs-os-color-muted); text-decoration: line-through; }
 .tile-order-name { min-width: 10rem; font-weight: 560; }
 .tile-order-moves { display: inline-flex; gap: var(--rs-os-space-1); }
+
+/* F74: groups of studio rules and the structured editors (week, holidays, dates, reasons, deputy). */
+.setting-group { margin-top: var(--rs-os-space-6); }
+.setting-group-title { margin: 0; color: var(--rs-os-color-muted); font-size: .8125rem; font-weight: 650; letter-spacing: .02em; text-transform: uppercase; }
+.setting-group .setting-list { margin-top: var(--rs-os-space-2); }
+.structured-editor { display: grid; gap: var(--rs-os-space-3); }
+.structured-editor ul { display: grid; gap: var(--rs-os-space-2); margin: 0; padding: 0; list-style: none; }
+.structured-editor li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rs-os-space-3); }
+.setting-time .input { width: 7.5rem; font-variant-numeric: tabular-nums; }
+.week-hours li .checkbox { min-width: 9rem; }
+.week-hours li[data-off] .checkbox { color: var(--rs-os-color-muted); }
+.week-hours-times { display: inline-flex; align-items: center; gap: var(--rs-os-space-2); }
+.holiday-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--rs-os-space-6); }
+.holiday-years h4 { margin: 0 0 var(--rs-os-space-2); font-size: .9375rem; }
+.holiday-list { margin-top: var(--rs-os-space-2) !important; }
+.reason-builtin { min-width: 12rem; font-weight: 560; }
+.deputy-list li { align-items: flex-start; flex-direction: column; }
+.deputy-rights { display: flex; flex-wrap: wrap; gap: var(--rs-os-space-3); margin: 0; padding: 0 0 0 var(--rs-os-space-6); border: 0; }

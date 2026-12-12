@@ -109,19 +109,62 @@ describe('studio settings', () => {
       // A network-only setting ignores a studio row, should one ever exist (ADR 5a).
       db.prepare("INSERT INTO setting_values(studio_id,scope,key,version,value_json,actor_id,changed_at,command_id) VALUES('main','studio','security.remembered-days',1,'2','lead',1,?)").run(randomUUID());
       expect(rememberedDays(db)).toBe(7);
-      expect(listSettings(db, definition => definition.level !== 'network').map(view => [view.key, view.editable])).toEqual([['security.idle-minutes', true], ['security.remembered-days', false], ['register.channels', false], ['access.sign-in', true], ['access.profile-tiles', true]]);
+      expect(listSettings(db, definition => definition.level !== 'network').filter(view => !view.editable).map(view => view.key)).toEqual(['security.remembered-days', 'register.channels']);
     } finally { close(); }
   });
 });
 
 describe('registry', () => {
   it('needs settings:network for network settings and settings:studio for the others', () => {
-    expect(studioSettings.map(setting => [setting.key, writeScope(setting), changePermission(setting)])).toEqual([
-      ['security.idle-minutes', 'studio', 'settings:studio'], ['security.remembered-days', 'network', 'settings:network'], ['register.channels', 'network', 'settings:network'],
-      ['access.sign-in', 'studio', 'settings:studio'], ['access.profile-tiles', 'studio', 'settings:studio']]);
+    expect(studioSettings.filter(setting => setting.level === 'network').map(setting => setting.key)).toEqual(['security.remembered-days', 'register.channels']);
+    for (const setting of studioSettings) expect(changePermission(setting)).toBe(writeScope(setting) === 'network' ? 'settings:network' : 'settings:studio');
+    // F74: every new key is a studio setting (owner decision 11.12.2026).
+    expect(studioSettings.filter(setting => /^(workday|shifts|arbzg|review|roles)\./.test(setting.key)).every(setting => setting.level === 'studio')).toBe(true);
     const idle = settingDefinition('security.idle-minutes')!;
     expect([validSettingValue(idle, null), validSettingValue(idle, 1), validSettingValue(idle, 15), validSettingValue(idle, 16)]).toEqual([true, true, true, false]);
     for (const setting of studioSettings) expect(setting.key).toMatch(/^[a-z][a-z0-9._-]{2,79}$/);
+  });
+});
+
+describe('F74 settings', () => {
+  const definition = (key: string) => settingDefinition(key)!;
+  const deputy = '00000000-0000-4000-8000-000000000001', manager = '00000000-0000-4000-8000-000000000002';
+  it('checks the week, the holidays, the closed days and the reasons', () => {
+    const hours = definition('workday.hours');
+    expect(validSettingValue(hours, [{ start: 480, end: 1020 }, null, null, null, null, null, null])).toBe(true);
+    for (const bad of [[], Array(7).fill(null), [{ start: 600, end: 600 }, null, null, null, null, null, null], [{ start: 481, end: 1020 }, null, null, null, null, null, null], [{ start: 480, end: 1440 }, null, null, null, null, null, null]])
+      expect(validSettingValue(hours, bad), JSON.stringify(bad)).toBe(false);
+    const holidays = definition('workday.holidays');
+    expect(validSettingValue(holidays, { off: ['assumption'], confirmed: [2027] })).toBe(true);
+    expect(validSettingValue(holidays, { off: ['augsburg-peace'], confirmed: [] })).toBe(false);
+    const closed = definition('workday.closed-days');
+    expect(validSettingValue(closed, [{ date: '2027-12-27', label: 'TEST', end: null }, { date: '2027-12-30', label: 'TEST', end: 720 }])).toBe(true);
+    for (const bad of [[{ date: '2027-02-30', label: 'TEST', end: null }], [{ date: '2027-12-27', label: '', end: null }], [{ date: '2027-12-27', label: 'TEST', end: null }, { date: '2027-12-27', label: 'TEST 2', end: 720 }], [{ date: '2027-12-27', label: 'TEST', end: 0 }]])
+      expect(validSettingValue(closed, bad), JSON.stringify(bad)).toBe(false);
+    const reasons = definition('shifts.overtime-reasons');
+    expect(validSettingValue(reasons, [{ code: 'other', label: null }, { code: 'own-1', label: 'TEST Inventur' }])).toBe(true);
+    for (const bad of [[{ code: 'urgent', label: null }], [{ code: 'other', label: null }, { code: 'own-1', label: null }], [{ code: 'other', label: null }, { code: 'own-1', label: ' ' }]])
+      expect(validSettingValue(reasons, bad), JSON.stringify(bad)).toBe(false);
+    expect([validSettingValue(definition('review.weekly-at'), { day: 1, time: 540 }), validSettingValue(definition('review.weekly-at'), { day: 0, time: 540 }), validSettingValue(definition('review.monthly-at'), 542)]).toEqual([true, false, false]);
+    expect(validSettingValue(definition('roles.deputies'), [{ employeeId: deputy, rights: ['overtime'] }])).toBe(true);
+    expect(validSettingValue(definition('roles.deputies'), [{ employeeId: deputy, rights: [] }])).toBe(false);
+    expect(validSettingValue(definition('roles.manager-absences'), [{ employeeId: manager, from: '2027-01-10', to: '2027-01-04', label: 'TEST' }])).toBe(false);
+  });
+
+  it('names an active employee without the Management role as deputy and marks absences for managers only', () => {
+    const { db, close } = database();
+    try {
+      const add = (id: string, management: boolean) => {
+        db.prepare("INSERT INTO employee_accounts(id,login,display_name,locale,active,version,auth_version,created_at,updated_at) VALUES(?,?,?,'de',1,1,1,1,1)").run(id, 'login' + id.slice(-1), 'TEST ' + id.slice(-1));
+        db.prepare('INSERT INTO employee_roles(employee_id,role) VALUES(?,?)').run(id, management ? 'Management' : 'Reception');
+      };
+      add(deputy, false); add(manager, true);
+      expect(() => changeSetting(db, 'lead', { key: 'roles.deputies', value: [{ employeeId: manager, rights: ['overtime'] }], expectedVersion: 0, commandId: randomUUID() })).toThrow('INVALID_INPUT');
+      expect(() => changeSetting(db, 'lead', { key: 'roles.manager-absences', value: [{ employeeId: deputy, from: '2027-01-04', to: '2027-01-08', label: 'TEST' }], expectedVersion: 0, commandId: randomUUID() })).toThrow('INVALID_INPUT');
+      const saved = changeSetting(db, 'lead', { key: 'roles.deputies', value: [{ employeeId: deputy, rights: ['overtime', 'corrections'] }], expectedVersion: 0, commandId: randomUUID() });
+      expect(saved.people?.map(person => [person.id, person.manager])).toEqual(expect.arrayContaining([[deputy, false], [manager, true]]));
+      changeSetting(db, 'lead', { key: 'roles.manager-absences', value: [{ employeeId: manager, from: '2027-01-04', to: '2027-01-08', label: 'TEST Urlaub' }], expectedVersion: 0, commandId: randomUUID() });
+    } finally { close(); }
   });
 });
 
