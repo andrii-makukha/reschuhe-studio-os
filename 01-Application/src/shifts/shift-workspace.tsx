@@ -53,7 +53,7 @@ function Clock() {
   const stamp=(at:number)=>new Intl.DateTimeFormat(locale,{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(at);
   const stateNames:Record<ShiftState,string>={working:m.shWorking,onBreak:m.shPaused,off:m.shOff};
   const feedback={saved:m.shSaved,unknown:m.shUnknown,clock:m.shClockError,conflict:m.shConflict,service:m.shActive};
-  return <><PageHeader title={m.shTitle} description={m.shIntro}/>{!view?<p role="status">{m.shLoading}</p>:<>
+  return <><PageHeader title={m.shTitle} description={m.shIntro}/><Review/>{!view?<p role="status">{m.shLoading}</p>:<>
     <Link href="/shifts/timesheet" className="shift-timesheet-link">{m.tsTitle} <span aria-hidden="true">→</span></Link>
     <section className="panel shift-clock" aria-label={m.shMine} data-state={view.state} data-testid="shift-clock">
       <div className="shift-clock-head"><div><p className="eyebrow">{m.shMine}</p><h2><i aria-hidden="true"/>{stateNames[view.state]}</h2></div>
@@ -113,5 +113,5 @@ function Review() {
 }
 export function ShiftWorkspace() {
   const {enabled}=useWorkspace(),{messages:m}=useLocalization();
-  return enabled?<><PageHeader title={m.shTitle}/><section className="panel"><p>{m.shDemo}</p></section></>:<><Review/><Clock/></>;
+  return enabled?<><PageHeader title={m.shTitle}/><section className="panel"><p>{m.shDemo}</p></section></>:<Clock/>;
 }

@@ -68,6 +68,7 @@ const suites=[
   {scope:'amendments',files:['tests/browser/shift-amendments.spec.ts']},
   {scope:'corrections',files:['tests/browser/shift-corrections.spec.ts']},
   {scope:'shifts',files:['tests/browser/shifts.spec.ts']},
+  {scope:'shift-control',files:['tests/browser/shift-control.spec.ts']},
   {scope:'aftercare',files:['tests/browser/aftercare-workspace.spec.ts']},
   {scope:'quality',files:['tests/browser/processing-quality.spec.ts']},
   {scope:'atelier',files:['tests/browser/atelier-visual.spec.ts']},
@@ -114,11 +115,13 @@ try{
       const accounts:[string,AccessRole[]][]=[['admin',['Admin']],['management',['Management']],['reception',['Reception']],['processing',['ProcessingEmployee']]];
       const workday=scope==='workday-acceptance'||options.some(arg=>arg.includes('workday-acceptance.spec'));
       const shiftPlan=scope==='shift-plan'||options.some(arg=>arg.includes('shift-plan.spec'));
+      // F74: the shift-control suite walks a week on the test clock and shows the "shift ending" tile before sign-in.
+      const shiftControl=scope==='shift-control'||options.some(arg=>arg.includes('shift-control.spec'));
       const margin=scope==='service-margin'||options.some(arg=>arg.includes('service-margin.spec'));
       const qualityReport=scope==='service-quality'||options.some(arg=>arg.includes('service-quality.spec'));
       const historicalCost=scope==='historical-cost'||options.some(arg=>arg.includes('historical-cost.spec'));
       const register=scope==='accounting-register'||options.some(arg=>arg.includes('accounting-register.spec'));
-      if(workday||shiftPlan||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac','day-summary'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac|day-summary)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
+      if(workday||shiftPlan||shiftControl||historicalCost||['responsibility','treatment','quality','shifts','amendments','shared-mac','day-summary'].includes(scope)||options.some(arg=>/(?:processing-(?:responsibility|treatment|quality)|shifts|shift-amendments|shared-mac|day-summary)\.spec/.test(arg)))accounts.push(['processing2',['ProcessingEmployee']]);
       for(const [name,roles]of accounts){
         const temporary=secret(),finalPassword=secret();
         const employee=await service.createEmployee(administrator.token,{login:`test-${name}`,displayName:`TEST ${name}`,locale:'de',roles,password:temporary,commandId:randomUUID()});
@@ -128,7 +131,7 @@ try{
       }
       // F78: profile tiles are the default sign-in. Suites written for the login form keep that form, which stays a
       // setting of its own ("access.sign-in" = login); the profile-sign-in and settings suites use the default tiles.
-      const tileSuite=['profile-sign-in','settings'].includes(scope)||options.some(arg=>/(?:profile-sign-in|settings)\.spec/.test(arg));
+      const tileSuite=['profile-sign-in','settings','shift-control'].includes(scope)||options.some(arg=>/(?:profile-sign-in|settings|shift-control)\.spec/.test(arg));
       if(!tileSuite){
         const {openAccessDatabase}=await import('../src/server/database/access-database');
         const {changeSetting}=await import('../src/server/settings/settings-store');
@@ -136,7 +139,7 @@ try{
         try{changeSetting(connection.sqlite,owner.id,{key:'access.sign-in',value:'login',expectedVersion:0,commandId:randomUUID()});}finally{connection.close();}
       }
       // Suites on the shared workday test clock jump hours ahead; they keep the earlier 15-minute idle time.
-      if(workday||shiftPlan||historicalCost||margin||qualityReport||register){
+      if(workday||shiftPlan||shiftControl||historicalCost||margin||qualityReport||register){
         const {openAccessDatabase}=await import('../src/server/database/access-database');
         const {changeSetting}=await import('../src/server/settings/settings-store');
         const connection=openAccessDatabase(fixture.settings);
@@ -164,7 +167,7 @@ try{
       const secretsFile=path.join(fixture.root,'browser-fixtures.json');
       fs.writeFileSync(secretsFile,JSON.stringify(credentials),{mode:0o600,flag:'wx'});
       child=spawn(process.execPath,[path.resolve('node_modules/@playwright/test/cli.js'),'test',`--project=${project}`,...files,...options],{
-        cwd:process.cwd(),stdio:'inherit',env:{...process.env,...mailbox?.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||shiftPlan||historicalCost||margin||qualityReport||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
+        cwd:process.cwd(),stdio:'inherit',env:{...process.env,...mailbox?.env,RS_DATA_ROOT:fixture.root,RS_E2E_SECRETS_FILE:secretsFile,RS_BROWSER_PROJECT:project,RS_BROWSER_SCOPE:scope,...(workday||shiftPlan||shiftControl||historicalCost||margin||qualityReport||register?{RS_WORKDAY_TEST_CLOCK:"1"}:{})},
       });
       const code=await new Promise<number>((resolve,reject)=>{child!.once('error',reject);child!.once('exit',value=>resolve(value??1));});
       const reportPath=path.resolve(`test-results/browser-results-${project}-${scope}${suffix}.json`);

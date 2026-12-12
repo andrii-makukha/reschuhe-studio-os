@@ -108,7 +108,7 @@ export function ShiftControlBar() {
     {lines.length > 0 && <div className="shift-control-bar" data-testid="shift-control-bar" role="status">{lines.map(line =>
       <p key={line.key} className="shift-control-line" data-kind={line.key} data-tone={line.tone} data-late={line.key === "start" && late ? "" : undefined}>{line.body}</p>)}
       {error && <p className="field-error" role="alert">{error}</p>}</div>}
-    {warning && due && <Dialog open title={m.f74WarningTitle} closeLabel={m.f74Later} onClose={() => dismiss(`warn:${due.at}`)} className="shift-warning">
+    {warning && due && <Dialog open title={m.f74WarningTitle} closeLabel={m.close} onClose={() => dismiss(`warn:${due.at}`)} className="shift-warning">
       <p data-testid="shift-warning-text">{fill(m.f74WarningText, { time: berlinClock(due.at, locale) })}</p>
       <div className="shift-actions">
         <Button onClick={() => { dismiss(`warn:${due.at}`); setRequesting(true); }}>{due.basis === "overtime-end" ? m.f74Extend : m.f74Request}</Button>
