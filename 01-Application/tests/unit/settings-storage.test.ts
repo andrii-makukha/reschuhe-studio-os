@@ -5,6 +5,7 @@ import { createAccessTestRoot } from '../support/access-test-root';
 import { openAccessDatabase } from '../../src/server/database/access-database';
 import { changePreferences, changeSetting, idleMinutes, listSettings, readPreferences, readSetting, registerChannels, rememberedDays } from '../../src/server/settings/settings-store';
 import { settingsTables } from '../../src/server/settings/schema';
+import { shiftControlTables } from '../../src/server/shifts/control-schema';
 import { studioSettings, validSettingValue, writeScope, changePermission, settingDefinition } from '../../src/settings/settings-registry';
 
 // F73 / schema 40 (owner approval 10.12.2026). Synthetic employees only, isolated test roots.
@@ -45,12 +46,12 @@ describe('schema 40', () => {
     } finally { close(); }
   });
 
-  it('gives every table created from schema 40 on a studio_id TEXT NOT NULL DEFAULT main (ADR multi-studio)', () => {
+  it('gives every table created from schema 40 and 41 on a studio_id TEXT NOT NULL DEFAULT main (ADR multi-studio)', () => {
     const old = createAccessTestRoot({ schemaVersion: 39 }); roots.push(old);
     const before = new Database(old.settings.databasePath, { readonly: true }), after = database();
     try {
       const added = tablesOf(after.db).filter(name => !tablesOf(before).includes(name));
-      expect(added).toEqual([...settingsTables]);
+      expect(added).toEqual([...settingsTables, ...shiftControlTables].sort());
       for (const table of added) {
         const column = after.db.prepare<[], { name: string; type: string; notnull: number; dflt_value: string | null }>(`PRAGMA table_info(${table})`).all().find(item => item.name === 'studio_id');
         expect(column, table).toMatchObject({ type: 'TEXT', notnull: 1, dflt_value: "'main'" });

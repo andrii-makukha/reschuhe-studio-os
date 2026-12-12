@@ -266,6 +266,8 @@ it('migrates existing v14 photo versions byte for byte, including the earlier im
     expect(await upgradeProcessing(old.settings,'test',38)).toMatchObject({result:'existing',schemaAfter:39});
     expect(await upgradeProcessing(old.settings,'test',39)).toMatchObject({schemaAfter:40,restoredBackup:true,preservedTables:90,previousRowsPreserved:true});
     expect(await upgradeProcessing(old.settings,'test',39)).toMatchObject({result:'existing',schemaAfter:40});
+    expect(await upgradeProcessing(old.settings,'test',40)).toMatchObject({schemaAfter:41,restoredBackup:true,preservedTables:92,previousRowsPreserved:true});
+    expect(await upgradeProcessing(old.settings,'test',40)).toMatchObject({result:'existing',schemaAfter:41});
     const upgraded=openAccessDatabase(old.settings);
     try {
       expect(upgraded.sqlite.prepare('SELECT count(*) n FROM work_reviews').get()).toEqual({n:0});
