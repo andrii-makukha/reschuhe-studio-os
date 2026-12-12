@@ -40,6 +40,9 @@ export async function seedAmendmentOrder(s:DataSettings,accounts:Record<string,{
   for(const [action,v,at] of [['start',0,start+60*minute],['finish',1,start+80*minute]] as const)
     processingAction(s,runtimeInstanceId,worker,{action,expectedVersion:v,lotId:lot.id,lineId,assignmentVersion:1,commandId:id()},at);
   mark('end',1,start+8*3600000);
-  const other=await auth.login(accounts.processing2!);
-  shiftAction(s,runtimeInstanceId,other.token,{action:'start',expectedVersion:0,commandId:id()},start);
+  // F74 (owner decision 11.12.2026) closes a shift at its planned end, so the colleague's continuing shift starts today, a few
+  // minutes before the suite, instead of yesterday. Running the suite across 17:00 or midnight Berlin would close it early.
+  const now=Date.now()-5*minute,today=createStaffAccess(s,{runtimeInstanceId,now:()=>now});
+  const other=await today.login(accounts.processing2!);
+  shiftAction(s,runtimeInstanceId,other.token,{action:'start',expectedVersion:0,commandId:id()},now);
 }

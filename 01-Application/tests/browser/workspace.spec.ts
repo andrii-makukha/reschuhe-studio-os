@@ -78,7 +78,9 @@ test("DEMO is opt-in, preserves list context, and resets on reload without busin
     const daySummaryRead = request.method() === 'POST' && pathname === '/api/day-summary' && request.postData() === JSON.stringify({ action: 'view' });
     // F58: the workshop badge reads the queue (read-only) outside DEMO; DEMO switches the badge off.
     const queueRead = request.method() === 'POST' && pathname === '/api/processing/queue';
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead && !daySummaryRead && !queueRead) writes.push(`${request.method()} ${request.url()}`);
+    // F74: the shift strip and the leadership rows read "control" and "attention" outside DEMO; DEMO unmounts both.
+    const shiftRead = request.method() === 'POST' && pathname === '/api/shifts/clock' && ['control', 'attention'].includes(JSON.parse(request.postData() ?? '{}').action);
+    if (["POST", "PUT", "PATCH", "DELETE"].includes(request.method()) && !pathname.startsWith('/api/staff-access/') && !customerRead && !orderRead && !pricingRead && !daySummaryRead && !queueRead && !shiftRead) writes.push(`${request.method()} ${request.url()}`);
   });
   await page.goto("/customers");
   await expect(entry(page, "/customers/demo-customer-001")).toHaveCount(0);

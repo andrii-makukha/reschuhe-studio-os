@@ -4,7 +4,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test, type Page, type Download } from '@playwright/test';
 import { accessFixture, accessOrigin, signIn } from '../support/access-browser';
 import { data, post } from '../support/pricing-browser';
-import { clock } from '../support/shift-browser';
+import { clock, startTestShift } from '../support/shift-browser';
+import { berlinDate } from '../../src/shifts/berlin-calendar';
 import { openRestoredAtelier, takeAtelierBackup } from '../support/restored-atelier';
 import type { ShiftView } from '../../src/shifts/shift-contract';
 import type { CorrectionReceipt } from '../../src/shifts/corrections-contract';
@@ -107,13 +108,17 @@ test('shows an open shift and a proposed break, blocks approval, allows a clearl
   const worker=await browser.newPage({baseURL:accessOrigin}), admin=await browser.newPage({baseURL:accessOrigin});
   try {
     const target=(await signIn(worker,'processing',{navigate:false})).employee;
+    // F74 (owner decision 11.12.2026) closes the seeded October shift by its safety limit; an open shift is one started today.
+    await signIn(admin,'reception',{navigate:false});await startTestShift(admin);
+    const current=berlinDate(Date.now());
     await signIn(page,'management',{navigate:false});await page.goto(where);
-    await page.getByLabel(de.employee).selectOption(accessFixture('reception').id);await page.getByLabel(de.anchor).fill(anchor);
+    await page.getByLabel(de.employee).selectOption(accessFixture('reception').id);await page.getByLabel(de.anchor).fill(current);
     await expect(page.getByText(new RegExp(de.openFrom))).toBeVisible();
     await expect(page.getByRole('button',{name:de.approve,exact:true})).toBeDisabled();
     const downloading=page.waitForEvent('download');await page.getByRole('button',{name:de.draftPdf}).click();
     const draft=await download(await downloading,info.outputPath('open-draft.pdf'));
-    expect(draft.text).toContain(de.draft);expect(draft.text).toContain(de.openFrom);expect(draft.text).toContain('00:30:00');
+    expect(draft.text).toContain(de.draft);expect(draft.text).toContain(de.openFrom);
+    await page.getByLabel(de.anchor).fill(anchor);
     const request=await data<CorrectionReceipt>(await post(worker,'shifts','corrections',{action:'submit',reason:'TEST missing break',
       target:{first:3,last:6,revision:0,date:'2026-10-19',edit:{kind:'break',index:null,from:Date.parse('2026-10-19T12:00Z'),to:Date.parse('2026-10-19T12:10Z')}},commandId:randomUUID()}));
     await page.getByLabel(de.employee).selectOption(target.id);

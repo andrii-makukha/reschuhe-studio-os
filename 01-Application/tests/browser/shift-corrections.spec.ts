@@ -9,6 +9,12 @@ import { accessOrigin } from '../support/access-browser';
 import { takeAtelierBackup, openRestoredAtelier } from '../support/restored-atelier';
 import { data, post } from '../support/pricing-browser';
 import { clock, today } from '../support/shift-browser';
+import type { ShiftView } from '../../src/shifts/shift-contract';
+
+// F74 (owner decision 11.12.2026): a shift is closed by itself at its planned end, a forgotten end is corrected through
+// "Corrections". The runner seeds yesterday's 08:00 UTC start; by the first read it is closed automatically.
+const yesterday=()=>new Date(Date.now()-86400000).toISOString().slice(0,10);
+const onDay=(p:Page,date:string)=>clock(p,{action:'view',date}).then(r=>data<ShiftView>(r));
 
 test('changing the journal day keeps the input focused and the current shift available while the journal loads',async({page})=>{
   await signIn(page,'reception',{navigate:false});
@@ -49,25 +55,23 @@ const panel=(p:Page)=>p.getByTestId('shift-corrections');
 async function visit(page:Page,role:string) {
   await signIn(page,role,{navigate:false});await page.goto('/shifts');await expect(panel(page)).toBeVisible();
 }
-test('a missed end remains open until reviewed, preserves the original start and survives a full restored login',async({page,browser},info)=>{
+test('an automatically closed end is corrected to the actual departure, preserves the original start and survives a full restored login',async({page,browser},info)=>{
   test.setTimeout(90000);
   const manager=await browser.newPage({baseURL:accessOrigin});
   try {
     await visit(page,'processing');await visit(manager,'management');
     await manager.getByRole('button',{name:de.russianLanguage,exact:true}).click();
-    const old=await today(page);expect(old.state).toBe('working');expect(old.version).toBe(1);
-    const start=old.start!, at=start+8*3600000, day=berlinWallTime(start).slice(0,10), wall=berlinWallTime(at);
+    const day=yesterday(),old=await onDay(page,day);expect(old.state).toBe('off');
+    const start=old.day.intervals[0]!.from, autoEnd=old.day.intervals.at(-1)!.to, at=start+6*3600000, wall=berlinWallTime(at);
+    expect(berlinWallTime(start).slice(0,10)).toBe(day);expect(autoEnd).toBeGreaterThan(at);
     await page.getByLabel(de.shDate).fill(day);
     await panel(page).getByRole('button',{name:new RegExp(de.cxRequest)}).click();
     const editor=page.getByRole('dialog');await editor.getByLabel(de.cxEnd).fill(wall);
-    await editor.getByLabel(de.cxReason).fill('TEST Schichtende vergessen');
+    await editor.getByLabel(de.cxReason).fill('TEST früher gegangen');
     await editor.getByRole('button',{name:de.cxCheck}).click();
-    await expect(editor.getByRole('table').first()).toContainText('08:00:00');
-    const dayImpact=editor.getByTestId('correction-day-impact');
-    await expect(dayImpact.getByRole('table')).toContainText('08:00:00');
-    await dayImpact.getByLabel(de.cxDay).fill(old.today);
-    await expect(dayImpact.getByRole('row').nth(1).getByRole('cell').last()).toHaveText('00:00:00');
-    await dayImpact.getByLabel(de.cxDay).fill(day);
+    await expect(editor.getByRole('table').first()).toContainText('06:00:00');
+    // The automatically closed shift lies within one Berlin day: no per-day impact block, unlike the former overnight open shift.
+    await expect(editor.getByTestId('correction-day-impact')).toHaveCount(0);
     await editor.screenshot({path:info.outputPath('request-de.png'),animations:'disabled'});
     const ids:string[]=[];
     await page.route('**/api/shifts/corrections',async route=>{
@@ -78,15 +82,16 @@ test('a missed end remains open until reviewed, preserves the original start and
     });
     await editor.getByRole('button',{name:de.cxSubmit}).click();await expect(editor).toContainText(de.cxMissingAck);
     await editor.getByRole('button',{name:de.cxRetry}).click();await expect(editor).toHaveCount(0);
-    expect(ids).toHaveLength(2);expect(ids[0]).toBe(ids[1]);expect((await today(page)).state).toBe('working');
+    expect(ids).toHaveLength(2);expect(ids[0]).toBe(ids[1]);expect((await today(page)).state).toBe('off');
     await panel(manager).getByRole('button',{name:ru.cxReview}).click({timeout:12000});
-    const review=manager.getByRole('dialog');await expect(review).toContainText(ru.cxMissing);await expect(review).toContainText('TEST Schichtende vergessen');
+    const review=manager.getByRole('dialog');await expect(review).toContainText(ru.cxChange);await expect(review).toContainText('TEST früher gegangen');
     await review.getByText(ru.cxOrigin).click();await expect(review).toContainText(ru.shStart);
     await review.screenshot({path:info.outputPath('review-ru.png'),animations:'disabled'});
     await review.getByLabel(ru.cxNote).fill('TEST Сверено с мастером');
     await review.getByRole('button',{name:ru.cxApprove,exact:true}).click();await expect(review).toHaveCount(0);
-    await expect(page.getByTestId('shift-clock')).toHaveAttribute('data-state','off',{timeout:12000});
-    const corrected=await today(page);expect(corrected.version).toBe(2);expect(corrected.workMs).toBe(8*3600000);
+    await expect.poll(async()=>(await onDay(page,day)).day.workMs,{timeout:12000}).toBe(6*3600000);
+    const corrected=await onDay(page,day);expect(corrected.version).toBe(old.version); // the approved value replaces the end in effect; raw marks stay
+    expect(corrected.state).toBe('off');
     await panel(page).getByRole('button',{name:de.cxHistory}).click();
     await panel(page).getByRole('button',{name:de.cxApproved,exact:true}).click();await expect(editor).toContainText('TEST Сверено с мастером');
     await expect(editor.getByRole('button',{name:de.cxApprove,exact:true})).toHaveCount(0);await editor.getByRole('button',{name:de.close}).click();
@@ -95,10 +100,10 @@ test('a missed end remains open until reviewed, preserves the original start and
     try{
       const r=await restored.page();await restored.login(r,'processing');await r.goto('/shifts');
       const list=await restored.read<CorrectionPage>(r,'shifts','corrections',{action:'list',scope:'mine',history:true});
-      expect(list.items).toHaveLength(1);expect(list.items[0]).toMatchObject({status:'approved',oldEnd:null,proposedEnd:at,after:{workMs:8*3600000},reviewer:'TEST management'});
+      expect(list.items).toHaveLength(1);expect(list.items[0]).toMatchObject({status:'approved',oldEnd:autoEnd,proposedEnd:at,after:{workMs:6*3600000},reviewer:'TEST management'});
       await r.setViewportSize({width:390,height:844});await r.emulateMedia({reducedMotion:'reduce'});
       await panel(r).getByRole('button',{name:de.cxHistory}).click();await panel(r).getByRole('button',{name:de.cxApproved,exact:true}).click();
-      await expect(r.getByRole('dialog')).toContainText(de.cxMissing);
+      await expect(r.getByRole('dialog')).toContainText(de.cxChange);
       expect(await r.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       const bounds=await r.getByRole('table').first().evaluate(table=>{
         const viewport=table.parentElement!;
@@ -108,27 +113,26 @@ test('a missed end remains open until reviewed, preserves the original start and
       expect(bounds.needed).toBeLessThanOrEqual(bounds.width+1);expect(bounds.visible).toBe(true);
       await r.getByRole('dialog').screenshot({path:info.outputPath('restored-mobile-de.png'),animations:'disabled'});
     }finally{await restored.close();}
-    await writeFile(info.outputPath('correction-path.json'),JSON.stringify({engine:info.project.name,originalEnd:null,start:new Date(start).toISOString(),
-      proposedEnd:new Date(at).toISOString(),pendingState:'working',approvedState:corrected.state,approvedHours:corrected.workMs/3600000,
+    await writeFile(info.outputPath('correction-path.json'),JSON.stringify({engine:info.project.name,originalEnd:new Date(autoEnd).toISOString(),closedAutomatically:true,start:new Date(start).toISOString(),
+      proposedEnd:new Date(at).toISOString(),pendingState:'off',approvedState:corrected.state,approvedHours:corrected.day.workMs/3600000,
       requestRetrySameKey:true,teamForWorker:403,restoredApprovedHistory:true},null,2)+'\n');
   }finally{await manager.close();}
 });
-test('rejection keeps the open clock and records the reason, competing reviewer decisions commit just once',async({page,browser},info)=>{
+test('rejection keeps the automatic end and records the reason, competing reviewer decisions commit just once',async({page,browser},info)=>{
   await visit(page,'admin');const manager=await browser.newPage({baseURL:accessOrigin}),owner=await browser.newPage({baseURL:accessOrigin});
   try {
     await visit(manager,'management');await visit(owner,'owner');
-    const team=await today(manager,true);const worker=team.team?.find(v=>v.name==='TEST admin');
-    expect(worker?.state).toBe('working');
-    const original=await today(page), proposed=original.start!+3600000;
+    const day=yesterday(),original=await onDay(page,day);expect(original.state).toBe('off');
+    const proposed=original.day.intervals[0]!.from+3600000;
     const first=original.day.shifts[0]!;
-    const body={action:'submit',commandId:randomUUID(),reason:'TEST Bitte prüfen',target:{first:first.first,last:first.last,revision:first.revision,date:original.today,at:proposed}};
+    const body={action:'submit',commandId:randomUUID(),reason:'TEST Bitte prüfen',target:{first:first.first,last:first.last,revision:first.revision,date:day,at:proposed}};
     const receipt=await data<{id:number}>(await post(page,'shifts','corrections',body));
     expect((await post(page,'shifts','corrections',{action:'approve',id:receipt.id,note:'',confirmSelf:false,commandId:randomUUID()})).status()).toBe(403);
     await panel(manager).getByText('TEST Bitte prüfen').waitFor({timeout:12000});
     await panel(manager).getByRole('listitem').filter({hasText:'TEST Bitte prüfen'}).getByRole('button').click();
     const dlg=manager.getByRole('dialog');await expect(dlg.getByRole('button',{name:de.cxReject,exact:true})).toBeDisabled();
     await dlg.getByLabel(de.cxNote).fill('TEST Zeit mit Team klären');await dlg.getByRole('button',{name:de.cxReject,exact:true}).click();await expect(dlg).toHaveCount(0);
-    const rejected=await today(page);expect(rejected.state).toBe('working');expect(rejected.version).toBe(original.version);
+    const rejected=await onDay(page,day);expect(rejected.state).toBe('off');expect(rejected.version).toBe(original.version);expect(rejected.day.workMs).toBe(original.day.workMs);
     const history=await data<CorrectionPage>(await post(page,'shifts','corrections',{action:'list',scope:'mine',history:true}));
     expect(history.items[0]).toMatchObject({status:'rejected',decisionNote:'TEST Zeit mit Team klären'});
     const again=await data<{id:number}>(await post(page,'shifts','corrections',{...body,commandId:randomUUID()}));
@@ -136,6 +140,6 @@ test('rejection keeps the open clock and records the reason, competing reviewer 
     expect(responses.map(r=>r.status()).sort()).toEqual([200,409]);
     const log=await data<CorrectionPage>(await post(page,'shifts','corrections',{action:'list',scope:'mine',history:true}));
     expect(log.items.filter(r=>r.id===again.id)).toHaveLength(1);
-    await writeFile(info.outputPath('rejection-race.json'),JSON.stringify({engine:info.project.name,rejectedKeptOpen:true,reasonVisible:true,racingDecisions:[200,409],onlyOneDecision:true},null,2)+'\n');
+    await writeFile(info.outputPath('rejection-race.json'),JSON.stringify({engine:info.project.name,rejectedKeptAutomaticEnd:true,reasonVisible:true,racingDecisions:[200,409],onlyOneDecision:true},null,2)+'\n');
   }finally{await manager.close();await owner.close();}
 });

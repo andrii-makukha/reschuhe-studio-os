@@ -102,3 +102,4 @@
 .ts-control li[data-status="rejected"] { color: var(--rs-os-color-error); }
 .ts-hours table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .ts-hours th, .ts-hours td { padding: var(--rs-os-space-2); border-bottom: 1px solid var(--rs-os-color-line-soft); text-align: start; }
+.ts-hours { overflow-x: auto; min-width: 0; }
