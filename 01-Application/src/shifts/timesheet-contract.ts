@@ -1,4 +1,5 @@
 import type { ShiftInterval } from './shift-contract';
+import type { TimesheetControl } from './control-contract';
 
 export type PeriodKind = 'week' | 'month';
 export interface PeriodDay {
@@ -20,6 +21,8 @@ export interface TimesheetFacts {
   openSince: number | null;
   pending: { id: number; type: 'end' | 'arrival' | 'break'; date: string }[];
   lastCorrection: { id: number; name: string; requester: string; at: number } | null;
+  /** F74 §3.6; absent in periods before the first F74 shift, so their digest and approvals stay as they were. */
+  control?: TimesheetControl;
 }
 export interface PeriodApproval { version: number; reviewer: string; at: number; digest: string }
 export interface TimesheetView extends TimesheetFacts {

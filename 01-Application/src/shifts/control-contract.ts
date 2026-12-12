@@ -76,3 +76,14 @@ export interface ShiftAttention {
   holidaysToConfirm: number | null;
   deputyDecisions: { from: string; to: string; label: string; count: number; last: number | null }[];
 }
+
+/** F74 §3.6: rows of a timesheet period. Each overtime case is one row with its status; automatic closes and days off are rows too. */
+export type SheetMarkKind = OvertimeOrigin | 'auto' | 'late' | 'off-hours-limit' | 'holiday' | 'closed';
+export interface SheetMark { date: string; kind: SheetMarkKind; from: number | null; until: number | null; status: OvertimeStatus | null; ms: number; label: string | null }
+/**
+ * Present only once the period holds a shift started under F74 (schema 41). Periods before it keep exactly their facts,
+ * digest and approved PDFs; new statuses reach only new editions (owner decision 11.12.2026).
+ */
+export interface TimesheetControl { plannedMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; marks: SheetMark[] }
+/** F74 §3.6: the leadership's hours report for a period; no money. */
+export interface HoursRow { id: string; name: string; plannedMs: number; workMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; status: string }

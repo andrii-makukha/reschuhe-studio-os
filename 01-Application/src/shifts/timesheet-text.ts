@@ -13,6 +13,11 @@ export const timesheetText = {
     stale:'Die Einträge haben sich geändert. Bitte die aktuellen Stunden erneut prüfen.', fail:'Der Vorgang konnte nicht bestätigt werden. Bitte erneut versuchen.',
     refresh:'Aktualisieren', loading:'Stundennachweis wird geladen …', close:'Schließen', cancel:'Abbrechen', version:'Version',
     page:'Seite', ongoing:'läuft',
+    controlTitle:'Plan, Überstunden und automatische Schließungen', planned:'Plan', approvedOt:'Überstunden genehmigt', rejectedOt:'Überstunden nicht genehmigt', pendingOt:'Überstunden offen',
+    'mark_early-start':'früher als geplant', mark_request:'Überstunden', mark_extension:'Verlängerung', 'mark_off-hours':'außerhalb der Arbeitszeit',
+    mark_auto:'automatisch geschlossen', mark_late:'nachträglich automatisch geschlossen', 'mark_off-hours-limit':'Sicherung außerhalb der Arbeitszeit', mark_holiday:'Feiertag', mark_closed:'Studio geschlossen',
+    status_pending:'beantragt, wartet auf Entscheidung', status_approved:'genehmigt', status_changed:'geändert', status_rejected:'nicht genehmigt',
+    hoursTitle:'Stunden im Zeitraum', hoursHelp:'Plan, Ist und Überstunden je Mitarbeiter. Ohne Beträge.', name:'Name', actual:'Ist', status:'Status',
   },
   ru: {
     title:'Табель сотрудника', week:'Неделя', month:'Месяц', range:'Период', anchor:'Дата в периоде', employee:'Сотрудник',
@@ -28,5 +33,10 @@ export const timesheetText = {
     stale:'Журнал изменился. Проверьте обновлённые часы перед подтверждением.', fail:'Не удалось подтвердить результат. Повторите действие.',
     refresh:'Обновить', loading:'Загружаем табель…', close:'Закрыть', cancel:'Отмена', version:'Версия',
     page:'Страница', ongoing:'продолжается',
+    controlTitle:'План, переработки и автозакрытия', planned:'План', approvedOt:'Переработка одобрена', rejectedOt:'Переработка не одобрена', pendingOt:'Переработка ждёт решения',
+    'mark_early-start':'раньше плана', mark_request:'переработка', mark_extension:'продление', 'mark_off-hours':'вне рабочего времени',
+    mark_auto:'закрыто автоматически', mark_late:'запоздалое автозакрытие', 'mark_off-hours-limit':'страховка вне рабочего времени', mark_holiday:'праздник', mark_closed:'студия закрыта',
+    status_pending:'запрошена (ожидает решения)', status_approved:'одобрена', status_changed:'изменена', status_rejected:'не одобрена',
+    hoursTitle:'Часы за период', hoursHelp:'План, факт и переработки по сотрудникам. Без сумм.', name:'Имя', actual:'Факт', status:'Статус',
   },
 } as const;

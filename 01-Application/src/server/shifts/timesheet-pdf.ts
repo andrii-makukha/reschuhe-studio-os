@@ -6,6 +6,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { timesheetText } from '@/shifts/timesheet-text';
 import { sheetDate, sheetDuration, sheetStamp, sheetTime, type PeriodApproval, type TimesheetView } from '@/shifts/timesheet-contract';
 import { berlinDate } from '@/shifts/berlin-calendar';
+import { markText } from '@/shifts/timesheet-marks';
 import type { AccessLocale } from '@/staff-access/access-contract';
 
 export async function renderTimesheet(view: TimesheetView, locale: AccessLocale, issue: PeriodApproval | null) {
@@ -68,6 +69,12 @@ export async function renderTimesheet(view: TimesheetView, locale: AccessLocale,
     note(m.requestedBy+' '+change.requester+' · '+m.checkedBy+' '+change.name);
   }
   if(view.openSince!==null) note(m.openFrom+'   '+sheetStamp(view.openSince,locale));
+  // F74 §3.6: only in periods with F74 shifts; earlier editions are stored bytes and stay as they were.
+  if(view.control) {
+    const c=view.control;
+    note(m.planned+' '+sheetDuration(c.plannedMs,false)+'   ·   '+m.approvedOt+' '+sheetDuration(c.approvedMs,false)+'   ·   '+m.rejectedOt+' '+sheetDuration(c.rejectedMs,false)+'   ·   '+m.pendingOt+' '+sheetDuration(c.pendingMs,false));
+    for(const mark of c.marks) note(sheetDate(mark.date,locale,true)+'   '+markText(mark,locale));
+  }
   if(view.pending.length) note(m.pending+'   '+view.pending.map(p=>'#'+p.id+' '+m[p.type]+' '+sheetDate(p.date,locale)).join(' · '));
   y-=11;text(m.work,left,y,9,muted);text(m.pause,left+208,y,9,muted);y-=24;
   text(sheetDuration(view.workMs),left,y,22,emerald);text(sheetDuration(view.breakMs),left+208,y,22);y-=29;

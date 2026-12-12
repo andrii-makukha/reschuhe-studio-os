@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { german as de } from '../../src/localization/dictionaries/german';
+import { timesheetText } from '../../src/shifts/timesheet-text';
 import { berlinDate } from '../../src/shifts/berlin-calendar';
 import { berlinInstant, dayRule, defaultWeekHours, type CalendarSettings } from '../../src/shifts/work-calendar';
 import type { ShiftControlView } from '../../src/shifts/control-contract';
@@ -242,4 +243,23 @@ test('next Monday: the weekly review row leads to the checklist; marks are kept 
   await expect(panel.getByRole('button', { name: de.f74CloseReview })).toBeDisabled();
   await accessible(owner);
   await owner.screenshot({ path: shot('review-de', info.project.name), animations: 'disabled', fullPage: true });
+});
+
+test('timesheet: overtime rows with status, automatic closes and the leadership hours report (§3.6)', async () => {
+  const info = test.info();
+  test.setTimeout(120_000);
+  const owner = pages.owner!, t = timesheetText.de;
+  await owner.goto('/shifts/timesheet');
+  await owner.getByLabel(t.anchor).fill(days.monday);
+  await owner.getByLabel(t.employee).selectOption({ label: 'TEST processing' });
+  const control = owner.getByTestId('ts-control');
+  await expect(control).toContainText(t.controlTitle);
+  await expect(control.locator('li[data-kind="early-start"]')).toContainText(t.status_approved);
+  await expect(control.locator('li[data-kind="request"][data-status="rejected"]')).toContainText(t.status_rejected);
+  await expect(control.locator('li[data-kind="auto"]').first()).toContainText(t.mark_auto);
+  const hours = owner.getByTestId('ts-hours');
+  for (const name of ['TEST processing', 'TEST processing2']) await expect(hours.getByRole('rowheader', { name, exact: true })).toBeVisible();
+  await expect(hours).not.toContainText('€');
+  await accessible(owner);
+  await owner.screenshot({ path: shot('timesheet-de', info.project.name), animations: 'disabled', fullPage: true });
 });

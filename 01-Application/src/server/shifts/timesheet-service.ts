@@ -1,6 +1,7 @@
 import 'server-only';
 import type { AccessPermission, AccessLocale } from '@/staff-access/access-contract';
 import type { PeriodApproval, SheetMember, TimesheetView } from '@/shifts/timesheet-contract';
+import type { HoursRow } from '@/shifts/control-contract';
 import type { DataSettings } from '../config/data-settings';
 import { many, one, type Sqlite } from '../customer-workspace/customer-repository';
 import { openAccessDatabase, openReadonlyAccessDatabase } from '../database/access-database';
@@ -58,6 +59,19 @@ export async function timesheetAction(settings:DataSettings,instance:string,toke
     return transaction(request,false,ctx=>{
       ctx.authorize('shifts:team');
       return many<SheetMember>(ctx.db,'SELECT id,display_name name,active FROM employee_accounts ORDER BY active DESC,display_name,id');
+    });
+  }
+  if(input.action==='hours') {
+    // F74 §3.6: plan, fact and overtime by employee for the period; hours only, no money. Active employees and anyone with time in it.
+    keys(input,['action','kind','anchor']);
+    return transaction(request,false,ctx=>{
+      ctx.authorize('shifts:review');
+      const period=calendarPeriod(input.kind,input.anchor??defaultAnchor(ctx.now));
+      return many<SheetMember>(ctx.db,'SELECT id,display_name name,active FROM employee_accounts ORDER BY display_name,id').map(person=>{
+        const view=readPeriod(ctx.db,{id:person.id,name:person.name},period,ctx.now),c=view.control;
+        const row:HoursRow={id:person.id,name:person.name,plannedMs:c?.plannedMs??0,workMs:view.workMs,approvedMs:c?.approvedMs??0,rejectedMs:c?.rejectedMs??0,pendingMs:c?.pendingMs??0,status:view.status};
+        return person.active||row.workMs>0?[row]:[];
+      }).flat();
     });
   }
   if(input.action==='view') {

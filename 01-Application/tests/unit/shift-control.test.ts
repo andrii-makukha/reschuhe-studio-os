@@ -281,3 +281,32 @@ describe('attention and review', () => {
     expect(attention(owner.token, at('2027-12-02T08:00:00Z')).holidaysToConfirm).toBeNull();
   });
 });
+
+describe('timesheet rows and hours report (§3.6)', () => {
+  it('shows overtime with status, automatic closes and the holiday; totals by status; a decision after approval asks for a new edition', async () => {
+    const { timesheetAction } = await import('../../src/server/shifts/timesheet-service');
+    const sheet = (token: string, time: number, body: Record<string, unknown>) => timesheetAction(fixture.settings, identity, token, body, time);
+    const { a, b, owner } = await roster();
+    mark(a.token, 'start', 0, MONDAY - 30 * minute);
+    const asked = request(a.token, END - 10 * minute, END + 2 * hour);
+    decide(owner.token, END + 5 * minute, asked, 'changed', { until: END + 30 * minute });
+    view(a.token, END + 31 * minute);
+    const later = at('2027-01-11T09:00:00Z');
+    const week = await sheet(owner.token, later, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
+    expect(week.control!.marks.map(row => [row.date, row.kind, row.status, row.ms])).toEqual([
+      ['2027-01-04', 'early-start', 'pending', 30 * minute], ['2027-01-04', 'request', 'changed', 30 * minute], ['2027-01-04', 'auto', null, 0], ['2027-01-06', 'holiday', null, 0]]);
+    expect(week.control).toMatchObject({ plannedMs: 4 * 9 * hour, approvedMs: 30 * minute, rejectedMs: 0, pendingMs: 30 * minute });
+    // No F74 shift in the period: the facts carry no control block, so the digest of earlier periods stays what it was.
+    const other = await sheet(owner.token, later, { action: 'view', kind: 'week', employee: b.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
+    expect('control' in other).toBe(false);
+    const hours = await sheet(owner.token, later, { action: 'hours', kind: 'week', anchor: '2027-01-04' }) as import('../../src/shifts/control-contract').HoursRow[];
+    expect(hours.find(row => row.id === a.id)).toMatchObject({ plannedMs: 36 * hour, workMs: 9 * hour + hour, approvedMs: 30 * minute, pendingMs: 30 * minute });
+    await expect(sheet(a.token, later, { action: 'hours', kind: 'week', anchor: '2027-01-04' })).rejects.toThrow('FORBIDDEN');
+    await sheet(owner.token, later, { action: 'approve', kind: 'week', employee: a.id, anchor: '2027-01-04', version: 0, digest: week.digest });
+    const [pending] = sql<{ id: string }>("SELECT id FROM overtime_cases WHERE origin='early-start'");
+    operation(owner.token, { action: 'decide', caseId: pending!.id, decision: 'approved', until: null, comment: null, expectedVersion: 0, commandId: randomUUID() }, later + minute);
+    const after = await sheet(owner.token, later + 2 * minute, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
+    expect(after.status).toBe('changed');
+    expect(after.control).toMatchObject({ approvedMs: hour, pendingMs: 0 });
+  });
+});

@@ -4,6 +4,7 @@ import { many, one, type Sqlite } from '../customer-workspace/customer-repositor
 import { fail } from '../processing/lot-request';
 import { attendanceSlice, dayBounds } from './ledger';
 import { attendanceFacts, effectiveHead, type AttendanceFact } from './effective-ledger';
+import { timesheetControl } from './timesheet-control';
 import { berlinDate } from '@/shifts/berlin-calendar';
 import type { PeriodApproval, PeriodDay, PeriodKind, TimesheetFacts, TimesheetView } from '@/shifts/timesheet-contract';
 
@@ -77,6 +78,8 @@ export function readPeriod(db: Sqlite, employee: TimesheetFacts['employee'], per
     workMs:days.reduce((sum,d)=>sum+d.workMs,0),breakMs:days.reduce((sum,d)=>sum+d.breakMs,0),
     openSince,pending:pending.map(({id,type,date})=>({id,type,date})),
     lastCorrection:latest?{id:latest.id,name:latest.reviewer!,requester:latest.requester,at:latest.decided!}:null};
+  const control=timesheetControl(db,employee.id,dates,days);
+  if(control) facts.control=control;
   const digest=createHash('sha256').update(JSON.stringify(facts)).digest('hex');
   const history=many<PeriodApproval>(db,`SELECT version,reviewer_name reviewer,approved_at at,source_digest digest FROM timesheet_approvals
     WHERE employee_id=? AND kind=? AND period_start=? ORDER BY version DESC`,employee.id,kind,first);
