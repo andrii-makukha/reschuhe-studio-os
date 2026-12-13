@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test';
+import {test,expect,type Locator,type Page} from '@playwright/test';
 import {randomUUID,createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {writeFile,readFile,rename} from 'node:fs/promises';
@@ -9,6 +9,7 @@ import {act,readQueue} from '../support/pickup-browser';
 import {clock} from '../support/shift-browser';
 import {german as de} from '../../src/localization/dictionaries/german';
 import {timesheetText} from '../../src/shifts/timesheet-text';
+import {berlinInstant,dayRule,defaultWeekHours} from '../../src/shifts/work-calendar';
 import {sheetDuration,type TimesheetView} from '../../src/shifts/timesheet-contract';
 import type {ShiftView} from '../../src/shifts/shift-contract';
 import type {CorrectionReceipt} from '../../src/shifts/corrections-contract';
@@ -18,8 +19,11 @@ test('two full shifts on 22 and 8 pairs reconcile after drying, cleaning, a brea
   const day=new Date(), minute=60000;
   // A future business date keeps user sessions valid in both real browser cookie jars.
   day.setUTCDate(1);day.setUTCMonth(day.getUTCMonth()+1);day.setUTCHours(8,0,0,0);
-  while(day.getUTCDay()!==5)day.setUTCDate(day.getUTCDate()+1);
-  const anchor=day.toISOString().slice(0,10),base=day.getTime();
+  // F74: a working Friday of the studio calendar; a holiday (01.01.2027) would run as a shift outside working hours.
+  const workday=(d:Date)=>dayRule(d.toISOString().slice(0,10),{hours:defaultWeekHours,holidays:{off:[],confirmed:[]},closedDays:[]}).kind==='workday';
+  while(day.getUTCDay()!==5||!workday(day))day.setUTCDate(day.getUTCDate()+1);
+  // F74 closes a shift at the planned end (17:00): the day starts at the planned 08:00 Berlin, so 510 minutes stay inside the plan.
+  const anchor=day.toISOString().slice(0,10),base=berlinInstant(anchor,8*60);
   const clockPath=path.join(process.env.RS_DATA_ROOT!,'workday-time');
   async function advance(minutes:number){
     await writeFile(clockPath+'.next',String(base+minutes*minute),{mode:0o600});
@@ -39,7 +43,7 @@ test('two full shifts on 22 and 8 pairs reconcile after drying, cleaning, a brea
   }
   const a=await browser.newPage({baseURL:accessOrigin}),b=await browser.newPage({baseURL:accessOrigin});
   const staff=[{p:a,role:'processing',order:450,clean:30,paid:485},{p:b,role:'processing2',order:460,clean:20,paid:480}];
-  const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true});
+  const button=(p:Page|Locator,name:string)=>p.getByRole('button',{name,exact:true});
   const journal=(p:Page)=>clock(p,{action:'view',date:anchor}).then(r=>data<ShiftView>(r));
   try{
     await advance(0);await open(page,'management','/processing');
@@ -51,7 +55,7 @@ test('two full shifts on 22 and 8 pairs reconcile after drying, cleaning, a brea
     const lots=(await readQueue(page,number)).lots;
     const large=lots.find(l=>l.quantity===22)!,small=lots.find(l=>l.quantity===8)!;
     for(const [i,{p,role}] of staff.entries()){
-      await open(p,role,'/shifts');await commit(p,'start',()=>button(p,de.shStart).click());
+      await open(p,role,'/shifts');await commit(p,'start',()=>button(p.getByTestId('shift-clock'),de.shStart).click());
       await data(await act(p,{action:'claim',lotId:i===0?large.id:small.id,expectedVersion:0,commandId:randomUUID()}));
       await p.goto('/processing');await commit(p,'start',()=>button(p,de.workStart).click());
     }
