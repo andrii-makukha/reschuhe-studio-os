@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useWorkspace } from "@/workspaces/workspace-provider";
 import { Button } from "@/components/ui/controls";
@@ -101,14 +101,13 @@ function EditorContent({ draft }: { draft: CustomerEditorDraft }) {
 function CustomerEditorPanel({ draft, title, close }: { draft: CustomerEditorDraft; title: string; close: () => void }) {
   const { messages } = useLocalization();
   const section = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      const panel = section.current;
-      if (!panel || panel.contains(document.activeElement)) return;
-      panel.scrollIntoView({ block: "start", behavior: "auto" });
-      (panel.querySelector<HTMLInputElement>("input:not(:disabled)") ?? panel.querySelector<HTMLButtonElement>("button"))?.focus({ preventScroll: true });
-    });
-    return () => cancelAnimationFrame(frame);
+  // T-004: the first field takes the focus in the same commit that shows the panel, before the next key event. A tag
+  // scanner types a whole code within milliseconds; with a frame's delay its first characters went to the button.
+  useLayoutEffect(() => {
+    const panel = section.current;
+    if (!panel || panel.contains(document.activeElement)) return;
+    panel.scrollIntoView({ block: "start", behavior: "auto" });
+    (panel.querySelector<HTMLInputElement>("input:not(:disabled)") ?? panel.querySelector<HTMLButtonElement>("button"))?.focus({ preventScroll: true });
   }, [draft.key, draft.version]);
   return <MotionRegion intent="panel" className="panel customer-editor-panel"><section ref={section} data-testid="customer-editor" aria-labelledby="customer-editor-heading"><div className="section-heading"><h2 id="customer-editor-heading">{title}</h2><Button variant="ghost" onClick={close} disabled={draft.command?.state === "submitting"}>{messages.close}</Button></div><EditorContent key={`${draft.key}:${draft.version ?? "new"}`} draft={draft} /></section></MotionRegion>;
 }

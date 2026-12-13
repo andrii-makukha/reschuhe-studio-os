@@ -17,15 +17,18 @@ async function capture(page:Page,name:string,project:string){await page.evaluate
 async function newCustomer(page:Page,kind:'B2C'|'B2B'='B2C'){
   await page.goto(kind==='B2C'?'/customers':'/organizations');
   await page.getByTestId('customer-create').click();
-  await expect(field(page,'displayName')).toBeVisible();
+  // T-004: the panel puts the focus into the first field as it opens; a fill waits for that.
+  await expect(field(page,'displayName')).toBeFocused();
 }
+/** Fill and check at once, so a lost input fails here and not at a later step. */
+async function put(page:Page,name:string,value:string){await field(page,name).fill(value);await expect(field(page,name)).toHaveValue(value);}
 async function save(page:Page){await page.getByTestId('customer-save').click();}
 
 test.beforeEach(async({page})=>{await signIn(page);});
 
 test('persistent B2C flow keeps DE/RU input, commits optional fields and survives reload and edit',async({page},info)=>{
   const name=unique('Müller Ёлка'),phone='+49 (030) 555-0123';
-  await newCustomer(page);await field(page,'displayName').fill(name);await field(page,'phone').fill(phone);
+  await newCustomer(page);await put(page,'displayName',name);await put(page,'phone',phone);
   await page.getByRole('button',{name:german.russianLanguage,exact:true}).click();
   await expect(field(page,'displayName')).toHaveValue(name);await expect(field(page,'phone')).toHaveValue(phone);
   await capture(page,'b2c-form-ru',info.project.name);
@@ -45,7 +48,7 @@ test('persistent B2C flow keeps DE/RU input, commits optional fields and survive
   await page.getByRole('button',{name:german.customerEditRecord,exact:true}).click();
   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await expect(field(page,'phone')).toBeFocused();
-  await field(page,'phone').fill('+49 (030) 555-0999');await save(page);
+  await put(page,'phone','+49 (030) 555-0999');await save(page);
   await expect(page.getByTestId('customer-record')).toContainText('+49 (030) 555-0999');await expect(page.getByTestId('customer-number')).toHaveText(number);
   await capture(page,'b2c-card-de',info.project.name);
   const storage=await page.evaluate(()=>({local:Object.keys(localStorage),session:Object.keys(sessionStorage),text:JSON.stringify(localStorage)}));expect(storage.local.every(key=>key==='reschuhe-studio-os.locale')).toBe(true);expect(storage.session).toEqual([]);expect(storage.text).not.toContain(name);
@@ -54,10 +57,10 @@ test('persistent B2C flow keeps DE/RU input, commits optional fields and survive
 
 test('B2B creates a small organization, unit and explicitly designated contact without requiring them in advance',async({page},info)=>{
   const name=unique('Organisation'),unit=unique('Atelier'),contact=unique('Kontakt');
-  await newCustomer(page,'B2B');await field(page,'displayName').fill(name);await save(page);await expect(page.getByTestId('customer-number')).toHaveText(/^ORG-\d{6,}$/);
+  await newCustomer(page,'B2B');await put(page,'displayName',name);await save(page);await expect(page.getByTestId('customer-number')).toHaveText(/^ORG-\d{6,}$/);
   await expect(page.getByTestId('organization-contacts')).toContainText(german.customerContactsEmpty);
-  await page.getByTestId('organization-add-unit').click();await field(page,'name').fill(unit);await save(page);await expect(page.getByTestId('organization-units')).toContainText(unit);
-  await page.getByTestId('organization-add-contact').click();await field(page,'displayName').fill(contact);
+  await page.getByTestId('organization-add-unit').click();await put(page,'name',unit);await save(page);await expect(page.getByTestId('organization-units')).toContainText(unit);
+  await page.getByTestId('organization-add-contact').click();await put(page,'displayName',contact);
   await expect(page.getByTestId('organization-unit-selection').locator('option',{hasText:unit})).toHaveCount(1);await page.getByTestId('organization-unit-selection').selectOption({label:unit});
   await page.getByLabel(german.customerPrimaryContact,{exact:true}).check();await save(page);await expect(page.getByTestId('organization-contacts')).toContainText(contact);await expect(page.getByTestId('organization-contacts')).toContainText(german.customerPrimaryBadge);
   await page.reload();await expect(page.getByTestId('organization-units')).toContainText(unit);await expect(page.getByTestId('organization-contacts')).toContainText(contact);
@@ -68,16 +71,16 @@ test('B2B creates a small organization, unit and explicitly designated contact w
 
 test('duplicate review opens the existing card without creating, and separate create needs an explicit decision',async({page})=>{
   const name=unique('Duplicate');const existing=await customerFixture(page,'B2C',name);
-  await newCustomer(page);await field(page,'displayName').fill(name);await save(page);await expect(page.getByTestId('customer-duplicate-review')).toBeVisible();
+  await newCustomer(page);await put(page,'displayName',name);await save(page);await expect(page.getByTestId('customer-duplicate-review')).toBeVisible();
   await page.getByRole('button',{name:german.customerUseExisting,exact:true}).first().click();
   await expect(page).toHaveURL(new RegExp(`/customers/${existing.accountId}$`));expect((await matchingCustomers(page,'B2C',name)).items).toHaveLength(1);
-  await newCustomer(page);await field(page,'displayName').fill(name);await save(page);await expect(page.getByTestId('customer-duplicate-review')).toBeVisible();
+  await newCustomer(page);await put(page,'displayName',name);await save(page);await expect(page.getByTestId('customer-duplicate-review')).toBeVisible();
   await page.getByTestId('customer-create-separate').click();await expect(page.getByTestId('customer-record')).toBeVisible();expect((await matchingCustomers(page,'B2C',name)).items).toHaveLength(2);
 });
 
 test('a stale edit preserves input and shows a real version conflict without overwriting another employee',async({page},info)=>{
   const initial=await customerFixture(page,'B2C',unique('Conflict'));await page.goto(`/customers/${initial.accountId}`);await expect(page.getByTestId('customer-record')).toBeVisible();
-  await page.getByRole('button',{name:german.customerEditRecord,exact:true}).click();const unsaved=unique('Local draft');await field(page,'displayName').fill(unsaved);
+  await page.getByRole('button',{name:german.customerEditRecord,exact:true}).click();const unsaved=unique('Local draft');await put(page,'displayName',unsaved);
   const serverName=unique('Other employee');const changed=await customerCommand(page,'update-private',{commandId:randomUUID(),id:initial.accountId,expectedVersion:1,displayName:serverName});expect(changed.status()).toBe(200);
   await save(page);await expect(page.getByTestId('customer-conflict')).toBeVisible();await expect(field(page,'displayName')).toHaveValue(unsaved);expect((await storedCustomer(page,initial)).displayName).toBe(serverName);
   await capture(page,'version-conflict-de',info.project.name);
@@ -93,7 +96,7 @@ test('a response lost after actual commit stays uncertain and retries the same i
     requests.push(route.request().postDataJSON());
     if(first){first=false;const committed=await route.fetch();expect(committed.status()).toBe(201);await route.abort('failed');}else await route.continue();
   });
-  await newCustomer(page);await field(page,'displayName').fill(name);await save(page);
+  await newCustomer(page);await put(page,'displayName',name);await save(page);
   await expect(page.getByTestId('customer-unknown-result')).toBeVisible();await expect(page.getByText(german.customerSaved,{exact:true})).toHaveCount(0);await expect(field(page,'displayName')).toBeDisabled();
   expect((await matchingCustomers(page,'B2C',name)).items).toHaveLength(1);
   await page.getByTestId('customer-retry-command').click();await expect(page.getByTestId('customer-record')).toBeVisible();expect(requests).toHaveLength(2);expect(requests[1]).toEqual(requests[0]);expect((await matchingCustomers(page,'B2C',name)).items).toHaveLength(1);
@@ -101,7 +104,7 @@ test('a response lost after actual commit stays uncertain and retries the same i
 
 test('dirty navigation warns, supports staying, and browser Back offers a return to the RAM draft',async({page})=>{
   await page.goto('/orders');await page.getByRole('navigation',{name:german.navigationLabel,exact:true}).getByRole('link',{name:german.navCustomers,exact:true}).click();
-  await page.getByTestId('customer-create').click();const draft=unique('Unsaved');await field(page,'displayName').fill(draft);
+  await page.getByTestId('customer-create').click();const draft=unique('Unsaved');await put(page,'displayName',draft);
   await page.getByRole('navigation',{name:german.navigationLabel,exact:true}).getByRole('link',{name:german.navOrganizations,exact:true}).click();
   await expect(page.getByRole('dialog',{name:german.customerUnsavedTitle,exact:true})).toBeVisible();await page.getByRole('button',{name:german.customerKeepEditing,exact:true}).click();await expect(field(page,'displayName')).toHaveValue(draft);
   await page.goBack();await expect(page).toHaveURL(/\/orders$/);await expect(page.getByTestId('customer-unsaved-notice')).toBeVisible();
@@ -111,7 +114,7 @@ test('dirty navigation warns, supports staying, and browser Back offers a return
 });
 
 test('logout immediately clears private drafts in both tabs without a dirty prompt or old-data resurrection',async({page,context})=>{
-  await newCustomer(page);const privateDraft=unique('Private RAM');await field(page,'displayName').fill(privateDraft);
+  await newCustomer(page);const privateDraft=unique('Private RAM');await put(page,'displayName',privateDraft);
   const other=await context.newPage();await other.goto('/operations');const dialogs:string[]=[];page.on('dialog',async dialog=>{dialogs.push(dialog.type());await dialog.dismiss();});other.on('dialog',async dialog=>{dialogs.push(dialog.type());await dialog.dismiss();});
   await other.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.getByTestId('app-shell')).toHaveCount(0);await expect(other.getByTestId('app-shell')).toHaveCount(0);expect(dialogs).toEqual([]);
   expect(await page.locator('body').innerText()).not.toContain(privateDraft);
@@ -138,7 +141,7 @@ test('customer forms keep opaque text, keyboard focus, short-window access, redu
   // cancelled by the navigation, and WebKit reports them as page errors up to the new page's load event.
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1366,height:560});
   await page.goto('/customers');const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
-  await page.getByTestId('customer-create').click();await expect(field(page,'displayName')).toBeVisible();await field(page,'displayName').fill("TEST <img src=x onerror=alert('TEST')>");
+  await page.getByTestId('customer-create').click();await expect(field(page,'displayName')).toBeVisible();await put(page,'displayName',"TEST <img src=x onerror=alert('TEST')>");
   for(const locale of ['de','ru'] as const){
     await page.getByRole('button',{name:locale==='de'?german.germanLanguage:german.russianLanguage,exact:true}).click();await expect(field(page,'displayName')).toHaveValue("TEST <img src=x onerror=alert('TEST')>");
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);expect(await page.getByTestId('customer-editor').locator('img').count()).toBe(0);
@@ -170,12 +173,12 @@ test('native motion uses transform-only frames and cancels when reduced motion c
   expect(evidence.some(item=>item.duration===3000)).toBe(true);expect(evidence.every(item=>item.properties.every(property=>property==='transform'))).toBe(true);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect.poll(async()=>page.evaluate(()=>(Reflect.get(window,'rsTestMotion') as {duration:unknown;cancelled:boolean}[]).some(item=>item.duration===3000&&item.cancelled))).toBe(true);
-  await field(page,'displayName').fill(unique('Motion private'));await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.locator('dialog[open]')).toHaveCount(0);await expect(page.getByTestId('app-shell')).toHaveCount(0);
+  await put(page,'displayName',unique('Motion private'));await page.getByRole('button',{name:german.accessSignOut,exact:true}).click();await expect(page.locator('dialog[open]')).toHaveCount(0);await expect(page.getByTestId('app-shell')).toHaveCount(0);
   expect(await page.evaluate(()=>document.getAnimations().some(animation=>animation.effect instanceof KeyframeEffect&&animation.effect.target instanceof Element&&animation.effect.target.closest('[data-testid="app-shell"]')))).toBe(false);
 });
 
 test('native reload warning preserves unsaved input when the employee chooses to stay',async({page})=>{
-  await newCustomer(page);const draft=unique('Reload warning');await field(page,'displayName').fill(draft);
+  await newCustomer(page);const draft=unique('Reload warning');await put(page,'displayName',draft);
   const warning=page.waitForEvent('dialog');const reload=page.evaluate(()=>window.location.reload()).catch(()=>null);const dialog=await warning;expect(dialog.type()).toBe('beforeunload');await dialog.dismiss();await reload;
   await expect(field(page,'displayName')).toHaveValue(draft);expect((await matchingCustomers(page,'B2C',draft)).items).toHaveLength(0);
 });
@@ -189,7 +192,7 @@ test('persisted customer text is rendered as text without executing HTML or crea
 
 test('entering DEMO warns about a persistent draft and never leaves a writable customer form under the DEMO banner',async({page})=>{
   const writes:string[]=[];page.on('request',request=>{if(request.method()==='POST'&&/\/api\/customer-workspace\/(?:create-|update-|archive-)/.test(new URL(request.url()).pathname))writes.push(request.url());});
-  await newCustomer(page);const draft=unique('Mode boundary');await field(page,'displayName').fill(draft);
+  await newCustomer(page);const draft=unique('Mode boundary');await put(page,'displayName',draft);
   await page.getByRole('button',{name:german.demoEnable,exact:true}).click();await expect(page.getByRole('dialog',{name:german.customerUnsavedTitle,exact:true})).toBeVisible();
   await page.getByRole('button',{name:german.customerKeepEditing,exact:true}).click();await expect(field(page,'displayName')).toHaveValue(draft);await expect(page.getByTestId('demo-banner')).toHaveCount(0);
   await page.getByRole('button',{name:german.demoEnable,exact:true}).click();await page.getByRole('button',{name:german.customerDiscardAndLeave,exact:true}).click();await expect(page.getByTestId('demo-banner')).toBeVisible();await expect(page.getByTestId('customer-editor')).toHaveCount(0);await expect(page.getByTestId('customer-save')).toHaveCount(0);

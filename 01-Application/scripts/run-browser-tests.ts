@@ -81,6 +81,7 @@ const suites=[
   {scope:'settings',files:['tests/browser/settings.spec.ts']},
   {scope:'profile-sign-in',files:['tests/browser/profile-sign-in.spec.ts']},
   {scope:'early-clicks',files:['tests/browser/early-clicks.spec.ts']},
+  {scope:'scanner-input',files:['tests/browser/scanner-input.spec.ts']},
 ];
 const fileArgs=forwarded.filter(argument=>argument.includes('.spec.')||argument.startsWith('tests/'));
 const knownFiles=new Set(suites.flatMap(suite=>suite.files));
