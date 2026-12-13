@@ -74,8 +74,12 @@ test('staff navigate the bilingual studio with reduced motion and choose the lan
       const prepare=locale==='de'?'Auftragskarte vorbereiten':'Подготовить карту заказа';
       await card.getByRole('button',{name:prepare,exact:true}).click();
       const documentLocale = locale==='de'?'ru':'de';
-      await card.getByLabel(cardText[locale].language).selectOption(documentLocale);
       const preview=card.getByTestId('order-card-content');
+      // T-005: choosing the language that is already shown keeps the loaded card (it stayed on "Loading…" before).
+      await expect(preview).toHaveAttribute('lang','de');
+      await card.getByLabel(cardText[locale].language).selectOption('de');
+      await expect(preview).toHaveAttribute('lang','de');
+      await card.getByLabel(cardText[locale].language).selectOption(documentLocale);
       await expect(preview).toHaveAttribute('lang',documentLocale);
       await expect(preview).toContainText(cardText[documentLocale].copy);
       await expect(preview).toContainText(documentLocale==='de'?'TEST Schuhreinigung':'TEST Чистка обуви');

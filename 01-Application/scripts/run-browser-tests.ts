@@ -38,6 +38,7 @@ const suites=[
   {scope:'reception-journey',files:['tests/browser/reception-journey.spec.ts']},
   {scope:'guided-intake',files:['tests/browser/guided-intake.spec.ts']},
   {scope:'intake-one-screen',files:['tests/browser/intake-one-screen.spec.ts']},
+  {scope:'language-switch',files:['tests/browser/language-switch.spec.ts']},
   {scope:'historical-cost',files:['tests/browser/historical-cost.spec.ts']},
   {scope:'stock-acceptance',files:['tests/browser/stock-acceptance.spec.ts']},
   {scope:'equipment',files:['tests/browser/equipment.spec.ts']},

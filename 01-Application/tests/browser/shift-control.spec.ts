@@ -352,9 +352,13 @@ test('Russian: the warning, the automatic close, «Внимание» and the ti
   const info = test.info();
   test.setTimeout(180_000);
   const worker = pages.processing!, owner = pages.owner!, t = timesheetText.ru;
-  await at(days.nextTuesday, '16:55:10');
+  // T-005: the language is chosen before 16:55. The end-of-shift warning is a modal dialog: once it is open the page
+  // behind it takes no clicks, and a language click that came a moment later waited until the test timed out.
+  await at(days.nextTuesday, '16:50:00');
   await worker.goto('/shifts');
   await language(worker, 'ru');
+  await at(days.nextTuesday, '16:55:10');
+  await worker.goto('/shifts');
   const warning = worker.getByRole('dialog', { name: ru.f74WarningTitle });
   await expect(warning).toBeVisible();
   await expect(warning.getByTestId('shift-warning-text')).toHaveText(fill(ru.f74WarningText, { time: '17:00' }));

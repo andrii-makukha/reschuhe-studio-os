@@ -70,6 +70,8 @@ function CardEditor({orderId,onMail}:{orderId:string;onMail:(id:string)=>void}){
   const lang=cardText[language],photoLabels=getMessages(language);
   return <div className="card-editor">
     <FormField label={m.language}>{id=><Select id={id} value={language} disabled={busy} onChange={event=>{
+      // T-005: the language already shown loads nothing new; clearing the card here left "Loading…" for good.
+      if(event.target.value===language)return;
       setView(null);setConfirmed(false);setPreview(null);setNotice('');setLanguage(event.target.value as Locale);
     }}><option value="de">Deutsch</option><option value="ru">Русский</option></Select>}</FormField>
     {!view&&!notice&&<p role="status">{m.loading}</p>}
