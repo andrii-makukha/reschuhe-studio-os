@@ -49,7 +49,7 @@ export function NavigationRail({ wide, onNavigate, queueCount }: { wide: boolean
         const count = item.badge === "queue" && queueCount ? queueCount : 0;
         const hintId = `${prefix}-${item.id}`;
         return <li key={item.id}>
-          <Link href={item.href} data-nav-id={item.id} data-nav-key={item.key} className="rail-item" aria-current={item.workspace && current?.id === item.workspace ? "page" : undefined} aria-describedby={hintId}
+          <Link href={item.href} data-nav-id={item.id} data-nav-key={item.key} className="rail-item" aria-current={(item.workspace ? current?.id === item.workspace : !item.href.includes("#") && pathname === item.href) ? "page" : undefined} aria-describedby={hintId}
             onClick={() => { setTip(null); const anchor = item.anchor; if (anchor) window.dispatchEvent(new CustomEvent(navigationFocusEvent, { detail: anchor })); onNavigate?.(); }}
             onMouseEnter={event => show(event.currentTarget, item)} onMouseLeave={() => setTip(null)}
             onFocus={event => { if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget, item); }} onBlur={() => setTip(null)}>

@@ -1,6 +1,7 @@
 import type { AccessPermission } from "@/staff-access/access-contract";
 import type { TranslationKey } from "@/localization/dictionaries/german";
 import { MINUTES_PER_DAY, defaultWeekHours, holidayCodes, type ClosedDay, type HolidaySettings, type WeekHours } from "@/shifts/work-calendar";
+import { defaultRateMap, defaultShelfCapacity, validRateMap, validShelfCapacity, type RateMap, type ShelfCapacity } from "@/intake/intake-rules";
 
 /**
  * F73: the registry of studio settings. Code keeps the defaults and the limits; the database keeps changed values
@@ -54,10 +55,13 @@ export type WeeklyTimeSetting = Structured<"weekly-time", WeeklyTime>;
 export type TimeSetting = Structured<"time", number>;
 export type DeputiesSetting = Structured<"deputies", readonly Deputy[]>;
 export type AbsencesSetting = Structured<"absences", readonly ManagerAbsence[]>;
+/** F65: the rate proposed for each shoe type, and the pairs each shelf holds. */
+export type RateMapSetting = Structured<"rate-map", RateMap>;
+export type ShelfCapacitySetting = Structured<"shelf-capacity", ShelfCapacity>;
 export type SettingDefinition = IntegerSetting | ChoiceSetting | ProfileTilesSetting | WeekHoursSetting | HolidaysSetting | ClosedDaysSetting
-  | ReasonsSetting | WeeklyTimeSetting | TimeSetting | DeputiesSetting | AbsencesSetting;
+  | ReasonsSetting | WeeklyTimeSetting | TimeSetting | DeputiesSetting | AbsencesSetting | RateMapSetting | ShelfCapacitySetting;
 export type SettingValue = number | string | ProfileTiles | WeekHours | HolidaySettings | readonly ClosedDay[] | readonly OvertimeReason[]
-  | WeeklyTime | readonly Deputy[] | readonly ManagerAbsence[];
+  | WeeklyTime | readonly Deputy[] | readonly ManagerAbsence[] | RateMap | ShelfCapacity;
 export const MAX_CLOSED_DAYS = 100, MAX_ABSENCES = 50, MAX_REASONS = 20;
 export const MAX_PROFILE_TILES = 50;
 
@@ -116,6 +120,13 @@ export const studioSettings = [
     labelKey: "settingAbsencesLabel", helpKey: "settingAbsencesHelp", effectKey: "settingAbsencesEffect" },
   { key: "roles.deputy-escalation-minutes", type: "integer", unit: "minutes", min: 5, max: 480, defaultValue: 30, level: "studio",
     labelKey: "settingEscalationLabel", helpKey: "settingEscalationHelp", effectKey: "settingEscalationEffect" },
+  // F65 (owner decisions 13.12.2026): the intake proposes the due time, the rate and the shelf from these values.
+  { key: "intake.service-days", type: "integer", unit: "days", min: 1, max: 14, defaultValue: 1, level: "studio",
+    labelKey: "settingServiceDaysLabel", helpKey: "settingServiceDaysHelp", effectKey: "settingIntakeEffect" },
+  { key: "intake.rate-by-type", type: "rate-map", defaultValue: defaultRateMap, level: "studio",
+    labelKey: "settingRateMapLabel", helpKey: "settingRateMapHelp", effectKey: "settingIntakeEffect" },
+  { key: "shelves.capacity", type: "shelf-capacity", defaultValue: defaultShelfCapacity, level: "studio",
+    labelKey: "settingShelfCapacityLabel", helpKey: "settingShelfCapacityHelp", effectKey: "settingIntakeEffect" },
 ] as const satisfies readonly SettingDefinition[];
 
 export type SettingKey = (typeof studioSettings)[number]["key"];
@@ -148,6 +159,8 @@ export function validSettingValue(definition: SettingDefinition, value: unknown)
   if (definition.type === "weekly-time") return isRecord(value, ["day", "time"]) && Number.isInteger(value.day) && Number(value.day) >= 1 && Number(value.day) <= 7 && validTime(value.time);
   if (definition.type === "time") return validTime(value);
   if (definition.type === "deputies") return validDeputies(value);
+  if (definition.type === "rate-map") return validRateMap(value);
+  if (definition.type === "shelf-capacity") return validShelfCapacity(value);
   return validAbsences(value);
 }
 const isRecord = <Keys extends string>(value: unknown, keys: readonly Keys[]): value is Record<Keys, unknown> =>

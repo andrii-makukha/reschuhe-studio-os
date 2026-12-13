@@ -9,6 +9,9 @@ import type { Dictionary } from "@/localization/dictionaries/german";
 import { useDocumentRequest } from "@/reception-documents/use-documents";
 import { berlinDate } from "@/shifts/berlin-calendar";
 import { holidaysOf, type ClosedDay, type HolidayCode, type HolidaySettings, type WeekHours } from "@/shifts/work-calendar";
+import { shoeTypes } from "@/order-workspace/shoe-presets";
+import { shelfZones } from "@/pickup/reception-shelves";
+import { MAX_SHELF_PAIRS, rateSizes, shelfLimit, type RateMap, type RateSize, type ShelfCapacity } from "@/intake/intake-rules";
 import {
   builtInReasons, deputyRights, settingDefinition, validSettingValue,
   type Deputy, type DeputyRight, type ManagerAbsence, type OvertimeReason, type SettingDefinition, type SettingValue, type SettingView, type WeeklyTime,
@@ -37,6 +40,8 @@ export function describeValue(definition: Structured, value: SettingValue, messa
     case "time": return clock(value as number);
     case "deputies": return (value as readonly Deputy[]).map(deputy => name(deputy.employeeId)).join(", ") || messages.settingDeputiesNone;
     case "absences": return fill(messages.settingAbsencesSummary, { n: (value as readonly ManagerAbsence[]).length });
+    case "rate-map": { const map = value as RateMap; return rateSizes.map(size => `${size}: ${shoeTypes.filter(type => map.types[type.key] === size).map(type => type[locale === "ru" ? "ru" : "de"]).join(", ") || "—"}`).join(" · ") + " · " + fill(messages.settingRateChildSummary, { size: map.childMaxSize }); }
+    case "shelf-capacity": { const capacity = value as ShelfCapacity; return fill(messages.settingShelfSummary, { n: capacity.standard, other: Object.keys(capacity.shelves).length }); }
   }
 }
 
@@ -68,6 +73,8 @@ export function StructuredRow({ view, onSaved, onReload }: { view: SettingView; 
     time: () => <TimeField label={messages[definition.labelKey]} value={draft as number} disabled={disabled} onChange={edit} />,
     deputies: () => <DeputiesEditor value={draft as readonly Deputy[]} people={people} disabled={disabled} onChange={edit} />,
     absences: () => <AbsencesEditor value={draft as readonly ManagerAbsence[]} people={people} disabled={disabled} onChange={edit} />,
+    "rate-map": () => <RateMapEditor value={draft as RateMap} disabled={disabled} onChange={edit} />,
+    "shelf-capacity": () => <ShelfCapacityEditor value={draft as ShelfCapacity} disabled={disabled} onChange={edit} />,
   };
   return <li className="setting-row" data-testid={`setting-${view.key}`} data-source={view.source}>
     <div className="setting-head">
@@ -215,5 +222,42 @@ function AbsencesEditor({ value, people, disabled, onChange }: { value: readonly
       <Button variant="ghost" disabled={disabled} aria-label={fill(messages.settingRemoveRow, { item: absence.label || absence.from })} onClick={() => onChange(value.filter((_, at) => at !== index))}>{messages.settingRemove}</Button>
     </li>)}</ul>
     {managers.length > 0 && <Button variant="secondary" disabled={disabled} onClick={() => { const today = berlinDate(Date.now()); onChange([...value, { employeeId: managers[0]!.id, from: today, to: today, label: "" }]); }}>{messages.settingAbsenceAdd}</Button>}
+  </div>;
+}
+
+/** F65: one rate (S, M, L) per shoe type, chosen with radio buttons, and the largest EU size proposed as S. */
+function RateMapEditor({ value, disabled, onChange }: { value: RateMap; disabled: boolean; onChange: (next: RateMap) => void }) {
+  const { messages, locale } = useLocalization();
+  return <div className="rate-map">
+    <ul className="rate-map-list">{shoeTypes.map(type => {
+      const name = type[locale === "ru" ? "ru" : "de"];
+      return <li key={type.key}><fieldset disabled={disabled}><legend>{name}</legend>
+        {rateSizes.map(size => <label key={size}><input type="radio" name={`rate-${type.key}`} value={size} checked={value.types[type.key] === size}
+          onChange={() => onChange({ ...value, types: { ...value.types, [type.key]: size as RateSize } })} /><span>{size}</span></label>)}
+      </fieldset></li>;
+    })}</ul>
+    <label className="setting-number"><span>{messages.settingRateChildLabel}</span>
+      <TextInput type="number" inputMode="decimal" min={16} max={40} step={0.5} value={String(value.childMaxSize)} disabled={disabled}
+        onChange={event => { const size = Number(event.target.value); if (Number.isFinite(size)) onChange({ ...value, childMaxSize: size }); }} /></label>
+  </div>;
+}
+
+/** F65: pairs per shelf; a shelf left at the standard keeps following it. A full shelf is never proposed at intake. */
+function ShelfCapacityEditor({ value, disabled, onChange }: { value: ShelfCapacity; disabled: boolean; onChange: (next: ShelfCapacity) => void }) {
+  const { messages } = useLocalization();
+  const set = (shelf: string, text: string) => {
+    const pairs = Number(text), shelves = { ...value.shelves };
+    if (text === "" || pairs === value.standard) delete shelves[shelf]; else if (Number.isInteger(pairs)) shelves[shelf] = pairs; else return;
+    onChange({ ...value, shelves });
+  };
+  return <div className="shelf-capacity">
+    <label className="setting-number"><span>{messages.settingShelfStandard}</span>
+      <TextInput type="number" inputMode="numeric" min={1} max={MAX_SHELF_PAIRS} step={1} value={String(value.standard)} disabled={disabled}
+        onChange={event => { const pairs = Number(event.target.value); if (Number.isInteger(pairs)) onChange({ ...value, standard: pairs }); }} /></label>
+    {shelfZones.map(zone => <fieldset key={zone.id} className="shelf-capacity-zone" disabled={disabled}><legend>{messages[zone.label]} · {messages[zone.location]}</legend>
+      <ul>{zone.numbers.map(shelf => <li key={shelf}><label><span>{shelf}</span>
+        <TextInput type="number" inputMode="numeric" min={0} max={MAX_SHELF_PAIRS} step={1} value={String(shelfLimit(value, shelf))} aria-label={fill(messages.settingShelfPairs, { shelf })}
+          data-changed={shelf in value.shelves || undefined} onChange={event => set(shelf, event.target.value)} /></label></li>)}</ul>
+    </fieldset>)}
   </div>;
 }

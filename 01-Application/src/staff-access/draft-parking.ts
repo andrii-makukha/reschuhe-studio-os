@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
  * for this employee only. After the same employee signs in again, the provider puts them here and each form takes
  * its own once while mounting. Nothing is written to browser storage.
  */
-export type DraftSourceId = "customers" | "orders" | "pickup";
+export type DraftSourceId = "customers" | "orders" | "pickup" | "intake";
 type Collect = () => unknown;
 
 const sources = new Map<DraftSourceId, Collect>();
@@ -36,7 +36,7 @@ export function collectDrafts(): Partial<Record<DraftSourceId, unknown>> {
 
 export function setRestoredDrafts(drafts: Readonly<Record<string, unknown>> | null) {
   restored = {};
-  if (drafts) for (const id of ["customers", "orders", "pickup"] as const) if (id in drafts) restored[id] = drafts[id];
+  if (drafts) for (const id of ["customers", "orders", "pickup", "intake"] as const) if (id in drafts) restored[id] = drafts[id];
 }
 /** Read while mounting (React may render twice); the form confirms with useConsumedDraft once it is mounted. */
 export function peekRestoredDraft(id: DraftSourceId): unknown { return restored[id]; }

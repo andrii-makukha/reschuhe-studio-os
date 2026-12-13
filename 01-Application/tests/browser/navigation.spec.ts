@@ -197,20 +197,19 @@ test('DEMO switches the workshop badge off and never reads the studio queue', as
   await expect(rail(page).locator('.rail-badge')).toHaveCount(0);
 });
 
-test('Intake opens the customer search with the focus in the search field, also from the customers page', async ({ page }) => {
+test('Intake opens the one-screen intake with the focus in its search, also from the intake page (F65)', async ({ page }) => {
   await signIn(page, 'reception');
   await page.goto('/operations');
   const intake = rail(page).getByRole('link', { name: german.navIntake, exact: true });
   await expect(intake).toHaveAccessibleDescription(`${german.navIntakeHint}. ${german.navShortcut}: G ${german.navShortcutThen} N`);
   await intake.click();
-  await expect(page).toHaveURL(/\/customers#intake$/);
-  const search = page.getByTestId('customer-search');
+  await expect(page).toHaveURL(/\/intake$/);
+  const search = page.getByTestId('intake-search');
   await expect(search).toBeFocused();
-  await page.getByTestId('customer-search').blur();
+  await expect(intake).toHaveAttribute('aria-current', 'page');
   await page.locator('#page-heading').focus();
   await intake.click();
   await expect(search).toBeFocused();
-  await expect(rail(page).getByRole('link', { name: german.navCustomers, exact: true })).toHaveAttribute('aria-current', 'page');
   await page.locator('#page-heading').focus();
   await page.keyboard.press('g'); await page.keyboard.press('n');
   await expect(search).toBeFocused();

@@ -21,9 +21,9 @@ describe('F58 navigation menu', () => {
     }
     // Pickup is the desk on the orders page, not a new screen; the planned "documents" placeholder is gone from the menu.
     expect(navigationItems.find(item => item.id === 'pickup')).toMatchObject({ href: '/orders#pickup', permission: 'pickup:read', anchor: 'pickup' });
-    // Intake starts at the customer search until the intake screen of F65 (owner decision 09.12.2026).
-    expect(navigationItems.find(item => item.id === 'intake')).toMatchObject({ href: '/customers#intake', permission: 'orders:create', anchor: 'intake', key: 'KeyN' });
-    expect([german.navIntakeHint, russian.navIntakeHint]).toEqual(['Kunden suchen oder anlegen und Auftrag beginnen', 'Найти или добавить клиента и начать заказ']);
+    // F65 (owner decision 13.12.2026): Intake is its own one-screen page.
+    expect(navigationItems.find(item => item.id === 'intake')).toMatchObject({ href: '/intake', permission: 'orders:create', anchor: 'intake', key: 'KeyN' });
+    expect([german.navIntakeHint, russian.navIntakeHint]).toEqual(['Kunde und Paare auf einem Bildschirm annehmen', 'Клиент и пары на одном экране']);
     expect(navigationItems.some(item => item.href === '/documents')).toBe(false);
   });
 

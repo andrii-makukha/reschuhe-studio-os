@@ -12,12 +12,12 @@ import { StructuredRow } from "./structured-settings";
 
 /** F74: the rules are grouped by topic; the order inside a group follows the registry. */
 const groups = [["settingGroupSecurity", ["security.", "access."]], ["settingGroupWorkday", ["workday."]], ["settingGroupShifts", ["shifts."]], ["settingGroupArbzg", ["arbzg."]],
-  ["settingGroupReview", ["review."]], ["settingGroupRoles", ["roles."]], ["settingGroupRegister", ["register."]]] as const satisfies readonly (readonly [TranslationKey, readonly string[]])[];
+  ["settingGroupReview", ["review."]], ["settingGroupRoles", ["roles."]], ["settingGroupIntake", ["intake.", "shelves."]], ["settingGroupRegister", ["register."]]] as const satisfies readonly (readonly [TranslationKey, readonly string[]])[];
 
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
 
 /** F73: "Studio rules" — every setting with its level, source, limits, default, last change and history. */
-export function StudioRules() {
+export function StudioRules({ only }: { only?: readonly string[] } = {}) {
   const { messages } = useLocalization();
   const request = useDocumentRequest("settings");
   const [views, setViews] = useState<SettingView[] | null>(null);
@@ -32,10 +32,10 @@ export function StudioRules() {
   if (failed && !views) return <ErrorState title={messages.settingsLoadError} description={messages.settingsLoadErrorHelp} action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>{messages.retry}</Button>} />;
   if (!views) return <LoadingState title={messages.settingsLoading} description={messages.settingsRulesIntro} />;
   return <section className="panel studio-rules" aria-labelledby="studio-rules-title">
-    <h2 id="studio-rules-title">{messages.settingsTabRules}</h2>
-    <p className="field-help">{messages.settingsRulesIntro}</p>
+    <h2 id="studio-rules-title">{only ? messages.settingShelfCapacityLabel : messages.settingsTabRules}</h2>
+    <p className="field-help">{only ? messages.settingShelfCapacityHelp : messages.settingsRulesIntro}</p>
     {groups.map(([title, prefixes]) => {
-      const members = views.filter(view => prefixes.some(prefix => view.key.startsWith(prefix)));
+      const members = views.filter(view => prefixes.some(prefix => view.key.startsWith(prefix)) && (!only || only.some(prefix => view.key.startsWith(prefix))));
       if (!members.length) return null;
       return <section key={title} className="setting-group" aria-labelledby={`group-${title}`}>
         <h3 id={`group-${title}`} className="setting-group-title">{messages[title]}</h3>

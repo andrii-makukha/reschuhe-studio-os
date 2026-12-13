@@ -28,8 +28,8 @@ export const navigationGroups: readonly NavigationGroup[] = ["navGroupDesk", "na
 
 export const navigationItems: readonly NavigationItem[] = Object.freeze([
   { id: "today", href: "/operations", workspace: "overview", group: "navGroupDesk", labelKey: "navToday", descriptionKey: "navTodayHint", key: "KeyS", permission: "workspace:overview", icon: "M3 12 12 4l9 8M5 10v10h14V10" },
-  // Until the intake screen of F65, Intake starts where an order starts today: the customer search (owner decision 09.12.2026).
-  { id: "intake", href: "/customers#intake", group: "navGroupDesk", labelKey: "navIntake", descriptionKey: "navIntakeHint", key: "KeyN", permission: "orders:create", icon: "M12 5v14M5 12h14", anchor: "intake" },
+  // F65: Intake is its own screen (owner decision 13.12.2026); the anchor focuses its customer search.
+  { id: "intake", href: "/intake", group: "navGroupDesk", labelKey: "navIntake", descriptionKey: "navIntakeHint", key: "KeyN", permission: "orders:create", icon: "M12 5v14M5 12h14", anchor: "intake" },
   { id: "workshop", href: "/processing", workspace: "processing", group: "navGroupDesk", labelKey: "navWorkshop", descriptionKey: "navWorkshopHint", key: "KeyW", permission: "workspace:processing", icon: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z", badge: "queue" },
   { id: "pickup", href: "/orders#pickup", group: "navGroupDesk", labelKey: "navPickup", descriptionKey: "navPickupHint", key: "KeyB", permission: "pickup:read", anchor: "pickup", icon: "M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" },
   { id: "orders", href: "/orders", workspace: "orders", group: "navGroupDesk", labelKey: "navOrders", descriptionKey: "navOrdersHint", key: "KeyO", permission: "workspace:orders", icon: "M7 4h10l2 4v12H5V8zM5 8h14M10 12h4" },

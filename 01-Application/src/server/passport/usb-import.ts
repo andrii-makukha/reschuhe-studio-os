@@ -74,6 +74,13 @@ async function receive(settings:DataSettings,instance:string,token:string,input:
     if(ownsPicker)mac.reSchuhePhotoPickerOpen=false;
   }
 }
+/** F65: the studio camera for a pair of a draft intake, which has no visit yet; the window names the pair. */
+export async function captureIntakeOriginal(locale:Locale,label:string,signal:AbortSignal) {
+  if(mac.reSchuhePhotoPickerOpen)throw new DeviceImportError('DEVICE_BUSY');
+  mac.reSchuhePhotoPickerOpen=true;
+  try {return await runCamera('ReSchuhe Studio Camera.app/Contents/MacOS/visit-camera',[locale,label],signal);}
+  finally {mac.reSchuhePhotoPickerOpen=false;}
+}
 export function importDevicePhoto(settings:DataSettings,instance:string,token:string,input:Input,signal:AbortSignal,pick:Picker=(l,s)=>pickUsbOriginal(l,s)) {
   return receive(settings,instance,token,input,signal,pick,true);
 }

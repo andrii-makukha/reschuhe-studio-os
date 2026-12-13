@@ -27,11 +27,14 @@ function mapped(error:unknown):PricingError {if(error instanceof PricingError)re
 function page<T>(rows:readonly T[],input:{limit:number;offset:number}):PricingPage<T>{const more=rows.length>input.limit,allowed=input.offset+input.limit<=PRICING_MAX_OFFSET;return{items:rows.slice(0,input.limit),...input,hasMore:more&&allowed,limitReached:more&&!allowed};}
 function applicable(service:ReturnType<typeof r.serviceView>,item:orderRepository.ItemRow){return service.status==='active'&&suitableStudioRate(service.code,item)&&service.units.includes(item.unit)&&(!service.categories.length||service.categories.includes(item.category));}
 /** Existing staff guard and one short local transaction own every commercial state change. */
-export function createOrderPricing(settings:DataSettings,options:PricingServiceOptions){
+export function createOrderPricing(settings:DataSettings,options:PricingServiceOptions,transaction?:{sqlite:r.Sqlite;environment:{datasetId:string}}){
  const auth=createStaffAccess(settings,options),clock=options.now??Date.now;
  const now=()=>{const value=clock();return Number.isSafeInteger(value)&&value>=0&&value<=8_640_000_000_000_000?v.version(value,0):v.fail('STORAGE_UNAVAILABLE');};
  function safe<T>(action:()=>T):T{try{return action();}catch(error){throw mapped(error);}}
- function database<T>(readonly:boolean,action:(db:r.Sqlite,dataset:string)=>T):T{const connection=readonly?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);try{return action(connection.sqlite,connection.environment.datasetId);}finally{connection.close();}}
+ function database<T>(readonly:boolean,action:(db:r.Sqlite,dataset:string)=>T):T{
+  // F65: the one-screen intake composes registration, pricing and agreement as savepoints of one transaction.
+  if(transaction){if(!transaction.sqlite.inTransaction)v.fail('STORAGE_UNAVAILABLE');return action(transaction.sqlite,transaction.environment.datasetId);}
+  const connection=readonly?openReadonlyAccessDatabase(settings):openAccessDatabase(settings);try{return action(connection.sqlite,connection.environment.datasetId);}finally{connection.close();}}
  function authorize(db:r.Sqlite,dataset:string,token:string,permission:AccessPermission){return auth.authorizeInTransaction(db,dataset,token,permission);}
  function read<T>(token:string,permission:PricingPermission,action:(db:r.Sqlite,guard:(permission:AccessPermission)=>void)=>T):T{return safe(()=>database(true,(db,dataset)=>db.transaction(()=>{authorize(db,dataset,token,permission);return action(db,extra=>{authorize(db,dataset,token,extra);});}).deferred()));}
  function orderScope(db:r.Sqlite,orderId:string,guard:(permission:AccessPermission)=>void){guard('orders:read');const row=orderRepository.orderRow(db,orderId);guard(customerPermission(row.kind));return row;}

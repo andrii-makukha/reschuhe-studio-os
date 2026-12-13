@@ -32,10 +32,12 @@ test('Intake: a code typed at scanner speed as soon as the customer search appea
   await page.goto('/operations');
   const code = 'K-' + String(100000 + Math.floor(Math.random() * 800000));
   await rail(page).getByRole('link', { name: german.navIntake, exact: true }).click();
-  await expect(page.getByTestId('customer-search')).toBeVisible();
+  // F65: Intake is its own screen; its search is there from the first frame.
+  await expect(page.getByTestId('intake-search')).toBeVisible();
   await scan(page, code);
-  await expect(page.getByTestId('customer-search')).toHaveValue(code);
-  await expect(page.getByTestId('customer-search')).toBeFocused();
+  await expect(page.getByTestId('intake-search')).toHaveValue(code);
+  await expect(page.getByTestId('intake-search')).toBeFocused();
+  await expect(page.getByTestId('intake-new-name')).toHaveCount(0);
 });
 
 test('Pickup: a tag scanned as soon as the desk appears is looked up whole', async ({ page }) => {
