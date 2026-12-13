@@ -2,7 +2,7 @@
 
 13.12.2026. Ветка `feature/s11-f65-intake` от `main` `f54f9c5`. Схема 41 без изменений, новых зависимостей нет. Проект и ответы владельца: [план](../../03-Documentation/05-Development-Stages/S11_F65_INTAKE_PLAN.md), DECISION_LOG от 13.12.
 
-Статус: **реализовано, ждёт приёмки владельцем.** Выпуск — после T-005 и одного полного `verify` вместе с ней.
+Статус: **реализовано, ждёт приёмки владельцем.** T-005 разобрана, полный `verify` F65 + T-005 — PASS (13.12).
 
 ## Что сделано
 
@@ -42,7 +42,7 @@
 | `intake-one-screen.spec.ts`, Chromium и WebKit | PASS, 3 из 3 в каждом |
 | Браузерные наборы, второй полный `verify` | 507 прошли, 1 упал: `shift-control.spec.ts:351` WebKit (язык не переключился, T-005); повтор 3 из 3 |
 | `test:lifecycle`, `test:cookies`, `test:access-lifecycle` | PASS (запущены отдельно, `verify` остановился на браузерных наборах) |
-| Цельный `npm run verify` | **NOT VERIFIED** — будет один прогон вместе с T-005 |
+| Цельный `npm run verify` (F65 + T-005, ветка `feature/s11-t005-webkit-language`, `de78d09`) | **PASS**: модульные 497, браузерные 512 (Chromium и WebKit), lifecycle, cookies, access-lifecycle |
 
 Первый полный `verify` упал на трёх тестах:
 - `scanner-input` в Chromium и WebKit — тест T-004 искал поиск на `/customers`;
@@ -69,4 +69,4 @@
 ## Осталось
 
 - F65b: выдача по бирке — после приёмки приёма.
-- T-005 до выпуска.
+- T-005 разобрана: [задача](../../03-Documentation/00-Project-Management/tasks/T-005-webkit-language-switch-not-applied.md).
