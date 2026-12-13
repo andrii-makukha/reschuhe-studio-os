@@ -34,6 +34,13 @@ export function ShiftAttention({ compact = false }: { compact?: boolean }) {
     const poll = window.setInterval(read, 30_000);
     return () => { active = false; clearInterval(poll); };
   }, [session, transportSuspended, request, revision]);
+  // A timesheet blocked by unanswered overtime links here (#overtime-<id>): bring that row into view once it has loaded.
+  const loaded = !!data;
+  useEffect(() => {
+    if (!loaded || !location.hash.startsWith("#overtime-")) return;
+    const row = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    row?.scrollIntoView({ block: "center" }); row?.focus();
+  }, [loaded]);
   if (!data?.role) return null;
   const empty = !data.cases.length && !data.closures.length && !data.arbzg.length && !data.reviews.length && data.holidaysToConfirm === null && !data.deputyDecisions.length;
   if (empty && compact) return null;
@@ -52,7 +59,7 @@ export function ShiftAttention({ compact = false }: { compact?: boolean }) {
     <h3 id="shift-attention-title">{m.f74AttentionTitle}{data.role === "deputy" && <> <Badge tone="info">{m.f74AsDeputy}</Badge></>}</h3>
     {empty && <p className="muted">{m.f74AttentionEmpty}</p>}
     <ul className="shift-attention-list">
-      {data.cases.map(item => <li key={item.id} data-testid="overtime-case" data-origin={item.origin}>
+      {data.cases.map(item => <li key={item.id} id={"overtime-" + item.id} tabIndex={-1} data-testid="overtime-case" data-origin={item.origin}>
         <span><strong>{item.employeeName}</strong> · {m[originKey[item.origin]]} · {day(berlinDate(item.from))} {berlinClock(item.from, locale)}–{berlinClock(item.until, locale)}
           {item.reasonCode && <> · {reasonLabel({ code: item.reasonCode, label: item.reasonLabel }, m)}</>}
           {item.reasonText && <> · „{item.reasonText}“</>}

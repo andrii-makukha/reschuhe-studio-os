@@ -6,7 +6,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { timesheetText } from '@/shifts/timesheet-text';
 import { sheetDate, sheetDuration, sheetStamp, sheetTime, type PeriodApproval, type TimesheetView } from '@/shifts/timesheet-contract';
 import { berlinDate } from '@/shifts/berlin-calendar';
-import { markText } from '@/shifts/timesheet-marks';
+import { markText, planText } from '@/shifts/timesheet-marks';
 import type { AccessLocale } from '@/staff-access/access-contract';
 
 export async function renderTimesheet(view: TimesheetView, locale: AccessLocale, issue: PeriodApproval | null) {
@@ -73,7 +73,9 @@ export async function renderTimesheet(view: TimesheetView, locale: AccessLocale,
   if(view.control) {
     const c=view.control;
     note(m.planned+' '+sheetDuration(c.plannedMs,false)+'   ·   '+m.approvedOt+' '+sheetDuration(c.approvedMs,false)+'   ·   '+m.rejectedOt+' '+sheetDuration(c.rejectedMs,false)+'   ·   '+m.pendingOt+' '+sheetDuration(c.pendingMs,false));
+    for(const plan of c.plans) note(planText(plan,locale));
     for(const mark of c.marks) note(sheetDate(mark.date,locale,true)+'   '+markText(mark,locale));
+    if(c.pendingCases.length) note(m.pendingOvertime+'   '+c.pendingCases.map(item=>sheetDate(item.date,locale)).join(' · '));
   }
   if(view.pending.length) note(m.pending+'   '+view.pending.map(p=>'#'+p.id+' '+m[p.type]+' '+sheetDate(p.date,locale)).join(' · '));
   y-=11;text(m.work,left,y,9,muted);text(m.pause,left+208,y,9,muted);y-=24;

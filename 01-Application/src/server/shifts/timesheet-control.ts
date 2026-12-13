@@ -1,9 +1,9 @@
 import 'server-only';
-import type { OvertimeStatus, SheetMark, TimesheetControl } from '@/shifts/control-contract';
+import type { OvertimeStatus, PlanLine, SheetMark, TimesheetControl } from '@/shifts/control-contract';
 import type { PeriodDay } from '@/shifts/timesheet-contract';
-import { berlinInstant, dayRule } from '@/shifts/work-calendar';
+import { berlinInstant, dayRule, wallMinutes } from '@/shifts/work-calendar';
 import { many, type Sqlite } from '../customer-workspace/customer-repository';
-import { STUDIO_ID } from '../settings/settings-store';
+import { readSetting, STUDIO_ID } from '../settings/settings-store';
 import { calendarSettings, casesOf } from './control';
 
 const closureKind = { 'off-hours-limit': 'off-hours-limit' } as const;
@@ -19,25 +19,35 @@ function worked(days: readonly PeriodDay[], from: number, until: number) {
  * plan / approved / not approved / pending. Undefined while the period holds no shift with a recorded plan.
  */
 export function timesheetControl(db: Sqlite, employee: string, dates: readonly string[], days: readonly PeriodDay[]): TimesheetControl | undefined {
-  const plans = many<{ shift_start: number; berlin_day: string; kind: string; planned_start: number | null; planned_end: number | null }>(db,
-    'SELECT shift_start,berlin_day,kind,planned_start,planned_end FROM shift_plans WHERE studio_id=? AND employee_id=? AND berlin_day>=? AND berlin_day<=? ORDER BY shift_start',
+  const plans = many<{ shift_start: number; berlin_day: string; kind: string; planned_start: number | null; planned_end: number | null; created_at: number }>(db,
+    'SELECT shift_start,berlin_day,kind,planned_start,planned_end,created_at FROM shift_plans WHERE studio_id=? AND employee_id=? AND berlin_day>=? AND berlin_day<=? ORDER BY shift_start',
     STUDIO_ID, employee, dates[0]!, dates.at(-1)!);
   if (!plans.length) return undefined;
   const calendar = calendarSettings(db), marks: SheetMark[] = [];
+  const lines: PlanLine[] = [];
+  // A recorded day keeps the break in effect when its shift started; a day without a shift the break in effect at its planned end,
+  // so a later change of the setting does not reopen approved periods.
+  const addPlan = (start: number, end: number, breakMinutes: number) => {
+    const ms = Math.max(0, end - start - breakMinutes * 60_000), from = wallMinutes(start), until = wallMinutes(end);
+    const line = lines.find(item => item.start === from && item.end === until && item.breakMinutes === breakMinutes && item.ms === ms);
+    if (line) line.days++; else lines.push({ start: from, end: until, breakMinutes, ms, days: 1 });
+    return ms;
+  };
   let plannedMs = 0;
   for (const date of dates) {
-    const recorded = plans.filter(plan => plan.berlin_day === date && plan.kind === 'workday');
-    if (recorded.length) { plannedMs += recorded[0]!.planned_end! - recorded[0]!.planned_start!; continue; }
+    const recorded = plans.find(item => item.berlin_day === date && item.kind === 'workday');
+    if (recorded) { plannedMs += addPlan(recorded.planned_start!, recorded.planned_end!, readSetting(db, 'workday.planned-break-minutes', recorded.created_at) as number); continue; }
     const rule = dayRule(date, calendar);
-    if (rule.kind === 'workday') plannedMs += berlinInstant(date, rule.end) - berlinInstant(date, rule.start);
+    if (rule.kind === 'workday') plannedMs += addPlan(berlinInstant(date, rule.start), berlinInstant(date, rule.end), readSetting(db, 'workday.planned-break-minutes', berlinInstant(date, rule.end)) as number);
     else if (rule.why !== 'weekend') marks.push({ date, kind: rule.why === 'holiday' ? 'holiday' : 'closed', from: null, until: null, status: null, ms: 0, label: rule.holiday ?? rule.label ?? null });
   }
-  const totals: Record<OvertimeStatus, number> = { pending: 0, approved: 0, changed: 0, rejected: 0 };
+  const totals: Record<OvertimeStatus, number> = { pending: 0, approved: 0, changed: 0, rejected: 0 }, pendingCases: TimesheetControl['pendingCases'] = [];
   for (const plan of plans) {
     for (const item of casesOf(db, employee, plan.shift_start)) {
       const end = item.status === 'changed' ? item.decision!.until ?? item.until : item.until;
       const ms = worked(days, item.from, end);
       totals[item.status] += ms;
+      if (item.status === 'pending') pendingCases.push({ id: item.id, date: plan.berlin_day });
       marks.push({ date: plan.berlin_day, kind: item.origin, from: item.from, until: end, status: item.status, ms, label: null });
     }
   }
@@ -48,5 +58,5 @@ export function timesheetControl(db: Sqlite, employee: string, dates: readonly s
     marks.push({ date, kind: row.late ? 'late' : closureKind[row.basis as keyof typeof closureKind] ?? 'auto', from: null, until: row.closed_at, status: null, ms: 0, label: null });
   }
   marks.sort((a, b) => a.date.localeCompare(b.date) || (a.from ?? a.until ?? 0) - (b.from ?? b.until ?? 0));
-  return { plannedMs, approvedMs: totals.approved + totals.changed, rejectedMs: totals.rejected, pendingMs: totals.pending, marks };
+  return { plannedMs, approvedMs: totals.approved + totals.changed, rejectedMs: totals.rejected, pendingMs: totals.pending, marks, plans: lines, pendingCases };
 }

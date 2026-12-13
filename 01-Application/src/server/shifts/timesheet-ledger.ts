@@ -84,7 +84,8 @@ export function readPeriod(db: Sqlite, employee: TimesheetFacts['employee'], per
   const history=many<PeriodApproval>(db,`SELECT version,reviewer_name reviewer,approved_at at,source_digest digest FROM timesheet_approvals
     WHERE employee_id=? AND kind=? AND period_start=? ORDER BY version DESC`,employee.id,kind,first);
   const ended=until<=now;
-  const status = openSince!==null || pending.length ? 'blocked' : !ended ? 'running' :
+  // Unanswered overtime blocks approval like an open shift or a pending correction (owner decision 13.12.2026).
+  const status = openSince!==null || pending.length || control?.pendingCases.length ? 'blocked' : !ended ? 'running' :
     !history.length ? 'ready' : history[0]!.digest===digest ? 'approved':'changed';
   return {...facts,observedAt:now,ended,digest,history,status};
 }

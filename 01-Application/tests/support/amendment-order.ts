@@ -9,10 +9,17 @@ import { readProcessingQueue } from '../../src/server/processing/queue';
 import { shiftAction } from '../../src/server/shifts/service';
 import { assertPrivateAccessStorage } from '../../src/server/config/data-environment';
 import type { DataSettings } from '../../src/server/config/data-settings';
+import { berlinDate } from '../../src/shifts/berlin-calendar';
+import { berlinInstant } from '../../src/shifts/work-calendar';
 
+/**
+ * Returns the offset of the suite's test clock (≤ 0): from 10:00 Berlin on, the server runs at 10:00 of the same day, so a run
+ * never crosses the planned end at 17:00 or midnight, whatever the hour it starts (owner decision 13.12.2026).
+ */
 export async function seedAmendmentOrder(s:DataSettings,accounts:Record<string,{login:string;password:string;id:string}>) {
   assertPrivateAccessStorage(s,'test');
-  const start=Date.parse(new Date(Date.now()-86400000).toISOString().slice(0,10)+'T08:00:00Z');
+  const real=Date.now(),base=Math.min(real,berlinInstant(berlinDate(real),10*60)),offset=base-real;
+  const start=Date.parse(new Date(base-86400000).toISOString().slice(0,10)+'T08:00:00Z');
   const minute=60000,runtimeInstanceId='amendment-fixture';
   const opts={runtimeInstanceId,now:()=>start};
   const auth=createStaffAccess(s,{...opts,policy:{absoluteMs:48*3600000,idleMs:48*3600000}});
@@ -40,9 +47,10 @@ export async function seedAmendmentOrder(s:DataSettings,accounts:Record<string,{
   for(const [action,v,at] of [['start',0,start+60*minute],['finish',1,start+80*minute]] as const)
     processingAction(s,runtimeInstanceId,worker,{action,expectedVersion:v,lotId:lot.id,lineId,assignmentVersion:1,commandId:id()},at);
   mark('end',1,start+8*3600000);
-  // F74 (owner decision 11.12.2026) closes a shift at its planned end, so the colleague's continuing shift starts today, a few
-  // minutes before the suite, instead of yesterday. Running the suite across 17:00 or midnight Berlin would close it early.
-  const now=Date.now()-5*minute,today=createStaffAccess(s,{runtimeInstanceId,now:()=>now});
+  // F74 (owner decision 11.12.2026) closes a shift at its planned end, so the colleague's continuing shift starts on the test
+  // clock's day, a few minutes before the suite, instead of yesterday.
+  const now=base-5*minute,today=createStaffAccess(s,{runtimeInstanceId,now:()=>now});
   const other=await today.login(accounts.processing2!);
   shiftAction(s,runtimeInstanceId,other.token,{action:'start',expectedVersion:0,commandId:id()},now);
+  return offset;
 }

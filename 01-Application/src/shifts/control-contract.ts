@@ -84,6 +84,12 @@ export interface SheetMark { date: string; kind: SheetMarkKind; from: number | n
  * Present only once the period holds a shift started under F74 (schema 41). Periods before it keep exactly their facts,
  * digest and approved PDFs; new statuses reach only new editions (owner decision 11.12.2026).
  */
-export interface TimesheetControl { plannedMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; marks: SheetMark[] }
+/** One planned working day pattern of the period: wall-clock minutes, the planned break and the planned time without it (owner decision 13.12.2026). */
+export interface PlanLine { start: number; end: number; breakMinutes: number; ms: number; days: number }
+export interface TimesheetControl {
+  plannedMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; marks: SheetMark[]; plans: PlanLine[];
+  /** Overtime still waiting for a decision: the timesheet cannot be approved until each is decided (owner decision 13.12.2026). */
+  pendingCases: { id: string; date: string }[];
+}
 /** F74 §3.6: the leadership's hours report for a period; no money. */
-export interface HoursRow { id: string; name: string; plannedMs: number; workMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; status: string }
+export interface HoursRow { id: string; name: string; plannedMs: number | null; workMs: number; approvedMs: number; rejectedMs: number; pendingMs: number; status: string }

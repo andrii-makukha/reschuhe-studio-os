@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import { test,expect,type Page } from '@playwright/test';
 import { german as de } from '../../src/localization/dictionaries/german';
 import { russian as ru } from '../../src/localization/dictionaries/russian';
@@ -12,10 +14,15 @@ import { clock,today } from '../support/shift-browser';
 import { openRestoredAtelier,takeAtelierBackup } from '../support/restored-atelier';
 
 const panel=(p:Page)=>p.getByTestId('shift-corrections');
+// The suite runs on a shifted, running test clock (see amendment-order.ts): pages and the form times follow the server's time.
+const offset=Number(readFileSync(path.join(process.env.RS_DATA_ROOT!,'workday-time'),'utf8').slice(7));
+const serverNow=()=>Date.now()+offset;
+const studioClock=(p:Page)=>p.clock.install({time:serverNow()});
 test('approved arrival and a missed break preserve twenty minutes on an actual order in the UI, across decisions and restore',async({page,browser},info)=>{
   test.setTimeout(100000);
   const leader=await browser.newPage({baseURL:accessOrigin});
   const hour=3600000,minute=60000;
+  await studioClock(page);await studioClock(leader);
   try {
     await signIn(page,'processing',{navigate:false});await page.goto('/shifts');
     await signIn(leader,'management',{navigate:false});await leader.goto('/shifts');
@@ -82,6 +89,7 @@ test('approved arrival and a missed break preserve twenty minutes on an actual o
 test('the manager cannot approve a continuing break when the worker has started a real service since submission',async({page,browser},info)=>{
   test.setTimeout(70000);
   const worker=await browser.newPage({baseURL:accessOrigin});
+  await studioClock(page);await studioClock(worker);
   try{
     await signIn(page,'management',{navigate:false});await page.goto('/shifts');await signIn(worker,'processing2',{navigate:false});await worker.goto('/shifts');
     const {intake}=await registered(page,'B2C',[{}]),s=await service(page),t=await tax(page),p=await price(page,s.receipt.entityId,t.receipt.entityId);
@@ -90,7 +98,7 @@ test('the manager cannot approve a continuing break when the worker has started 
     await data(await act(worker,{action:'claim',lotId:lot.id,expectedVersion:0,commandId:randomUUID()}));
     const work=(action:string,v:number)=>act(worker,{action,expectedVersion:v,lotId:lot.id,lineId:lot.services[0]!.lineId,assignmentVersion:1,commandId:randomUUID()});
     await panel(worker).getByRole('button',{name:new RegExp(de.amCorrect)}).click();const form=worker.getByRole('dialog');
-    await form.getByLabel(de.amType).selectOption('add');await form.getByLabel(de.amFrom,{exact:true}).fill(berlinWallTime(Date.now()-2*60000));
+    await form.getByLabel(de.amType).selectOption('add');await form.getByLabel(de.amFrom,{exact:true}).fill(berlinWallTime(serverNow()-2*60000));
     await form.getByLabel(de.amOpen).check();await form.getByLabel(de.cxReason).fill('TEST Offene Pause mit Zwischenarbeit');
     await form.getByRole('button',{name:de.cxCheck}).click();await form.getByRole('button',{name:de.cxSubmit}).click();await expect(form).toHaveCount(0);
     const row=panel(page).getByRole('listitem').filter({hasText:'TEST Offene Pause mit Zwischenarbeit'});await row.getByRole('button').click({timeout:12000});

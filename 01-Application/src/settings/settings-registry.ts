@@ -86,6 +86,9 @@ export const studioSettings = [
     labelKey: "settingHolidaysLabel", helpKey: "settingHolidaysHelp", effectKey: "settingHolidaysEffect" },
   { key: "workday.closed-days", type: "closed-days", defaultValue: [], level: "studio",
     labelKey: "settingClosedLabel", helpKey: "settingClosedHelp", effectKey: "settingClosedEffect" },
+  // Owner decision 13.12.2026: the planned break of a working day, subtracted from the day's plan (timesheet, hours report).
+  { key: "workday.planned-break-minutes", type: "integer", unit: "minutes", min: 0, max: 120, defaultValue: 60, level: "studio",
+    labelKey: "settingPlannedBreakLabel", helpKey: "settingPlannedBreakHelp", effectKey: "settingPlannedBreakEffect" },
   { key: "shifts.start-reminder-minutes", type: "integer", unit: "minutes", min: 0, max: 120, defaultValue: 15, level: "studio",
     labelKey: "settingStartReminderLabel", helpKey: "settingStartReminderHelp", effectKey: "settingStartReminderEffect" },
   { key: "shifts.warning-minutes", type: "integer", unit: "minutes", min: 1, max: 60, defaultValue: 5, level: "studio",

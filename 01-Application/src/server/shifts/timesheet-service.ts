@@ -69,7 +69,7 @@ export async function timesheetAction(settings:DataSettings,instance:string,toke
       const period=calendarPeriod(input.kind,input.anchor??defaultAnchor(ctx.now));
       return many<SheetMember>(ctx.db,'SELECT id,display_name name,active FROM employee_accounts ORDER BY display_name,id').map(person=>{
         const view=readPeriod(ctx.db,{id:person.id,name:person.name},period,ctx.now),c=view.control;
-        const row:HoursRow={id:person.id,name:person.name,plannedMs:c?.plannedMs??0,workMs:view.workMs,approvedMs:c?.approvedMs??0,rejectedMs:c?.rejectedMs??0,pendingMs:c?.pendingMs??0,status:view.status};
+        const row:HoursRow={id:person.id,name:person.name,plannedMs:c?c.plannedMs:null,workMs:view.workMs,approvedMs:c?.approvedMs??0,rejectedMs:c?.rejectedMs??0,pendingMs:c?.pendingMs??0,status:view.status};
         return person.active||row.workMs>0?[row]:[];
       }).flat();
     });

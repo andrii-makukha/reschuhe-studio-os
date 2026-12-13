@@ -18,6 +18,8 @@ export const timesheetText = {
     mark_auto:'automatisch geschlossen', mark_late:'nachträglich automatisch geschlossen', 'mark_off-hours-limit':'Sicherung außerhalb der Arbeitszeit', mark_holiday:'Feiertag', mark_closed:'Studio geschlossen',
     status_pending:'beantragt, wartet auf Entscheidung', status_approved:'genehmigt', status_changed:'geändert', status_rejected:'nicht genehmigt',
     hoursTitle:'Stunden im Zeitraum', hoursHelp:'Plan, Ist und Überstunden je Mitarbeiter. Ohne Beträge.', name:'Name', actual:'Ist', status:'Status',
+    planBreak:'Pause', planTarget:'Sollzeit', minutes:'Min.', hours:'h', planDays:'Tage', noPlan:'kein Plan: keine Schicht mit Schichtkontrolle im Zeitraum',
+    pendingOvertime:'Überstunden ohne Entscheidung', overtimeWait:'Der Zeitraum kann erst freigegeben werden, wenn über jede Überstunde entschieden ist.', openRequest:'Anfrage öffnen',
   },
   ru: {
     title:'Табель сотрудника', week:'Неделя', month:'Месяц', range:'Период', anchor:'Дата в периоде', employee:'Сотрудник',
@@ -38,5 +40,7 @@ export const timesheetText = {
     mark_auto:'закрыто автоматически', mark_late:'запоздалое автозакрытие', 'mark_off-hours-limit':'страховка вне рабочего времени', mark_holiday:'праздник', mark_closed:'студия закрыта',
     status_pending:'запрошена (ожидает решения)', status_approved:'одобрена', status_changed:'изменена', status_rejected:'не одобрена',
     hoursTitle:'Часы за период', hoursHelp:'План, факт и переработки по сотрудникам. Без сумм.', name:'Имя', actual:'Факт', status:'Статус',
+    planBreak:'перерыв', planTarget:'плановое время', minutes:'мин', hours:'ч', planDays:'дн.', noPlan:'плана нет: в периоде нет смен под контролем смен',
+    pendingOvertime:'Переработка без решения', overtimeWait:'Период можно утвердить только после решения по каждой переработке.', openRequest:'Открыть запрос',
   },
 } as const;

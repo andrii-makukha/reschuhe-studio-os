@@ -22,11 +22,11 @@ function rows(db: Sqlite, scope: SettingScope, key: string) {
 const parse = (json: string | null): SettingValue | null => json === null ? null : JSON.parse(json) as SettingValue;
 
 /** The value in effect and where it comes from: studio (when the level allows it), then network, then the default. */
-function effective(db: Sqlite, definition: SettingDefinition) {
+function effective(db: Sqlite, definition: SettingDefinition, at = Infinity) {
   if (hasSettings(db)) {
     const order: SettingScope[] = definition.level === 'network' ? ['network'] : definition.level === 'studio' ? ['studio'] : ['studio', 'network'];
     for (const scope of order) {
-      const value = parse(rows(db, scope, definition.key).at(-1)?.value_json ?? null);
+      const value = parse(rows(db, scope, definition.key).filter(row => row.changed_at <= at).at(-1)?.value_json ?? null);
       // A stored value outside the limits of this version of the application is not applied (ADR 5a).
       if (value !== null && validSettingValue(definition, value)) return { value, source: scope };
     }
@@ -34,8 +34,9 @@ function effective(db: Sqlite, definition: SettingDefinition) {
   return { value: definition.defaultValue as SettingValue, source: 'default' as const };
 }
 
-export function readSetting(db: Sqlite, key: SettingKey): SettingValue {
-  return effective(db, settingDefinition(key)!).value;
+/** The value in effect now, or at an earlier instant: rows only grow, so the history answers "what applied then". */
+export function readSetting(db: Sqlite, key: SettingKey, at?: number): SettingValue {
+  return effective(db, settingDefinition(key)!, at).value;
 }
 export const idleMinutes = (db: Sqlite) => readSetting(db, 'security.idle-minutes') as number;
 export const rememberedDays = (db: Sqlite) => readSetting(db, 'security.remembered-days') as number;

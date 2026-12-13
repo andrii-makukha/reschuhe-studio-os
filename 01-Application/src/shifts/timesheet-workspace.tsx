@@ -10,7 +10,7 @@ import { useWorkspace } from '@/workspaces/workspace-provider';
 import { berlinDate } from './berlin-calendar';
 import { movePeriod, sheetDate, sheetDuration, sheetStamp, sheetTime, type PeriodKind, type SheetMember, type TimesheetView } from './timesheet-contract';
 import { timesheetText } from './timesheet-text';
-import { markText } from './timesheet-marks';
+import { markText, planText } from './timesheet-marks';
 import type { HoursRow } from './control-contract';
 import './shifts.css';
 
@@ -91,10 +91,13 @@ function PeriodBody({kind,anchor,employee,send,canReview}:{kind:PeriodKind;ancho
           <div><dt>{m.approvedOt}</dt><dd>{sheetDuration(view.control.approvedMs,false)}</dd></div>
           <div><dt>{m.rejectedOt}</dt><dd>{sheetDuration(view.control.rejectedMs,false)}</dd></div>
           <div><dt>{m.pendingOt}</dt><dd>{sheetDuration(view.control.pendingMs,false)}</dd></div></dl>
+        {view.control.plans.map((plan,index)=><p key={index} className="muted" data-testid="ts-plan">{planText(plan,locale)}</p>)}
         {view.control.marks.length>0&&<ul>{view.control.marks.map((mark,index)=><li key={index} data-kind={mark.kind} data-status={mark.status??undefined}>{sheetDate(mark.date,locale,true)} · {markText(mark,locale)}</li>)}</ul>}</div>}
       {view.openSince!==null&&<p className="ts-blocker">{m.openFrom} {sheetStamp(view.openSince,locale)}</p>}
       {view.pending.length>0&&<div className="ts-blocker"><strong>{m.pending} · {view.pending.length}</strong><ul>{view.pending.map(p=><li key={p.id}>#{p.id} · {m[p.type]} · {sheetDate(p.date,locale)}</li>)}</ul></div>}
-      {view.status==='blocked'&&<p>{m.wait}</p>}{!view.ended&&<p>{m.currentWait}</p>}
+      {view.control&&view.control.pendingCases.length>0&&<div className="ts-blocker" data-testid="ts-pending-overtime"><strong>{m.pendingOvertime} · {view.control.pendingCases.length}</strong>
+        <p>{m.overtimeWait}</p><ul>{view.control.pendingCases.map(item=><li key={item.id}>{sheetDate(item.date,locale,true)}{canReview&&<> · <Link href={'/shifts#overtime-'+item.id}>{m.openRequest}</Link></>}</li>)}</ul></div>}
+      {view.status==='blocked'&&(view.openSince!==null||view.pending.length>0)&&<p>{m.wait}</p>}{!view.ended&&<p>{m.currentWait}</p>}
       {view.lastCorrection&&<p className="muted">{m.corrected} #{view.lastCorrection.id} · {sheetStamp(view.lastCorrection.at,locale)}<br/>{m.requestedBy} {view.lastCorrection.requester} · {m.checkedBy} {view.lastCorrection.name}</p>}
       {approved&&latest&&<p>{m.reviewer} · {latest.reviewer} · {sheetStamp(latest.at,locale)} · {m.version} {latest.version}</p>}
       <div className="shift-actions">{canReview&&!approved&&<Button disabled={busy||!(view.status==='ready'||view.status==='changed')} onClick={()=>setConfirm(view)}>{m.approve}</Button>}
@@ -155,7 +158,7 @@ function Hours({kind,anchor,send}:{kind:PeriodKind;anchor:string;send:Send}) {
   return <section className="panel ts-hours" data-testid="ts-hours" aria-labelledby="ts-hours-title"><div className="section-heading"><h2 id="ts-hours-title">{m.hoursTitle}</h2><span className="muted">{m.hoursHelp}</span></div>
     {failed?<p role="status">{m.fail}</p>:!rows?<p role="status">{m.loading}</p>:
     <table><thead><tr><th scope="col">{m.name}</th><th scope="col">{m.planned}</th><th scope="col">{m.actual}</th><th scope="col">{m.approvedOt}</th><th scope="col">{m.rejectedOt}</th><th scope="col">{m.pendingOt}</th><th scope="col">{m.status}</th></tr></thead>
-      <tbody>{rows.map(row=><tr key={row.id}><th scope="row">{row.name}</th><td>{d(row.plannedMs)}</td><td>{d(row.workMs)}</td><td>{d(row.approvedMs)}</td><td>{d(row.rejectedMs)}</td><td>{d(row.pendingMs)}</td><td>{m[row.status as keyof typeof m]??row.status}</td></tr>)}</tbody></table>}
+      <tbody>{rows.map(row=><tr key={row.id}><th scope="row">{row.name}</th><td>{row.plannedMs===null?<span aria-label={m.noPlan} title={m.noPlan}>—</span>:d(row.plannedMs)}</td><td>{d(row.workMs)}</td><td>{d(row.approvedMs)}</td><td>{d(row.rejectedMs)}</td><td>{d(row.pendingMs)}</td><td>{m[row.status as keyof typeof m]??row.status}</td></tr>)}</tbody></table>}
   </section>;
 }
 export function TimesheetWorkspace() {

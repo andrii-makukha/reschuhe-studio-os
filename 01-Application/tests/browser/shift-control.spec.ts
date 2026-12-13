@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { german as de } from '../../src/localization/dictionaries/german';
+import { russian as ru } from '../../src/localization/dictionaries/russian';
 import { timesheetText } from '../../src/shifts/timesheet-text';
 import { berlinDate } from '../../src/shifts/berlin-calendar';
 import { berlinInstant, dayRule, defaultWeekHours, type CalendarSettings } from '../../src/shifts/work-calendar';
@@ -15,18 +16,19 @@ import { clock, today } from '../support/shift-browser';
 
 // F74 (owner approval 11.12.2026), plan §7: the warning before the automatic close with and without sound, the close at
 // the planned end with a running service timer, an early start approved by the leadership, a Saturday shift, a rejected
-// request, two employees on one Mac and the weekly review. The server clock is the isolated dataset's test clock.
+// request, two employees on one Mac and the weekly review. Owner decisions 13.12.2026 add the timesheet blocked by unanswered
+// overtime, the planned break, the deputy's decisions and Russian screenshots. The server clock is the isolated dataset's test clock.
 test.describe.configure({ mode: 'serial' });
 const shot = (name: string, project: string) => `../05-Test-Reports/s11-f74-shift-control/${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''));
 const calendar: CalendarSettings = { hours: defaultWeekHours, holidays: { off: [], confirmed: [] }, closedDays: [] };
 const addDays = (date: string, days: number) => new Date(Date.parse(date + 'T12:00:00Z') + days * 86_400_000).toISOString().slice(0, 10);
 const workday = (date: string) => dayRule(date, calendar).kind === 'workday';
-/** A Monday at least a week ahead whose Monday–Wednesday and the following Monday are workdays (no holiday in between). */
+/** A Monday at least a week ahead whose Monday–Wednesday and the following Monday and Tuesday are workdays (no holiday in between). */
 function week() {
   let day = addDays(berlinDate(Date.now()), 7);
-  while (new Date(Date.parse(day + 'T12:00:00Z')).getUTCDay() !== 1 || ![0, 1, 2, 7].every(n => workday(addDays(day, n)))) day = addDays(day, 1);
-  return { monday: day, tuesday: addDays(day, 1), wednesday: addDays(day, 2), saturday: addDays(day, 5), next: addDays(day, 7) };
+  while (new Date(Date.parse(day + 'T12:00:00Z')).getUTCDay() !== 1 || ![0, 1, 2, 7, 8].every(n => workday(addDays(day, n)))) day = addDays(day, 1);
+  return { monday: day, tuesday: addDays(day, 1), wednesday: addDays(day, 2), saturday: addDays(day, 5), next: addDays(day, 7), nextTuesday: addDays(day, 8) };
 }
 const days = week();
 const pages: Record<string, Page> = {};
@@ -39,7 +41,7 @@ async function at(date: string, time: string) {
   await writeFile(file + '.next', String(instant), { mode: 0o600 }); await rename(file + '.next', file);
   for (const [person, page] of Object.entries(pages)) {
     await page.clock.setFixedTime(instant);
-    if (!(await sessionState(page.request)).session) await signIn(page, person, { navigate: false });
+    if (!(await sessionState(page.request)).session) await signIn(page, person, { navigate: false, resetLocale: false });
   }
   return instant;
 }
@@ -67,6 +69,14 @@ async function settings(page: Page, body: Record<string, unknown>) {
   const state = await sessionState(page.request);
   return page.request.post(accessOrigin + '/api/settings', { headers: { Origin: accessOrigin, 'X-CSRF-Token': state.session!.csrfToken }, data: body });
 }
+/** The employee's own language, kept on the server; the page follows it. */
+async function language(page: Page, locale: 'de' | 'ru') {
+  await page.getByRole('button', { name: locale === 'ru' ? de.russianLanguage : de.germanLanguage, exact: true }).first().click();
+  await expect(page.locator('html')).toHaveAttribute('lang', locale);
+}
+const start = async (page: Page) => data(await clock(page, { action: 'start', expectedVersion: (await today(page)).version, commandId: randomUUID() }));
+const decide = (page: Page, caseId: string, comment: string | null = null) =>
+  clock(page, { action: 'decide', caseId, decision: 'approved', until: null, comment, expectedVersion: 0, commandId: randomUUID() });
 async function setting(page: Page, key: string, value: unknown) {
   const current = (await data<{ key: string; version: number }[]>(await settings(page, { action: 'view' }))).find(view => view.key === key)!;
   await data(await settings(page, { action: 'change', key, value, expectedVersion: current.version, commandId: randomUUID() }));
@@ -245,21 +255,127 @@ test('next Monday: the weekly review row leads to the checklist; marks are kept 
   await owner.screenshot({ path: shot('review-de', info.project.name), animations: 'disabled', fullPage: true });
 });
 
-test('timesheet: overtime rows with status, automatic closes and the leadership hours report (§3.6)', async () => {
+test('timesheet: overtime rows, the planned break, approval blocked by unanswered overtime and the hours report (§3.6)', async () => {
   const info = test.info();
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   const owner = pages.owner!, t = timesheetText.de;
-  await owner.goto('/shifts/timesheet');
-  await owner.getByLabel(t.anchor).fill(days.monday);
-  await owner.getByLabel(t.employee).selectOption({ label: 'TEST processing' });
+  const select = async () => {
+    await owner.goto('/shifts/timesheet');
+    await owner.getByLabel(t.anchor).fill(days.monday);
+    await owner.getByLabel(t.employee).selectOption({ label: 'TEST processing' });
+  };
+  await select();
   const control = owner.getByTestId('ts-control');
   await expect(control).toContainText(t.controlTitle);
+  await expect(control.getByTestId('ts-plan').first()).toContainText('Plan 08:00–17:00, Pause 60 Min., Sollzeit 8 h');
   await expect(control.locator('li[data-kind="early-start"]')).toContainText(t.status_approved);
   await expect(control.locator('li[data-kind="request"][data-status="rejected"]')).toContainText(t.status_rejected);
   await expect(control.locator('li[data-kind="auto"]').first()).toContainText(t.mark_auto);
+  // Saturday's shift outside working hours is still unanswered: the week cannot be approved, the row links to the request.
+  const blocker = owner.getByTestId('ts-pending-overtime');
+  await expect(blocker).toContainText(t.overtimeWait);
+  await expect(owner.getByRole('button', { name: t.approve })).toBeDisabled();
   const hours = owner.getByTestId('ts-hours');
   for (const name of ['TEST processing', 'TEST processing2']) await expect(hours.getByRole('rowheader', { name, exact: true })).toBeVisible();
+  // Without a shift under shift control in the period the plan is a dash, not 00:00:00.
+  await expect(hours.getByRole('row').filter({ has: owner.getByRole('rowheader', { name: 'TEST Owner', exact: true }) }).getByRole('cell').first()).toHaveText('—');
   await expect(hours).not.toContainText('€');
   await accessible(owner);
   await owner.screenshot({ path: shot('timesheet-de', info.project.name), animations: 'disabled', fullPage: true });
+
+  await blocker.getByRole('link', { name: t.openRequest }).click();
+  await expect(owner).toHaveURL(/\/shifts#overtime-/);
+  const row = owner.getByTestId('overtime-case').filter({ hasText: /TEST processing(?!2)/ });
+  await expect(row).toHaveAttribute('data-origin', 'off-hours');
+  await expect(row).toBeFocused();
+  await row.getByRole('button', { name: de.f74Approve, exact: true }).click();
+  await owner.getByRole('dialog').getByRole('button', { name: de.f74Approve, exact: true }).click();
+  await expect(owner.getByTestId('overtime-case')).toHaveCount(0);
+  await select();
+  await expect(owner.getByTestId('ts-pending-overtime')).toHaveCount(0);
+  await expect(owner.getByRole('button', { name: t.approve })).toBeEnabled();
+});
+
+test('deputy: decides an escalated case, never their own, and sees "already decided" when the leadership answered first (§12)', async () => {
+  const info = test.info();
+  test.setTimeout(180_000);
+  const deputy = pages.processing2!, worker = pages.processing!, owner = pages.owner!, manager = pages.management!;
+  await at(days.nextTuesday, '07:25');
+  await setting(owner, 'roles.deputies', [{ employeeId: (await sessionState(deputy.request)).session!.employee.id, rights: ['overtime'] }]);
+  await at(days.nextTuesday, '07:30');
+  await start(deputy);
+  await at(days.nextTuesday, '07:40');
+  await start(worker);
+  // No manager is on shift: the cases reach the deputy at once.
+  await at(days.nextTuesday, '07:45');
+  await deputy.goto('/shifts');
+  await language(deputy, 'ru');
+  const attention = deputy.getByTestId('shift-attention');
+  await expect(attention).toContainText(ru.f74AsDeputy);
+  const cases = attention.getByTestId('overtime-case');
+  await expect(cases).toHaveCount(1); // the colleague's early start; the deputy's own never appears
+  await expect(cases).toContainText('TEST processing');
+  await expect(cases).not.toContainText('TEST processing2');
+  await accessible(deputy);
+  await deputy.screenshot({ path: shot('deputy-ru', info.project.name), animations: 'disabled', fullPage: true });
+  const own = (await control(deputy)).control.cases[0]!;
+  const refused = await decide(deputy, own.id, 'TEST selbst');
+  expect(refused.ok()).toBe(false);
+  expect(await refused.text()).toContain('FORBIDDEN');
+
+  // The leadership answers while the deputy's dialog is open: the deputy's answer is refused with "already decided".
+  await cases.getByRole('button', { name: ru.f74Approve, exact: true }).click();
+  const dialog = deputy.getByRole('dialog');
+  await data(await decide(owner, (await control(worker)).control.cases[0]!.id));
+  await dialog.getByRole('button', { name: ru.f74Approve, exact: true }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(ru.f74AlreadyDecided);
+  await deputy.screenshot({ path: shot('deputy-decided-ru', info.project.name), animations: 'disabled' });
+  await dialog.getByRole('button', { name: ru.cancel }).first().click();
+
+  // A manager on shift sees a new case first; the deputy only after the escalation time (30 minutes by default).
+  await at(days.nextTuesday, '07:50');
+  await start(manager);
+  await at(days.nextTuesday, '08:00');
+  await deputy.goto('/shifts');
+  await expect(deputy.getByTestId('shift-attention').getByTestId('overtime-case')).toHaveCount(0);
+  await at(days.nextTuesday, '08:21');
+  await deputy.goto('/shifts');
+  const escalated = deputy.getByTestId('shift-attention').getByTestId('overtime-case');
+  await expect(escalated).toContainText('TEST management');
+  await escalated.getByRole('button', { name: ru.f74Approve, exact: true }).click();
+  await deputy.getByRole('dialog').getByRole('button', { name: ru.f74Approve, exact: true }).click();
+  await expect(escalated).toHaveCount(0);
+  expect((await control(manager)).control.cases[0]).toMatchObject({ status: 'approved', decision: { as: 'deputy', by: 'TEST processing2' } });
+});
+
+test('Russian: the warning, the automatic close, «Внимание» and the timesheet', async () => {
+  const info = test.info();
+  test.setTimeout(180_000);
+  const worker = pages.processing!, owner = pages.owner!, t = timesheetText.ru;
+  await at(days.nextTuesday, '16:55:10');
+  await worker.goto('/shifts');
+  await language(worker, 'ru');
+  const warning = worker.getByRole('dialog', { name: ru.f74WarningTitle });
+  await expect(warning).toBeVisible();
+  await expect(warning.getByTestId('shift-warning-text')).toHaveText(fill(ru.f74WarningText, { time: '17:00' }));
+  await accessible(worker);
+  await worker.screenshot({ path: shot('warning-ru', info.project.name), animations: 'disabled' });
+  await warning.getByRole('button', { name: ru.f74Later, exact: true }).click();
+  await at(days.nextTuesday, '17:00:30');
+  await worker.goto('/shifts');
+  await expect(bar(worker).locator('[data-kind="closure"]')).toContainText(fill(ru.f74Closed, { time: '17:00' }));
+  await worker.screenshot({ path: shot('closed-ru', info.project.name), animations: 'disabled' });
+
+  await owner.goto('/operations');
+  await language(owner, 'ru');
+  await expect(owner.getByTestId('shift-attention')).toContainText(ru.f74AttentionTitle);
+  await accessible(owner);
+  await owner.screenshot({ path: shot('attention-ru', info.project.name), animations: 'disabled', fullPage: true });
+  await owner.goto('/shifts/timesheet');
+  await owner.getByLabel(t.anchor).fill(days.monday);
+  await owner.getByLabel(t.employee).selectOption({ label: 'TEST processing' });
+  await expect(owner.getByTestId('ts-plan').first()).toContainText('План 08:00–17:00, перерыв 60 мин, плановое время 8 ч');
+  await expect(owner.getByTestId('ts-hours')).toContainText(t.hoursTitle);
+  await accessible(owner);
+  await owner.screenshot({ path: shot('timesheet-ru', info.project.name), animations: 'disabled', fullPage: true });
 });

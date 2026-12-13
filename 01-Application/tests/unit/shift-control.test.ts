@@ -49,9 +49,9 @@ function sql<T>(text: string, ...values: unknown[]) {
   const connection = openAccessDatabase(fixture.settings);
   try { return connection.sqlite.prepare(text).all(...values) as T[]; } finally { connection.close(); }
 }
-function setting(actor: string, key: string, value: unknown, expectedVersion = 0) {
+function setting(actor: string, key: string, value: unknown, expectedVersion = 0, now?: number) {
   const connection = openAccessDatabase(fixture.settings);
-  try { return changeSetting(connection.sqlite, actor, { key, value, expectedVersion, commandId: randomUUID() }); } finally { connection.close(); }
+  try { return changeSetting(connection.sqlite, actor, { key, value, expectedVersion, commandId: randomUUID() }, now); } finally { connection.close(); }
 }
 const ends = (id: string) => sql<{ occurred_at: number }>("SELECT occurred_at FROM shift_events WHERE employee_id=? AND kind='end' ORDER BY version", id).map(row => row.occurred_at);
 
@@ -295,18 +295,34 @@ describe('timesheet rows and hours report (§3.6)', () => {
     const week = await sheet(owner.token, later, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
     expect(week.control!.marks.map(row => [row.date, row.kind, row.status, row.ms])).toEqual([
       ['2027-01-04', 'early-start', 'pending', 30 * minute], ['2027-01-04', 'request', 'changed', 30 * minute], ['2027-01-04', 'auto', null, 0], ['2027-01-06', 'holiday', null, 0]]);
-    expect(week.control).toMatchObject({ plannedMs: 4 * 9 * hour, approvedMs: 30 * minute, rejectedMs: 0, pendingMs: 30 * minute });
+    // Planned break 60 minutes by default (owner decision 13.12.2026): 08:00–17:00 is 8 h of planned time.
+    expect(week.control).toMatchObject({ plannedMs: 4 * 8 * hour, approvedMs: 30 * minute, rejectedMs: 0, pendingMs: 30 * minute,
+      plans: [{ start: 8 * 60, end: 17 * 60, breakMinutes: 60, ms: 8 * hour, days: 4 }] });
+    expect(week.control!.pendingCases).toHaveLength(1);
+    expect(week.status).toBe('blocked');
     // No F74 shift in the period: the facts carry no control block, so the digest of earlier periods stays what it was.
     const other = await sheet(owner.token, later, { action: 'view', kind: 'week', employee: b.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
     expect('control' in other).toBe(false);
     const hours = await sheet(owner.token, later, { action: 'hours', kind: 'week', anchor: '2027-01-04' }) as import('../../src/shifts/control-contract').HoursRow[];
-    expect(hours.find(row => row.id === a.id)).toMatchObject({ plannedMs: 36 * hour, workMs: 9 * hour + hour, approvedMs: 30 * minute, pendingMs: 30 * minute });
+    expect(hours.find(row => row.id === a.id)).toMatchObject({ plannedMs: 32 * hour, workMs: 9 * hour + hour, approvedMs: 30 * minute, pendingMs: 30 * minute });
+    // Without an F74 shift in the period there is no plan: the report shows a dash, not zero.
+    expect(hours.find(row => row.id === owner.id)).toMatchObject({ plannedMs: null });
     await expect(sheet(a.token, later, { action: 'hours', kind: 'week', anchor: '2027-01-04' })).rejects.toThrow('FORBIDDEN');
-    await sheet(owner.token, later, { action: 'approve', kind: 'week', employee: a.id, anchor: '2027-01-04', version: 0, digest: week.digest });
+    // Unanswered overtime blocks approval like an open shift or a pending correction.
+    await expect(sheet(owner.token, later, { action: 'approve', kind: 'week', employee: a.id, anchor: '2027-01-04', version: 0, digest: week.digest })).rejects.toThrow('CONFLICT');
     const [pending] = sql<{ id: string }>("SELECT id FROM overtime_cases WHERE origin='early-start'");
+    expect(week.control!.pendingCases[0]!.id).toBe(pending!.id);
     operation(owner.token, { action: 'decide', caseId: pending!.id, decision: 'approved', until: null, comment: null, expectedVersion: 0, commandId: randomUUID() }, later + minute);
     const after = await sheet(owner.token, later + 2 * minute, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
-    expect(after.status).toBe('changed');
-    expect(after.control).toMatchObject({ approvedMs: hour, pendingMs: 0 });
+    expect(after.status).toBe('ready');
+    expect(after.control).toMatchObject({ approvedMs: hour, pendingMs: 0, pendingCases: [] });
+    await sheet(owner.token, later + 2 * minute, { action: 'approve', kind: 'week', employee: a.id, anchor: '2027-01-04', version: 0, digest: after.digest });
+    // A later change of the break leaves past days as they were, so the approved week stays approved.
+    setting(owner.id, 'workday.planned-break-minutes', 30, 0, later + 3 * minute);
+    const changed = await sheet(owner.token, later + 4 * minute, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-04' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
+    expect(changed.control!.plans).toEqual([{ start: 8 * 60, end: 17 * 60, breakMinutes: 60, ms: 8 * hour, days: 4 }]);
+    expect(changed.status).toBe('approved');
+    const next = await sheet(owner.token, later + 4 * minute, { action: 'view', kind: 'week', employee: a.id, anchor: '2027-01-11' }) as import('../../src/shifts/timesheet-contract').TimesheetView;
+    expect(next.control).toBeUndefined();
   });
 });
