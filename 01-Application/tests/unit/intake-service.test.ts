@@ -11,6 +11,7 @@ import { intakeAction,stageIntakePhoto,derivedCommand } from '../../src/server/i
 import { draftRoot } from '../../src/server/intake/intake-photos';
 import { openAccessDatabase } from '../../src/server/database/access-database';
 import { changeSetting } from '../../src/server/settings/settings-store';
+import { INTAKE_PHOTO_TTL_MS } from '../../src/intake/intake-contract';
 import type { IntakeAcceptResult,IntakeContext,IntakeDraftView,IntakePairInput,IntakePhoto,IntakeSaveResult } from '../../src/intake/intake-contract';
 
 // S11 / F65: the one-screen intake from the draft to the accepted order (owner decisions 13.12.2026).
@@ -110,6 +111,20 @@ describe('one-screen intake',()=>{
     expect(fs.existsSync(path.join(draftRoot(fixture.settings),saved.orderId))).toBe(false);
     expect(journal().at(-1)).toMatchObject({event:'IntakePhotoDiscarded'});
     expect(JSON.parse(journal().at(-1)!.reason)).toMatchObject({reason:'cancelled'});
+  });
+
+  it('removes draft photos after 24 hours at the next use of the intake and journals them as expired',async()=>{
+    const customerId=customer(),saved=act<IntakeSaveResult>({action:'save',orderId:null,expectedVersion:null,customerId,locale:'de',pairs:[pair()]});
+    const jpeg=await sharp({create:{width:40,height:40,channels:3,background:'#453322'}}).jpeg().toBuffer();
+    const fresh=await stageIntakePhoto(fixture.settings,instance,token,{orderId:saved.orderId,itemId:saved.items[0]!.itemId},async()=>jpeg) as IntakePhoto;
+    const old=await stageIntakePhoto(fixture.settings,instance,token,{orderId:saved.orderId,itemId:saved.items[0]!.itemId},async()=>jpeg) as IntakePhoto;
+    const file=path.join(draftRoot(fixture.settings),saved.orderId,old.id,'meta.json'),meta=JSON.parse(fs.readFileSync(file,'utf8')) as {at:number};
+    fs.writeFileSync(file,JSON.stringify({...meta,at:meta.at-INTAKE_PHOTO_TTL_MS-1000}));
+    act({action:'context'});
+    expect(act<IntakeDraftView>({action:'draft',orderId:saved.orderId}).photos.map(photo=>photo.id)).toEqual([fresh.id]);
+    const last=journal().at(-1)!;
+    expect(last.event).toBe('IntakePhotoDiscarded');
+    expect(JSON.parse(last.reason)).toMatchObject({photoId:old.id,reason:'expired'});
   });
 
   it('derives the same sub-commands for a repeated acceptance and different ones per step',()=>{

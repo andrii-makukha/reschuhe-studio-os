@@ -128,7 +128,8 @@ export function IntakeScreen() {
     const taken: Record<string, number> = {};
     for (const pair of state.pairs) if (pair.shelf) taken[pair.shelf] = (taken[pair.shelf] ?? 0) + 1;
     for (const zone of ["A", "B"] as const) {
-      const members = state.pairs.filter(pair => !pair.shelf && zoneForRate(rateOf(pair)) === zone);
+      // A pair gets a shelf once its type (or passport) is known; an empty pair takes no room.
+      const members = state.pairs.filter(pair => !pair.shelf && (pair.type || pair.assetId) && zoneForRate(rateOf(pair)) === zone);
       if (!members.length) continue;
       const together = suggestedShelf(zone, members.length, context.occupied, context.capacity, taken);
       for (const pair of members) {

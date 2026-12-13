@@ -129,7 +129,7 @@ test('the search keeps a scanner\'s characters and the draft survives a reload',
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('intake-customer')).toContainText(name);
   const pair = page.getByTestId('intake-pair-1');
-  await chip(pair, 'Stiefel').check();
+  await pair.getByRole('radio', { name: 'Stiefel', exact: true }).check();
   await chip(pair, 'Stark verschmutzt').check();
   await expect(page.locator('.intake-save')).toHaveText(de.inSaved);
   // Boots are proposed as L, so their shelf is behind the counter (zone B).
@@ -138,9 +138,57 @@ test('the search keeps a scanner\'s characters and the draft survives a reload',
   await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
   await page.getByRole('button', { name: new RegExp(name) }).click();
   await expect(page.getByTestId('intake-customer')).toContainText(name);
-  await expect(chip(page.getByTestId('intake-pair-1'), 'Stiefel')).toBeChecked();
+  await expect(page.getByTestId('intake-pair-1').getByRole('radio', { name: 'Stiefel', exact: true })).toBeChecked();
   // Cancelling empties the draft; it is no longer offered.
   await page.getByRole('button', { name: de.inCancel }).click();
   await expect(page.getByTestId('intake-search')).toBeFocused();
   await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
+});
+
+const shot = (name: string, project: string) => `../05-Test-Reports/s11-f65-intake/${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
+
+test('evidence: unfinished intakes, and the filled screen in German and Russian', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  page.setDefaultTimeout(10_000);
+  await page.setViewportSize({ width: 1440, height: 1100 });
+  await studio(page);
+  await signIn(page, 'reception');
+  // An unfinished intake of another customer, left by this employee.
+  const waiting = 'TEST Wartet ' + unique(), current = 'TEST Annahme ' + unique();
+  for (const displayName of [waiting, current]) await expect(await post(page, 'customer-workspace', 'create-private', { commandId: randomUUID(), displayName })).toBeOK();
+  const customers = await data<{ items: { id: string; displayName: string }[] }>(await post(page, 'customer-workspace', 'search', { kind: 'B2C', query: waiting, limit: 5 }));
+  await expect(await intake(page, { action: 'save', orderId: null, expectedVersion: null, customerId: customers.items[0]!.id, locale: 'de',
+    pairs: [{ key: randomUUID(), itemId: null, assetId: null, type: 'loafer', brand: 'Tod\'s', model: '', size: '41', colors: ['brown'], materials: ['suede'], conditions: ['moderate'], defects: [] }] })).toBeOK();
+
+  await page.goto('/intake');
+  const screen = page.getByTestId('intake-screen');
+  await expect(page.getByRole('button', { name: new RegExp(waiting) })).toBeVisible();
+  await screen.screenshot({ path: shot('drafts-de', info.project.name), animations: 'disabled' });
+
+  await page.keyboard.type(current);
+  await expect(page.getByRole('listbox').getByRole('option').first()).toContainText(current);
+  await page.keyboard.press('Enter');
+  const first = page.getByTestId('intake-pair-1');
+  await chip(first, 'Sneaker').check();
+  await first.getByLabel(de.inBrand).fill('Nike');
+  await page.getByTestId('intake-size-1').fill('42');
+  await chip(first, 'Weiß').check();
+  await chip(first, 'Glattleder').check();
+  await chip(first, 'Leicht verschmutzt').check();
+  await chip(first, 'Imprägnierung').check();
+  await page.getByRole('button', { name: new RegExp(de.inAddPair.replace('+', '\\+')) }).click();
+  const second = page.getByTestId('intake-pair-2');
+  await second.getByRole('radio', { name: 'Stiefel', exact: true }).check();
+  await page.getByTestId('intake-size-2').fill('39');
+  await chip(second, 'Stark verschmutzt').check();
+  await chip(page, de.inPayAtPickup).check();
+  await page.getByTestId('intake-agreement').check();
+  await expect(page.locator('.intake-save')).toHaveText(de.inSaved);
+  await expect(page.getByTestId('intake-missing')).toHaveCount(0);
+  await screen.screenshot({ path: shot('intake-de', info.project.name), animations: 'disabled' });
+
+  await page.getByRole('button', { name: 'Русский', exact: true }).click();
+  await expect(page.locator('#page-heading')).toContainText('какие пары?');
+  await expect(page.getByTestId('intake-accept')).toContainText(ru.inAccept);
+  await screen.screenshot({ path: shot('intake-ru', info.project.name), animations: 'disabled' });
 });
