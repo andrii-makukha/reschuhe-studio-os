@@ -13,7 +13,7 @@ import './passport.css';
 
 const stageKey={before:'ppBefore',defect:'ppDefect',after:'ppAfter'} as const;
 const angleKey={overall:'ppOverall',side:'ppSide',sole:'ppSole',detail:'ppDetail'} as const;
-const err=(m:Dictionary,code:string)=>code==='CAPTURE_UNAVAILABLE'?m.ppCaptureUnavailable:code==='DEVICE_UNAVAILABLE'?m.ppDeviceUnavailable:code==='DEVICE_BUSY'?m.ppDeviceBusy:code==='DEVICE_TIMEOUT'?m.ppDeviceTimeout:
+const err=(m:Dictionary,code:string)=>code==='CAPTURE_UNAVAILABLE'?m.ppCaptureUnavailable:code==='DEVICE_UNAVAILABLE'?m.ppDeviceUnavailable:code==='DEVICE_BUSY'?m.ppDeviceBusy:code==='DEVICE_TIMEOUT'?m.ppDeviceTimeout:code==='CAMERA_NOT_STARTED'?m.ppCameraNotStarted:
   code==='PHOTO_DECODER_UNAVAILABLE'?m.ppDecoderUnavailable:code==='INVALID_PHOTO'?m.ppBadPhoto:code==='PHOTO_UNAVAILABLE'?m.ppUnreadable:
   code==='CONFLICT'||code==='NOT_AVAILABLE'?m.ppChanged:code==='PRIVATE'?m.ppAccessLost:m.ppFailure;
 

@@ -25,12 +25,16 @@ describe.skipIf(process.platform !== 'darwin')('macOS tool signatures (T-006)', 
 
 // The camera window builds its QR card from the label: two parts (intake · pair) or three (pair · order · stage).
 // F65 passed a label the tool did not accept, so the camera closed at once (owner report 14.12.2026).
-describe('camera label of the intake', () => {
-  it('has the two parts the camera tool accepts, in both languages', async () => {
+// `--check` builds the card without opening a window: 0 accepted, 5 the window could not start.
+describe.skipIf(process.platform !== 'darwin')('camera label (T-006, F65)', () => {
+  const camera = path.join(native, 'ReSchuhe Studio Camera.app', 'Contents', 'MacOS', 'visit-camera');
+  const check = (label: string) => spawnSync(camera, ['--check', label], { timeout: 10_000 }).status;
+  it('accepts the intake label in both languages and the passport label, refuses others with 5', async () => {
     const { german } = await import('../../src/localization/dictionaries/german');
     const { russian } = await import('../../src/localization/dictionaries/russian');
-    for (const label of [german.inCameraLabel, russian.inCameraLabel]) expect(label.replace('{n}', '1').split(' · ')).toHaveLength(2);
-    const source = (await import('node:fs')).readFileSync(path.join(process.cwd(), 'native', 'visit-camera.m'), 'utf8');
-    expect(source).toContain('parts.count != 3 && parts.count != 2');
+    for (const label of [german.inCameraLabel, russian.inCameraLabel]) expect(check(label.replace('{n}', '3')), label).toBe(0);
+    expect(check('AS-000001 · A-000001 · Vorher')).toBe(0);
+    expect(check('nur ein Teil')).toBe(5);
+    expect(spawnSync(camera, ['de'], { timeout: 10_000 }).status).toBe(5);
   });
 });

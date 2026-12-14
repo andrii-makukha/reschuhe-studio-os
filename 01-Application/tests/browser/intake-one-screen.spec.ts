@@ -170,6 +170,57 @@ test('the search keeps a scanner\'s characters and the draft survives a reload',
 
 const shot = (name: string, project: string) => `../05-Test-Reports/s11-f65-intake/${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;
 
+test('"Kamera" while the autosave runs waits for it: one draft, the saved pair, no "not found" (owner report 14.12.2026)', async ({ page }) => {
+  test.setTimeout(90_000);
+  await studio(page);
+  await signIn(page, 'reception');
+  const name = 'TEST Kamera ' + unique();
+  await expect(await post(page, 'customer-workspace', 'create-private', { commandId: randomUUID(), displayName: name })).toBeOK();
+  // The native camera window is not opened in a test: the request is answered as if the camera did not start.
+  const captured: Record<string, unknown>[] = [];
+  await page.route('**/api/intake/capture', route => { captured.push(route.request().postDataJSON()); return route.fulfill({ status: 409, json: { ok: false, error: 'CAMERA_NOT_STARTED' } }); });
+  // The answer to an autosave is held while the camera button is pressed.
+  // Saves keep the order they were sent in, as on the studio Mac: a save sent meanwhile reaches the server after it.
+  let hold: (() => void) | null = null, armed = false, previous: Promise<unknown> = Promise.resolve();
+  await page.route('**/api/intake', async route => {
+    if (route.request().postDataJSON()?.action !== 'save') return route.continue();
+    const before = previous;
+    let done!: () => void; previous = new Promise<void>(resolve => { done = resolve; });
+    await before;
+    if (armed) { armed = false; await new Promise<void>(resolve => { hold = resolve; }); hold = null; }
+    try { await route.fetch().then(response => route.fulfill({ response })); } finally { done(); }
+  });
+  const release = async () => { await expect.poll(() => hold !== null).toBe(true); hold!(); };
+  await page.goto('/intake');
+  await page.getByTestId('intake-search').fill(name);
+  await expect(page.getByRole('listbox').getByRole('option').first()).toContainText(name);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('intake-customer')).toContainText(name);
+  const pair = page.getByTestId('intake-pair-1');
+  // 1. The first autosave (it creates the draft) is held; the camera is pressed meanwhile.
+  armed = true;
+  await pair.getByRole('radio', { name: 'Stiefel', exact: true }).check();
+  await expect.poll(() => hold !== null).toBe(true);
+  await pair.getByRole('button', { name: de.inCamera, exact: true }).click();
+  await release();
+  await expect.poll(() => captured.length).toBe(1);
+  // 2. A later autosave (the draft exists, so it carries a version) is held; the camera is pressed again.
+  armed = true;
+  await chip(pair, 'Stark verschmutzt').check();
+  await expect.poll(() => hold !== null).toBe(true);
+  await pair.getByRole('button', { name: de.inCamera, exact: true }).click();
+  await release();
+  await expect.poll(() => captured.length).toBe(2);
+  expect(captured.map(body => body.itemId)).toEqual([captured[0]!.itemId, captured[0]!.itemId]);
+  expect(captured[0]).toMatchObject({ itemId: expect.any(String), orderId: expect.any(String) });
+  // The camera's own problem is said plainly; nothing reads "not found".
+  await expect(pair).toContainText(de.ppCameraNotStarted);
+  await expect(page.getByTestId('intake-screen')).not.toContainText(de.inErrorNotAvailable);
+  await expect(page.locator('.intake-save')).toHaveText(de.inSaved);
+  const drafts = (await (await intake(page, { action: 'context' })).json() as { data: IntakeContext }).data.drafts.filter(draft => draft.customerName === name);
+  expect(drafts).toHaveLength(1);
+});
+
 test('evidence: unfinished intakes, and the filled screen in German and Russian', async ({ page }, info) => {
   test.setTimeout(120_000);
   page.setDefaultTimeout(10_000);

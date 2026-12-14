@@ -9,7 +9,7 @@ import { InvalidPhoto } from './photo-image';
 import { checkCameraAccess, uploadPhoto,type CameraVisit } from './service';
 
 export class DeviceImportError extends Error {
-  constructor(readonly code:'DEVICE_BUSY'|'DEVICE_UNAVAILABLE'|'DEVICE_CANCELLED'|'DEVICE_TIMEOUT') {super(code);}
+  constructor(readonly code:'DEVICE_BUSY'|'DEVICE_UNAVAILABLE'|'DEVICE_CANCELLED'|'DEVICE_TIMEOUT'|'CAMERA_NOT_STARTED') {super(code);}
 }
 type Locale='de'|'ru';
 type Picker=(locale:Locale,signal:AbortSignal,visit:CameraVisit)=>Promise<Buffer>;
@@ -21,6 +21,8 @@ function runCamera(program:string,args:string[],signal:AbortSignal,deadline=Abor
       if(signal.aborted||error?.code===3)reject(new DeviceImportError('DEVICE_CANCELLED'));
       else if(deadline.aborted)reject(new DeviceImportError('DEVICE_TIMEOUT'));
       else if(error?.code===4)reject(new InvalidPhoto());
+      // 5: the camera window could not start (owner report 14.12.2026: this was shown as a photo or "not found" problem).
+      else if(error?.code===5)reject(new DeviceImportError('CAMERA_NOT_STARTED'));
       else if(error||!stdout.length)reject(new DeviceImportError('DEVICE_UNAVAILABLE'));
       else resolve(stdout);
     });

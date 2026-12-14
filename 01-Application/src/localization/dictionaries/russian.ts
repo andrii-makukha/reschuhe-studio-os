@@ -1737,6 +1737,8 @@ export const russian = {
   inFile: "Файл",
   inCameraLabel: "Приём · пара {n}",
   inPhotoNeedsType: "Сначала выберите вид обуви, потом снимайте фото.",
+  inPairNotSaved: "Пара ещё не сохранилась. Попробуйте ещё раз.",
+  ppCameraNotStarted: "Камера не запустилась. Попробуйте ещё раз.",
   inPhotoAlt: "Фото пары {n}",
   inRemovePhoto: "Удалить фото",
   inPhotosHelp: "Можно несколько. Без принятия заказа удаляются через 24 часа.",

@@ -87,7 +87,17 @@ export function IntakeScreen() {
 
   // Background save: the stored fields of the pairs go to the draft order; services, shelves and payment stay on screen.
   const stored = useMemo(() => JSON.stringify(state.pairs.map(storedPair)), [state.pairs]);
-  const saveNow = useCallback(async () => {
+  // Saves run one after another: a photo button pressed while the autosave runs waits for it and sends the new version
+  // (owner report 14.12.2026: two saves with the same version, the second refused, showed "not found" under the camera).
+  const inFlight = useRef<Promise<unknown> | null>(null);
+  const saveNow = useCallback(async (): Promise<State | null> => {
+    while (inFlight.current) await inFlight.current.catch(() => undefined);
+    const run = saveOnce();
+    inFlight.current = run;
+    try { return await run; } finally { if (inFlight.current === run) inFlight.current = null; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, locale]);
+  const saveOnce = async (): Promise<State | null> => {
     const current = latest.current;
     if (!current.customer) return current;
     const pairs = current.pairs.map(storedPair);
@@ -106,7 +116,7 @@ export function IntakeScreen() {
       setSaving("error"); setError(caught instanceof Error ? caught.message : "UNKNOWN");
       return null;
     }
-  }, [api, locale]);
+  };
   useEffect(() => {
     if (!state.customer || result) return;
     const timer = window.setTimeout(() => void saveNow(), 500);
@@ -328,7 +338,7 @@ export function IntakeScreen() {
 function errorText(code: string, m: Dictionary) {
   return code === "PRICE_CHANGED" ? m.inErrorPrice : code === "SHELF_FULL" ? m.inErrorShelf : code === "CONFLICT" || code === "REVIEW_REQUIRED" ? m.inErrorConflict
     : code === "ASSET_ACTIVE" ? m.inErrorAssetActive : code === "NOT_AVAILABLE" ? m.inErrorNotAvailable : code === "INVALID_PHOTO" ? m.ppBadPhoto
-    : code === "NEEDS_TYPE" ? m.inPhotoNeedsType : code === "DEVICE_UNAVAILABLE" ? m.ppCaptureUnavailable : code === "DEVICE_BUSY" ? m.ppDeviceBusy : code === "DUPLICATE_REVIEW_REQUIRED" ? m.inDuplicate : m.inErrorGeneric;
+    : code === "NEEDS_TYPE" ? m.inPhotoNeedsType : code === "NOT_SAVED" ? m.inPairNotSaved : code === "CAMERA_NOT_STARTED" ? m.ppCameraNotStarted : code === "DEVICE_UNAVAILABLE" ? m.ppCaptureUnavailable : code === "DEVICE_BUSY" ? m.ppDeviceBusy : code === "DUPLICATE_REVIEW_REQUIRED" ? m.inDuplicate : m.inErrorGeneric;
 }
 function pairTitle(pair: Pair, locale: string, m: Dictionary) {
   const type = shoeTypes.find(entry => entry.key === pair.type);
@@ -511,7 +521,7 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
     setBusy("file"); setProblem(null);
     try {
       const target = await ensureSaved();
-      if (!target) throw Error("NEEDS_TYPE");
+      if (!target) throw Error(pair.type || pair.assetId ? "NOT_SAVED" : "NEEDS_TYPE");
       for (const item of Array.from(files)) {
         if (!item.size || item.size > PHOTO_MAX_BYTES) throw Error("INVALID_PHOTO");
         await api("/api/intake/photo", null, { file: item, headers: { "X-Order-Id": target.orderId, "X-Item-Id": target.itemId } });
@@ -524,7 +534,7 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
     setBusy("camera"); setProblem(null);
     try {
       const target = await ensureSaved();
-      if (!target) throw Error("NEEDS_TYPE");
+      if (!target) throw Error(pair.type || pair.assetId ? "NOT_SAVED" : "NEEDS_TYPE");
       await api("/api/intake/capture", { orderId: target.orderId, itemId: target.itemId, locale, label: fill(m.inCameraLabel, { n }) });
       await reload(target.orderId);
     } catch (caught) { const code = caught instanceof Error ? caught.message : ""; if (code !== "DEVICE_CANCELLED") setProblem(errorText(code, m)); }

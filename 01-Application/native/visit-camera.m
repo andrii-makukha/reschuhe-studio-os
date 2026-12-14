@@ -115,7 +115,7 @@ static NSImage *visitCardImage(NSString *context, BOOL russian) {
     [self.receiver addSubview:title];
     NSImageView *card = [[NSImageView alloc] initWithFrame:NSMakeRect(18,50,220,220)];
     card.image = visitCardImage(self.context,self.russian);
-    if (!card.image) exit(4);
+    if (!card.image) exit(5); // the window cannot start: not a photo problem
     card.imageScaling = NSImageScaleNone;
     card.toolTip = self.context;
     [self.receiver addSubview:card];
@@ -151,7 +151,10 @@ static NSImage *visitCardImage(NSString *context, BOOL russian) {
 
 int main(int argc,const char *argv[]) {
     @autoreleasepool {
-        if (argc != 3) return 4;
+        // Exit codes: 0 photo delivered, 3 cancelled, 4 the photo is unreadable, 5 the camera window cannot start.
+        // `--check <label>` builds the QR card of a label and exits without a window (tests, release checks).
+        if (argc == 3 && strcmp(argv[1],"--check")==0) return visitCardImage([NSString stringWithUTF8String:argv[2]],NO) ? 0 : 5;
+        if (argc != 3) return 5;
         NSApplication *app=NSApplication.sharedApplication;
         __attribute__((objc_precise_lifetime)) VisitCamera *capture=[VisitCamera new];
         capture.russian=strcmp(argv[1],"ru")==0;
