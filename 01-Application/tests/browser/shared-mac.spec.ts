@@ -20,7 +20,8 @@ async function switchTo(page: Page, name: string) {
 
 async function openShift(page: Page) {
   await page.goto('/shifts');
-  await page.getByRole('button', {name: de.shStart, exact: true}).click();
+  // During working hours the F74 shift bar offers the same button; the test uses the one on the shift clock.
+  await page.getByTestId('shift-clock').getByRole('button', {name: de.shStart, exact: true}).click();
   await expect(page.getByTestId('shift-clock')).toHaveAttribute('data-state','working');
 }
 async function startLot(page: Page, lot: QueueLot) {

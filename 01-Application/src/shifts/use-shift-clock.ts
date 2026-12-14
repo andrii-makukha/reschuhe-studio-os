@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStaffAccess } from '@/staff-access/access-provider';
 import { invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { canRecord, type GeneralCategory, type GeneralCommand, type ShiftAction, type ShiftCommand, type ShiftView } from './shift-contract';
+import { SHIFT_CHANGED, announceShiftChange } from './shift-events';
 
 type Notice='saved'|'unknown'|'conflict'|'clock'|'service'|null;
 export function useShiftClock(date:string,team:boolean) {
@@ -41,8 +42,8 @@ export function useShiftClock(date:string,team:boolean) {
       } finally {loading=false;}
     }
     void read();
-    const tick=window.setInterval(read,5000);window.addEventListener('focus',read);document.addEventListener('visibilitychange',read);
-    return()=>{ctrl.abort();clearInterval(tick);window.removeEventListener('focus',read);document.removeEventListener('visibilitychange',read);};
+    const tick=window.setInterval(read,5000);window.addEventListener('focus',read);window.addEventListener(SHIFT_CHANGED,read);document.addEventListener('visibilitychange',read);
+    return()=>{ctrl.abort();clearInterval(tick);window.removeEventListener('focus',read);window.removeEventListener(SHIFT_CHANGED,read);document.removeEventListener('visibilitychange',read);};
   },[csrf,transportSuspended,send,key,scope,date,team,revision]);
   const view=!transportSuspended&&result?.scope===scope?result.view:null;
   const dayLoading=!!view&&result?.key!==key;
@@ -68,7 +69,7 @@ export function useShiftClock(date:string,team:boolean) {
         command.current=null;
         if(body.action==='general')setMinimumGeneral(json.data.version);
         else setMinimumVersion(json.data.version);
-        setNotice('saved');reload();
+        setNotice('saved');reload();announceShiftChange();
       } else if ([400,409].includes(response.status)&&json.ok===false) {
         command.current=null;setNotice(json.error==='ACTIVE_SERVICE'?'service':json.error==='CLOCK_CONFLICT'?'clock':'conflict');reload();
       } else setNotice('unknown');

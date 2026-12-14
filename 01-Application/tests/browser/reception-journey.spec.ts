@@ -130,8 +130,10 @@ test('a counter visit from customer search to both handovers, material ledger an
 
     await enter(master,'processing');
     await nav(master,ru.navShifts).click();
-    await button(master,ru.shStart).click();
-    await expect(button(master,ru.shStart)).toBeHidden();
+    // During working hours the F74 shift bar offers the same button; the test uses the one on the shift clock.
+    await button(master.getByTestId('shift-clock'),ru.shStart).click();
+    // The F74 bar learns of the started shift at once, not at its next poll (fixed 14.12.2026).
+    await expect(button(master,ru.shStart)).toHaveCount(0);
     await master.getByRole('navigation').locator('a[href="/processing"]').click();
     await lead.getByRole('navigation').locator('a[href="/processing"]').click();
     for(const [index,asset] of assets.entries()) {

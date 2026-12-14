@@ -10,6 +10,7 @@ import { reasonLabel } from "@/settings/structured-settings";
 import type { OvertimeCase, ShiftControlView } from "./control-contract";
 import type { ShiftState } from "./shift-contract";
 import "./shifts.css";
+import { SHIFT_CHANGED, announceShiftChange } from "./shift-events";
 
 interface ControlState { version: number; state: ShiftState; since: number | null; control: ShiftControlView }
 const fill = (text: string, values: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ""));
@@ -56,8 +57,8 @@ export function ShiftControlBar() {
     const read = () => { if (!document.hidden) request<ControlState>({ action: "control" }).then(data => { if (active) { setCurrent(data); setNow(Date.now()); } }).catch(() => { /* The next pass retries. */ }); };
     read();
     const poll = window.setInterval(read, 20_000), tick = window.setInterval(() => setNow(Date.now()), 15_000);
-    window.addEventListener("focus", read); document.addEventListener("visibilitychange", read);
-    return () => { active = false; clearInterval(poll); clearInterval(tick); window.removeEventListener("focus", read); document.removeEventListener("visibilitychange", read); };
+    window.addEventListener("focus", read); window.addEventListener(SHIFT_CHANGED, read); document.addEventListener("visibilitychange", read);
+    return () => { active = false; clearInterval(poll); clearInterval(tick); window.removeEventListener("focus", read); window.removeEventListener(SHIFT_CHANGED, read); document.removeEventListener("visibilitychange", read); };
   }, [context, transportSuspended, hasPermission, request, revision]);
   // Wake exactly at the warning and at the close, not only on the next poll.
   const due = current?.control.due ?? null, warnAt = due ? due.at - (current?.control.warningMinutes ?? 5) * 60_000 : null;
@@ -77,7 +78,7 @@ export function ShiftControlBar() {
   async function shift(action: "start" | "end") {
     if (busy || !current) return;
     setBusy(true); setError(null);
-    try { await request({ action, expectedVersion: current.version, commandId: crypto.randomUUID() }); reload(); }
+    try { await request({ action, expectedVersion: current.version, commandId: crypto.randomUUID() }); reload(); announceShiftChange(); }
     catch (caught) { setError(caught instanceof Error && caught.message === "ACTIVE_SERVICE" ? m.shActive : m.shConflict); reload(); }
     finally { setBusy(false); }
   }
