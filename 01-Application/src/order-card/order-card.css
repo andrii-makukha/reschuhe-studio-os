@@ -9,10 +9,10 @@
 .card-preview-item, .card-customer-preview footer { border-top:1px solid var(--rs-os-color-border); padding-top:.85rem; margin-top:1rem; }
 .card-customer-preview ul { padding-inline-start:1.25rem; margin:.25rem 0 .8rem; }
 .card-photo-field { padding:0; margin:0; border:0; min-width:0; }
-.card-photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr)); max-width:52rem; gap:.8rem; margin:.65rem 0; }
-.card-photo-tile { display:grid; align-content:start; gap:.45rem; padding:.6rem; border:1px solid var(--rs-os-color-border); border-radius:.7rem; }
+.card-photo-grid { max-width:52rem; margin:.65rem 0; }
+.card-photo-tile { max-width:9rem; padding:.4rem; border:1px solid var(--rs-os-color-border); border-radius:var(--rs-os-radius-control); }
+.card-photo-tile figcaption { max-width:none; font-size:.8rem; }
 .card-photo-tile:has(input:checked) { border-color:var(--rs-os-color-primary); }
-.card-photo-tile img { width:100%; height:6.5rem; object-fit:contain; }
 .card-photo-summary { display:inline-block; margin-inline-end:.8rem; }
 .card-editions > div { padding:.65rem 0; border-bottom:1px solid var(--rs-os-color-border); }
 @media (prefers-reduced-motion: no-preference) {

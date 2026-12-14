@@ -7,7 +7,7 @@ import { useStaffAccess } from '@/staff-access/access-provider';
 import { usePhotoRequest } from './photo-client';
 import { sheetDate } from '@/shifts/timesheet-contract';
 import { retentionReview } from './retention-review';
-import { PrivateImage } from './private-image';
+import { PhotoStrip, type PhotoLoader } from '@/photos/photo-strip';
 import type { PhotoRequestRecord,PrivacyDecision } from './privacy-contract';
 
 const actionText={approve:'privacyApproved',retain:'privacyRetained',defer:'privacyDeferred'} as const;
@@ -17,8 +17,9 @@ type Submit=(input:Record<string,unknown>)=>Promise<boolean>;
 
 function Case({row,review,busy,submit}:{row:PhotoRequestRecord;review:boolean;busy:boolean;submit:Submit}) {
   const {messages:m,locale}=useLocalization();
-  const [reason,setReason]=useState(''),[opened,setOpened]=useState<string|null>(null);
+  const [reason,setReason]=useState('');
   const request=usePhotoRequest();
+  const load:PhotoLoader=(photo,variant,signal)=>request('photo',{visitId:row.visitId,photoId:photo.id,variant:variant==='thumb'?'thumb':'display'},signal).then(r=>r.blob());
   const last=row.decisions.at(-1),pending=!last||last.action==='defer';
   const status=last?.action==='defer'&&!row.claims.length?m.privacyRecheck:last?m[actionText[last.action]]:m.privacyPending;
   async function decide(decision:PrivacyDecision){
@@ -28,8 +29,7 @@ function Case({row,review,busy,submit}:{row:PhotoRequestRecord;review:boolean;bu
   return <article className="privacy-case">
     <strong>{row.assetNumber} · {row.orderNumber}</strong><p><b>{status}</b> · {row.actor} · {date(row.createdAt)}</p>
     {row.claims.length>0&&<p>{m.privacyClaims} · {row.claims.join(', ')}</p>}
-    <details><summary>{m.ppPhotos} ({row.photos.length})</summary><ul>{row.photos.map(p=><li key={p.id}>{m[stageText[p.stage]]} · {m[angleText[p.angle]]}{p.caption&&' · '+p.caption} <Button variant="ghost" aria-expanded={opened===p.id} onClick={()=>setOpened(opened===p.id?null:p.id)}>{opened===p.id?m.close:m.ppEnlarge}</Button>
-      {opened===p.id&&<PrivateImage key={p.id} photo={p} request={request} visit={row.visitId} full/>}</li>)}</ul></details>
+    <details><summary>{m.ppPhotos} ({row.photos.length})</summary><PhotoStrip load={load} photos={row.photos.map(p=>({id:p.id,label:m[stageText[p.stage]]+(p.caption?' · '+p.caption:''),title:m[stageText[p.stage]]+' · '+m[angleText[p.angle]]+(p.caption?' · '+p.caption:'')}))}/></details>
     {row.decisions.length>0&&<ol>{row.decisions.map(d=><li key={d.version}>{m[actionText[d.action]]} · {d.actor} · {date(d.at)}<br/>{d.reason}</li>)}</ol>}
     {review&&pending&&<fieldset disabled={busy} className="privacy-decision"><legend>{m.privacyDecision}</legend>
       <label>{m.privacyReason}<input value={reason} maxLength={500} onChange={e=>setReason(e.target.value)} /></label>

@@ -8,7 +8,7 @@ import {useStaffAccess} from '@/staff-access/access-provider';
 import {useDocumentRequest} from '@/reception-documents/use-documents';
 import {LocalPdfViewer} from '@/reception-documents/pdf-viewer';
 import {documentDate,documentMoney} from '@/reception-documents/contract';
-import {PrivateImage} from '@/passport/private-image';
+import {PhotoStrip,type PhotoLoader} from '@/photos/photo-strip';
 import {usePhotoRequest} from '@/passport/photo-client';
 import {photoAngleKey,photoStageKey,type CardEdition,type CardPhoto,type CardView} from './contract';
 import {mailText} from '@/document-mail/text';
@@ -18,15 +18,12 @@ import './order-card.css';
 function PhotoChoices({photos,selected,onChange,disabled}:{photos:CardPhoto[];selected:string[];onChange:(id:string)=>void;disabled:boolean}){
   const {locale,messages}=useLocalization(),m=cardText[locale],request=usePhotoRequest();
   const [limit,setLimit]=useState(8);
+  const visits=new Map(photos.map(photo=>[photo.id,photo.visitId]));
+  const load:PhotoLoader=(photo,variant,signal)=>request('photo',{visitId:visits.get(photo.id)!,photoId:photo.id,variant:variant==='thumb'?'thumb':'display'},signal).then(r=>r.blob());
   if(!photos.length)return <p className="field-help">{m.empty}</p>;
   return <fieldset className="card-photo-field" disabled={disabled}><legend>{m.selection}</legend><div className="card-photo-grid">
-    {photos.slice(0,limit).map(photo=>{
-      const label=messages[photoStageKey[photo.stage]]+' · '+messages[photoAngleKey[photo.angle]];
-      return <div className="card-photo-tile" key={photo.id}>
-        <PrivateImage visit={photo.visitId} photo={{...photo,caption:''}} request={request}/>
-        <Checkbox label={label} checked={selected.includes(photo.id)} onChange={()=>onChange(photo.id)}/>
-      </div>;
-    })}
+    <PhotoStrip itemClassName="card-photo-tile" load={load} photos={photos.slice(0,limit).map(photo=>({id:photo.id,title:messages[photoStageKey[photo.stage]]+' · '+messages[photoAngleKey[photo.angle]]}))}
+      extra={item=><Checkbox label={item.title} checked={selected.includes(item.id)} onChange={()=>onChange(item.id)}/>}/>
   </div>{limit<photos.length&&<Button variant="ghost" onClick={()=>setLimit(n=>n+8)}>{m.more}</Button>}</fieldset>;
 }
 function CardPdf({file,orderId,onClose}:{file:CardEdition;orderId:string;onClose:()=>void}){

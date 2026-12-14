@@ -1,0 +1,31 @@
+/* S11 / F65.2: thumbnails of a pair's photos and the gallery over the page. Theme tokens only (F57, light and dark). */
+.rs-photo-strip { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.5rem; }
+.rs-photo { margin:0; display:grid; justify-items:start; gap:.2rem; max-width:100px; }
+.rs-photo-thumb { display:grid; place-items:center; padding:0; overflow:hidden; cursor:zoom-in; background:var(--rs-os-color-subtle);
+  border:1px solid var(--rs-os-color-border); border-radius:var(--rs-os-radius-control); }
+.rs-photo-thumb:hover { border-color:var(--rs-os-color-primary); }
+.rs-photo-thumb:focus-visible { outline:2px solid var(--rs-os-color-focus); outline-offset:2px; }
+.rs-photo-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+.rs-photo-wait { display:block; width:100%; height:100%; background:var(--rs-os-color-subtle); }
+.rs-photo-missing { display:grid; place-items:center; gap:.2rem; padding:.2rem; font-size:.7rem; text-align:center; color:var(--rs-os-color-muted);
+  background:var(--rs-os-color-subtle); border:1px dashed var(--rs-os-color-border); border-radius:var(--rs-os-radius-control); }
+.rs-photo figcaption { display:grid; gap:.15rem; max-width:100px; }
+.rs-photo-label { font-size:.72rem; line-height:1.2; color:var(--rs-os-color-muted); overflow-wrap:anywhere; }
+
+.dialog.rs-gallery-dialog { width:min(96vw, 76rem); max-width:96vw; }
+.rs-gallery { display:grid; gap:.6rem; }
+.rs-gallery-stage { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.5rem; touch-action:pan-y; }
+.rs-gallery-image { display:block; justify-self:center; max-width:100%; max-height:calc(100dvh - 13rem); width:auto; height:auto; object-fit:contain;
+  background:var(--rs-os-color-subtle); border-radius:var(--rs-os-radius-control); }
+.rs-gallery-wait,.rs-gallery-missing { justify-self:center; color:var(--rs-os-color-muted); }
+.rs-gallery-arrow { width:2.75rem; height:2.75rem; border-radius:999px; font-size:1.6rem; line-height:1; cursor:pointer; color:var(--rs-os-color-text);
+  background:var(--rs-os-color-surface-raised); border:1px solid var(--rs-os-color-border); }
+.rs-gallery-arrow:hover:not(:disabled) { border-color:var(--rs-os-color-primary); }
+.rs-gallery-arrow:focus-visible { outline:2px solid var(--rs-os-color-focus); outline-offset:2px; }
+.rs-gallery-arrow:disabled { opacity:.35; cursor:default; }
+.rs-gallery-meta { display:flex; flex-wrap:wrap; gap:.8rem; margin:0; color:var(--rs-os-color-muted); font-variant-numeric:tabular-nums; }
+.rs-gallery-counter { color:var(--rs-os-color-text); font-weight:600; }
+@media (prefers-reduced-motion:no-preference) {
+  .rs-gallery-image { animation:rs-gallery-in var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing) both; }
+}
+@keyframes rs-gallery-in { from { transform:scale(.985); } to { transform:none; } }

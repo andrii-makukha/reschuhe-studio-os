@@ -40,16 +40,14 @@
 .intake-chip input:disabled+span {opacity:.55}
 .intake-chip:active span {transform:scale(.97)}
 .intake-defects .intake-defect {display:inline-flex;align-items:center;gap:.4em;min-height:44px;padding:0 .4rem 0 1rem;border-radius:999px;background:var(--rs-os-color-warning-surface);color:var(--rs-os-color-text)}
-.intake-defect button,.intake-thumbs button {min-width:36px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--rs-os-color-text);cursor:pointer}
+.intake-defect button,.intake-photo-remove {min-width:36px;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--rs-os-color-text);cursor:pointer}
 .intake-defect-draft {display:grid;gap:var(--rs-os-space-2);width:100%}
 .intake-defect-draft>div {display:flex;flex-wrap:wrap;gap:var(--rs-os-space-2)}
 .intake-photos .intake-file {position:relative;display:inline-flex;align-items:center}
 .intake-photos .intake-file:focus-within {outline:3px solid var(--rs-os-color-focus);outline-offset:2px}
-.intake-thumbs {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--rs-os-space-2);width:100%}
-.intake-thumbs:empty {display:none}
-.intake-thumbs li {position:relative}
-.intake-thumbs img,.intake-thumb-empty {display:block;width:72px;height:72px;object-fit:cover;border-radius:var(--rs-os-radius-control);background:var(--rs-os-color-subtle)}
-.intake-thumbs button {position:absolute;top:-8px;right:-8px;background:var(--rs-os-color-surface);border:1px solid var(--rs-os-color-border)}
+.intake-thumbs {width:100%}
+/* F65.2: thumbnails come from the shared photo strip; the remove button sits under each one. */
+.intake-photo-remove {min-width:28px;min-height:28px;background:var(--rs-os-color-surface);border:1px solid var(--rs-os-color-border)}
 .intake-photos .field-help {width:100%;margin:0}
 .intake-shelf-row {display:flex;align-items:end;gap:var(--rs-os-space-3);flex-wrap:wrap}
 .intake-shelf-row select {min-width:14rem}

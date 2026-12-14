@@ -38,8 +38,11 @@ export async function checkPhotoReview(browser:Browser,manager:Page,desk:Page,wo
   await expect(guidance).toContainText(de.retentionBackupRule.replace('{n}','30'));
   await queue.locator('article summary').click();await expect(queue).toContainText('V1 · vor der Pflege');
   await expect(queue).not.toContainText('V2 ·');
+  // F65.2: the queue shows the small preview; the gallery loads the display size and closes with Esc.
+  await expect(queue.locator('.rs-photo img').first()).toHaveJSProperty('naturalWidth',480);
   await queue.getByRole('button',{name:de.ppEnlarge}).first().click();
-  await expect(queue.locator('img')).toHaveJSProperty('naturalWidth',560);
+  await expect(queue.page().getByTestId('photo-gallery-image')).toHaveJSProperty('naturalWidth',560);
+  await queue.page().keyboard.press('Escape');await expect(queue.page().getByTestId('photo-gallery')).toHaveCount(0);
   await queue.getByLabel(de.privacyReason).fill('TEST offene Reklamation');
   await queue.getByRole('button',{name:de.privacyDefer}).click();
   await expect(queue.getByText(de.privacyDeferred,{exact:true}).first()).toBeVisible();

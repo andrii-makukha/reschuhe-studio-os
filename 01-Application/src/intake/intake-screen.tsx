@@ -19,6 +19,7 @@ import type { IntakeAcceptResult, IntakeContext, IntakeDraftView, IntakeOffer, I
 import { rateCodes, rateSizes, shelfHasRoom, shelfLimit, suggestedRate, suggestedShelf, zoneForRate, type RateSize } from "./intake-rules";
 import { json, useIntakeApi, type IntakeRequest } from "./use-intake-api";
 import "./intake.css";
+import { PhotoStrip, type PhotoLoader } from "@/photos/photo-strip";
 
 /**
  * S11 / F65 (owner decisions 13.12.2026): the intake of private customers' pairs on ONE screen. Sections are only
@@ -540,6 +541,8 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
     } catch (caught) { const code = caught instanceof Error ? caught.message : ""; if (code !== "DEVICE_CANCELLED") setProblem(errorText(code, m)); }
     finally { setBusy(null); }
   }
+  // F65.2: the draft keeps only the original and a 480 px preview (storage unchanged), so the gallery shows the preview.
+  const load = useCallback<PhotoLoader>((photo, _variant, signal) => orderId ? api("/api/intake/thumb", { orderId, photoId: photo.id }, { signal }).then(response => response.blob()) : Promise.reject(Error("NOT_AVAILABLE")), [api, orderId]);
   async function remove(photo: IntakePhoto) {
     if (!orderId) return;
     try { await api("/api/intake", { action: "discard-photo", orderId, photoId: photo.id }); await reload(orderId); } catch (caught) { setProblem(errorText(caught instanceof Error ? caught.message : "", m)); }
@@ -548,21 +551,11 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
     <Button variant="secondary" onClick={() => void camera()} disabled={!pair.type && !pair.assetId}>{busy === "camera" ? m.ppCaptureWaiting : m.inCamera}</Button>
     <label className="button button-secondary intake-file"><input ref={file} type="file" multiple accept={PHOTO_ACCEPT} className="sr-only" data-testid={`intake-photo-file-${n}`}
       disabled={!pair.type && !pair.assetId} onChange={event => void upload(event.target.files)} />{busy === "file" ? m.qSaving : m.inFile}</label>
-    <ul className="intake-thumbs">{photos.map(photo => <li key={photo.id}>{orderId && <Thumb api={api} orderId={orderId} photo={photo} alt={fill(m.inPhotoAlt, { n })} />}
-      <button type="button" aria-label={m.inRemovePhoto} onClick={() => void remove(photo)}>×</button></li>)}</ul>
+    {orderId && photos.length > 0 && <div className="intake-thumbs"><PhotoStrip photos={photos.map((photo, index) => ({ id: photo.id, title: fill(m.inPhotoAlt, { n }) + " · " + (index + 1) }))} load={load}
+      extra={photo => <button type="button" className="intake-photo-remove" aria-label={m.inRemovePhoto} onClick={() => void remove(photos.find(entry => entry.id === photo.id)!)}>×</button>} /></div>}
     <p className="field-help">{m.inPhotosHelp}</p>
     {problem && <p className="field-error" role="alert">{problem}</p>}
   </fieldset>;
-}
-
-function Thumb({ api, orderId, photo, alt }: { api: IntakeRequest; orderId: string; photo: IntakePhoto; alt: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    const controller = new AbortController(); let made: string | null = null;
-    api("/api/intake/thumb", { orderId, photoId: photo.id }, { signal: controller.signal }).then(response => response.blob()).then(blob => { made = URL.createObjectURL(blob); setUrl(made); }).catch(() => undefined);
-    return () => { controller.abort(); if (made) URL.revokeObjectURL(made); };
-  }, [api, orderId, photo.id]);
-  return url ? <img src={url} alt={alt} width={72} height={72} /> : <span className="intake-thumb-empty" aria-hidden="true" />;
 }
 
 function AcceptedPanel({ result, messages: m, locale, onRetry, retrying, onNext }: { result: IntakeAcceptResult; messages: Dictionary; locale: "de" | "ru"; onRetry: () => void; retrying: boolean; onNext: () => void }) {

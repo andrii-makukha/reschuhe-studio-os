@@ -1,14 +1,14 @@
 "use client";
-import { useEffect, useRef, useState } from 'react';
-import { Button,Dialog,FormField,Select,TextInput } from '@/components/ui/controls';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button,FormField,Select,TextInput } from '@/components/ui/controls';
 import { useLocalization } from '@/localization/localization-provider';
 import type { Dictionary } from '@/localization/dictionaries/german';
 import { formatDate } from '@/localization/formatting';
 import { useEnterMotion } from '@/motion/use-enter-motion';
 import { PHOTO_ACCEPT,PHOTO_MAX_BYTES,PHOTO_PAGE_SIZE,photoAngles,photoStages,type PhotoAngle,type PhotoStage,type VisitGallery,type VisitPhoto } from './photo-contract';
 import { usePhotoRequest,type PhotoRequest } from './photo-client';
-import { PrivateImage } from './private-image';
 import { PhotoRequests } from './photo-requests';
+import { PhotoGallery, PhotoStrip, type PhotoLoader, type StripPhoto } from '@/photos/photo-strip';
 import './passport.css';
 
 const stageKey={before:'ppBefore',defect:'ppDefect',after:'ppAfter'} as const;
@@ -76,19 +76,16 @@ function PhotoForm({visit,request,initialStage,replace,cancel,onSaved}:{visit:st
     </div>
   </fieldset>{busy!=='file'&&<Button type="button" variant="ghost" onClick={cancel}>{m.cancel}</Button>}</form>;
 }
+/** F65.2: the pair in an order shows its photos at once; "add photo" only adds (owner 14.12.2026). */
 export function OrderItemPhotos({visit,number}:{visit:string;number:string}) {
-  const {messages}=useLocalization();
-  const [opened,setOpened]=useState(false);
-  return opened
-    ? <VisitPhotos visit={visit} number={number} desk startAdding/>
-    : <Button variant="secondary" onClick={()=>setOpened(true)}>{messages.ppAdd}</Button>;
+  return <VisitPhotos visit={visit} number={number} desk/>;
 }
 
 export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;number:string;desk:boolean;startAdding?:boolean}) {
   const {locale,messages:m}=useLocalization(),request=usePhotoRequest();
   const [data,setData]=useState<{key:string;value:VisitGallery}|null>(null),[history,setHistory]=useState(false),[offset,setOffset]=useState(0);
   const [revision,refresh]=useState(0),[error,setError]=useState(''),[notice,setNotice]=useState(''),[angle,setAngle]=useState<PhotoAngle|'all'>('all');
-  const [form,setForm]=useState<PhotoStage|VisitPhoto|null>(startAdding?'before':null),[chosen,setChosen]=useState<VisitPhoto|null>(null);
+  const [form,setForm]=useState<PhotoStage|VisitPhoto|null>(startAdding?'before':null),[chosen,setChosen]=useState<number|null>(null);
   const action=useRef<AbortController|null>(null),wrap=useRef<HTMLDivElement>(null);useEnterMotion(wrap,'panel');
   const key=JSON.stringify([visit,offset,history,angle]),page=data?.key===key?data.value:null;
   useEffect(()=>()=>action.current?.abort(),[]);
@@ -99,6 +96,11 @@ export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;
     }).catch(e=>{if(!c.signal.aborted){setData(null);setError(e instanceof Error?e.message:'UNKNOWN');}});
     return ()=>c.abort();
   },[visit,offset,history,angle,request,revision,key]);
+  // F65.2: thumbnails load the small preview, the gallery the display size; the stages keep their order in the gallery.
+  const all=page?(['before','after','defect'] as const).flatMap(stage=>page.photos.filter(p=>p.stage===stage)):[];
+  const load=useCallback<PhotoLoader>((photo,variant,signal)=>request('photo',{visitId:visit,photoId:photo.id,variant:variant==='thumb'?'thumb':'display'},signal).then(r=>r.blob()),[request,visit]);
+  const strip=(photo:VisitPhoto):StripPhoto=>({id:photo.id,width:photo.width,height:photo.height,alt:photo.caption||m[stageKey[photo.stage]]+' · '+m[angleKey[photo.angle]],label:m[angleKey[photo.angle]]+(photo.caption?' · '+photo.caption:''),
+    title:[m[stageKey[photo.stage]],m[angleKey[photo.angle]],photo.caption,photo.author+' · '+formatDate(photo.at,locale,{dateStyle:'short',timeStyle:'short'}),photo.replaces?m.ppEarlier+' · '+photo.reason:''].filter(Boolean).join(' · ')});
   async function original(photo:VisitPhoto) {
     action.current?.abort();const c=new AbortController();action.current=c;
     try {
@@ -127,16 +129,12 @@ export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;
       return <section key={stage} className="pp-phase" data-phase={stage}><h4>{m[stageKey[stage]]}</h4>
         {!photos.length&&stage==='after'&&!form
           ? <Button variant="secondary" onClick={()=>{setNotice('');setForm('after');}}>{m.ppAddAfter}</Button>
-          : !photos.length?<p className="muted">{m.ppEmptyAngle}</p>:photos.map(photo=><figure key={photo.id} data-photo={photo.id}><PrivateImage photo={photo} visit={visit} request={request}/>
-          <figcaption><span>{m[angleKey[photo.angle]]}{photo.caption?' · '+photo.caption:''}</span><small>{photo.author} · {formatDate(photo.at,locale,{dateStyle:'short',timeStyle:'short'})}</small>
-          {photo.replaces&&<small>{m.ppEarlier} · {photo.reason}</small>}<Button variant="ghost" onClick={()=>setChosen(photo)}>{m.ppEnlarge}</Button></figcaption></figure>)}</section>;
+          : !photos.length?<p className="muted">{m.ppEmptyAngle}</p>:<PhotoStrip photos={photos.map(strip)} load={load} onOpen={photo=>setChosen(all.findIndex(p=>p.id===photo.id))}/>}</section>;
     })}</div>}
     {(page.more||offset>0)&&<div className="pp-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(i=>Math.max(0,i-PHOTO_PAGE_SIZE))}>{m.customerPreviousPage}</Button><span>{offset+1}–{offset+page.photos.length} / {page.total}</span><Button variant="secondary" disabled={!page.more} onClick={()=>setOffset(i=>i+PHOTO_PAGE_SIZE)}>{m.customerNextPage}</Button></div>}</>}
     {desk&&page&&<PhotoRequests key={visit} visit={visit} hasPhotos={page.total>0} reviewDate={page.photoReviewDate}/>}
-    <Dialog open={!!chosen} title={chosen?m[stageKey[chosen.stage]]+' · '+m[angleKey[chosen.angle]]:m.ppPhotos} closeLabel={m.close} onClose={()=>setChosen(null)}>
-      {chosen&&<><PrivateImage key={chosen.id} photo={chosen} visit={visit} request={request} full/>
-        <p>{chosen.caption}</p><div className="pp-actions">{desk&&<Button variant="secondary" onClick={()=>void original(chosen)}>{m.ppOriginal}</Button>}
-        {!history&&<Button variant="secondary" onClick={()=>{setForm(chosen);setChosen(null);}}>{m.ppReplace}</Button>}</div></>}
-    </Dialog>
+    <PhotoGallery photos={all.map(strip)} index={chosen} load={load} onIndex={setChosen} onClose={()=>setChosen(null)} actions={item=>{const photo=all.find(p=>p.id===item.id)!;return <>
+      {desk&&<Button variant="secondary" onClick={()=>void original(photo)}>{m.ppOriginal}</Button>}
+      {!history&&<Button variant="secondary" onClick={()=>{setForm(photo);setChosen(null);}}>{m.ppReplace}</Button>}</>;}}/>
   </div>;
 }
