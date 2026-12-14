@@ -1,5 +1,5 @@
 // Build for this Mac at setup/build time. No compiler or private temporary files on the upload path.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, renameSync, statSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,4 +34,24 @@ for (const [name, frameworks] of Object.entries(targets)) {
       ...frameworks.flatMap(f=>['-framework',f]),...metadata,source,'-o',pending],{stdio:'inherit'});
     renameSync(pending,binary);
   } finally { rmSync(pending,{force:true}); }
+}
+
+// T-006: the linker's automatic ad-hoc signature names a tool after its temporary file (visit-camera.<pid>), so every build
+// looked like a new program to macOS, and the camera's Info.plist (bundle id, usage text) was not bound. Each tool is
+// signed with a fixed identifier; the camera as a whole bundle, so its Info.plist is sealed. A tool that already
+// verifies is left alone: re-signing a binary that may be running would change it under the running process.
+const codesign = '/usr/bin/codesign';
+const signed = {
+  'ReSchuhe Studio Camera.app':'studio.reschuhe.visit-camera',
+  'usb-photo':'studio.reschuhe.atelier.usb-photo',
+  'heic-preview':'studio.reschuhe.heic-preview',
+  'studio-mailbox':'studio.reschuhe.studio-mailbox',
+};
+const details = path => spawnSync(codesign,['-dv',path],{encoding:'utf8'}).stderr ?? ''; // codesign -dv reports on stderr
+const verifies = path => { try { execFileSync(codesign,['--verify','--strict',path],{stdio:'ignore'}); return true; } catch { return false; } };
+for (const [name,id] of Object.entries(signed)) {
+  const path = resolve(output,name);
+  if (verifies(path) && new RegExp('^Identifier='+id.replaceAll('.','\\.')+'$','m').test(details(path))) continue;
+  execFileSync(codesign,['--force','--sign','-','--identifier',id,path],{stdio:['ignore','ignore','inherit']});
+  if (!verifies(path)) throw new Error('T-006: the signature of '+name+' does not verify');
 }
