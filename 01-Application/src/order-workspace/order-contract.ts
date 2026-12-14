@@ -12,6 +12,9 @@ export const ORDER_MAX_OFFSET = 10_000;
 export const ORDER_COMMAND_REPLAY_MS = 365 * 24 * 60 * 60_000;
 export const ORDER_FIELD_LIMITS = Object.freeze({ category: 80, description: 500, attribute: 200, notes: 2_000, query: 160 });
 export type OrderLifecycle = 'Draft' | 'Registered' | 'Accepted' | 'HandedOver';
+/** F65.1: a cancelled intake is a draft whose pairs were all removed; it has no number, tag or document and is listed only under its own filter.
+ * Adding a pair to it in the order workspace makes it an ordinary draft again. */
+export type OrderListFilter = 'all' | OrderLifecycle | 'CancelledIntake';
 export type OrderItemMode = 'new' | 'existing' | 'group';
 export type OrderUnit = 'pair' | 'piece';
 export interface OrderPaginationInput { readonly limit?: number; readonly offset?: number }
@@ -54,6 +57,7 @@ export interface OrderTotals { readonly pair: number; readonly piece: number; re
 export interface OrderDueSummary { readonly kind: 'no_due' | 'single' | 'range' | 'partial'; readonly earliest: string | null; readonly latest: string | null; readonly datedPositions: number; readonly undatedPositions: number }
 export interface OrderSummary {
  readonly pickupState?: 'partial' | 'issued';
+ readonly cancelledIntake?: true;
  readonly id: string; readonly number: string | null; readonly lifecycle: OrderLifecycle; readonly version: number;
  readonly customer: OrderCustomerReference; readonly totals: OrderTotals; readonly due: OrderDueSummary;
  readonly createdAt: number; readonly updatedAt: number; readonly registeredAt: number | null;
@@ -65,7 +69,7 @@ export interface OrderDetail extends OrderSummary {
  readonly createdBy: string; readonly updatedBy: string; readonly registeredBy: string | null;
 }
 export interface WorkplaceOrderDetail extends OrderDetail { readonly processing: import('@/processing/queue-contract').OrderProcessingSummary | null }
-export interface SearchOrdersInput extends OrderPaginationInput { readonly query?: string; readonly accountId?: string; readonly kind?: CustomerKind; readonly lifecycle?: 'all' | OrderLifecycle }
+export interface SearchOrdersInput extends OrderPaginationInput { readonly query?: string; readonly accountId?: string; readonly kind?: CustomerKind; readonly lifecycle?: OrderListFilter }
 export interface GetOrderInput { readonly id: string }
 export interface OrderCommandInput { readonly commandId: string }
 export interface CreateDraftInput extends OrderCommandInput { readonly accountId: string; readonly kind: CustomerKind; readonly contactId?: string | null; readonly unitId?: string | null; readonly notes?: string | null }

@@ -7,14 +7,14 @@ import type { AccessPermission, AccessSession } from '@/staff-access/access-cont
 import { accessInvalidatedEvent, businessPrivacyFault, businessPrivacyRecoveryEvent, businessPrivacyResetEvent, invalidateBusinessPrivacy, suspendBusinessTransport } from '@/staff-access/access-events';
 import { useCustomerWorkspace } from '@/customer-workspace/customer-workspace-provider';
 import { useWorkspace } from '@/workspaces/workspace-provider';
-import type { OrderApiResponse, OrderErrorCode, OrderMutationResult, OrderOperation } from './order-contract';
+import type { OrderApiResponse, OrderErrorCode, OrderListFilter, OrderMutationResult, OrderOperation } from './order-contract';
 import { orderReceipt } from './order-receipt';
 import { discardUnsubmittedOrderForms, freezeOrderCommand, isOrderEditorDirty, type OrderEditorDraft, type PendingOrderCommand } from './order-editor';
 
 export type OrderReadOperation = 'search-orders' | 'get-order' | 'review-order' | 'search-assets' | 'get-asset' | 'asset-history';
 type ApiOperation = OrderReadOperation | OrderOperation;
 export class OrderRequestError extends Error { constructor(readonly code: OrderErrorCode | 'INVALID_REQUEST' | 'ABORTED', readonly uncertain = false) { super(code); this.name = 'OrderRequestError'; } }
-export type OrderListState = { query: string; lifecycle: 'all' | 'Draft' | 'Registered' | 'Accepted' | 'HandedOver'; offset: number; selectedId: string | null; scrollY: number };
+export type OrderListState = { query: string; lifecycle: OrderListFilter; offset: number; selectedId: string | null; scrollY: number };
 const emptyList: OrderListState = { query: '', lifecycle: 'all', offset: 0, selectedId: null, scrollY: 0 };
 const readOperations = new Set<string>(['search-orders', 'get-order', 'review-order', 'search-assets', 'get-asset', 'asset-history']);
 function permissionFor(operation: ApiOperation): AccessPermission { if (operation.includes('asset')) return operation === 'search-assets' ? 'assets:select' : 'assets:read'; if (operation === 'create-draft') return 'orders:create'; if (operation === 'register-order' || operation === 'review-order') return 'orders:register'; return readOperations.has(operation) ? 'orders:read' : 'orders:update'; }

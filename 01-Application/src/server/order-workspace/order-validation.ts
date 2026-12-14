@@ -1,6 +1,6 @@
 import 'server-only';
 import {isDefectZone,isDefectSide,isDefectKind,maxVisitDefects,type VisitDefect} from '@/order-workspace/defect-location';
-import { ORDER_FIELD_LIMITS, ORDER_MAX_ITEMS, ORDER_MAX_QUANTITY, ORDER_MAX_OFFSET, ORDER_MAX_PAGE_LIMIT, ORDER_PAGE_LIMIT, type OrderItemFieldsInput, type OrderLifecycle } from '@/order-workspace/order-contract';
+import { ORDER_FIELD_LIMITS, ORDER_MAX_ITEMS, ORDER_MAX_QUANTITY, ORDER_MAX_OFFSET, ORDER_MAX_PAGE_LIMIT, ORDER_PAGE_LIMIT, type OrderItemFieldsInput, type OrderListFilter } from '@/order-workspace/order-contract';
 import * as customer from '../customer-workspace/customer-validation';
 import { OrderError } from './order-error';
 export function fail(code: ConstructorParameters<typeof OrderError>[0]): never { throw new OrderError(code); }
@@ -24,7 +24,7 @@ export function dueDate(value: unknown): string | null {
  if (year < 1900 || year > 9999 || month < 1 || month > 12 || day < 1 || day > new Date(Date.UTC(year,month,0)).getUTCDate()) return fail('INVALID_INPUT');
  return value;
 }
-export function lifecycle(value: unknown): 'all' | OrderLifecycle { return value === undefined ? 'all' : value === 'all' || value === 'Draft' || value === 'Registered' || value === 'Accepted' || value === 'HandedOver' ? value : fail('INVALID_INPUT'); }
+export function lifecycle(value: unknown): OrderListFilter { return value === undefined ? 'all' : value === 'all' || value === 'Draft' || value === 'Registered' || value === 'Accepted' || value === 'HandedOver' || value === 'CancelledIntake' ? value : fail('INVALID_INPUT'); }
 function legacyLocation(input:Record<string,unknown>) {
  if (!Object.hasOwn(input,'defectZone') && !Object.hasOwn(input,'defectSide')) return {};
  if (input.defectZone===null && input.defectSide===null) return {defectZone:null,defectSide:null};

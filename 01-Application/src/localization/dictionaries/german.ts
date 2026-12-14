@@ -1035,6 +1035,8 @@ export const german = {
   orderCreate: "Neuer Auftrag",
   orderCreateDescription: "Ein leerer Entwurf wird in der lokalen Datenbank gespeichert. RS und neue AS entstehen erst bei der Registrierung.",
   orderDraft: "Gespeicherter Entwurf",
+  orderCancelledIntake: "Annahme abgebrochen",
+  orderFilterCancelledIntake: "Abgebrochene Annahmen",
   orderDraftShort: "Entwurf",
   orderRegistered: "Intern registriert",
   orderHistorical: "Historischer abgeschlossener Besuch",

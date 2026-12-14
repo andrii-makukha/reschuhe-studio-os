@@ -189,7 +189,7 @@ function save(settings: DataSettings, instance: string, token: string, input: In
     let current = orderId, version = typeof expected === 'number' ? expected : 0;
     if (current) {
       const row = orderRepository.orderRow(db, current);
-      if (row.kind !== 'B2C' || row.lifecycle !== 'Draft') fail('NOT_AVAILABLE');
+      if (row.kind !== 'B2C' || row.lifecycle !== 'Draft' || cancelledHere(db, row.id)) fail('NOT_AVAILABLE');
       if (row.account_id !== customerId || row.version !== version) fail('CONFLICT');
     }
     // Pairs without a type are still being chosen; they stay on the screen until the first choice.
@@ -237,6 +237,9 @@ function scan(settings: DataSettings, instance: string, token: string, input: In
   });
 }
 
+/** F65.1: the intake refuses a draft it cancelled itself while that draft is still empty (an emptied pair list alone is not a cancel). */
+const cancelledHere = (db: Sqlite, orderId: string) => !orderRepository.items(db, orderId).length
+  && !!one(db, "SELECT 1 FROM access_security_events WHERE event='IntakeCancelled' AND json_extract(reason,'$.orderId')=? LIMIT 1", orderId);
 function cancel(settings: DataSettings, instance: string, token: string, input: Input) {
   keys(input, ['action', 'orderId', 'expectedVersion']);
   const orderId = id(input.orderId), expected = input.expectedVersion;
@@ -246,10 +249,15 @@ function cancel(settings: DataSettings, instance: string, token: string, input: 
     const row = orderRepository.orderRow(db, orderId);
     if (row.kind !== 'B2C' || row.lifecycle !== 'Draft') fail('NOT_AVAILABLE');
     if (row.version !== expected) fail('CONFLICT');
-    // A draft order cannot be deleted; without pairs it no longer appears among unfinished intakes.
+    // F65.1: a draft order is not deleted (F80 decides that). Without its pairs it is a cancelled intake: no number, tag or
+    // document was ever given, it leaves the order list and search and is shown only under "Cancelled intakes".
     let version = row.version;
-    for (const item of orderRepository.items(db, orderId)) version = orders.removeItem(token, { id: orderId, expectedVersion: version, commandId: randomUUID(), itemId: item.id }).version;
-    discardAndJournal(settings, db, actor, orderId, 'cancelled', now);
+    const pairs = orderRepository.items(db, orderId);
+    for (const item of pairs) version = orders.removeItem(token, { id: orderId, expectedVersion: version, commandId: randomUUID(), itemId: item.id }).version;
+    const photos = discardPhotos(settings, orderId);
+    for (const photo of photos) journalPhoto(db, actor, 'IntakePhotoDiscarded', { orderId, itemId: photo.itemId, photoId: photo.id, reason: 'cancelled' }, now);
+    db.prepare('INSERT INTO access_security_events(id,occurred_at,event,actor_id,target_id,reason) VALUES(?,?,?,?,NULL,?)')
+      .run(randomUUID(), now, 'IntakeCancelled', actor, JSON.stringify({ orderId, pairs: pairs.length, photos: photos.length }));
     return { orderId, version };
   });
 }

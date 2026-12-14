@@ -139,10 +139,28 @@ test('the search keeps a scanner\'s characters and the draft survives a reload',
   await page.getByRole('button', { name: new RegExp(name) }).click();
   await expect(page.getByTestId('intake-customer')).toContainText(name);
   await expect(page.getByTestId('intake-pair-1').getByRole('radio', { name: 'Stiefel', exact: true })).toBeChecked();
+  // F65.1: a photo is staged, then the intake is cancelled.
+  const photo = await sharp({ create: { width: 160, height: 120, channels: 3, background: '#276149' } }).jpeg().toBuffer();
+  await page.getByTestId('intake-photo-file-1').setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: photo }]);
+  await expect(page.getByTestId('intake-pair-1').locator('.intake-thumbs img')).toHaveCount(1);
+  const number = (await page.getByTestId('intake-customer').innerText()).split(' · ')[1]!.trim();
+  const orderId = (await (await intake(page, { action: 'context' })).json() as { data: IntakeContext }).data.drafts.find(draft => draft.customerNumber === number)!.orderId;
   // Cancelling empties the draft; it is no longer offered.
   await page.getByRole('button', { name: de.inCancel }).click();
   await expect(page.getByTestId('intake-search')).toBeFocused();
   await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
+  // Its photo is gone, and nothing new is in the order list or its search; only "Cancelled intakes" shows it.
+  expect((await (await intake(page, { action: 'draft', orderId })).json() as { data: { pairs: unknown[] } }).data.pairs).toEqual([]);
+  await page.goto('/orders');
+  await page.getByTestId('order-search').fill(number);
+  await expect(page.locator('.access-table-message, [data-testid="order-row"]').first()).toBeVisible();
+  await expect(page.getByTestId('order-row')).toHaveCount(0);
+  await page.getByTestId('order-lifecycle-filter').selectOption('CancelledIntake');
+  await expect(page.getByTestId('order-row')).toHaveCount(1);
+  const row = page.getByRole('row').filter({ has: page.getByTestId('order-row') });
+  await expect(row.getByTestId('order-row')).toContainText(de.orderCancelledIntake);
+  await expect(row).toContainText(name);
+  await expect(row.locator('.badge, [class*="badge"]').first()).toHaveText(de.orderCancelledIntake);
 });
 
 const shot = (name: string, project: string) => `../05-Test-Reports/s11-f65-intake/${name}-${project}${process.env.RS_BROWSER_RUN ? `-${process.env.RS_BROWSER_RUN}` : ''}.png`;

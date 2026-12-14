@@ -7,6 +7,7 @@ import { createAccessTestRoot } from '../support/access-test-root';
 import { createStaffAccess } from '../../src/server/staff-access/staff-access-service';
 import { createCustomerWorkspace } from '../../src/server/customer-workspace/customer-service';
 import { createOrderPricing } from '../../src/server/service-pricing/pricing-service';
+import { createOrderWorkspace } from '../../src/server/order-workspace/order-service';
 import { intakeAction,stageIntakePhoto,derivedCommand } from '../../src/server/intake/intake-service';
 import { draftRoot } from '../../src/server/intake/intake-photos';
 import { openAccessDatabase } from '../../src/server/database/access-database';
@@ -21,7 +22,7 @@ const secret=()=>randomBytes(24).toString('base64url');
 const act=<T>(input:Record<string,unknown>)=>intakeAction(fixture.settings,instance,token,input) as T;
 const pair=(extra:Partial<IntakePairInput>={}):IntakePairInput=>({key:randomUUID(),itemId:null,assetId:null,type:'sneaker',brand:'Nike',model:'Air Max 90',size:'EU 42',colors:['white'],materials:['smooth'],conditions:['light'],defects:[],...extra});
 function setting(key:string,value:unknown){const connection=openAccessDatabase(fixture.settings);try{const owner=(connection.sqlite.prepare("SELECT id FROM employee_accounts WHERE login='owner'").get() as {id:string}).id;changeSetting(connection.sqlite,owner,{key,value,expectedVersion:0,commandId:randomUUID()});}finally{connection.close();}}
-function journal(){const connection=openAccessDatabase(fixture.settings);try{return connection.sqlite.prepare("SELECT event,reason FROM access_security_events WHERE event LIKE 'IntakePhoto%' ORDER BY rowid").all() as {event:string;reason:string}[];}finally{connection.close();}}
+function journal(){const connection=openAccessDatabase(fixture.settings);try{return connection.sqlite.prepare("SELECT event,reason FROM access_security_events WHERE event LIKE 'Intake%' ORDER BY rowid").all() as {event:string;reason:string}[];}finally{connection.close();}}
 
 beforeEach(async()=>{
   fixture=createAccessTestRoot();
@@ -109,8 +110,38 @@ describe('one-screen intake',()=>{
     expect(cancelled.version).toBeGreaterThan(saved.version);
     expect(act<IntakeDraftView>({action:'draft',orderId:saved.orderId}).pairs).toEqual([]);
     expect(fs.existsSync(path.join(draftRoot(fixture.settings),saved.orderId))).toBe(false);
-    expect(journal().at(-1)).toMatchObject({event:'IntakePhotoDiscarded'});
-    expect(JSON.parse(journal().at(-1)!.reason)).toMatchObject({reason:'cancelled'});
+    expect(journal().at(-2)).toMatchObject({event:'IntakePhotoDiscarded'});
+    expect(JSON.parse(journal().at(-2)!.reason)).toMatchObject({reason:'cancelled'});
+    // F65.1: the cancel itself is journalled; the draft never took an order number, an AS number, a tag or a document.
+    expect(journal().at(-1)!.event).toBe('IntakeCancelled');
+    expect(JSON.parse(journal().at(-1)!.reason)).toEqual({orderId:saved.orderId,pairs:1,photos:1});
+    const connection=openAccessDatabase(fixture.settings);
+    try {
+      const db=connection.sqlite,count=(sql:string)=>(db.prepare(sql).get() as {n:number}).n;
+      expect(db.prepare('SELECT lifecycle,display_number number FROM orders WHERE id=?').get(saved.orderId)).toEqual({lifecycle:'Draft',number:null});
+      expect([count('SELECT count(*) n FROM assets'),count('SELECT count(*) n FROM pickup_tags'),count('SELECT count(*) n FROM reception_documents')]).toEqual([0,0,0]);
+    } finally { connection.close(); }
+    // It leaves the order list and its search, is listed only under "Cancelled intakes", and cannot be filled again.
+    const orders=createOrderWorkspace(fixture.settings,{runtimeInstanceId:instance});
+    const listed=(input:Record<string,unknown>)=>orders.searchOrders(token,input).items.map(order=>order.id);
+    for (const lifecycle of ['all','Draft']) expect(listed({lifecycle})).not.toContain(saved.orderId);
+    expect(listed({lifecycle:'all',accountId:customerId})).toEqual([]);
+    expect(orders.searchOrders(token,{lifecycle:'CancelledIntake'}).items).toMatchObject([{id:saved.orderId,cancelledIntake:true,number:null}]);
+    expect(orders.getOrder(token,{id:saved.orderId}).cancelledIntake).toBe(true);
+    expect(act<IntakeContext>({action:'context'}).drafts).toEqual([]);
+    expect(()=>act({action:'save',orderId:saved.orderId,expectedVersion:cancelled.version,customerId,locale:'ru',pairs:[pair()]})).toThrow('NOT_AVAILABLE');
+    // Removing the only pair on the intake screen is not a cancel: another pair is saved into the same draft.
+    const kept=act<IntakeSaveResult>({action:'save',orderId:null,expectedVersion:null,customerId,locale:'ru',pairs:[pair()]});
+    const emptied=act<IntakeSaveResult>({action:'save',orderId:kept.orderId,expectedVersion:kept.version,customerId,locale:'ru',pairs:[]});
+    const refilled=act<IntakeSaveResult>({action:'save',orderId:kept.orderId,expectedVersion:emptied.version,customerId,locale:'ru',pairs:[pair()]});
+    expect(refilled.orderId).toBe(kept.orderId);
+    expect(listed({lifecycle:'Draft'})).toEqual([kept.orderId]);
+    expect(listed({lifecycle:'CancelledIntake'})).toEqual([saved.orderId]);
+    // A pair added to the cancelled draft in the order workspace makes it an ordinary draft again.
+    const revived=orders.addItem(token,{id:saved.orderId,expectedVersion:cancelled.version,commandId:randomUUID(),mode:'new',unit:'pair',quantity:1,category:'footwear',description:'TEST pair',conditionNote:'TEST intake inspection'});
+    expect(revived.version).toBeGreaterThan(cancelled.version);
+    expect(listed({lifecycle:'CancelledIntake'})).toEqual([]);
+    expect(listed({lifecycle:'Draft'}).sort()).toEqual([kept.orderId,saved.orderId].sort());
   });
 
   it('removes draft photos after 24 hours at the next use of the intake and journals them as expired',async()=>{

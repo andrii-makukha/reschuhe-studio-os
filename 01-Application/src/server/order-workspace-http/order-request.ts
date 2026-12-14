@@ -2,7 +2,7 @@ import 'server-only';
 import {defectFields} from '../order-workspace/order-validation';
 import { validIntakeShelves } from '@/order-workspace/order-contract';
 import type { CustomerKind } from '@/customer-workspace/customer-contract';
-import type { AddOrderItemInput, AssetHistoryInput, CreateDraftInput, GetAssetInput, GetOrderInput, OrderItemFieldsInput, OrderLifecycle, RegisterOrderInput, RemoveOrderItemInput, SearchAssetsInput, SearchOrdersInput, UpdateDraftInput, UpdateOrderItemInput } from '@/order-workspace/order-contract';
+import type { AddOrderItemInput, AssetHistoryInput, CreateDraftInput, GetAssetInput, GetOrderInput, OrderItemFieldsInput, OrderListFilter, RegisterOrderInput, RemoveOrderItemInput, SearchAssetsInput, SearchOrdersInput, UpdateDraftInput, UpdateOrderItemInput } from '@/order-workspace/order-contract';
 import { AccessRequestError, assertBodyKeys } from '@/server/staff-access-http/request-guards';
 type Body = Record<string, unknown>;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -35,8 +35,8 @@ export function parseOrderRequest(operation:string,body:Body):OrderRequest {
  switch(operation){
   case 'search-orders':{
    assertBodyKeys(body,['query','accountId','kind','lifecycle',...pageFields]);
-   if(body.lifecycle!==undefined&&!['all','Draft','Registered','Accepted','HandedOver'].includes(String(body.lifecycle)))throw new AccessRequestError();
-   return{operation,input:{...query(body),...page(body),...(body.accountId===undefined?{}:{accountId:id(body,'accountId')}),...(body.kind===undefined?{}:{kind:kind(body)}),...(body.lifecycle===undefined?{}:{lifecycle:body.lifecycle as 'all'|OrderLifecycle})}};
+   if(body.lifecycle!==undefined&&!['all','Draft','Registered','Accepted','HandedOver','CancelledIntake'].includes(String(body.lifecycle)))throw new AccessRequestError();
+   return{operation,input:{...query(body),...page(body),...(body.accountId===undefined?{}:{accountId:id(body,'accountId')}),...(body.kind===undefined?{}:{kind:kind(body)}),...(body.lifecycle===undefined?{}:{lifecycle:body.lifecycle as OrderListFilter})}};
   }
   case 'get-order':case 'review-order':assertBodyKeys(body,['id']);return{operation,input:{id:id(body,'id')}};
   case 'create-draft':assertBodyKeys(body,['commandId','accountId','kind','contactId','unitId','notes']);return{operation,input:{commandId:id(body,'commandId'),accountId:id(body,'accountId'),kind:kind(body),...optionalId(body,'contactId'),...optionalId(body,'unitId'),...strings(body,['notes'])}};

@@ -1037,6 +1037,8 @@ export const russian = {
   orderCreate: "Новый заказ",
   orderCreateDescription: "Пустой черновик сохраняется в локальной базе. RS и новые AS появятся только после регистрации.",
   orderDraft: "Сохранённый черновик",
+  orderCancelledIntake: "Приём отменён",
+  orderFilterCancelledIntake: "Отменённые приёмы",
   orderDraftShort: "Черновик",
   orderRegistered: "Зарегистрирован внутри системы",
   orderHistorical: "Исторический завершённый визит",
