@@ -36,8 +36,9 @@ export async function checkPhotoReview(browser:Browser,manager:Page,desk:Page,wo
   await expect(guidance).toContainText(de.retentionOrderRule.replace('{n}','12'));
   await expect(guidance).toContainText(de.retentionMailRule.replace('{n}','90'));
   await expect(guidance).toContainText(de.retentionBackupRule.replace('{n}','30'));
-  await queue.locator('article summary').click();await expect(queue).toContainText('V1 · vor der Pflege');
-  await expect(queue).not.toContainText('V2 ·');
+  // F65.2: no caption under a thumbnail; the caption is the hover tip.
+  await queue.locator('article summary').click();await expect(queue.locator('.rs-photo-thumb[title*="V1 · vor der Pflege"]')).toHaveCount(1);
+  await expect(queue.locator('.rs-photo-thumb[title*="V2 ·"]')).toHaveCount(0);
   // F65.2: the queue shows the small preview; the gallery loads the display size and closes with Esc.
   await expect(queue.locator('.rs-photo img').first()).toHaveJSProperty('naturalWidth',480);
   await queue.getByRole('button',{name:de.ppEnlarge}).first().click();

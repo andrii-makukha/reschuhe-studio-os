@@ -157,8 +157,8 @@ test(`a single AS keeps ${format} originals and before/after images in their own
     await addVisitPhoto(bPanel,ru,3,'V2 · после работ',b!,2);
     await aPanel.getByRole('button',{name:ru.ppOpen}).click();await expect(aPanel.getByRole('img',{name:'V1 · vor der Pflege'})).toBeVisible();
     await expect(aPanel.locator('figure')).toHaveCount(2);await expect(bPanel.locator('figure')).toHaveCount(2);
-    await expect(bPanel.getByText('V1 · vor der Pflege',{exact:false})).toHaveCount(0);
-    await expect(aPanel.getByText('V2 · до работ',{exact:false})).toHaveCount(0);
+    await expect(bPanel.locator('[title*="V1 · vor der Pflege"]')).toHaveCount(0);await expect(bPanel.locator('[title*="V2 · до работ"]')).toHaveCount(1);
+    await expect(aPanel.locator('[title*="V2 · до работ"]')).toHaveCount(0);await expect(aPanel.locator('[title*="V1 · vor der Pflege"]')).toHaveCount(1);
     const photosB=(await gallery(page,b!.visitId)).photos;expect(photosB).toHaveLength(2);
     const wrongVisit=await raw(desk,b!.visitId,old.id,'display');expect(wrongVisit.status()).toBe(409);
     expect(wrongVisit.headers()['content-type']).toContain('application/json');
