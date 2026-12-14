@@ -19,9 +19,7 @@ export interface StripPhoto {
   /** Pixel size of the photo when known; otherwise the thumbnail takes the shape of the loaded preview. */
   readonly width?: number;
   readonly height?: number;
-  /** A short mark under the thumbnail (before / after / damage / stage). */
-  readonly label?: string;
-  /** The full description: the thumbnail's name and the caption in the gallery. */
+  /** The full description (stage, angle, caption, author, date): the hover tip of the thumbnail and the one caption of the gallery. */
   readonly title: string;
   /** The picture's own description when it differs from the title (the passport keeps the caption). */
   readonly alt?: string;
@@ -65,11 +63,11 @@ function Thumb({ photo, load, onOpen, extra, className }: { photo: StripPhoto; l
   return <figure className={"rs-photo" + (className ? " " + className : "")} data-photo={photo.id} data-orientation={orientation(width, height)}>
     {picture.failed
       ? <span className="rs-photo-missing" role="status" style={{ width: box.width, height: box.height }}>{m.ppFileUnavailable}<Button variant="ghost" onClick={() => setAttempt(n => n + 1)}>{m.retry}</Button></span>
-      : <button type="button" className="rs-photo-thumb" style={{ width: box.width, height: box.height }} aria-label={m.ppEnlarge + ": " + photo.title} onClick={onOpen}>
+      : <button type="button" className="rs-photo-thumb" style={{ width: box.width, height: box.height }} aria-label={m.ppEnlarge + ": " + photo.title} title={photo.title} onClick={onOpen}>
         {picture.url ? <img src={picture.url} alt={photo.alt ?? photo.title} onLoad={event => { const image = event.currentTarget; if (!photo.width) setNatural({ width: image.naturalWidth, height: image.naturalHeight }); }} />
           : <span className="rs-photo-wait" aria-hidden="true" />}
       </button>}
-    {(photo.label || extra) && <figcaption>{photo.label && <span className="rs-photo-label">{photo.label}</span>}{extra}</figcaption>}
+    {extra && <figcaption>{extra}</figcaption>}
   </figure>;
 }
 
@@ -109,7 +107,7 @@ export function PhotoGallery({ photos, index, load, onIndex, onClose, actions }:
         <Slide key={current.id} photo={current} load={load} />
         <button type="button" className="rs-gallery-arrow" data-direction="next" aria-label={m.phNext} disabled={index === photos.length - 1} onClick={() => go(1)}>›</button>
       </div>
-      <p className="rs-gallery-meta"><span className="rs-gallery-counter" data-testid="photo-gallery-counter">{fill(m.phCounter, { n: index + 1, total: photos.length })}</span>{current.label && <span>{current.label}</span>}</p>
+      <p className="rs-gallery-meta"><span className="rs-gallery-counter" data-testid="photo-gallery-counter">{fill(m.phCounter, { n: index + 1, total: photos.length })}</span></p>
       {actions && <div className="pp-actions">{actions(current)}</div>}
     </div>}
   </Dialog>;

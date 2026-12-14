@@ -34,6 +34,9 @@ async function pairWithPhotos(page:Page){
 async function both(page:Page,target:Locator,name:string,project:string){
   for(const theme of ['light','dark'] as const){
     await page.evaluate(value=>{document.documentElement.dataset.theme=value;},theme);
+    // Every preview is loaded before the picture is taken (no empty frames in the screenshots).
+    await expect(target.locator('.rs-photo-wait, .rs-gallery-wait')).toHaveCount(0);
+    await expect.poll(()=>target.evaluate(node=>[...node.querySelectorAll('img')].every(img=>img.complete&&img.naturalWidth>0))).toBe(true);
     await target.evaluate(node=>Promise.all([...node.querySelectorAll('img')].map(img=>img.decode().catch(()=>undefined))));
     await target.screenshot({path:shot(`${name}-${theme}`,project),animations:'disabled'});
     const contrast=await new AxeBuilder({page}).include(await target.evaluate(node=>node.id?'#'+node.id:node.tagName==='DIALOG'?'dialog[open]':'[data-testid="order-composition"]')).withRules(['color-contrast']).analyze();
@@ -61,6 +64,14 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
   await expect(card.locator('.rs-photo img')).toHaveJSProperty('naturalWidth',480);
   await expect(card.getByRole('button',{name:m.ppAdd,exact:true})).toBeVisible();
   await expect(card.locator('form')).toHaveCount(0);
+  // No caption under a thumbnail: the description is the hover tip (and the gallery's one caption).
+  await expect(card.locator('.rs-photo figcaption')).toHaveCount(0);
+  await expect(card.locator('.rs-photo-thumb')).toHaveAttribute('title',/TEST quer/);
+  // Requests about the photos: one line until opened, no empty panel; no empty space above the visit condition.
+  await expect(card.getByTestId('visit-privacy')).toHaveJSProperty('tagName','P');
+  await expect(card.locator('.privacy-panel')).toHaveCount(0);
+  const identity=(await card.locator('.order-item-identity').boundingBox())!,condition=(await card.locator('.customer-form-details > summary').boundingBox())!;
+  expect(condition.y-(identity.y+identity.height)).toBeLessThanOrEqual(6);
   await both(page,card,'card-1-photo',project);
 
   // Four photos: landscape, portrait and square keep their shape; the long side is the thumbnail size.
@@ -76,11 +87,15 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
     // The picture fills the frame without being cropped: object-fit contain inside a box of the photo's own shape.
     expect(await thumb.locator('img').evaluate(img=>getComputedStyle(img).objectFit)).toBe('contain');
   }
-  // All thumbnails of a stage sit in one row that wraps.
+  // The place of a thumbnail is the thumbnail itself; the gap is the same 6 px; a row is aligned on the bottom edge.
+  for(const item of await card.locator('.rs-photo').all()){
+    const [place,thumb]=[(await item.boundingBox())!,(await item.locator('.rs-photo-thumb').boundingBox())!];
+    expect(Math.abs(place.width-thumb.width)).toBeLessThanOrEqual(.5);
+  }
   const before=card.locator('[data-phase="before"] .rs-photo-thumb');
   const [first,second]=[(await before.nth(0).boundingBox())!,(await before.nth(1).boundingBox())!];
-  expect(Math.abs(first.y-second.y)).toBeLessThanOrEqual(1);
-  expect(second.x).toBeGreaterThan(first.x);
+  expect(Math.abs(second.x-(first.x+first.width)-6)).toBeLessThanOrEqual(.5);
+  expect(Math.abs((first.y+first.height)-(second.y+second.height))).toBeLessThanOrEqual(.5);
   await both(page,card,'card-4-photos',project);
 
   // The gallery: the whole photo in display size, the counter and caption, arrows, keys, a swipe, Esc.
@@ -92,7 +107,9 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
   const at=(n:number)=>expect(counter).toHaveText(`${n+1} / 4`);
   await at(start);
   await expect(image).toHaveJSProperty('naturalWidth',800);
-  await expect(gallery).toContainText(m.ppOverall);
+  // One place for the caption: the heading; below the photo only the counter.
+  await expect(page.locator('dialog[open] h2')).toContainText(m.ppOverall+' · TEST quer');
+  await expect(gallery.locator('.rs-gallery-meta')).toHaveText(`${start+1} / 4`);
   const fit=await image.evaluate(img=>{const r=img.getBoundingClientRect();return {style:getComputedStyle(img).objectFit,ratio:r.width/r.height,inside:r.bottom<=innerHeight+1&&r.right<=innerWidth+1};});
   expect(fit.style).toBe('contain');expect(Math.abs(fit.ratio-2)).toBeLessThan(.02);expect(fit.inside).toBe(true);
   await both(page,page.locator('dialog[open]'),'gallery-open',project);
@@ -119,6 +136,10 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
   card=await open();
   await expect(card.locator('.rs-photo')).toHaveCount(10);
   const cardBox=(await card.boundingBox())!;
-  for(const thumb of await card.locator('.rs-photo-thumb').all()){const box=(await thumb.boundingBox())!;expect(Math.max(box.width,box.height)).toBeLessThanOrEqual(long+1);expect(box.x+box.width).toBeLessThanOrEqual(cardBox.x+cardBox.width+1);}
+  const boxes=await Promise.all((await card.locator('[data-phase="before"] .rs-photo-thumb').all()).map(async thumb=>(await thumb.boundingBox())!));
+  for(const box of boxes){expect(Math.max(box.width,box.height)).toBeLessThanOrEqual(long+1);expect(box.x+box.width).toBeLessThanOrEqual(cardBox.x+cardBox.width+1);}
+  // Neighbours in one row: the same 6 px gap and the same bottom edge, whatever their shape.
+  for(let n=1;n<boxes.length;n++){const [a,b]=[boxes[n-1]!,boxes[n]!];if(b.x<a.x)continue;
+    expect(Math.abs(b.x-(a.x+a.width)-6)).toBeLessThanOrEqual(.5);expect(Math.abs((a.y+a.height)-(b.y+b.height))).toBeLessThanOrEqual(.5);}
   await both(page,card,'card-10-photos',project);
 });

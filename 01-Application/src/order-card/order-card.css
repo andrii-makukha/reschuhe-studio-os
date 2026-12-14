@@ -10,6 +10,7 @@
 .card-customer-preview ul { padding-inline-start:1.25rem; margin:.25rem 0 .8rem; }
 .card-photo-field { padding:0; margin:0; border:0; min-width:0; }
 .card-photo-grid { max-width:52rem; margin:.65rem 0; }
+.rs-photo.card-photo-tile { width:auto; }
 .card-photo-tile { max-width:9rem; padding:.4rem; border:1px solid var(--rs-os-color-border); border-radius:var(--rs-os-radius-control); }
 .card-photo-tile figcaption { max-width:none; font-size:.8rem; }
 .card-photo-tile:has(input:checked) { border-color:var(--rs-os-color-primary); }

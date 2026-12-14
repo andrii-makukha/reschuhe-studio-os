@@ -99,7 +99,7 @@ export function VisitPhotos({visit,number,desk,startAdding=false}:{visit:string;
   // F65.2: thumbnails load the small preview, the gallery the display size; the stages keep their order in the gallery.
   const all=page?(['before','after','defect'] as const).flatMap(stage=>page.photos.filter(p=>p.stage===stage)):[];
   const load=useCallback<PhotoLoader>((photo,variant,signal)=>request('photo',{visitId:visit,photoId:photo.id,variant:variant==='thumb'?'thumb':'display'},signal).then(r=>r.blob()),[request,visit]);
-  const strip=(photo:VisitPhoto):StripPhoto=>({id:photo.id,width:photo.width,height:photo.height,alt:photo.caption||m[stageKey[photo.stage]]+' · '+m[angleKey[photo.angle]],label:m[angleKey[photo.angle]]+(photo.caption?' · '+photo.caption:''),
+  const strip=(photo:VisitPhoto):StripPhoto=>({id:photo.id,width:photo.width,height:photo.height,alt:photo.caption||m[stageKey[photo.stage]]+' · '+m[angleKey[photo.angle]],
     title:[m[stageKey[photo.stage]],m[angleKey[photo.angle]],photo.caption,photo.author+' · '+formatDate(photo.at,locale,{dateStyle:'short',timeStyle:'short'}),photo.replaces?m.ppEarlier+' · '+photo.reason:''].filter(Boolean).join(' · ')});
   async function original(photo:VisitPhoto) {
     action.current?.abort();const c=new AbortController();action.current=c;

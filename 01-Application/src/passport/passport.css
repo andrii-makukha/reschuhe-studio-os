@@ -65,6 +65,8 @@
 .pp-stage-options label:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
 
 .privacy-panel { margin-block-start: 1rem; }
+.privacy-line { margin-block: .5rem 0; }
+.privacy-line .button { padding-inline: 0; }
 .privacy-panel summary { cursor: pointer; }
 .privacy-case { padding-block: 1rem; border-block-start: 1px solid currentColor; }
 .privacy-case p, .privacy-case li { overflow-wrap: anywhere; }

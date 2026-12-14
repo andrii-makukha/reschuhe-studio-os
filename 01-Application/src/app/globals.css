@@ -385,6 +385,8 @@ tbody tr[data-selected="true"] { background: var(--rs-os-color-subtle); }
 .order-item-card .section-heading { align-items: flex-start; margin-bottom: 12px; }
 .order-item-card .eyebrow { margin-bottom: 6px; }
 .order-item-card .metadata-grid { margin-top: 8px; }
+/* F65.2 (owner 14.12): no empty space above the visit condition in the pair card. */
+.order-item-card .customer-form-details { margin-block: 4px 8px; }
 .order-item-card .metadata-grid dt { overflow-wrap: anywhere; }
 .order-item-card .access-inline-actions { margin-top: 12px; }
 .order-item-quantity { flex: 0 0 auto; font-size: 1rem; font-variant-numeric: tabular-nums; }
