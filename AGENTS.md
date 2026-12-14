@@ -35,3 +35,14 @@
 Подробные требования к реальным данным: [PRODUCTION_DATA_STORAGE_REQUIREMENTS](03-Documentation/04-Security/PRODUCTION_DATA_STORAGE_REQUIREMENTS.md).
 
 Motion: единые --rs-os-motion-* tokens и native CSS/WAAPI, отменяемые transform-only переходы, читаемый текст без color/background crossfade. Reduced motion и privacy reset обязательны; PII DOM удаляется немедленно при потере доступа, без exit-ожиданий и ViewTransition snapshots.
+
+## Слияние и выпуск (правило владельца, 14.12.2026)
+
+Выпуск после слияния делает Claude Code.
+Слияние в main и push делает только владелец. После его сообщения "слияние сделано" Claude Code сам:
+1. Проверяет, что main совпадает с origin/main и содержит последний коммит рабочей ветки. Если нет — останавливается и сообщает.
+2. Делает резервную копию: npm run data:backup -- --copy-to /Users/andriimakukha/ReSchuhe-Backups. Проверяет, что копия создана без ошибок. Если ошибка — останавливается, сборку не запускает.
+3. Собирает приложение: npm run app:package.
+4. Сообщает владельцу: путь резервной копии, версию собранного выпуска, и что macOS может спросить доступ к "Рабочему столу" — разрешает владелец.
+5. Проверяет, что установленное приложение отвечает.
+Claude Code никогда сам не сливает в main, не делает push в main и не запускает выпуск без сообщения "слияние сделано".
