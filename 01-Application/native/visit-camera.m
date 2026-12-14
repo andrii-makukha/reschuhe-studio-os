@@ -11,8 +11,10 @@ static NSArray<NSString *> *originalTypes(void) {
 // The phone reads a local text card optically. No account, address, token or URL travels in the QR.
 static NSImage *visitCardImage(NSString *context, BOOL russian) {
     NSArray<NSString *> *parts = [context componentsSeparatedByString:@" · "];
-    if (parts.count != 3) return nil;
-    NSString *card = [NSString stringWithFormat:russian
+    // A visit of the AS passport names pair · order · stage; an intake (F65, no order number yet) names intake · pair.
+    if (parts.count != 3 && parts.count != 2) return nil;
+    NSString *card = parts.count == 2 ? [NSString stringWithFormat:@"ReSchuhe Studio\n\n%@\n%@", parts[0], parts[1]]
+      : [NSString stringWithFormat:russian
         ? @"ReSchuhe Studio\n\nПара: %@\nЗаказ: %@\nЭтап: %@"
         : @"ReSchuhe Studio\n\nPaar: %@\nAuftrag: %@\nPhase: %@", parts[0],parts[1],parts[2]];
     CIFilter *qr = [CIFilter filterWithName:@"CIQRCodeGenerator"];

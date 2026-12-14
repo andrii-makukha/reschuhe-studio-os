@@ -22,3 +22,15 @@ describe.skipIf(process.platform !== 'darwin')('macOS tool signatures (T-006)', 
     if (plist) expect(details).toMatch(/^Info\.plist entries=\d+$/m);
   });
 });
+
+// The camera window builds its QR card from the label: two parts (intake · pair) or three (pair · order · stage).
+// F65 passed a label the tool did not accept, so the camera closed at once (owner report 14.12.2026).
+describe('camera label of the intake', () => {
+  it('has the two parts the camera tool accepts, in both languages', async () => {
+    const { german } = await import('../../src/localization/dictionaries/german');
+    const { russian } = await import('../../src/localization/dictionaries/russian');
+    for (const label of [german.inCameraLabel, russian.inCameraLabel]) expect(label.replace('{n}', '1').split(' · ')).toHaveLength(2);
+    const source = (await import('node:fs')).readFileSync(path.join(process.cwd(), 'native', 'visit-camera.m'), 'utf8');
+    expect(source).toContain('parts.count != 3 && parts.count != 2');
+  });
+});

@@ -328,7 +328,7 @@ export function IntakeScreen() {
 function errorText(code: string, m: Dictionary) {
   return code === "PRICE_CHANGED" ? m.inErrorPrice : code === "SHELF_FULL" ? m.inErrorShelf : code === "CONFLICT" || code === "REVIEW_REQUIRED" ? m.inErrorConflict
     : code === "ASSET_ACTIVE" ? m.inErrorAssetActive : code === "NOT_AVAILABLE" ? m.inErrorNotAvailable : code === "INVALID_PHOTO" ? m.ppBadPhoto
-    : code === "DEVICE_UNAVAILABLE" ? m.ppCaptureUnavailable : code === "DEVICE_BUSY" ? m.ppDeviceBusy : code === "DUPLICATE_REVIEW_REQUIRED" ? m.inDuplicate : m.inErrorGeneric;
+    : code === "NEEDS_TYPE" ? m.inPhotoNeedsType : code === "DEVICE_UNAVAILABLE" ? m.ppCaptureUnavailable : code === "DEVICE_BUSY" ? m.ppDeviceBusy : code === "DUPLICATE_REVIEW_REQUIRED" ? m.inDuplicate : m.inErrorGeneric;
 }
 function pairTitle(pair: Pair, locale: string, m: Dictionary) {
   const type = shoeTypes.find(entry => entry.key === pair.type);
@@ -506,10 +506,12 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
   const reload = async (order: string) => onPhotos([...(await json<IntakeDraftView>(api("/api/intake", { action: "draft", orderId: order }))).photos]);
   async function upload(files: FileList | null) {
     if (!files?.length) return;
+    // A pair is saved, and can take photos, once its type is chosen (owner report 14.12.2026: the generic "not found" was shown).
+    if (!pair.type && !pair.assetId) { setProblem(m.inPhotoNeedsType); if (file.current) file.current.value = ""; return; }
     setBusy("file"); setProblem(null);
     try {
       const target = await ensureSaved();
-      if (!target) throw Error("NOT_AVAILABLE");
+      if (!target) throw Error("NEEDS_TYPE");
       for (const item of Array.from(files)) {
         if (!item.size || item.size > PHOTO_MAX_BYTES) throw Error("INVALID_PHOTO");
         await api("/api/intake/photo", null, { file: item, headers: { "X-Order-Id": target.orderId, "X-Item-Id": target.itemId } });
@@ -522,7 +524,7 @@ function Photos({ pair, n, photos, orderId, api, ensureSaved, onPhotos }: { pair
     setBusy("camera"); setProblem(null);
     try {
       const target = await ensureSaved();
-      if (!target) throw Error("NOT_AVAILABLE");
+      if (!target) throw Error("NEEDS_TYPE");
       await api("/api/intake/capture", { orderId: target.orderId, itemId: target.itemId, locale, label: fill(m.inCameraLabel, { n }) });
       await reload(target.orderId);
     } catch (caught) { const code = caught instanceof Error ? caught.message : ""; if (code !== "DEVICE_CANCELLED") setProblem(errorText(code, m)); }

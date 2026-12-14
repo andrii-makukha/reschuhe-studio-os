@@ -1734,6 +1734,7 @@ export const german = {
   inCamera: "Kamera",
   inFile: "Datei",
   inCameraLabel: "Annahme · Paar {n}",
+  inPhotoNeedsType: "Zuerst die Art des Schuhs wählen, dann Fotos aufnehmen.",
   inPhotoAlt: "Foto von Paar {n}",
   inRemovePhoto: "Foto löschen",
   inPhotosHelp: "Mehrere Fotos möglich. Ohne Annahme werden sie nach 24 Stunden gelöscht.",

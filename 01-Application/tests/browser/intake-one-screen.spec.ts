@@ -129,6 +129,11 @@ test('the search keeps a scanner\'s characters and the draft survives a reload',
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('intake-customer')).toContainText(name);
   const pair = page.getByTestId('intake-pair-1');
+  // A photo before the type is chosen asks for the type (owner report 14.12.2026: a generic "not found" was shown).
+  const early = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#276149' } }).jpeg().toBuffer();
+  await page.getByTestId('intake-photo-file-1').setInputFiles([{ name: 'early.jpg', mimeType: 'image/jpeg', buffer: early }]);
+  await expect(pair).toContainText(de.inPhotoNeedsType);
+  await expect(pair).not.toContainText(de.inErrorNotAvailable);
   await pair.getByRole('radio', { name: 'Stiefel', exact: true }).check();
   await chip(pair, 'Stark verschmutzt').check();
   await expect(page.locator('.intake-save')).toHaveText(de.inSaved);
