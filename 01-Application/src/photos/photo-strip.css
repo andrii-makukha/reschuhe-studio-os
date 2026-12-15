@@ -12,20 +12,36 @@
   background:var(--rs-os-color-subtle); border:1px dashed var(--rs-os-color-border); border-radius:var(--rs-os-radius-control); }
 .rs-photo figcaption { display:grid; justify-items:center; }
 
-.dialog.rs-gallery-dialog { width:min(96vw, 76rem); max-width:96vw; }
+.rs-photo-strip { position:relative; }
+.rs-photo-ghosts { position:absolute; inset:0; pointer-events:none; }
+
+/* F65.3: the gallery is one still frame. Its size comes from the window, not from the photo; the heading keeps two lines;
+   the arrows sit on the frame's edges. Only the picture inside changes. */
+.dialog.rs-gallery-dialog { width:min(96vw, 76rem); max-width:96vw; overflow:hidden; }
+.rs-gallery-dialog .dialog-heading h2 { flex:1 1 0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; line-height:1.3; height:2.6em; min-width:0; overflow-wrap:anywhere; }
 .rs-gallery { display:grid; gap:.6rem; }
-.rs-gallery-stage { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.5rem; touch-action:pan-y; }
-.rs-gallery-image { display:block; justify-self:center; max-width:100%; max-height:calc(100dvh - 13rem); width:auto; height:auto; object-fit:contain;
-  background:var(--rs-os-color-subtle); border-radius:var(--rs-os-radius-control); }
-.rs-gallery-wait,.rs-gallery-missing { justify-self:center; color:var(--rs-os-color-muted); }
-.rs-gallery-arrow { width:2.75rem; height:2.75rem; border-radius:999px; font-size:1.6rem; line-height:1; cursor:pointer; color:var(--rs-os-color-text);
+.rs-gallery-stage { position:relative; touch-action:pan-y; }
+.rs-gallery-frame { position:relative; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center; height:clamp(12rem, calc(100dvh - 15rem), 60rem); margin-inline:3.5rem; overflow:visible; }
+.rs-gallery-image { display:block; max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain;
+  background:var(--rs-os-color-subtle); border-radius:var(--rs-os-radius-control); will-change:transform; }
+.rs-gallery-wait { position:absolute; inset-inline-end:.5rem; inset-block-start:.5rem; width:1rem; height:1rem; border-radius:999px;
+  border:2px solid var(--rs-os-color-border); border-top-color:var(--rs-os-color-primary); }
+.rs-gallery-missing { color:var(--rs-os-color-muted); }
+.rs-gallery-arrow { position:absolute; top:50%; translate:0 -50%; width:2.75rem; height:2.75rem; border-radius:999px; font-size:1.6rem; line-height:1; cursor:pointer; color:var(--rs-os-color-text);
   background:var(--rs-os-color-surface-raised); border:1px solid var(--rs-os-color-border); }
+.rs-gallery-arrow[data-direction="previous"] { inset-inline-start:0; }
+.rs-gallery-arrow[data-direction="next"] { inset-inline-end:0; }
 .rs-gallery-arrow:hover:not(:disabled) { border-color:var(--rs-os-color-primary); }
 .rs-gallery-arrow:focus-visible { outline:2px solid var(--rs-os-color-focus); outline-offset:2px; }
 .rs-gallery-arrow:disabled { opacity:.35; cursor:default; }
-.rs-gallery-meta { display:flex; flex-wrap:wrap; gap:.8rem; margin:0; color:var(--rs-os-color-muted); font-variant-numeric:tabular-nums; }
+.rs-gallery-meta { display:flex; flex-wrap:wrap; gap:.8rem; margin:0; min-height:1.5em; color:var(--rs-os-color-muted); font-variant-numeric:tabular-nums; }
 .rs-gallery-counter { color:var(--rs-os-color-text); font-weight:600; }
-@media (prefers-reduced-motion:no-preference) {
-  .rs-gallery-image { animation:rs-gallery-in var(--rs-os-motion-enter-duration) var(--rs-os-motion-enter-easing) both; }
-}
-@keyframes rs-gallery-in { from { transform:scale(.985); } to { transform:none; } }
+.rs-gallery-dialog .pp-actions { min-height:2.75rem; }
+/* The backdrop fades in and out; with Reduce motion the global rule removes both. */
+.rs-gallery-dialog[open]::backdrop { animation:rs-gallery-backdrop-in var(--rs-os-motion-normal) var(--rs-os-motion-ease-enter) both; }
+.rs-gallery-dialog[data-closing]::backdrop { animation:rs-gallery-backdrop-out var(--rs-os-motion-normal) var(--rs-os-motion-ease-exit) both; }
+@keyframes rs-gallery-backdrop-in { from { opacity:0; } to { opacity:1; } }
+@keyframes rs-gallery-backdrop-out { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .rs-gallery-wait { animation:none; } }
+@media (prefers-reduced-motion:no-preference) { .rs-gallery-wait { animation:rs-gallery-spin 800ms linear infinite; } }
+@keyframes rs-gallery-spin { to { rotate:360deg; } }

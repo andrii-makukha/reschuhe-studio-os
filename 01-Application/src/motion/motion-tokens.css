@@ -24,4 +24,16 @@
   --rs-os-confirmation-motion-duration: var(--rs-os-motion-duration-140);
   --rs-os-navigation-motion-duration: var(--rs-os-motion-duration-140);
   --rs-os-control-motion-duration: var(--rs-os-motion-duration-120);
+
+  /* S11 / F65.3 (owner 15.12.2026): three speeds and three curves for all new motion; nothing longer than 300 ms. */
+  --rs-os-motion-fast: 150ms;
+  --rs-os-motion-normal: 200ms;
+  --rs-os-motion-slow: 250ms;
+  --rs-os-motion-ease-standard: var(--rs-os-motion-curve-direct);
+  --rs-os-motion-ease-enter: var(--rs-os-motion-curve-settle);
+  --rs-os-motion-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+/* macOS "Reduce motion": no movement at all. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --rs-os-motion-fast: 0ms; --rs-os-motion-normal: 0ms; --rs-os-motion-slow: 0ms; }
 }

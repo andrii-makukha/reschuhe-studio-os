@@ -24,10 +24,12 @@ async function pairWithPhotos(page:Page){
   const history=await data<OrderPage<AssetVisit>>(await post(page,'order-workspace','asset-history',{id:item.assetId,accountId:intake.customer.id,kind:'B2C'}));
   const visitId=history.items[0]!.visitId,csrf=(await sessionState(page.request)).session!.csrfToken;
   let count=0;
-  const add=async(width:number,height:number,stage:'before'|'after'|'defect',caption:string)=>{
+  const add=async(width:number,height:number,stage:'before'|'after'|'defect',caption:string,angle:'overall'|'side'|'sole'|'detail'='overall',replaces?:string)=>{
+    const details=replaces?{stage,angle,caption,replaces,reason:'TEST better light'}:{stage,angle,caption};
     const response=await page.request.post('/api/passport/upload',{headers:{Origin:accessOrigin,'Content-Type':'application/octet-stream','X-CSRF-Token':csrf,'X-Visit-Id':visitId,
-      'X-Command-Id':randomUUID(),'X-Photo-Details':encodeURIComponent(JSON.stringify({stage,angle:'overall',caption}))},data:await picture(width,height,colours[count++ % colours.length]!)});
+      'X-Command-Id':randomUUID(),'X-Photo-Details':encodeURIComponent(JSON.stringify(details))},data:await picture(width,height,colours[count++ % colours.length]!)});
     expect(response.status(),await response.text()).toBe(200);
+    return ((await response.json()) as {data:{id:string}}).data.id;
   };
   return {orderId:intake.id,add};
 }
@@ -142,4 +144,158 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
   for(let n=1;n<boxes.length;n++){const [a,b]=[boxes[n-1]!,boxes[n]!];if(b.x<a.x)continue;
     expect(Math.abs(b.x-(a.x+a.width)-6)).toBeLessThanOrEqual(.5);expect(Math.abs((a.y+a.height)-(b.y+b.height))).toBeLessThanOrEqual(.5);}
   await both(page,card,'card-10-photos',project);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// S11 / F65.3 (owner 15.12.2026): nothing jumps. The gallery is one still frame; a filter keeps the card in place;
+// "Reduce motion" means no animation at all. Short WebKit videos of each motion go to the report.
+const motionReport=(name:string)=>`../05-Test-Reports/s11-f65-3-motion/${name}${process.env.RS_BROWSER_RUN?`-${process.env.RS_BROWSER_RUN}`:''}.webm`;
+async function motionPair(page:Page){
+  const pair=await pairWithPhotos(page);
+  const first=await pair.add(800,400,'before','TEST quer');
+  await pair.add(400,800,'before','TEST hoch','sole');await pair.add(600,600,'after','TEST quadratisch','side');await pair.add(1200,500,'defect','TEST Schaden','detail');
+  await pair.add(800,400,'before','TEST quer neu','overall',first);
+  return pair;
+}
+async function openCard(page:Page,orderId:string){
+  await page.goto('/orders/'+orderId);
+  const card=page.getByTestId('order-composition').getByTestId('order-item').first();
+  await expect(card.locator('.rs-photo img')).toHaveCount(4);
+  await card.evaluate(node=>Promise.all([...node.querySelectorAll('img')].map(img=>img.decode().catch(()=>undefined))));
+  return card;
+}
+/** Boxes of the gallery's still parts and whether a picture is in the frame, sampled every frame while a real key or click turns it. */
+async function watchGallery(page:Page,act:()=>Promise<void>,ms=450){
+  await page.evaluate(()=>{
+    const w=window as unknown as {watch:{problems:string[];stop:boolean}};
+    const parts=()=>{const d=document.querySelector('dialog[open]')!;return {dialog:d,frame:d.querySelector('.rs-gallery-frame'),previous:d.querySelector('[data-direction="previous"]'),next:d.querySelector('[data-direction="next"]'),close:d.querySelector('.dialog-heading .button'),heading:d.querySelector('.dialog-heading h2'),counter:d.querySelector('.rs-gallery-counter')};};
+    const box=(n:Element|null)=>{const r=n!.getBoundingClientRect();return [r.left,r.top,r.width,r.height].map(v=>Math.round(v*2)/2).join(',');};
+    const start=parts(),first=Object.fromEntries(Object.entries(start).map(([k,n])=>[k,box(n)]));
+    w.watch={problems:[],stop:false};
+    const tick=()=>{
+      const now=parts();
+      for(const [k,n] of Object.entries(now)){if(n!==start[k as keyof typeof start])w.watch.problems.push(k+' replaced');else if(box(n)!==first[k])w.watch.problems.push(k+' moved '+first[k]+' → '+box(n));}
+      if(!document.querySelector('dialog[open] .rs-gallery-frame img'))w.watch.problems.push('empty frame');
+      if(!w.watch.stop)requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await act();await page.waitForTimeout(ms);
+  return page.evaluate(()=>{const w=window as unknown as {watch:{problems:string[];stop:boolean}};w.watch.stop=true;return [...new Set(w.watch.problems)];});
+}
+
+test('F65.3: turning the gallery changes only the picture; the frame, heading, arrows and counter stay',async({page})=>{
+  test.setTimeout(120_000);
+  await signIn(page,'reception',{navigate:false});
+  const {orderId}=await motionPair(page);
+  const card=await openCard(page,orderId);
+  await card.locator('.rs-photo-thumb').first().click();
+  const counter=page.getByTestId('photo-gallery-counter');
+  await expect(counter).toHaveText('1 / 4');await expect(page.getByTestId('photo-gallery-image')).toBeVisible();
+  await page.waitForTimeout(400);
+  // Three turns in a row (keys and the on-screen arrow): the same elements, the same boxes, never an empty frame.
+  const key=()=>page.keyboard.press('ArrowRight'),arrow=()=>page.locator('dialog[open] [data-direction="next"]').click();
+  expect(await watchGallery(page,key)).toEqual([]);await expect(counter).toHaveText('2 / 4');
+  expect(await watchGallery(page,arrow)).toEqual([]);await expect(counter).toHaveText('3 / 4');
+  expect(await watchGallery(page,key)).toEqual([]);await expect(counter).toHaveText('4 / 4');
+  // Every photo — landscape, portrait, square — sits whole inside the fixed frame once it has settled.
+  for(let n=0;n<4;n++){
+    await expect.poll(()=>page.evaluate(()=>document.querySelector('dialog[open]')!.getAnimations({subtree:true}).filter(a=>a.playState==='running').length)).toBe(0);
+    const inside=await page.evaluate(()=>{const f=document.querySelector('dialog[open] .rs-gallery-frame')!.getBoundingClientRect(),i=document.querySelector('dialog[open] .rs-gallery-image')!.getBoundingClientRect();
+      return i.width>0&&i.left>=f.left-.5&&i.right<=f.right+.5&&i.top>=f.top-.5&&i.bottom<=f.bottom+.5;});
+    expect(inside,'photo '+(4-n)+' inside the frame').toBe(true);
+    if(n<3){await page.keyboard.press('ArrowLeft');await expect(counter).toHaveText(`${3-n} / 4`);}
+  }
+  await page.keyboard.press('ArrowRight');
+  // The neighbours were loaded ahead: the picture of the next photo is already there when turning back.
+  await page.keyboard.press('ArrowLeft');await expect(page.getByTestId('photo-gallery-image')).toHaveAttribute('data-photo',/.+/);
+  await page.keyboard.press('Escape');await expect(page.getByTestId('photo-gallery')).toHaveCount(0);
+  await expect(card.locator('.rs-photo-thumb').first()).toBeVisible();
+});
+
+test('F65.3: the angle filter and earlier versions keep the card in place and the scroll position',async({page})=>{
+  test.setTimeout(120_000);
+  // A short window, so there is page below the card and the browser never has to pull the page up at its end.
+  await page.setViewportSize({width:1280,height:520});
+  await signIn(page,'reception',{navigate:false});
+  const {orderId}=await motionPair(page);
+  const card=await openCard(page,orderId);
+  const gallery=card.getByTestId('visit-gallery'),select=gallery.locator('.pp-filters select'),versions=gallery.locator('.pp-filters input[type="checkbox"]');
+  // In the middle of the window (not under the sticky header), so the test itself never has to scroll to reach the filter.
+  await select.evaluate(node=>node.scrollIntoView({block:'center'}));
+  const still=()=>expect.poll(()=>gallery.evaluate(node=>node.getAnimations({subtree:true}).filter(a=>a.playState==='running').length)).toBe(0);
+  /** While a change settles: the gallery never empties to a loading line, its height moves only between the old and the new value, the page does not scroll. */
+  const settle=async(change:()=>Promise<void>,count:number)=>{
+    await still();
+    const before=await page.evaluate(()=>({y:scrollY,h:document.querySelector('[data-testid="visit-gallery"]')!.getBoundingClientRect().height,room:document.documentElement.scrollHeight-scrollY-innerHeight}));
+    const top=(await select.boundingBox())!.y;
+    await page.evaluate(()=>{const w=window as unknown as {samples:number[];loading:boolean;stop:boolean};w.samples=[];w.loading=false;w.stop=false;
+      const tick=()=>{const g=document.querySelector('[data-testid="visit-gallery"]')!;w.samples.push(g.getBoundingClientRect().height);if(g.querySelector(':scope > p[role="status"]'))w.loading=true;if(!w.stop)requestAnimationFrame(tick);};requestAnimationFrame(tick);});
+    await change();
+    await expect(gallery.locator('.rs-photo')).toHaveCount(count);
+    await page.waitForTimeout(450);
+    const seen=await page.evaluate(()=>{const w=window as unknown as {samples:number[];loading:boolean;stop:boolean};w.stop=true;return {samples:w.samples,loading:w.loading,y:scrollY,h:document.querySelector('[data-testid="visit-gallery"]')!.getBoundingClientRect().height};});
+    expect(seen.loading,'the card emptied to a loading line').toBe(false);
+    expect(before.room,'room below the card').toBeGreaterThan(Math.abs(before.h-seen.h));
+    expect(Math.abs(seen.y-before.y),'the page scrolled').toBeLessThanOrEqual(1);
+    expect(Math.abs((await select.boundingBox())!.y-top),'the filter moved on screen').toBeLessThanOrEqual(1);
+    const low=Math.min(before.h,seen.h)-1,high=Math.max(before.h,seen.h)+1;
+    expect(seen.samples.filter(h=>h<low||h>high),'the card jumped outside the old and new height: '+before.h+' → '+seen.h+' '+seen.samples.map(Math.round).join(' ')).toEqual([]);
+  };
+  await settle(async()=>{await select.selectOption('sole');},1);
+  await settle(async()=>{await select.selectOption('all');},4);
+  await settle(()=>versions.check(),5);
+  await settle(()=>versions.uncheck(),4);
+});
+
+test('F65.3: with Reduce motion nothing moves',async({page})=>{
+  test.setTimeout(120_000);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await signIn(page,'reception',{navigate:false});
+  const {orderId}=await motionPair(page);
+  const card=await openCard(page,orderId);
+  const running=()=>page.evaluate(async()=>{let most=0;for(let n=0;n<12;n++){await new Promise(r=>requestAnimationFrame(r));most=Math.max(most,document.getAnimations().filter(a=>a.playState==='running').length);}return most;});
+  await card.locator('.rs-photo-thumb').first().click();expect(await running()).toBe(0);
+  await page.keyboard.press('ArrowRight');expect(await running()).toBe(0);
+  await page.keyboard.press('Escape');await expect(page.getByTestId('photo-gallery')).toHaveCount(0);expect(await running()).toBe(0);
+  await card.locator('.pp-filters select').selectOption('sole');await expect(card.locator('.rs-photo')).toHaveCount(1);expect(await running()).toBe(0);
+  // Without Reduce motion the same steps do animate (the check above is not empty by accident).
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await card.locator('.pp-filters select').selectOption('all');
+  const animated=await page.evaluate(async()=>{let most=0;for(let n=0;n<8;n++){await new Promise(r=>requestAnimationFrame(r));most=Math.max(most,document.getAnimations().length);}return most;});
+  expect(animated).toBeGreaterThan(0);
+});
+
+test('F65.3 evidence: WebKit videos of the gallery and the filters',async({browser},info)=>{
+  test.skip(info.project.name!=='webkit','The app runs on WebKit; the videos are recorded there.');
+  test.setTimeout(240_000);
+  const size={width:1280,height:720};
+  const record=async(name:string,scene:(page:Page,card:Locator)=>Promise<void>)=>{
+    const context=await browser.newContext({baseURL:accessOrigin,viewport:size,recordVideo:{dir:info.outputPath('video-'+name),size}});
+    const page=await context.newPage();
+    try{
+      await signIn(page,'reception',{navigate:false});
+      const {orderId}=await motionPair(page);const card=await openCard(page,orderId);
+      await card.getByTestId('visit-gallery').evaluate(node=>node.scrollIntoView({block:'start'}));await page.waitForTimeout(500);
+      await scene(page,card);await page.waitForTimeout(600);
+    }finally{await context.close();}
+    await page.video()!.saveAs(motionReport(name));
+  };
+  await record('gallery-open-close-webkit',async(page,card)=>{
+    for(const n of [0,1]){await card.locator('.rs-photo-thumb').nth(n).click();await page.waitForTimeout(900);await page.keyboard.press('Escape');await page.waitForTimeout(800);}
+  });
+  await record('gallery-turn-4-webkit',async page=>{
+    await page.locator('.rs-photo-thumb').first().click();await page.waitForTimeout(700);
+    for(let n=0;n<3;n++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(600);}
+    for(let n=0;n<3;n++){await page.locator('dialog[open] [data-direction="previous"]').click();await page.waitForTimeout(600);}
+    await page.keyboard.press('Escape');
+  });
+  await record('angle-filter-webkit',async(page,card)=>{
+    const select=card.locator('.pp-filters select');
+    for(const value of ['sole','side','all']){await select.selectOption(value);await page.waitForTimeout(900);}
+  });
+  await record('earlier-versions-webkit',async(page,card)=>{
+    const box=card.locator('.pp-filters input[type="checkbox"]');
+    await box.check();await page.waitForTimeout(1000);await box.uncheck();await page.waitForTimeout(1000);
+  });
 });

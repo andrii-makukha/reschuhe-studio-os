@@ -22,7 +22,7 @@ export function Badge({ children, tone = "neutral" }: { children: ReactNode; ton
 export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
   return <div className="page-header"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1 id="page-heading" tabIndex={-1}>{title}</h1>{description && <p className="page-description">{description}</p>}</div>{action && <div className="page-action">{action}</div>}</div>;
 }
-export function Dialog({ open, onClose, title, closeLabel, children, className }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode; className?: string }) {
+export function Dialog({ open, onClose, title, closeLabel, children, className, motion = true }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode; className?: string; /** false: the content plays its own motion (the photo gallery). */ motion?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const lastInteraction = useRef<HTMLElement | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -49,9 +49,10 @@ export function Dialog({ open, onClose, title, closeLabel, children, className }
       returnFocus.current = lastInteraction.current ?? (active instanceof HTMLElement ? active : null);
       lastInteraction.current = null;
       dialog.showModal();
-      playMotion(dialog, "panel");
+      if (motion) playMotion(dialog, "panel");
     } else if (!open && dialog?.open) { cancelMotion(dialog); dialog.close(); }
     return () => { if (dialog) cancelMotion(dialog); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- motion is read once, when the dialog opens
   }, [open]);
   function restoreFocus() {
     if (ref.current?.open) return;
