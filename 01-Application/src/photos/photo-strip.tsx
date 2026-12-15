@@ -273,6 +273,8 @@ export function PhotoStrip({ photos, load, actions, extra, itemClassName, testId
     const now = new Map(items.map(node => { const r = node.getBoundingClientRect(); return [node.dataset.photo ?? "", { x: r.left - base.left, y: r.top - base.top, node }]; }));
     const before = last.current; last.current = now;
     if (!before && !appear) return;
+    // Only a change of the set moves anything; a reflow of the same photos (a scrollbar, a wider window) does not animate.
+    if (before && before.size === now.size && [...now.keys()].every(id => before.has(id))) return;
     const enter = motionTiming(strip, "normal", "enter"), leave = motionTiming(strip, "fast", "exit");
     if (!enter) return;
     for (const [id, item] of now) {

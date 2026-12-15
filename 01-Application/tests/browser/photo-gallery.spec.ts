@@ -80,6 +80,8 @@ test('the pair card shows its photos at once as thumbnails, and the gallery show
   await add(400,800,'before','TEST hoch');await add(600,600,'after','TEST quadratisch');await add(1200,500,'defect','TEST Schaden');
   card=await open();
   await expect(card.locator('.rs-photo')).toHaveCount(4);
+  // Geometry is measured once the card has settled (F65.3 motion is short, but it is motion).
+  await expect.poll(()=>card.evaluate(node=>node.getAnimations({subtree:true}).filter(a=>a.playState==='running').length)).toBe(0);
   const long=PHOTO_THUMB_LONG_SIDE;
   for(const [orientation,width,height] of [['landscape',long,long/2],['portrait',long/2,long],['square',long,long]] as const){
     const thumb=card.locator(`.rs-photo[data-orientation="${orientation}"] .rs-photo-thumb`).first();
