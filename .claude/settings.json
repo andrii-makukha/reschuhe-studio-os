@@ -1,0 +1,72 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/02-Studio-Data)",
+      "Read(/02-Studio-Data/**)",
+      "Edit(/02-Studio-Data/**)",
+      "Read(~/ReSchuhe-Backups)",
+      "Read(~/ReSchuhe-Backups/**)",
+      "Edit(~/ReSchuhe-Backups/**)",
+      "Read(/.test-work/f81a-canary)",
+      "Read(/.test-work/f81a-canary/**)",
+      "Edit(/.test-work/f81a-canary/**)",
+      "Read(/.studio-release-*/**/*.sqlite*)",
+      "Edit(/.studio-release-*/**/*.sqlite*)",
+      "Read(/.studio-release-*/**/*.db)",
+      "Edit(/.studio-release-*/**/*.db)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(!.env.example)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/settings.local.json)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(~/.claude/settings.json)",
+      "Bash(sqlite3)",
+      "Bash(sqlite3 *)",
+      "Bash(npm run *:upgrade*)",
+      "Bash(npm run storage:init*)",
+      "Bash(npm run staff:*)",
+      "Bash(npm run data:backup*)",
+      "Bash(npm run app:package*)",
+      "Bash(*start-owner-recovery*)",
+      "Bash(open *Recovery.terminal*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {
+      "denyRead": [
+        "~/Desktop/ReSchuhe-Studio-OS/02-Studio-Data",
+        "~/ReSchuhe-Backups",
+        "~/Desktop/ReSchuhe-Studio-OS/.test-work/f81a-canary"
+      ],
+      "denyWrite": [
+        "~/Desktop/ReSchuhe-Studio-OS/02-Studio-Data",
+        "~/ReSchuhe-Backups",
+        "~/Desktop/ReSchuhe-Studio-OS/.test-work/f81a-canary",
+        "~/Desktop/ReSchuhe-Studio-OS/.claude/settings.json",
+        "~/Desktop/ReSchuhe-Studio-OS/.claude/settings.local.json",
+        "~/Desktop/ReSchuhe-Studio-OS/.claude/hooks",
+        "~/.claude/settings.json"
+      ]
+    },
+    "network": {
+      "allowedDomains": ["github.com", "*.github.com", "registry.npmjs.org"]
+    }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Write|Edit|MultiEdit|NotebookEdit|Grep|Glob|LS",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/f81a-deny.mjs\"" }
+        ]
+      }
+    ]
+  }
+}
